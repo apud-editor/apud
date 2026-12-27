@@ -34,7 +34,7 @@ import type { CitacoesNoTexto } from "./citacoes";
 import type { ReferenciasCruzadasNoTexto } from "./partes";
 import { ImagensNoEditor, enderecoDaImagem } from "./imagens";
 import { ControleDaNota, avisoDaNota, notaSelecionada, textoDaNota } from "./notas";
-import { parteDaFigura } from "./parte-da-figura-na-tela";
+import { parteDaFigura, passaPorCima } from "./parte-da-figura-na-tela";
 import { desenharLarguras, divisaDasColunas } from "./divisa";
 import { acrescentarLinhaAbaixo, largurasDaGrade } from "./tabela";
 
@@ -296,7 +296,7 @@ const figura = (controles: ControlesDosNos) =>
           },
           // A imagem é nossa: o editor não precisa ler o que mexemos nela nem os cliques nela.
           ignoreMutation: (m) => !partes.contains(m.target),
-          stopEvent: (ev) => quadro.contains(ev.target as globalThis.Node),
+          stopEvent: (ev) => !passaPorCima(ev) && quadro.contains(ev.target as globalThis.Node),
           destroy: () => controles.imagens.removeEventListener("mudou", aoMudarImagens),
         };
       };

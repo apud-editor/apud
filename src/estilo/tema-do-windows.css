@@ -118,6 +118,7 @@
   .onde-o-trecho-cai,
   .linha-do-mais,
   .divisa-da-coluna::before,
+  .figura-parte[data-soltar]::after,
   .barras-do-alcance__barra,
   .pb-barra,
   .pb-ponto {
@@ -220,9 +221,14 @@
   ) {
     outline: 1px solid Highlight !important;
   }
-  .texto .tabela :is(.selectedCell, .celula-em-destaque) {
+  .texto .tabela :is(.selectedCell, .celula-em-destaque),
+  .texto .figura-parte.selecionada {
     outline: 2px solid Highlight !important;
     outline-offset: -2px !important;
+  }
+  /* A imagem selecionada continua à vista: sem isto, o destaque da seleção do sistema a cobre. */
+  .texto .figura-parte.selecionada > .figura-imagem {
+    forced-color-adjust: none;
   }
 
   /* Onde está o teclado nos campos (a borda já é da cor da letra; o halo é sombra e some). */

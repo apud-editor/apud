@@ -41,9 +41,10 @@ function trabalho(blocos: Bloco[], imagens: Imagem[] = ["a", "b", "c", "d"].map(
   titulos.mudar(aplicarAjustes(carregarModelo("abnt.txt"), ajustes).modelo!, "tcc");
   const controles = { imagens: new ImagensNoEditor(() => imagens, (i) => void imagens.push(i)), nota: new ControleDaNota() };
   const referencias = new ReferenciasCruzadasNoTexto();
+  const controle = new ControleDaBarra();
   const editor = new Editor({
     element: document.createElement("div"),
-    extensions: extensoesDoApud(new ControleDaBarra(), undefined, new AparenciaDaNorma(), new CitacoesNoTexto(() => new Map() as never, () => ({}), () => []), new ControleDaJanela(), controles, undefined, titulos, referencias),
+    extensions: extensoesDoApud(controle, undefined, new AparenciaDaNorma(), new CitacoesNoTexto(() => new Map() as never, () => ({}), () => []), new ControleDaJanela(), controles, undefined, titulos, referencias),
     content: editorDosBlocos(blocos),
   });
   document.body.append(editor.view.dom.parentElement ?? editor.view.dom);
@@ -56,6 +57,7 @@ function trabalho(blocos: Bloco[], imagens: Imagem[] = ["a", "b", "c", "d"].map(
   const partes = () => partesDaFigura(editor.state.doc.nodeAt(posDaFigura())!, posDaFigura());
   return {
     editor,
+    controle,
     titulos,
     imagens,
     posDaFigura,
@@ -119,6 +121,41 @@ describe("acrescentar imagens", () => {
     const w = trabalho([texto("Um."), texto("Dois.")]);
     w.fazer(inserirFigurasNoPonto(w.editor.state, 2, ["a", "b"]));
     expect(w.blocos().map((b) => (b.tipo === "figura" ? b.imagem : b.tipo))).toEqual(["paragrafo", "a", "b", "paragrafo"]);
+  });
+});
+
+describe("soltar arquivos de imagem", () => {
+  // O jsdom não tem DataTransfer nem sabe o que há num ponto da tela.
+  const soltar = (w: T, alvo: Element, arquivos: File[]) => {
+    w.editor.view.posAtCoords = () => null;
+    const evento = (tipo: string) => Object.assign(new Event(tipo, { bubbles: true, cancelable: true }), { clientX: 1, clientY: 1, dataTransfer: { types: ["Files"], files: arquivos, getData: () => "" } });
+    alvo.dispatchEvent(evento("dragover"));
+    const marcada = !!w.editor.view.dom.querySelector(".recebe-imagem");
+    w.editor.view.posAtCoords = () => ({ pos: 2, inside: -1 });
+    alvo.dispatchEvent(evento("drop"));
+    return marcada;
+  };
+  const arquivo = new File(["x"], "nova.png", { type: "image/png" });
+
+  it("em cima da imagem, da legenda ou do título de uma figura, comum ou com partes, é ela que recebe, e fica marcada enquanto o arquivo passa", () => {
+    for (const bloco of [comum(), comPartes(TRES)])
+      for (const onde of [".figura-imagem img", ".figura-imagem", ".titulo-da-ilustracao"]) {
+        const w = trabalho([texto("Antes."), bloco]);
+        const recebidos: unknown[] = [];
+        w.controle.aoSoltarImagens = (arquivos, lugar) => void recebidos.push([arquivos.length, lugar]);
+        const alvos = Array.from(w.editor.view.dom.querySelectorAll(onde)).filter((x) => !x.closest("[hidden]"));
+        expect(soltar(w, alvos[0], [arquivo]), onde).toBe(true);
+        expect(recebidos, onde).toEqual([[1, { figura: w.posDaFigura() }]]);
+        expect(w.editor.view.dom.querySelector(".recebe-imagem")).toBeNull();
+      }
+  });
+
+  it("fora de uma figura, entram no ponto em que caíram", () => {
+    const w = trabalho([texto("Antes."), comum()]);
+    const recebidos: unknown[] = [];
+    w.controle.aoSoltarImagens = (arquivos, lugar) => void recebidos.push([arquivos.length, lugar]);
+    expect(soltar(w, w.editor.view.dom.querySelector("p")!, [arquivo, arquivo])).toBe(false);
+    expect(recebidos).toEqual([[2, { ponto: 2 }]]);
   });
 });
 

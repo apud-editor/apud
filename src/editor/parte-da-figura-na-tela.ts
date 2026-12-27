@@ -14,6 +14,9 @@ import { moverParte, partesDaFigura } from "./partes-da-figura";
 /** Quanto o mouse precisa andar (em px) para um clique virar arrastar. */
 const LIMIAR = 4;
 
+/** Um arquivo que passa ou cai em cima da imagem é do editor (colar.ts), que o põe na figura; o resto do que se faz nela, não. */
+export const passaPorCima = (ev: Event): boolean => ["dragenter", "dragover", "dragleave", "drop"].includes(ev.type);
+
 /** O espaço de uma imagem na tela. */
 export interface Caixa {
   left: number;
@@ -188,7 +191,7 @@ export const parteDaFigura = (imagens: ImagensNoEditor) =>
           selectNode: () => dom.classList.add("selecionada"),
           deselectNode: () => dom.classList.remove("selecionada"),
           ignoreMutation: (m) => !legenda.contains(m.target),
-          stopEvent: (ev) => quadro.contains(ev.target as globalThis.Node),
+          stopEvent: (ev) => !passaPorCima(ev) && quadro.contains(ev.target as globalThis.Node),
           destroy: () => imagens.removeEventListener("mudou", aoMudarImagens),
         };
       };
