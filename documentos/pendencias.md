@@ -385,6 +385,7 @@ A etapa 7 não mudou código: entregou a lista dos problemas, com a prioridade. 
   - **em frente e verso, a página em branco que faz o capítulo cair na ímpar** sai em pé no PDF, mesmo ao lado de uma folha deitada. Ela não tem nada escrito.
 - **A R26b deixou:**
   - **uma quebra de página, um espaço ou uma epígrafe postos com o cursor no título de uma figura comum** a partem em duas, com a imagem repetida (Ctrl+Enter, por exemplo). É de antes desta parte; a revisão achou. Na figura com partes já entra depois dela: basta `devolverAsImagens` (`src/editor/partes-da-figura.ts`) valer também para a comum;
+  - **num trabalho em inglês, a tela diz "Figura 1.1" e o PDF e o Word dizem "Figure 1.1".** É de antes desta parte, em qualquer figura, tabela e referência: o editor usa o modelo sem a tradução (`titulos.modelo`, `src/editor/titulos.ts`);
   - **um parágrafo que começa com "(a) " ou "a) " no Markdown** é lido pelo Pandoc como item de lista (`linhaSegura`, `src/markdown/inline.ts`). As letras das partes já saem protegidas; o texto comum ficou como estava, porque mudaria o Markdown dos trabalhos de hoje.
 
 ## A conferir no Windows pelo Francisco
