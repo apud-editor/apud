@@ -167,6 +167,8 @@ Recusados: três famílias desenhadas do zero pelo Claude (ícones com o ponto d
 
 A Lista de referências usa o `book`, como as Referências. Os ícones só entram no código na R5e-1.
 
+**Nota de 27/12/2026 (R26b): os dois ícones da figura com partes,** da Iconoir, como na maquete do Francisco: Adicionar imagem, `media-image-plus`; Arrumação das imagens, `view-columns-2`.
+
 **Nota de 19/12/2026 (R6n-2): os oito ícones que faltavam no menu Inserir** (o Francisco perguntou por que Quadro e Cronograma estavam sem ícone; escolheu o conjunto A), todos da Iconoir:
 
 | Função no Apud | Ícone |
