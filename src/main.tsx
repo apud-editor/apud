@@ -5,7 +5,9 @@ import { aplicarTemaInicial } from "./tema/tema";
 import { aplicarCorretorInicial } from "./tema/corretor";
 import { aplicarMovimentoInicial } from "./tema/movimento";
 import { aplicarTextoNaTelaInicial } from "./tema/texto-na-tela";
+import { aplicarContrasteInicial } from "./tema/mais-contraste";
 import "./tema/tema.css";
+import "./tema/mais-contraste.css";
 import "./marca/marca.css";
 import "./marca/abelha.css";
 import "./estilo/indice.css";
@@ -19,6 +21,7 @@ aplicarTemaInicial();
 aplicarCorretorInicial();
 aplicarMovimentoInicial();
 aplicarTextoNaTelaInicial();
+aplicarContrasteInicial();
 
 recusarOZoomDoNavegador();
 // A busca vem antes: quem segura as teclas marca o Ctrl+F como atendido.

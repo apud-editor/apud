@@ -12,6 +12,7 @@ import { mudancaDe, ouvirOsNomes } from "./telas/trabalhos/renomear";
 import { BarreiraDeErro } from "./telas/BarreiraDeErro";
 import { useTema } from "./tema/useTema";
 import { mostrarAJanela } from "./janela/aparecer";
+import { useContrasteDoWindows, useMaisContraste } from "./tema/mais-contraste";
 import ControlesDaJanela from "./janela/ControlesDaJanela";
 import { LugarDosAvisos } from "./pecas/Aviso";
 import { DicasDoApp } from "./pecas/DicaDoMouse";
@@ -45,7 +46,10 @@ export default function App() {
   const tema = useTema();
   // A janela nasce escondida e só aparece com a tela desenhada, na cor do tema (R18b).
   const [aVista, setAVista] = useState(false);
-  useEffect(() => void mostrarAJanela().then(() => setAVista(true)), [tema.aplicado]);
+  // "Mais contraste" e o tema de contraste do Windows também mudam o fundo (R25).
+  const maisContraste = useMaisContraste();
+  const contrasteDoWindows = useContrasteDoWindows();
+  useEffect(() => void mostrarAJanela().then(() => setAVista(true)), [tema.aplicado, maisContraste, contrasteDoWindows]);
 
   useEffect(() => {
     void vigiarFechamento();

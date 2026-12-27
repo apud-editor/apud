@@ -173,7 +173,7 @@
   left: 0;
   width: 3px;
   border-radius: 0 var(--esp-2) var(--esp-2) 0;
-  background: var(--mel);
+  background: var(--traco-lugar);
 }
 .an-item:focus-visible {
   outline: var(--contorno-foco);
@@ -1216,7 +1216,7 @@
 /* A que acabou de chegar (o pop-up "Anotar lendo" a guardou; R15e), ou que a busca achou: um contorno que some. O tempo é o de `realcar`, em editor/desenho.ts. */
 .an-texto > [data-chegou] {
   border-radius: var(--canto-4);
-  outline: 2px solid var(--mel);
+  outline: 2px solid var(--traco-lugar);
   outline-offset: 1px;
 }
 :where(html:not([data-movimento="reduzido"])) .an-texto > [data-chegou] {

@@ -23,7 +23,7 @@ describe("o CSS do modo foco", () => {
     expect(indice.slice(primeiro, primeiro + 2)).toEqual(["modo-foco.css", "localizar.css"]);
     expect(existsSync("src/estilo/barra-de-status.css")).toBe(false);
     // Só o modo foco novo mexe nele: nenhuma outra regra de modo-foco no estilo todo.
-    const arquivos = nomesDoIndice().filter((n) => readFileSync(`src/estilo/${n}`, "utf-8").includes(".modo-foco"));
+    const arquivos = nomesDoIndice().filter((n) => n !== "tema-do-windows.css" && readFileSync(`src/estilo/${n}`, "utf-8").includes(".modo-foco"));
     expect(arquivos).toEqual(["modo-foco.css"]);
     expect(lerOEstilo()).toContain(".tela.em-foco");
   });

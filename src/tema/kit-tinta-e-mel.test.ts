@@ -88,10 +88,9 @@ describe("o kit “tinta e mel”: cada cor no seu papel", () => {
     expect(tom).toEqual([]);
   });
 
-  it("`var(--mel)` só aparece nas regras da marca, de “onde você está” e das marcas de arrastar e ajustar", () => {
+  it("`var(--mel)` só aparece na marca, e o traço (`traco-lugar`, mel no tema comum) só em “onde você está” e nas marcas de arrastar e ajustar", () => {
     // [arquivo, seletor]: a lista é o que pode ser mel. Julgue pela regra: se não é marca nem lugar, sai.
     const PODE: [string, RegExp][] = [
-      ["src/marca/", /./], // a marca: o favo, a abelha, o "Salvo", o vazio e os carregandos
       ["src/estilo/trabalhos.css", /tt-barra__aba|tt-lugar\[data-marcado\]/], // onde você está: a aba e a coluna de Trabalhos (R21)
       ["src/estilo/moldura.css", /md-estrutura__item/], // onde você está: a Estrutura
       ["src/estilo/configuracoes.css", /cfg-assunto|amostra|pb-|cfg-barra|barra/], // onde você está e as marcas da amostra
@@ -102,7 +101,10 @@ describe("o kit “tinta e mel”: cada cor no seu papel", () => {
       ["src/estilo/tabela-e-figura.css", /divisa/], // a divisa da coluna da tabela
       ["src/estilo/trabalhos.css", /data-alvo/], // a pasta que recebe o que se arrasta (R14e)
     ];
-    const fora = TODAS_AS_REGRAS.filter((r) => /var\(--mel\)/.test(r.corpo)).filter((r) => !PODE.some(([arq, sel]) => r.arquivo.replace(/\\/g, "/").startsWith(arq) && sel.test(r.seletor)));
+    // R25: a marca continua em mel; o resto passa pelo traço, que "Mais contraste" troca por `texto`.
+    const marca = TODAS_AS_REGRAS.filter((r) => /var\(--mel\)/.test(r.corpo) && !r.arquivo.replace(/\\/g, "/").startsWith("src/marca/"));
+    expect(marca.map((r) => `${r.arquivo}: ${r.seletor}`)).toEqual([]);
+    const fora = TODAS_AS_REGRAS.filter((r) => /var\(--traco-lugar\)/.test(r.corpo)).filter((r) => !PODE.some(([arq, sel]) => r.arquivo.replace(/\\/g, "/").startsWith(arq) && sel.test(r.seletor)));
     expect(fora.map((r) => `${r.arquivo}: ${r.seletor}`)).toEqual([]);
   });
 
@@ -149,7 +151,7 @@ describe("o kit “tinta e mel”: cada cor no seu papel", () => {
       }
       // Na aba do alto o traço é um elemento (R14e: ele desliza de uma aba para a outra).
       const traco = rs.find((r) => r.seletor === `${seletor}::before` || r.seletor === `${seletor}::after` || r.seletor === `${seletor} > .tt-barra__traco`);
-      expect(traco?.corpo, `${seletor}: o traço`).toMatch(/background: var\(--mel\)/);
+      expect(traco?.corpo, `${seletor}: o traço`).toMatch(/background: var\(--traco-lugar\)/);
       expect(traco?.corpo, `${seletor}: o traço`).toMatch(/(width|height): 3px/);
     }
   });

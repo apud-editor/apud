@@ -623,6 +623,7 @@
   --sobre-principal: #ffffff; /* Letra e desenho sobre principal. */
   --principal-hover: #454545; /* principal com o mouse em cima. */
   --mel: #ffb113; /* Mel. O favo, o traço de "onde você está", a abelha sozinha ("Salvo", vazio, carregando pequeno) e as marcas de arrastar e ajustar. Nunca é letra nem fundo de botão. */
+  --traco-lugar: var(--mel); /* O traço de "onde você está" e as marcas de arrastar e ajustar. Com "Mais contraste", vira `texto` (R25). */
   --citacao: #aa5b02; /* Mel. A letra da citação no texto (âmbar). Só para citação. */
   --citacao-marcada: #fff2e2; /* Mel. O fundo claro da citação com o mouse em cima ou selecionada. Só para citação. */
   --moldura-do-bloco: #bebebe; /* Neutra. A moldura de 1 px do bloco selecionado. */
@@ -752,6 +753,7 @@
   --sobre-principal: #141414; /* Letra e desenho sobre principal. */
   --principal-hover: #ffffff; /* principal com o mouse em cima. */
   --mel: #ffb113; /* Mel. O favo, o traço de "onde você está", a abelha sozinha ("Salvo", vazio, carregando pequeno) e as marcas de arrastar e ajustar. Nunca é letra nem fundo de botão. */
+  --traco-lugar: var(--mel); /* O traço de "onde você está" e as marcas de arrastar e ajustar. Com "Mais contraste", vira `texto` (R25). */
   --citacao: #d9b25b; /* Mel. A letra da citação no texto (mel). Só para citação. */
   --citacao-marcada: #504019; /* Mel. O fundo claro da citação com o mouse em cima ou selecionada. Só para citação. */
   --moldura-do-bloco: #585858; /* Neutra. A moldura de 1 px do bloco selecionado. */

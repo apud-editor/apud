@@ -64,6 +64,7 @@ O app deve transmitir calma, clareza e rigor acadêmico. O protagonismo é do te
 | `sobre-principal` | #ffffff | #141414 | Letra e desenho sobre `principal`. |
 | `principal-hover` | #454545 | #ffffff | `principal` com o mouse em cima. |
 | `mel` | #ffb113 | #ffb113 | Mel. O favo, o traço de "onde você está", a abelha sozinha ("Salvo", vazio, carregando pequeno) e as marcas de arrastar e ajustar. Nunca é letra nem fundo de botão. |
+| `traco-lugar` | var(--mel) | var(--mel) | O traço de "onde você está" e as marcas de arrastar e ajustar. Com "Mais contraste", vira `texto`. |
 | `citacao` | #aa5b02 | #d9b25b | Âmbar no claro, mel no escuro. **A letra** da citação no texto (era o fundo até a R10e). Só para citação. |
 | `citacao-marcada` | #fff2e2 | #504019 | Mel claro. O fundo da citação com o mouse em cima ou selecionada. Só para citação. |
 | `moldura-do-bloco` | #bebebe | #585858 | Neutra. A moldura de 1 px do bloco selecionado. |
