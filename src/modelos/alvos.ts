@@ -8,15 +8,18 @@
 // - O título sem número: o texto dele entre aspas curvas. Só o texto: uma nota, uma citação ou outra referência dentro
 //   do título não vem junto (a nota sairia duas vezes, e duas referências que se apontam não acabariam nunca).
 // - O apêndice e o anexo: o rótulo do modelo e a letra, como no texto, mas nunca todo em maiúsculas.
+// - A parte de uma figura (R26b): o número da figura e a letra, sem parênteses: "Figura 3.1b". A letra é maiúscula ou
+//   minúscula como o modelo a põe na figura.
 // - "Só o número" (`soNumero`): o número ou a letra, quando o alvo tem; sem número, o texto de sempre.
 
-import { ehReferenciaCruzada, textosDosBlocos, textoSimples, trechosNaOrdemDeLeitura, type Bloco, type Documento, type Figura, type ParteDepoisDoTexto, type ReferenciaCruzada, type Tabela, type TipoDeTrabalho, type Titulo } from "../documento/modelo";
+import { ehReferenciaCruzada, textosDosBlocos, textoSimples, trechosNaOrdemDeLeitura, type Bloco, type Documento, type Figura, type ParteDepoisDoTexto, type ReferenciaCruzada, type Tabela, type TipoDeTrabalho, type Titulo, type Trecho } from "../documento/modelo";
 import { textoDe } from "../documento/lista";
 import { letrasDasPartes, parteDeCadaBloco } from "../documento/partes";
 import { tituloDoComeco, tituloPorExtenso } from "../documento/titulo-do-comeco";
 import { nomeEntreAspas } from "../percurso/aspas";
 import { valorEfetivo } from "./herdar";
 import { numerarIlustracoes, REFERENCIA_SEM_ALVO } from "./ilustracoes";
+import { formaDasPartes, letraDaParte } from "./partes-da-figura";
 import { formaDosTitulos, numeraSozinho, numeroEscritoNoTitulo } from "./titulos";
 import type { ModeloResolvido } from "./tipos";
 
@@ -24,7 +27,12 @@ import type { ModeloResolvido } from "./tipos";
 export type BlocoApontado = Figura | Tabela | Titulo | ParteDepoisDoTexto;
 
 export interface Alvo {
+  /** O bloco apontado. Uma parte de figura (R26b) diz a figura dela, e qual parte é em `parte`. */
   bloco: BlocoApontado;
+  /** O código do bloco ou da parte; ausente enquanto ninguém aponta para ele. */
+  id?: string;
+  /** A parte de uma figura: a posição dela (a partir de 0) e a letra que vai depois do número da figura ("b"). */
+  parte?: { posicao: number; letra: string };
   /** A posição do bloco no texto. */
   indice: number;
   /** "Tabela 2", "seção 2.1", "“Método”", "Apêndice A". */
@@ -61,10 +69,9 @@ const simNao = (modelo: ModeloResolvido, elemento: string, propriedade: string) 
 /** "APÊNDICE", no meio de uma frase, é "Apêndice"; um rótulo que não é todo em maiúsculas fica como está. */
 const semGritar = (s: string) => (s === s.toLocaleUpperCase() ? s.charAt(0) + s.slice(1).toLocaleLowerCase() : s);
 
-const soOTexto = (b: Titulo | ParteDepoisDoTexto | Figura | Tabela) =>
-  textoSimples("trechos" in b ? b.trechos : b.titulo)
-    .replace(/\s+/g, " ")
-    .trim();
+const umaLinha = (trechos: Trecho[]) => textoSimples(trechos).replace(/\s+/g, " ").trim();
+const soOTexto = (b: Titulo | ParteDepoisDoTexto | Figura | Tabela) => umaLinha("trechos" in b ? b.trechos : b.titulo);
+const comId = (id: string | undefined) => (id ? { id } : {});
 
 /** O texto do título entre aspas: as que já estavam nele, retas ou curvas, viram as de dentro. */
 const entreAspas = (titulo: string) => nomeEntreAspas(titulo.replace(/[“”]/g, '"'));
@@ -89,14 +96,19 @@ function numerosEscritos(titulos: string[]): ReturnType<typeof numeroEscritoNoTi
 
 /** Cada bloco que uma referência pode apontar, na ordem do texto, com o que ela escreve. */
 export function alvosDasReferencias(blocos: Bloco[], modelo: ModeloResolvido, trabalho: TrabalhoDosAlvos): Alvo[] {
-  const alvos: Alvo[] = numerarIlustracoes(blocos, modelo).map((n) => ({
-    bloco: n.bloco,
-    indice: n.indice,
-    texto: `${n.rotulo} ${n.numeroEscrito}`,
-    numero: n.numeroEscrito,
-    numeroDoApud: true,
-    titulo: soOTexto(n.bloco),
-  }));
+  const dasPartes = formaDasPartes(modelo);
+  const alvos: Alvo[] = numerarIlustracoes(blocos, modelo).flatMap((n) => {
+    const { bloco, indice } = n;
+    const daFigura: Alvo = { bloco, ...comId(bloco.id), indice, texto: `${n.rotulo} ${n.numeroEscrito}`, numero: n.numeroEscrito, numeroDoApud: true, titulo: soOTexto(bloco) };
+    const partes = (bloco.tipo === "figura" && bloco.partes) || [];
+    return [
+      daFigura,
+      ...partes.map((p, posicao): Alvo => {
+        const letra = letraDaParte(dasPartes, posicao);
+        return { bloco, ...comId(p.id), parte: { posicao, letra }, indice, texto: daFigura.texto + letra, numero: n.numeroEscrito + letra, numeroDoApud: true, titulo: umaLinha(p.legenda ?? []) };
+      }),
+    ];
+  });
 
   const partes = parteDeCadaBloco(blocos);
   const titulos = blocos.flatMap((bloco, indice) => (bloco.tipo === "titulo" && temAlgo(bloco) ? [{ bloco, indice }] : []));
@@ -118,6 +130,7 @@ export function alvosDasReferencias(blocos: Bloco[], modelo: ModeloResolvido, tr
     if (!numero && !titulo) return;
     alvos.push({
       bloco,
+      ...comId(bloco.id),
       indice,
       texto: numero ? `${secao} ${numero}` : entreAspas(titulo),
       ...(numero ? { numero } : {}),
@@ -134,6 +147,7 @@ export function alvosDasReferencias(blocos: Bloco[], modelo: ModeloResolvido, tr
     const comLetra = quantas > 1 || simNao(modelo, elemento, "letra quando há um só");
     alvos.push({
       bloco,
+      ...comId(bloco.id),
       indice: blocos.indexOf(bloco),
       texto: comLetra ? `${rotulo} ${letra}` : rotulo,
       ...(comLetra ? { numero: letra } : {}),
@@ -146,7 +160,7 @@ export function alvosDasReferencias(blocos: Bloco[], modelo: ModeloResolvido, tr
 /** Os alvos que alguém pode apontar pelo código, para a referência achar o dela. */
 export function alvosPeloId(alvos: readonly Alvo[]): Map<string, Alvo> {
   const saida = new Map<string, Alvo>();
-  for (const a of alvos) if (a.bloco.id && !saida.has(a.bloco.id)) saida.set(a.bloco.id, a);
+  for (const a of alvos) if (a.id && !saida.has(a.id)) saida.set(a.id, a);
   return saida;
 }
 

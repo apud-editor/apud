@@ -60,12 +60,13 @@ export interface Escrita {
 
 /**
  * Uma referência cruzada no Word: o texto dela, num campo que o Word atualiza ("Tabela 2", o número da seção), com o que
- * vem antes do campo em texto comum ("seção "), ou num link interno, quando o Word não tem o que atualizar (o título
+ * vem antes do campo ("seção ") e depois dele (a letra da parte de uma figura, R26b) em texto comum, ou num link interno, quando o Word não tem o que atualizar (o título
  * entre aspas, a letra do apêndice). Sem os dois, o alvo foi apagado.
  */
 export interface ReferenciaNoWord {
   antes?: string;
   texto: string;
+  depois?: string;
   campo?: string;
   link?: string;
 }
@@ -208,6 +209,7 @@ export function filhosDoWord(pecas: Peca[], e: Escrita, extra: IRunOptions = {},
         const run = new TextRun({ text: p.texto, ...extra });
         filhos.push(p.link ? new InternalHyperlink({ anchor: p.link, children: [run] }) : run);
       }
+      if (p.depois) filhos.push(new TextRun({ text: p.depois, ...extra }));
     } else {
       if (!p.texto) continue;
       const idioma = p.idioma && idiomaNoWord(p.idioma) !== idiomaNoWord(e.idioma) ? { language: { value: idiomaNoWord(p.idioma) } } : {};

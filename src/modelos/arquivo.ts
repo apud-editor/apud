@@ -848,6 +848,17 @@ export function copiaDaVersao45(copia: ModeloResolvido, emBranco: ModeloResolvid
   return comAsDoEmBranco(copia, emBranco, PROPRIEDADES_NOVAS_DA_3N_3A);
 }
 
+/** As opções da figura com partes (R26b, versão 59 do .apud): a letra das partes e o lugar dela e da legenda. */
+export const PROPRIEDADES_NOVAS_DA_R26B: ReadonlyArray<readonly [string, string]> = [
+  ["ilustracoes.figura", "letra das partes"],
+  ["ilustracoes.figura", "lugar da letra e da legenda"],
+];
+
+/** A cópia de um trabalho até a versão 58, com as opções da figura com partes no valor do Em branco: nada nele as usa, e as saídas são as mesmas. */
+export function copiaDaVersao58(copia: ModeloResolvido, emBranco: ModeloResolvido | undefined): ModeloResolvido {
+  return comAsDoEmBranco(copia, emBranco, PROPRIEDADES_NOVAS_DA_R26B);
+}
+
 /**
  * O espaço antes e depois do Texto (3n-2c, ideia 15). Até a 3n-2c, ele não
  * valia nos parágrafos do texto e chegava, por herança, à citação longa (no Em

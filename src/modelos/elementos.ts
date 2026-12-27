@@ -75,6 +75,11 @@ const existe = () => opcoes("existe", simNao());
 const ALINHAMENTOS = ["à esquerda", "justificado", "centralizado", "à direita"];
 /** 3n-2a: onde fica a identificação da ilustração, e o alinhamento dela e o da fonte. */
 export const LUGARES_DA_IDENTIFICACAO = ["em cima", "embaixo"] as const;
+/**
+ * R26b: a letra das partes de uma figura. A maiúscula é dita por extenso: "a" e "A" seriam o mesmo valor, porque as
+ * opções se comparam sem olhar as maiúsculas.
+ */
+export const LETRAS_DAS_PARTES = ["(a)", "a)", "a", "A maiúscula"] as const;
 export const LISTAS_DE_ILUSTRACOES = ["uma só", "uma para cada espécie"] as const;
 export const ALINHAMENTOS_DA_LEGENDA = ["à esquerda", "centralizado", "à direita"] as const;
 
@@ -690,8 +695,12 @@ export const ELEMENTOS: readonly DefinicaoDeElemento[] = [
     id: "ilustracoes.figura",
     nome: "Figura",
     pai: "ilustracoes",
-    descricao: "A imagem.",
-    propriedades: [],
+    descricao: "A imagem, ou as imagens de uma figura com partes: a letra de cada uma e o lugar dela.",
+    propriedades: [
+      // R26b: a figura com partes. Valem para todas as figuras do trabalho (sem "só esta"): a referência "Figura 3.1b" segue a letra.
+      montagem("letra das partes", opcao(...LETRAS_DAS_PARTES)),
+      montagem("lugar da letra e da legenda", opcao(...LUGARES_DA_IDENTIFICACAO)),
+    ],
   },
   {
     id: "ilustracoes.tabela",

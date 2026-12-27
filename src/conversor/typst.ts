@@ -49,6 +49,7 @@
 // o resto.
 
 import {
+  textoSimples,
   ehCitacao,
   ehNota,
   ehParteDepoisDoTexto,
@@ -69,6 +70,7 @@ import {
   type FolhaEmFaixas,
   type Documento,
   type Figura,
+  type FiguraComPartes,
   type FichaCatalografica,
   type Imagem,
   type ItemDeLista,
@@ -140,6 +142,8 @@ import {
   type NumeroDaIlustracao,
 } from "../modelos/ilustracoes";
 import { alvosDoTrabalho, semOAlvo } from "../modelos/alvos";
+import { arranjoDasPartes, proporcao, type ArranjoDasPartes } from "../forma/figura-com-partes";
+import { letraNaFigura } from "../modelos/partes-da-figura";
 import { letrasDasPartes, type LetraDaParte } from "../documento/partes";
 import { entradasDoIndice, etiquetaDaOcorrencia, etiquetasDoIndice, ocorrenciasNoTexto, type EntradaDoIndice } from "../documento/indice";
 import type { ModeloResolvido } from "../modelos/tipos";
@@ -2457,7 +2461,7 @@ const ALINHAMENTO_TYPST: Record<string, string> = { "à esquerda": "left", centr
  *         com a nota e a fonte (a atribuição) dentro dela.
  *
  * As citações são montadas na ordem de leitura, a mesma do editor (textosDosBlocos):
- * o título, o `meio` (as células da tabela), a fonte e a nota. Uma regra que depende
+ * o título, o `meio` (as células da tabela, as legendas das partes da figura), a fonte e a nota. Uma regra que depende
  * de a obra já ter sido citada (a sigla na primeira citação) sai no mesmo lugar nos dois.
  */
 function identificacao(
@@ -2511,8 +2515,46 @@ function identificacao(
   return { acima: linhas, abaixo: daFonte, titulo: completo, numero: n };
 }
 
+/**
+ * As imagens de uma figura com partes (R26b), numa grade: em cada linha, as imagens alinhadas pelo pé e, embaixo (ou em
+ * cima, se o modelo pede), a letra e a legenda de cada uma, alinhadas pelo alto. As medidas vêm de forma/figura-com-partes.ts,
+ * as mesmas do Word.
+ */
+function partesParaTypst(b: FiguraComPartes, legendas: string[], arranjo: ArranjoDasPartes, m: Medidas, e: Escrita, il: Ilustracoes): string {
+  const { partes } = m.forma.ilustracoes;
+  const cm = (n: number) => `${numero(Math.round(n * 1000) / 1000)}cm`;
+  const imagens = b.partes.map((p, i) => {
+    const achada = e.imagem(p.imagem);
+    const alt = [letraNaFigura(partes, i), textoSimples(p.legenda ?? []).trim()].filter(Boolean).join(" ");
+    return achada
+      ? `image(${texto(achada.caminho)}, width: ${cm(arranjo.imagem)}, alt: ${texto(alt)})`
+      : `rect(width: ${cm(arranjo.imagem)}, height: ${cm(arranjo.imagem * proporcao(undefined))}, stroke: 0.5pt + gray, align(center + horizon, text(size: ${il.tamanhoDoRodape})[Imagem não encontrada no arquivo]))`;
+  });
+  const linhas: string[] = [];
+  for (let i = 0; i < b.partes.length; i += arranjo.colunas) {
+    const daLinha = [...Array(arranjo.colunas).keys()].map((k) => i + k);
+    const dasImagens = daLinha.map((k) => (imagens[k] ? `align(bottom + center, ${imagens[k]}),` : `[],`)).join(" ");
+    const dasLegendas = daLinha.map((k) => (legendas[k] === undefined ? `[],` : `align(top + center)[${legendas[k]}],`)).join(" ");
+    linhas.push(...(partes.emCima ? [dasLegendas, dasImagens] : [dasImagens, dasLegendas]));
+  }
+  const vaos = linhas.slice(1).map((_, k) => (k % 2 ? cm(arranjo.entreAsLinhas) : "0.5em"));
+  return [
+    `#block(above: 0pt, below: 0pt)[#set text(size: ${il.tamanhoDoRodape}); #set par(leading: ${il.entreDoRodape}, spacing: ${il.entreDoRodape}); #grid(columns: (${`${cm(arranjo.coluna)}, `.repeat(arranjo.colunas)}), column-gutter: ${cm(arranjo.vao)}, row-gutter: (${vaos.map((v) => `${v}, `).join("")}),`,
+    ...linhas,
+    `)]`,
+  ].join("\n");
+}
+
 function figuraParaTypst(b: Figura, m: Medidas, e: Escrita): string {
   const il = ilustracaoDoBloco(b, m);
+  if (b.partes) {
+    const legendas: string[] = [];
+    const daLetra = (i: number) => escaparTexto(letraNaFigura(m.forma.ilustracoes.partes, i));
+    const escrever = () => b.partes.forEach((p, i) => legendas.push([daLetra(i), p.legenda && trechosParaTypst(p.legenda, { ...e, semNota: true })].filter(Boolean).join(" ")));
+    const { acima, abaixo } = identificacao(b, m, e, il, escrever);
+    const arranjo = arranjoDasPartes(b, b.partes.map((p) => e.imagem(p.imagem)?.imagem), m.forma);
+    return figuraMontada(acima, partesParaTypst(b, legendas, arranjo, m, e, il), abaixo, arranjo.porcentagem, il);
+  }
   const { acima, abaixo } = identificacao(b, m, e, il);
   const achada = e.imagem(b.imagem);
   // A largura padrão é o tamanho natural da imagem, sem passar da largura de onde ela fica (a coluna, em duas; 6c).
@@ -2520,6 +2562,11 @@ function figuraParaTypst(b: Figura, m: Medidas, e: Escrita): string {
   const imagem = achada
     ? `#image(${texto(achada.caminho)}, width: 100%)`
     : `#rect(width: 100%, height: 4cm, stroke: 0.5pt + gray, align(center + horizon, text(size: ${il.tamanhoDoRodape})[Imagem não encontrada no arquivo]))`;
+  return figuraMontada(acima, `#block(above: 0pt, below: 0pt)[${imagem}]`, abaixo, largura, il, imagem);
+}
+
+/** A figura inteira, sem se partir entre páginas: a identificação, a imagem (ou as partes) e a fonte. `solta`: a imagem sem o bloco em volta. */
+function figuraMontada(acima: string[], imagem: string, abaixo: string[], largura: number, il: Ilustracoes, solta = imagem): string {
   const lugar = il.centralizada ? "center" : "left";
   // Título, fonte e nota na largura da ilustração (ABNT), ou na largura do texto, com a imagem no meio (APA).
   if (il.naLarguraDaIlustracao) {
@@ -2528,7 +2575,7 @@ function figuraParaTypst(b: Figura, m: Medidas, e: Escrita): string {
       `#set align(left)`,
       `#set par(first-line-indent: 0pt, justify: false)`,
       ...acima,
-      `#block(above: 0pt, below: 0pt)[${imagem}]`,
+      imagem,
       ...abaixo,
       `]))`,
       "",
@@ -2538,7 +2585,7 @@ function figuraParaTypst(b: Figura, m: Medidas, e: Escrita): string {
     `#block(above: ${il.fora}, below: ${il.foraDepois}, breakable: false, width: 100%)[`,
     `#set par(first-line-indent: 0pt, justify: false)`,
     ...acima,
-    `#block(above: 0pt, below: 0pt, width: 100%, align(${lugar}, block(width: ${numero(largura)}%)[${imagem}]))`,
+    `#block(above: 0pt, below: 0pt, width: 100%, align(${lugar}, block(width: ${numero(largura)}%)[${solta}]))`,
     ...abaixo,
     `]`,
     "",

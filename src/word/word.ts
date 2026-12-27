@@ -409,7 +409,10 @@ function montar(
       if (!alvo) return { texto };
       if (alvo.bloco.tipo === "figura" || alvo.bloco.tipo === "tabela") {
         const k = ordemDaIlustracao.get(alvo.bloco)!;
-        return { texto, campo: `REF ${r.soNumero ? marcadorDoNumero(k) : marcadorDaIlustracao(k)} \\h` };
+        const campo = `REF ${r.soNumero ? marcadorDoNumero(k) : marcadorDaIlustracao(k)} \\h`;
+        // A letra da parte (R26b) não está no marcador da figura: vai depois do campo, em texto.
+        const letra = alvo.parte?.letra;
+        return letra ? { texto: texto.slice(0, -letra.length), campo, depois: letra } : { texto, campo };
       }
       const marcador = marcadorDaSecao(alvos.secoesApontadas.get(alvo.bloco)!);
       // O número que o Word põe no título é o que o campo lê (\r); o resto ("seção") fica antes, em texto comum.
