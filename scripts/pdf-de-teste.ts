@@ -34,6 +34,9 @@ export interface PaginaDoPdf {
   pedacos: Pedaco[];
   /** Quantas imagens a página desenha. */
   imagens: number;
+  /** O tamanho da folha, em pontos. */
+  largura: number;
+  altura: number;
 }
 
 /** As páginas do PDF, e onde o texto começa (a página da marca `<apud-texto>`, contando de 0). */
@@ -88,7 +91,7 @@ export async function lerPdf({ doc, modelo, typst }: { doc: Documento; modelo: M
     const { items } = await pagina.getTextContent();
     const pedacos = items.flatMap((it) => ("str" in it && it.str.trim() ? [{ texto: it.str, x: it.transform[4], y: altura - it.transform[5], fim: it.transform[4] + it.width, tamanho: Math.hypot(it.transform[2], it.transform[3]) }] : []));
     const { fnArray } = await pagina.getOperatorList();
-    paginas.push({ pedacos, imagens: fnArray.filter((f) => f === pdfjs.OPS.paintImageXObject).length });
+    paginas.push({ pedacos, imagens: fnArray.filter((f) => f === pdfjs.OPS.paintImageXObject).length, largura: pagina.view[2], altura });
   }
   return Object.assign(paginas, { inicio: inicio - 1 });
 }

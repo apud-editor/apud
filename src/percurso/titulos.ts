@@ -9,7 +9,7 @@
 
 import { textoDe } from "../documento/lista";
 import { separarNumero } from "../documento/estrutura";
-import { ehParteDepoisDoTexto, ehTexto, type Bloco, type Documento, type Titulo, type Trecho } from "../documento/modelo";
+import { ehParteDepoisDoTexto, ehTexto, type Bloco, type Documento, type NaPaginaDeitada, type Titulo, type Trecho } from "../documento/modelo";
 import { parteDeCadaBloco } from "../documento/partes";
 import { formaDosTitulos, numeroEscritoNoTitulo, type FormaDoTitulo } from "../modelos/titulos";
 import type { ModeloResolvido } from "../modelos/tipos";
@@ -63,8 +63,9 @@ export function numeroETexto(b: Titulo, automatico: boolean, doApud: string | un
  * Se o título corre no parágrafo de baixo (APA, níveis 4 e 5): o nível (com as exceções) pede, e o título e o
  * parágrafo seguinte têm texto. O PDF e o Word juntam os dois num parágrafo só.
  */
-export function correNoParagrafo(naMesmaLinha: boolean, titulo: Titulo, seguinte: Bloco | undefined): seguinte is Extract<Bloco, { tipo: "paragrafo" }> {
-  return naMesmaLinha && temConteudo(titulo.trechos) && seguinte?.tipo === "paragrafo" && temConteudo(seguinte.trechos);
+export function correNoParagrafo(naMesmaLinha: boolean, titulo: Titulo & NaPaginaDeitada, seguinte: Bloco | undefined): seguinte is Extract<Bloco, { tipo: "paragrafo" }> {
+  // Um deitado e o outro em pé ficam em páginas diferentes (R26a).
+  return naMesmaLinha && temConteudo(titulo.trechos) && seguinte?.tipo === "paragrafo" && titulo.deitada === seguinte.deitada && temConteudo(seguinte.trechos);
 }
 
 /**

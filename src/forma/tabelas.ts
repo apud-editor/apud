@@ -42,11 +42,10 @@ const duasCasas = (x: number) => Math.round(x * 100) / 100;
 /** O elemento da tabela no modelo: o da Tabela ou, no quadro, o do Quadro. */
 export const elementoDaTabela = (t: Pick<Tabela, "especie">): string => (t.especie === "quadro" ? ELEMENTO_DO_QUADRO : "ilustracoes.tabela");
 
-/** A largura das colunas de uma tabela, como valores prontos para o Word. */
-export function larguraDasColunas(t: Pick<Tabela, "larguras" | "linhas" | "especie" | "excecoes">, modelo: ModeloResolvido): LarguraDasColunas {
+/** A largura das colunas de uma tabela, como valores prontos para o Word. `texto`: a largura do texto onde ela está, em cm. */
+export function larguraDasColunas(t: Pick<Tabela, "larguras" | "linhas" | "especie" | "excecoes">, modelo: ModeloResolvido, texto = larguraDoTextoNaPagina(modelo)): LarguraDasColunas {
   const colunas = t.linhas[0]?.length ?? 0;
   if (t.larguras && t.larguras.length === colunas) {
-    const texto = larguraDoTextoNaPagina(modelo);
     const cm = t.larguras.map((l) => duasCasas((l * texto) / 100));
     return { forma: "fixa", colunas: cm, total: duasCasas((Math.min(100, larguraDaTabela(t.larguras)) * texto) / 100), porcentagens: [...t.larguras] };
   }

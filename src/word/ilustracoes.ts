@@ -16,7 +16,7 @@
 //   identificação e o da fonte; o título e a fonte na largura da ilustração
 //   (ABNT: recuos dos dois lados, ou só à direita) ou na do texto (APA).
 // - A figura: a imagem na largura do Apud (a escolhida, ou a da imagem até a
-//   largura do texto, `larguraPadrao`), dentro da linha, no meio ou à esquerda.
+//   largura do texto, `larguraDaFigura`), dentro da linha, no meio ou à esquerda.
 //   Um PDF chega desenhado (6b-1c); um formato que o Word não aceita (o SVG)
 //   ou uma imagem que falta deixam uma linha no lugar, como o PDF.
 // - A tabela: a largura de cada coluna (`larguraDasColunas`: fixa, na largura
@@ -59,7 +59,7 @@ import type { FormaResolvida } from "../forma";
 import { larguraDaArea, type FormaDaIlustracao } from "../forma/ilustracoes";
 import { emPontos, mesmaMedida, type Destaque } from "../forma/medidas";
 import { fiosDaTabela, larguraDasColunas } from "../forma/tabelas";
-import { larguraPadrao } from "../conversor/elementos";
+import { larguraDaFigura } from "../conversor/elementos";
 import type { NumeroDaIlustracao } from "../modelos/ilustracoes";
 import { corrido, marcadorDaIlustracao, marcadorDoNumero, type Escrita } from "./corrido";
 import { espacoEmTwips, ESTILOS } from "./estilos";
@@ -244,7 +244,7 @@ export function figuraNoWord(b: Figura, c: ContextoDasIlustracoes): PecaDaIlustr
   const f = c.forma.ilustracoes.doBloco(b);
   const imagem = c.imagens.get(b.imagem);
   const area = larguraDaArea(b, c.forma);
-  const porcentagem = b.largura ?? larguraPadrao(imagem, area);
+  const porcentagem = larguraDaFigura(b, imagem, c.forma);
   const larguraCm = (area * porcentagem) / 100;
   // A ordem das citações e das notas é a da leitura: o título, a fonte, a nota (textosDosBlocos).
   const titulo = tituloDaLegenda(b, c);
@@ -302,7 +302,7 @@ export function tabelaNoWord(b: Tabela, c: ContextoDasIlustracoes): PecaDaIlustr
   // As larguras escolhidas são da largura do texto; numa coluna (6c), da coluna, como no PDF.
   const area = larguraDaArea(b, c.forma);
   const escala = area / il.larguraDoTexto;
-  const naPagina = larguraDasColunas(b, forma.modelo);
+  const naPagina = larguraDasColunas(b, forma.modelo, il.larguraDoTexto);
   const largura: typeof naPagina =
     naPagina.forma === "fixa" ? { ...naPagina, colunas: naPagina.colunas.map((x) => x * escala), total: naPagina.total * escala } : naPagina;
   const larguraCm = largura.forma === "fixa" ? largura.total : largura.ajuste === "largura do texto" ? area : undefined;

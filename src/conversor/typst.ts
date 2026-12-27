@@ -89,7 +89,7 @@ import {
   type TrechoDeTexto,
   type ReferenciaDaObra,
 } from "../documento/modelo";
-import { caminhosDasImagens, ehPaginaInteira, imagensDoTrabalho, larguraPadrao, pontoDaCitacaoLonga } from "./elementos";
+import { caminhosDasImagens, ehPaginaInteira, imagensDoTrabalho, larguraDaFigura, pontoDaCitacaoLonga } from "./elementos";
 import {
   tituloEmOutroIdiomaNaFolha,
   type MembroNaFolha,
@@ -115,7 +115,8 @@ import { emPontos, formaResolvida, LINHA_SIMPLES, mesmaMedida, type FormaResolvi
 import { espacosDosParagrafos as espacosDaForma, formaDoParagrafo, linhasEmVolta, type LinhasEmVolta, mesmaFormaDoParagrafo, type FormaDoParagrafo } from "../forma/texto";
 import { NIVEIS, type FormaDoNivel } from "../forma/titulos";
 import type { FormaDaCitacaoLonga } from "../forma/citacoes";
-import { larguraDaArea, type FormaDaLegenda, type FormaDasIlustracoes, type FormaDaTabela } from "../forma/ilustracoes";
+import type { FormaDaLegenda, FormaDasIlustracoes, FormaDaTabela } from "../forma/ilustracoes";
+import { formaDeitada } from "../forma/pagina-deitada";
 import type { FormaDaLista } from "../forma/listas";
 import { nomeNoTypst } from "../forma/letras";
 import type { FormaDasNotas } from "../forma/notas";
@@ -684,8 +685,25 @@ export function documentoParaTypst(doc: Documento, modeloDoTrabalho: ModeloResol
     escrita.notasDeFim.entradas = [];
   };
   let notasDoTrabalhoSairam = false;
+  // R26a: os blocos deitados que vêm seguidos saem numa página virada (ou em quantas precisarem), numa coluna só. Ela se abre
+  // no primeiro bloco dela que sai, depois da página nova que ele peça (a quebra de antes e a da folha ficam uma só), e se
+  // fecha depois do último: o que vem embaixo já começa noutra página. Uma folha vazia não sai, como uma linha vazia.
+  const medidasDeitadas = doTexto.some((b) => b.deitada) ? medidasDaDeitada(medidas) : medidas;
+  let folhaAberta = false;
+  const escreverNaFolha = (deitada: true | undefined, codigo: () => void) => {
+    if (deitada && !folhaAberta) {
+      l(`#page(flipped: true, columns: 1)[`);
+      folhaAberta = true;
+    }
+    codigo();
+  };
+  const fecharAFolha = () => {
+    if (folhaAberta) l(`]`);
+    folhaAberta = false;
+  };
   for (let i = 0; i < doTexto.length; i++) {
     const b = doTexto[i];
+    if (!b.deitada) fecharAFolha();
     // 6a-1 (decisão 33): um tipo de bloco que este conversor não sabe escrever (as equações, depois da V2)
     // não sai, e a exportação continua; quem exporta recebe o aviso.
     if (!BLOCOS_DO_TYPST.has(b.tipo)) {
@@ -719,18 +737,25 @@ export function documentoParaTypst(doc: Documento, modeloDoTrabalho: ModeloResol
     // Título na mesma linha do texto (APA, níveis 4 e 5): junta com o parágrafo seguinte.
     const seguinte = doTexto[i + 1];
     if (b.tipo === "titulo" && correNoParagrafo(medidas.naMesmaLinha.has(b.nivel) && b !== doComeco, b, seguinte)) {
-      marcar(i);
-      marcar(i + 1);
-      l(tituloNaMesmaLinha(b, seguinte, medidas, escrita));
+      escreverNaFolha(b.deitada, () => {
+        marcar(i);
+        marcar(i + 1);
+        l(tituloNaMesmaLinha(b, seguinte, medidas, escrita));
+      });
       i++;
       continue;
     }
-    const s = blocoParaTypst(b, medidas, escrita);
-    if (s) {
-      marcar(i);
-      l(s);
-    }
+    const s = blocoParaTypst(b, b.deitada ? medidasDeitadas : medidas, escrita);
+    // No começo da folha, a quebra é a que ela já faz, e a página em branco já é uma página inteira: dentro da folha, as duas
+    // deixariam outra página em branco antes delas.
+    const jaMudaDePagina = !folhaAberta && (b.tipo === "quebra" || b.tipo === "paginaEmBranco");
+    if (s)
+      escreverNaFolha(jaMudaDePagina ? undefined : b.deitada, () => {
+        marcar(i);
+        l(s);
+      });
   }
+  fecharAFolha();
   fecharAsNotasDeFim();
   if (opcoes.marcarBlocos) {
     // (bloco, página, altura em pt) de cada marca.
@@ -744,6 +769,12 @@ export function documentoParaTypst(doc: Documento, modeloDoTrabalho: ModeloResol
   }
   if (usa(SUBSCRITO)) linhas.splice(depoisDasRegrasDoTexto, 0, REGRA_DO_SUBSCRITO);
   return linhas.join("\n") + "\n";
+}
+
+/** As medidas de quem está numa página deitada (R26a): a largura do texto da página virada, numa coluna só. */
+function medidasDaDeitada(m: Medidas): Medidas {
+  const forma = formaDeitada(m.forma);
+  return { ...m, forma, duasColunas: false, ilustracoes: ilustracoesTypst(forma.ilustracoes, m.entre, m.passo) };
 }
 
 /**
@@ -1508,7 +1539,7 @@ function paginaEmBrancoParaTypst(b: PaginaEmBranco, m: Medidas): string {
   const marca = b.mostrarNumero ? "" : `#metadata(none) <${ETIQUETA_SEM_NUMERO}>\n`;
   const naoConta = paginaNaoContadaSai(m.modelo, b.contar !== false) ? "#counter(page).update(n => n - 1)\n" : "";
   // Uma página própria (`page`): duas quebras seguidas o Typst junta numa só, e a página vazia sumiria.
-  return `#page[\n${marca}${naoConta}]\n`;
+  return `#page${(b as Bloco).deitada ? "(flipped: true)" : ""}[\n${marca}${naoConta}]\n`;
 }
 
 function aberturaParaTypst(doc: Documento, elementos: ElementoDaAbertura[], m: Medidas, e: Escrita, fichaSemNumero = false): string[] {
@@ -2459,7 +2490,7 @@ function figuraParaTypst(b: Figura, m: Medidas, e: Escrita): string {
   const { acima, abaixo } = identificacao(b, m, e, il);
   const achada = e.imagem(b.imagem);
   // A largura padrão é o tamanho natural da imagem, sem passar da largura de onde ela fica (a coluna, em duas; 6c).
-  const largura = b.largura ?? larguraPadrao(achada?.imagem, larguraDaArea(b, m.forma));
+  const largura = larguraDaFigura(b, achada?.imagem, m.forma);
   const imagem = achada
     ? `#image(${texto(achada.caminho)}, width: 100%)`
     : `#rect(width: 100%, height: 4cm, stroke: 0.5pt + gray, align(center + horizon, text(size: ${il.tamanhoDoRodape})[Imagem não encontrada no arquivo]))`;
