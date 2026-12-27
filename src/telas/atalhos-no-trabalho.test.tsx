@@ -93,7 +93,7 @@ describe("os atalhos no trabalho aberto", () => {
     await selecionar(doTexto(), 3);
     await tecla(key, mais);
     await calma(60);
-    const abertas = [...document.body.querySelectorAll('[aria-modal="true"]')];
+    const abertas = Array.from(document.body.querySelectorAll('[aria-modal="true"]'));
     expect(abertas).toHaveLength(1);
     expect(abertas[0].textContent).toContain(nome);
   });
@@ -107,7 +107,7 @@ describe("os atalhos no trabalho aberto", () => {
 
   it("Ctrl+F vale também com o foco no cabeçalho; F3 e Ctrl+G andam entre as achadas, com o cursor no texto", async () => {
     await abrir();
-    const doCabecalho = [...document.body.querySelectorAll<HTMLElement>("button")].find((b) => !b.closest(".area"))!;
+    const doCabecalho = Array.from(document.body.querySelectorAll<HTMLElement>("button")).find((b) => !b.closest(".area"))!;
     doCabecalho.focus();
     await tecla("f", { ctrlKey: true });
     const campo = () => document.body.querySelector<HTMLInputElement>('input[aria-label="Localizar no texto"]')!;
@@ -128,6 +128,24 @@ describe("os atalhos no trabalho aberto", () => {
     await tecla("g", { ctrlKey: true, shiftKey: true });
     expect(conta()).toBe("1 de 3");
     expect(doTexto().view.hasFocus()).toBe(true);
+  });
+
+  it("Ctrl+F com o cursor na nota de rodapé não tira o foco dela, nem para a busca de uma coluna aberta", async () => {
+    const { ligarABuscaDaTela } = await import("./busca-da-tela");
+    const desligar = ligarABuscaDaTela();
+    await abrir();
+    await selecionar(doTexto(), 3);
+    await tecla("r", { altKey: true });
+    expect(document.body.querySelector(".ap-busca input")).not.toBeNull();
+    await selecionar(doTexto(), 3);
+    await tecla("n", { altKey: true });
+    await calma(60);
+    const naNota = document.activeElement!;
+    expect(naNota.closest('[role="dialog"]')).not.toBeNull();
+    await tecla("f", { ctrlKey: true });
+    expect(document.activeElement).toBe(naNota);
+    expect(document.body.querySelector(".localizar")).toBeNull();
+    desligar();
   });
 
   it("F3 com o Localizar fechado o abre", async () => {

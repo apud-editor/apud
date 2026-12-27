@@ -48,5 +48,16 @@ describe("o Ctrl+F na tela inicial", () => {
     expect(document.activeElement).toBe(document.body);
   });
 
-  it("o App o liga uma vez", () => expect(readFileSync("src/App.tsx", "utf8")).toMatch(/ligarABuscaDaTela\(\)/));
+  it("espera quem atende no documento, mesmo que ele tenha chegado depois (o trabalho abre depois do programa)", () => {
+    document.body.innerHTML = busca("tela");
+    const doTrabalho = (ev: Event) => ev.preventDefault();
+    document.addEventListener("keydown", doTrabalho);
+    apertar();
+    document.removeEventListener("keydown", doTrabalho);
+    expect(document.activeElement).toBe(document.body);
+  });
+
+  it("liga uma vez, antes de quem segura as teclas do navegador (os dois ouvem a janela, na ordem em que chegam)", () => {
+    expect(readFileSync("src/main.tsx", "utf8")).toMatch(/^ligarABuscaDaTela\(\);\nsegurarAsTeclasDoNavegador\(\);$/m);
+  });
 });

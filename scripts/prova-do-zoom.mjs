@@ -251,6 +251,7 @@ async function prova() {
     ["Ctrl+Shift+R", [CTRL, SHIFT, 0x52], NADA],
     ["F7", [0x76], NADA],
     ["Ctrl+J", [CTRL, 0x4a], NADA],
+    ["Ctrl+H", [CTRL, 0x48], { ...NADA, localizar: true, noTexto: false }, [0x1b]],
     ["Tab", [0x09], NADA],
     ["Ctrl+N (o negrito)", [CTRL, 0x4e], { ...NADA, negrito: true }, [CTRL, 0x4e]],
     ["Ctrl+B (o negrito)", [CTRL, 0x42], { ...NADA, negrito: true }, [CTRL, 0x42]],

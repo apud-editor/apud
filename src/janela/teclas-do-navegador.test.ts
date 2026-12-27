@@ -37,6 +37,7 @@ describe("as teclas do navegador embutido", () => {
     ["localizar de novo", "KeyG", ctrl],
     ["localizar de novo", "KeyG", comShift],
     ["a busca do navegador", "KeyF", ctrl],
+    ["o histórico", "KeyH", ctrl],
     ["abrir um arquivo", "KeyO", ctrl],
     ["outra janela", "KeyN", ctrl],
     ["outra janela", "KeyN", comShift],

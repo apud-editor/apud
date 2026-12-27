@@ -813,11 +813,13 @@ export default function Editor({
       if (passo === null && tecla !== "f" && tecla !== "h") return;
       if (document.querySelector('[aria-modal="true"]')) return;
       // Em qualquer lugar da tela do trabalho (R24: antes, no cabeçalho o Ctrl+F abria a busca do navegador). Uma janelinha que mora
-      // fora da área do texto (a nota) fica com o foco; e no Editor de modelo o Ctrl+F de fora do texto é da busca das regras.
+      // fora da área do texto (a nota) fica com o foco; e no Editor de modelo o Ctrl+F de fora do texto é da busca das regras
+      // (telas/busca-da-tela.ts), que mora no índice, à esquerda.
       const ativo = document.activeElement;
-      const fora = !!ativo && ativo !== document.body && !raizDaArea.current?.contains(ativo);
-      if (fora && (noEditorDeModelo.current || ativo.closest('[role="dialog"]'))) return;
+      const fora = !!ativo && ativo !== document.body && (!raizDaArea.current?.contains(ativo) || !!ativo.closest(".em-indice"));
+      if (fora && noEditorDeModelo.current) return;
       ev.preventDefault();
+      if (fora && ativo.closest('[role="dialog"]')) return;
       // F3 e Ctrl+G andam entre as achadas; com o Localizar fechado, eles o abrem.
       if (passo !== null && andarNoLocalizar.current) andarNoLocalizar.current(passo);
       else abrirOLocalizarRef.current(tecla === "h" ? "cartao" : "barra");

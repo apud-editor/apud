@@ -18,7 +18,9 @@ export const KitDoApud = StarterKit.extend({
         ...semDigitacao,
         addKeyboardShortcuts(this: { editor: Editor; parent?: () => Record<string, KeyboardShortcutCommand> }) {
           const negrito = () => this.editor.commands.toggleMark("bold");
-          return { ...this.parent?.(), "Mod-n": negrito, "Mod-N": negrito };
+          // Com o Shift é o Parágrafo (tipo-do-bloco.ts), e não o negrito, também ao segurar a tecla e onde não há tipos de bloco.
+          const nada = () => true;
+          return { ...this.parent?.(), "Mod-n": negrito, "Mod-N": negrito, "Mod-Shift-n": nada, "Mod-Shift-N": nada };
         },
       });
     });

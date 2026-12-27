@@ -11,6 +11,7 @@ import "./marca/abelha.css";
 import "./estilo/indice.css";
 import { cuidarDoArrastar, cuidarDoSoltar } from "./janela/arrastar-arquivos";
 import { segurarAsTeclasDoNavegador } from "./janela/teclas-do-navegador";
+import { ligarABuscaDaTela } from "./telas/busca-da-tela";
 import { recusarOZoomDoNavegador } from "./janela/zoom-do-navegador";
 
 // Põe o tema antes da primeira tela, para não piscar branco no tema escuro.
@@ -20,6 +21,8 @@ aplicarMovimentoInicial();
 aplicarTextoNaTelaInicial();
 
 recusarOZoomDoNavegador();
+// A busca vem antes: quem segura as teclas marca o Ctrl+F como atendido.
+ligarABuscaDaTela();
 segurarAsTeclasDoNavegador();
 
 // Onde um arquivo arrastado pode cair (src/janela/arrastar-arquivos.ts).

@@ -46,6 +46,12 @@ const digitar = (texto: string) => {
   }
 };
 const tecla = (key: string, extra: KeyboardEventInit = {}) => !!editor.view.someProp("handleKeyDown", (f) => f(editor.view, new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true, ...extra })));
+/** A tecla inteira, como o navegador a entrega (o que o `tecla` não faz: passa por todos os que ouvem, mesmo depois de alguém atender). */
+const apertar = (key: string, extra: KeyboardEventInit = {}) => {
+  const ev = new KeyboardEvent("keydown", { key, code: /^[a-z]$/i.test(key) ? `Key${key.toUpperCase()}` : key, bubbles: true, cancelable: true, ...extra });
+  editor.view.dom.dispatchEvent(ev);
+  return ev.defaultPrevented;
+};
 const tipos = () => editor.state.doc.content.content.map((n) => n.type.name);
 const texto = () => editor.state.doc.textContent;
 const marcas = () => {
@@ -128,6 +134,16 @@ describe("o negrito é Ctrl+N (o Word em português) ou Ctrl+B", () => {
       editor.destroy();
     }
   });
+  it("Ctrl+Shift+N não é o negrito, nem segurando a tecla: no texto é o Parágrafo; na nota e na Abertura, nada", () => {
+    for (const extensoes of [extensoesDoApud(new ControleDaBarra()), extensoesDaNota(), extensoesDoCampo("")]) {
+      editor = new Editor({ element: lugar(), extensions: extensoes, content: "<p></p>" });
+      editor.commands.focus();
+      for (const repeat of [false, true]) expect(apertar("N", { ctrlKey: true, shiftKey: true, repeat })).toBe(true);
+      digitar("x");
+      expect(marcas()).toEqual([]);
+      editor.destroy();
+    }
+  });
   it("o itálico e o sublinhado continuam", () => {
     abrir();
     tecla("i", { ctrlKey: true });
@@ -156,6 +172,9 @@ describe("o Tab não tira o cursor do texto", () => {
     ["num parágrafo", { tipo: "paragrafo", trechos: [{ texto: "Um parágrafo" }] }],
     ["num título", { tipo: "titulo", nivel: 1, trechos: [{ texto: "Um título" }] }],
     ["numa citação longa", { tipo: "citacaoLonga", paragrafos: [[{ texto: "Uma citação" }]] }],
+    ["numa epígrafe", { tipo: "epigrafe", paragrafos: [[{ texto: "Uma epígrafe" }]], autoria: "Autora" } as Bloco],
+    ["no título de um apêndice", { tipo: "apendice", trechos: [{ texto: "Roteiro" }] } as Bloco],
+    ["no glossário", { tipo: "glossario", termos: [{ termo: [{ texto: "Praça" }], definicao: [{ texto: "Lugar" }] }] } as Bloco],
   ])("%s", (_onde, bloco) => {
     abrir([bloco]);
     const antes = editor.state.doc;
@@ -182,9 +201,19 @@ describe("o Tab não tira o cursor do texto", () => {
     expect(tecla("Tab")).toBe(true);
     // Escrever depois do Esc esquece o Esc.
     tecla("Escape");
-    tecla("a");
+    apertar("a");
     expect(tecla("Tab")).toBe(true);
     expect(tecla("Tab", { shiftKey: true })).toBe(false);
+  });
+
+  it.each<[string, () => void]>([
+    ["o Enter", () => apertar("Enter")],
+    ["o Ctrl+B", () => apertar("b", { ctrlKey: true })],
+  ])("o Esc é esquecido também com %s, que o editor atende antes", (_qual, fazer) => {
+    abrir([{ tipo: "paragrafo", trechos: [{ texto: "Um" }] }]);
+    apertar("Escape");
+    fazer();
+    expect(apertar("Tab")).toBe(true);
   });
 
   it("o Esc que só fechou um aviso (a citação aberta, o Tab que cita) não vale para isso", () => {

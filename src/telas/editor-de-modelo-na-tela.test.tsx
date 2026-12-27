@@ -160,6 +160,25 @@ describe("o índice “Regras do modelo”", () => {
     expect(achados.some((t) => t?.includes("Citações · Citação longa"))).toBe(true);
   });
 
+  it("o Ctrl+F fora do texto de exemplo leva à busca das regras; dentro dele, ao Localizar (R24)", async () => {
+    const { ligarABuscaDaTela } = await import("./busca-da-tela");
+    const desligar = ligarABuscaDaTela();
+    await abrir();
+    const campo = document.querySelector<HTMLInputElement>('.em-indice input[type="search"]')!;
+    const apertar = () => act(async () => void document.activeElement!.dispatchEvent(new KeyboardEvent("keydown", { key: "f", code: "KeyF", ctrlKey: true, bubbles: true, cancelable: true })));
+    const doCabecalho = Array.from(document.querySelectorAll<HTMLElement>("button")).find((b) => !b.closest(".area"))!;
+    for (const de of [doCabecalho, item("Citação longa"), campo]) {
+      act(() => de.focus());
+      await apertar();
+      expect(document.activeElement).toBe(campo);
+      expect(document.querySelector(".localizar")).toBeNull();
+    }
+    act(() => document.querySelector<HTMLElement>(".ProseMirror.texto")!.focus());
+    await apertar();
+    expect(document.querySelector(".localizar")).not.toBeNull();
+    desligar();
+  });
+
   it("o botão do índice e o da coluna das regras têm nomes diferentes (leitor de tela e teclado: nunca dois “Regras do modelo”)", async () => {
     await abrir();
     const nomes = Array.from(document.querySelectorAll("button[aria-label]")).map((b) => b.getAttribute("aria-label")!);
