@@ -107,7 +107,7 @@ export function contarAsPaginas(view: EditorView, paginas: readonly number[]): v
 
 /** A folha que está neste ponto da tela: o papel dela ou a linha do nome. */
 function folhaNoPonto(view: EditorView, x: number, y: number): HTMLElement | null {
-  for (const el of view.dom.querySelectorAll<HTMLElement>(":scope > .folha-deitada")) {
+  for (const el of Array.from(view.dom.querySelectorAll<HTMLElement>(":scope > .folha-deitada"))) {
     const papel = el.querySelector(".folha-deitada__papel")!.getBoundingClientRect();
     if (x >= papel.left && x <= papel.right && y >= el.getBoundingClientRect().top && y <= papel.bottom) return el;
   }
@@ -116,7 +116,7 @@ function folhaNoPonto(view: EditorView, x: number, y: number): HTMLElement | nul
 
 /** "Pôr em pé" aparece com o mouse em cima da folha dele. */
 function marcarOMouse(view: EditorView, folha: HTMLElement | null) {
-  for (const el of view.dom.querySelectorAll<HTMLElement>(":scope > .folha-deitada[data-mouse]")) if (el !== folha) delete el.dataset.mouse;
+  for (const el of Array.from(view.dom.querySelectorAll<HTMLElement>(":scope > .folha-deitada[data-mouse]"))) if (el !== folha) delete el.dataset.mouse;
   if (folha) folha.dataset.mouse = "";
 }
 

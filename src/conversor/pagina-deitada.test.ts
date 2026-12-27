@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import { join } from "node:path";
 import { CM, lerPdf, linhaQueComeca, linhas, raiz, textoDa, type PaginaDoPdf } from "../../scripts/pdf-de-teste";
 import { carregarNorma, imagemDoDisco } from "../../scripts/prova-lib";
-import { documentoVazio, FIM_DA_ABERTURA, type Bloco, type Documento, type Figura, type Imagem, type Tabela, type Trecho } from "../documento/modelo";
+import { documentoVazio, FIM_DA_ABERTURA, type Bloco, type Documento, type Figura, type Imagem, type NaPaginaDeitada, type Tabela, type Trecho } from "../documento/modelo";
 import { documentoParaTypstComLista as documentoParaTypst } from "./com-lista";
 import { larguraDaFigura } from "./elementos";
 import { formaResolvida } from "../forma";
@@ -14,7 +14,7 @@ import { formaDeitada } from "../forma/pagina-deitada";
 const p = (texto: string, resto: Partial<Bloco> = {}): Bloco => ({ tipo: "paragrafo", trechos: texto ? [{ texto }] : [], ...resto }) as Bloco;
 const h = (texto: string, resto: object = {}): Bloco => ({ tipo: "titulo", nivel: 1, trechos: [{ texto }], ...resto }) as Bloco;
 const nota = (texto: string): Trecho => ({ nota: { trechos: [{ texto }] } });
-const tabela = (linhas = 3, colunas = 8, resto: Partial<Tabela> = {}): Bloco => ({
+const tabela = (linhas = 3, colunas = 8, resto: Partial<Tabela> & NaPaginaDeitada = {}): Bloco => ({
   tipo: "tabela",
   id: "t1",
   titulo: [{ texto: "Estudos" }],

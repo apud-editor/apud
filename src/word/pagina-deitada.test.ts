@@ -5,13 +5,13 @@ import { strFromU8, unzipSync } from "fflate";
 import { layoutDocument } from "docx/layout";
 import { describe, expect, it } from "vitest";
 import { carregarNorma } from "../../scripts/prova-lib";
-import { documentoVazio, FIM_DA_ABERTURA, type Bloco, type Documento, type Tabela, type Trecho } from "../documento/modelo";
+import { documentoVazio, FIM_DA_ABERTURA, type Bloco, type Documento, type NaPaginaDeitada, type Tabela, type Trecho } from "../documento/modelo";
 import { documentoDoWordComLista, documentoParaWordComLista } from "./com-lista";
 
 const p = (texto: string, resto: object = {}): Bloco => ({ tipo: "paragrafo", trechos: texto ? [{ texto }] : [], ...resto }) as Bloco;
 const h = (texto: string, resto: object = {}): Bloco => ({ tipo: "titulo", nivel: 1, trechos: [{ texto }], ...resto }) as Bloco;
 const comNota = (texto: string, resto: object = {}): Bloco => ({ tipo: "paragrafo", trechos: [{ texto }, { nota: { trechos: [{ texto: `Nota de ${texto}` }] } }] as Trecho[], ...resto }) as Bloco;
-const tabela = (linhas = 3, colunas = 8, resto: Partial<Tabela> = {}): Bloco => ({
+const tabela = (linhas = 3, colunas = 8, resto: Partial<Tabela> & NaPaginaDeitada = {}): Bloco => ({
   tipo: "tabela",
   id: "t1",
   titulo: [{ texto: "Estudos" }],

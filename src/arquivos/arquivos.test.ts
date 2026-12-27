@@ -3306,7 +3306,7 @@ describe("os exemplos da versão 57 (R26a): os trabalhos de antes da página dei
     const j = JSON.parse(readFileSync(join(pasta, "trabalho-de-teste-versao-57.apud"), "utf8"));
     j.versao = versao;
     j.documento.versao = versao;
-    for (const b of doTexto(j.documento.blocos)) if (b.tipo === tipo) b.deitada = valor;
+    for (const b of doTexto(j.documento.blocos)) if (b.tipo === tipo) Object.assign(b, { deitada: valor });
     return lerArquivo(JSON.stringify(j));
   };
   // Só o texto: a Abertura, que vem antes da marca do fim dela, não deita.
@@ -3317,7 +3317,7 @@ describe("os exemplos da versão 57 (R26a): os trabalhos de antes da página dei
       expect(comAMarca(57, tipo).ok).toBe(false);
       const hoje = comAMarca(58, tipo);
       if (!hoje.ok) throw new Error(hoje.erro);
-      const deitados = hoje.trabalho.documento.blocos.filter((b) => b.deitada);
+      const deitados = hoje.trabalho.documento.blocos.filter((b) => "deitada" in b && b.deitada);
       expect(deitados.length).toBeGreaterThan(0);
       expect(deitados.every((b) => b.tipo === tipo)).toBe(true);
       expect(lerArquivo(escreverArquivo(hoje.trabalho))).toEqual(hoje);
