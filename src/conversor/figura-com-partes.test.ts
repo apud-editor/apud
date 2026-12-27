@@ -198,15 +198,20 @@ describe("a figura com partes no Markdown", () => {
     const { texto } = markdown([p("Ver ", ref("il-b")), figura()]);
     expect(texto).toContain("Ver Figura 1b");
     expect([...texto.matchAll(/^!\[([^\]]*)\]/gm)]).toHaveLength(3);
-    const [a, b, c] = ["(a) Fluxo do acolhimento", "(b) Atendimentos por mês", "(c)"].map((l) => texto.search(new RegExp(`^${l.replace(/[()]/g, "\\$&")}$`, "m")));
+    const [a, b, c] = ["(a\\) Fluxo do acolhimento", "(b\\) Atendimentos por mês", "(c\\)"].map((l) => texto.split("\n").indexOf(l));
     expect(a).toBeGreaterThan(0);
     expect(b).toBeGreaterThan(a);
     expect(c).toBeGreaterThan(b);
   });
 
+  it("o “)” da letra vai com a barra: sem ela, o Pandoc faria uma lista de cada legenda", () => {
+    expect(markdown([figura()], { ajustes: LETRA("a)") }).texto).toMatch(/^a\\\) Fluxo do acolhimento$/m);
+    expect(markdown([figura()], { ajustes: LETRA("A maiúscula") }).texto).toMatch(/^A Fluxo do acolhimento$/m);
+  });
+
   it("em cima, a legenda vem antes da imagem dela", () => {
     const { texto } = markdown([figura()], { ajustes: EM_CIMA });
-    expect(texto.indexOf("(a) Fluxo")).toBeLessThan(texto.indexOf("!["));
+    expect(texto.indexOf("(a\\) Fluxo")).toBeLessThan(texto.indexOf("!["));
   });
 });
 

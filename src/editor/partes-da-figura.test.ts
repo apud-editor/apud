@@ -3,23 +3,25 @@
 // imagem embora; copiar e colar; e a referência a uma parte.
 
 import { Editor } from "@tiptap/core";
-import { undo } from "@tiptap/pm/history";
+import { redo, undo } from "@tiptap/pm/history";
 import { NodeSelection, TextSelection } from "@tiptap/pm/state";
 import { afterEach, describe, expect, it } from "vitest";
 import { carregarModelo } from "../../scripts/prova-lib";
 import type { Bloco, Figura, FiguraComPartes, Imagem, Trecho } from "../documento/modelo";
-import { blocosDoEditor, editorDosBlocos } from "../documento/tiptap";
+import { blocosDoEditor, editorDosBlocos, NO_DA_PAGINA_EM_BRANCO } from "../documento/tiptap";
 import { aplicarAjustes } from "../modelos/ajustes";
 import { CitacoesNoTexto, ControleDaJanela } from "./citacoes";
+import { inserirCitacao } from "./citar";
 import { colarPeloMenu } from "./colar";
-import { AparenciaDaNorma, ControleDaBarra, extensoesDoApud } from "./extensoes";
+import { AparenciaDaNorma, ControleDaBarra, extensoesDoApud, inserirQuebra } from "./extensoes";
 import { ilustracaoDoCursor, inserirFigurasNoPonto, mudarIlustracao } from "./ilustracoes";
 import { ImagensNoEditor } from "./imagens";
-import { ControleDaNota } from "./notas";
+import { ControleDaNota, inserirNota, notaNaTransacao } from "./notas";
 import { ordemDaSoltura } from "./parte-da-figura-na-tela";
 import { acrescentarImagens, apagarParte, arrumarPartes, imagensQueCabem, moverParte, parteDoCursor, partesDaFigura, parteSelecionada, trocarImagemDaParte } from "./partes-da-figura";
 import { ReferenciasCruzadasNoTexto } from "./partes";
 import { alvosDaReferencia, filtrarAlvos, inserirReferenciaCruzada } from "./referencia-cruzada";
+import { inserirEpigrafe } from "./epigrafe";
 import { TitulosDoTrabalho } from "./titulos";
 
 const abertos: Editor[] = [];
@@ -320,6 +322,145 @@ describe("escrever não leva uma imagem embora", () => {
   });
 });
 
+// Os achados da revisão de fora: tudo o que se põe ou apaga por dentro da figura, com o cursor numa legenda (vazia, no meio,
+// no começo), com um trecho de uma legenda à outra, com uma imagem selecionada e com o cursor na fonte.
+describe("nada que se põe ou apaga por dentro da figura leva ou repete uma imagem", () => {
+  const LUGARES: [string, (w: T) => void][] = [
+    ["na legenda vazia", (w) => w.marcar(2, 0)],
+    ["no meio da legenda", (w) => w.marcar(0, 3)],
+    ["de uma legenda à outra", (w) => w.marcar(0, 2, 1, 3)],
+    ...[0, 1, 2].map((i): [string, (w: T) => void] => [`com a imagem ${i} selecionada`, (w) => w.selecionar(i)]),
+    ["na fonte", (w) => w.editor.view.dispatch(w.editor.state.tr.setSelection(TextSelection.create(w.editor.state.doc, w.posDaFigura() + w.editor.state.doc.nodeAt(w.posDaFigura())!.nodeSize - 5)))],
+  ];
+  const SEL = (w: T): [number, number] => [w.editor.state.selection.from, w.editor.state.selection.to];
+  const NOTA = { trechos: [{ texto: "Uma nota." }] };
+  const novo = () => trabalho([texto("Antes."), comPartes(TRES, { nota: t("Nota dela.") }), texto("Depois.")]);
+  const inteira = (w: T, nome: string) => {
+    const figuras = w.blocos().filter((b): b is Figura => b.tipo === "figura");
+    expect(figuras, nome).toHaveLength(1);
+    expect(figuras[0].partes?.map((p) => p.imagem), nome).toEqual(["a", "b", "c"]);
+    expect(figuras[0].titulo, nome).toEqual(t("O acolhimento"));
+    expect(JSON.stringify(figuras[0].fonte), nome).toContain("A pesquisa".slice(0, 3));
+    expect(figuras[0].nota, nome).toEqual(t("Nota dela."));
+    return figuras[0];
+  };
+
+  const BLOCOS: [string, (w: T) => void, string][] = [
+    ["quebra", (w) => inserirQuebra(w.editor), "quebra"],
+    ["espaço", (w) => void w.editor.chain().focus().inserirEspaco().run(), "espaco"],
+    ["epígrafe", (w) => void inserirEpigrafe(w.editor.chain().focus()).run(), "epigrafe"],
+    ["página em branco", (w) => void w.editor.chain().focus().insertContent({ type: NO_DA_PAGINA_EM_BRANCO }).run(), "paginaEmBranco"],
+  ];
+  for (const [bloco, por, tipo] of BLOCOS)
+    it(`${bloco}: a figura fica inteira, com os textos, e o bloco entra depois dela, uma vez só`, () => {
+      for (const [lugar, ir] of LUGARES) {
+        const w = novo();
+        ir(w);
+        por(w);
+        const f = inteira(w, lugar);
+        expect(f.partes, lugar).toEqual(TRES);
+        const tipos = w.blocos().map((b) => b.tipo as string);
+        expect(tipos.filter((x) => x === tipo).length, lugar).toBeLessThanOrEqual(1);
+        if (tipos.includes(tipo)) expect(tipos.indexOf(tipo), lugar).toBe(tipos.indexOf("figura") + 1);
+        expect(w.blocos().filter((b) => b.tipo === "paragrafo"), lugar).toEqual([texto("Antes."), texto("Depois.")]);
+        if (tipos.includes(tipo)) {
+          w.desfazer();
+          expect(w.blocos(), lugar).toEqual(novo().blocos());
+        }
+      }
+    });
+
+  it("a nota, a citação e a referência entram na legenda (com a imagem selecionada, na dela)", () => {
+    const pecas: [string, (w: T) => void, string][] = [
+      ["nota", (w) => w.editor.view.dispatch(inserirNota(w.editor.state, ...SEL(w), NOTA)), "nota"],
+      ["nota da janelinha", (w) => w.editor.view.dispatch((() => { const tr = w.editor.state.tr; notaNaTransacao(tr, "inserir", ...SEL(w), NOTA); return tr; })()), "nota"],
+      ["citação", (w) => w.editor.view.dispatch(inserirCitacao(w.editor.state, ...SEL(w), { itens: [{ referencia: "silva" }] } as never)), "itens"],
+      ["citação no fim da seleção", (w) => w.editor.view.dispatch(inserirCitacao(w.editor.state, SEL(w)[1], SEL(w)[1], { itens: [{ referencia: "silva" }] } as never)), "itens"],
+      ["referência", (w) => w.editor.view.dispatch(inserirReferenciaCruzada(w.editor.state, ...SEL(w), alvosDaReferencia(w.editor.state.doc, w.titulos).find((a) => a.texto === "Figura 1c")!)!), "referenciaCruzada"],
+    ];
+    for (const [peca, por, marca] of pecas)
+      for (const [lugar, ir] of LUGARES.slice(0, -1)) {
+        const w = novo();
+        ir(w);
+        const onde = parteSelecionada(w.editor.state)?.indice ?? parteDoCursor(w.editor.state)!.indice;
+        por(w);
+        const f = inteira(w, `${peca} ${lugar}`);
+        const quem = f.partes!.map((p, i) => (JSON.stringify(p.legenda ?? []).includes(`"${marca}"`) ? i : -1)).filter((i) => i >= 0);
+        expect(quem, `${peca} ${lugar}`).toEqual([peca === "citação no fim da seleção" && lugar.startsWith("de uma") ? 1 : onde]);
+        if (peca === "referência") expect(w.referencias(), lugar).toEqual(["Figura 1c"]);
+      }
+  });
+
+  it("colar pelo menu e escrever pelo programa com uma imagem selecionada entram na legenda dela, sem repetir a figura", () => {
+    for (const i of [0, 1, 2])
+      for (const [nome, por] of [
+        ["texto", (w: T) => void colarPeloMenu(w.editor, { html: "", texto: "novo" }, false)],
+        ["só o texto", (w: T) => void colarPeloMenu(w.editor, { html: "<b>novo</b>", texto: "novo" }, true)],
+        ["insertContent", (w: T) => void w.editor.commands.insertContent("novo")],
+      ] as const) {
+        const w = novo();
+        w.selecionar(i);
+        por(w);
+        expect(JSON.stringify(inteira(w, `${nome} ${i}`).partes![i].legenda), `${nome} ${i}`).toContain("novo");
+      }
+  });
+
+  it("o Delete e o Backspace numa legenda vazia não apagam a imagem", () => {
+    for (const mais of [{}, { ctrlKey: true }])
+      for (const tecla of ["Delete", "Backspace"]) {
+        const w = novo();
+        w.marcar(2, 0);
+        w.tecla(tecla, mais);
+        expect(inteira(w, tecla).partes).toEqual(TRES);
+      }
+  });
+
+  it("uma lista ou um título pedidos na legenda não fazem nada, e não dão erro", () => {
+    for (const [lugar, ir] of LUGARES.slice(0, -1)) {
+      const w = novo();
+      ir(w);
+      w.editor.chain().focus().toggleBulletList().run();
+      w.editor.chain().focus().toggleOrderedList().run();
+      expect(inteira(w, lugar).partes, lugar).toEqual(TRES);
+    }
+  });
+
+  it("um trecho de uma legenda à outra arrastado para o texto sai das legendas e não se repete", () => {
+    const w = novo();
+    w.marcar(0, 3, 1, 5);
+    const { state } = w.editor;
+    const tr = state.tr;
+    const conteudo = state.schema.text("xo Atend");
+    tr.deleteSelection();
+    tr.insert(3, conteudo);
+    w.editor.view.dispatch(tr.setSelection(TextSelection.create(tr.doc, 3, 11)).setMeta("uiEvent", "drop"));
+    expect(inteira(w, "arrastar").partes!.map((p) => p.legenda)).toEqual([t("Flu"), t("imentos"), undefined]);
+    expect(w.blocos()[0]).toEqual(texto("Anxo Atendtes."));
+    expect(w.editor.state.selection.from).toBe(3);
+  });
+
+  it("o que mexe na figura por fora continua valendo com o cursor numa legenda: apagar a figura, e um bloco posto antes ou depois", () => {
+    const w = novo();
+    w.marcar(1, 2);
+    const f = w.posDaFigura();
+    const tamanho = w.editor.state.doc.nodeAt(f)!.nodeSize;
+    w.editor.view.dispatch(w.editor.state.tr.insert(f + tamanho, w.editor.schema.nodes.paragraph.create(null, w.editor.schema.text("Novo."))));
+    expect(w.blocos().map((b) => b.tipo)).toEqual(["paragrafo", "figura", "paragrafo", "paragrafo"]);
+    w.editor.view.dispatch(w.editor.state.tr.delete(f, f + tamanho));
+    expect(w.blocos().map((b) => b.tipo)).toEqual(["paragrafo", "paragrafo", "paragrafo"]);
+  });
+
+  it("desfazer e refazer pelos dois caminhos do histórico não mexem nos textos", () => {
+    const w = novo();
+    w.fazer(apagarParte(w.editor.state, w.partes()[2].pos));
+    const depois = w.blocos();
+    w.desfazer();
+    w.marcar(0, 2, 1, 3);
+    redo(w.editor.state, w.editor.view.dispatch);
+    expect(w.blocos()).toEqual(depois);
+  });
+});
+
 describe("as setas (quem usa só o teclado)", () => {
   it("as setas andam entre as imagens, e a de baixo e o Enter entram na legenda", () => {
     const w = trabalho([texto("Antes."), comPartes(TRES), texto("Depois.")]);
@@ -395,6 +536,53 @@ describe("copiar e colar", () => {
     w.editor.commands.focus("end");
     colarPeloMenu(w.editor, dados, false);
     expect(w.blocos().at(-1)).toMatchObject({ tipo: "figura", imagem: "b", titulo: t("Atendimentos") });
+  });
+
+  it("a figura colada com uma fonte ou uma nota diferente não perde o texto: entra inteira depois da figura", () => {
+    const de = trabalho([comum({ imagem: "d", fonte: t("Outra fonte") })]);
+    de.editor.commands.setNodeSelection(de.posDaFigura());
+    const dados = de.copiar();
+    const w = trabalho([comPartes(TRES)]);
+    w.selecionar(0);
+    colarPeloMenu(w.editor, dados, false);
+    expect(imagensDe(w)).toEqual(["a", "b", "c"]);
+    expect(w.blocos()[1]).toMatchObject({ tipo: "figura", imagem: "d", fonte: t("Outra fonte") });
+    // Com a mesma fonte, a imagem entra na figura, com o título na legenda.
+    const igual = trabalho([comum({ imagem: "d" })]);
+    igual.editor.commands.setNodeSelection(igual.posDaFigura());
+    const x = trabalho([comPartes(TRES)]);
+    x.selecionar(0);
+    colarPeloMenu(x.editor, igual.copiar(), false);
+    expect(x.figura().partes![3]).toMatchObject({ imagem: "d", legenda: t("O acolhimento") });
+  });
+
+  it("recortar uma imagem e colar na figura, ou como figura, conserva quem apontava para ela; copiar, não repete o código", () => {
+    const VER: Bloco = { tipo: "paragrafo", trechos: [{ texto: "Ver " }, { referenciaCruzada: { alvo: "il-a" } }] };
+    const recortada = () => {
+      const w = trabalho([VER, comPartes(TRES), texto("Fim.")]);
+      w.selecionar(0);
+      const dados = w.copiar();
+      w.editor.view.dispatch(w.editor.state.tr.deleteSelection().setMeta("uiEvent", "cut"));
+      expect(w.referencias()).toEqual(["[ilustração apagada]"]);
+      return { w, dados };
+    };
+    const { w, dados } = recortada();
+    w.selecionar(1);
+    colarPeloMenu(w.editor, dados, false);
+    expect(w.referencias()).toEqual(["Figura 1c"]);
+    const fora = recortada();
+    fora.w.editor.commands.focus("end");
+    colarPeloMenu(fora.w.editor, fora.dados, false);
+    expect(fora.w.referencias()).toEqual(["Figura 2"]);
+    const copiada = trabalho([VER, comPartes(TRES), texto("Fim.")]);
+    copiada.selecionar(0);
+    const c = copiada.copiar();
+    colarPeloMenu(copiada.editor, c, false);
+    copiada.editor.commands.focus("end");
+    colarPeloMenu(copiada.editor, c, false);
+    expect(copiada.referencias()).toEqual(["Figura 1a"]);
+    const ids = JSON.stringify(copiada.blocos()).match(/"id":"il-a"/g);
+    expect(ids).toHaveLength(1);
   });
 
   it("um trecho de uma legenda à outra vai só como texto", () => {

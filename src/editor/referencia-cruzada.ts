@@ -27,6 +27,7 @@ import type { ReferenciaCruzada } from "../documento/modelo";
 import { alvosDoEditor, referenciaDoNo } from "./alvos-no-editor";
 import { simplificar } from "./blocos";
 import { novoIdDeIlustracao, novoIdDeSecao } from "./partes";
+import { lugarNaLegenda } from "./partes-da-figura";
 import type { Posicao } from "./posicao";
 import type { TitulosDoTrabalho } from "./titulos";
 
@@ -94,8 +95,9 @@ export function inserirReferenciaCruzada(estado: EditorState, de: number, ate: n
   // `deFora` (14c): o alvo é do texto principal, e a referência entra na janela da nota; ele já tem o identificador (alvoComIdentificador).
   if (deFora ? id.novo : !comIdentificador(estado, tr, alvo, id)) return null;
   const no = estado.schema.nodes[NO_DA_REFERENCIA_CRUZADA].create({ alvo: id.valor });
-  tr.replaceWith(de, ate, no);
-  return tr.setSelection(Selection.near(tr.doc.resolve(de + no.nodeSize), 1)).scrollIntoView();
+  const [la, fim] = lugarNaLegenda(tr.doc, de, ate);
+  tr.replaceWith(la, fim, no);
+  return tr.setSelection(Selection.near(tr.doc.resolve(la + no.nodeSize), 1)).scrollIntoView();
 }
 
 /** Troca o alvo da referência que está em `pos` (o alvo sem identificador ganha um, na mesma mudança). "Só o número" continua como estava. */

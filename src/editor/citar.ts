@@ -7,6 +7,7 @@ import type { Node as NoPM } from "@tiptap/pm/model";
 import { blocosDoEditor, NO_DA_CITACAO, NO_DA_NOTA } from "../documento/tiptap";
 import { ehCitacao, obrasDaCitacao, type Bloco, type Citacao, type NotaDeRodape } from "../documento/modelo";
 import { temAMarcaDaCopia } from "./copia-do-apud";
+import { lugarNaLegenda } from "./partes-da-figura";
 
 /** As citações de dentro de uma nota de rodapé (14c), na ordem. */
 export const citacoesDaNota = (nota: NotaDeRodape): Citacao[] => nota.trechos.flatMap((t) => (ehCitacao(t) ? [t.citacao] : []));
@@ -26,8 +27,9 @@ export function podeAbrirAqui(doc: NoPM, pos: number): boolean {
 /** Coloca a citação no lugar do trecho de..ate (um ponto, quando de == ate) e leva o cursor para depois dela. */
 export function inserirCitacao(state: EditorState, de: number, ate: number, c: Citacao): Transaction {
   const no = state.schema.nodes[NO_DA_CITACAO].create({ dados: c });
-  const tr = state.tr.replaceWith(de, ate, no);
-  return tr.setSelection(Selection.near(tr.doc.resolve(de + no.nodeSize), 1)).scrollIntoView();
+  const [la, fim] = lugarNaLegenda(state.doc, de, ate);
+  const tr = state.tr.replaceWith(la, fim, no);
+  return tr.setSelection(Selection.near(tr.doc.resolve(la + no.nodeSize), 1)).scrollIntoView();
 }
 
 /** Troca os dados da citação que está em pos. Com null, apaga a citação. Devolve null se pos não tem uma citação. */

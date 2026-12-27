@@ -5,6 +5,7 @@
 import { NodeSelection, Selection, TextSelection, type EditorState, type Transaction } from "@tiptap/pm/state";
 import { NO_DA_NOTA, blocosDoEditor, editorDosBlocos, normalizar } from "../documento/tiptap";
 import { ehCitacao, ehNota, ehReferenciaCruzada, ehTexto, type Citacao, type Excecoes, type NotaDeRodape, type ReferenciaCruzada, type TrechoDaNota } from "../documento/modelo";
+import { lugarNaLegenda } from "./partes-da-figura";
 import type { CitacaoMontada } from "../citacoes/motor";
 import { chamadaColaNaPalavra, textoDoPedacoNoAviso } from "../citacoes/sobrescrito";
 import { pedacosDaNota } from "../citacoes/notas";
@@ -67,8 +68,9 @@ export class ControleDaNota {
 /** Coloca a nota no ponto de..ate e leva o cursor para depois dela. */
 export function inserirNota(state: EditorState, de: number, ate: number, nota: NotaDeRodape): Transaction {
   const no = state.schema.nodes[NO_DA_NOTA].create({ dados: nota });
-  const tr = state.tr.replaceWith(de, ate, no);
-  return tr.setSelection(Selection.near(tr.doc.resolve(de + no.nodeSize), 1)).scrollIntoView();
+  const [la, fim] = lugarNaLegenda(state.doc, de, ate);
+  const tr = state.tr.replaceWith(la, fim, no);
+  return tr.setSelection(Selection.near(tr.doc.resolve(la + no.nodeSize), 1)).scrollIntoView();
 }
 
 /**
@@ -96,8 +98,9 @@ export function trocarNota(state: EditorState, pos: number, nota: NotaDeRodape |
 export function notaNaTransacao(tr: Transaction, modo: "inserir" | "editar", de: number, ate: number, nota: NotaDeRodape): boolean {
   if (modo === "inserir") {
     const no = tr.doc.type.schema.nodes[NO_DA_NOTA].create({ dados: nota });
-    tr.replaceWith(de, ate, no);
-    tr.setSelection(Selection.near(tr.doc.resolve(de + no.nodeSize), 1)).scrollIntoView();
+    const [la, fim] = lugarNaLegenda(tr.doc, de, ate);
+    tr.replaceWith(la, fim, no);
+    tr.setSelection(Selection.near(tr.doc.resolve(la + no.nodeSize), 1)).scrollIntoView();
     return true;
   }
   const no = tr.doc.nodeAt(de);

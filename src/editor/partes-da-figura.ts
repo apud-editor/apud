@@ -6,17 +6,18 @@
 //  - quando sobra uma imagem, a figura volta a ser comum: a legenda vai para o fim da nota, e quem apontava para a parte
 //    passa a apontar para a figura;
 //  - escrever, colar ou apagar por cima de um trecho que passa de uma legenda para a outra mexe só no texto. No editor, isso
-//    juntaria os dois blocos, e a imagem do segundo sumiria sem ninguém pedir.
+//    juntaria os dois blocos, e a imagem do segundo sumiria sem ninguém pedir. O mesmo com o que a partiria em duas.
 
 import { Extension } from "@tiptap/core";
 import { Fragment, type Node as NoPM, type ResolvedPos, type Schema } from "@tiptap/pm/model";
 import { closeHistory } from "@tiptap/pm/history";
 import { NodeSelection, Plugin, PluginKey, Selection, TextSelection, type EditorState, type Transaction } from "@tiptap/pm/state";
 import type { EditorView } from "@tiptap/pm/view";
-import { ReplaceStep } from "@tiptap/pm/transform";
+import { ReplaceAroundStep, ReplaceStep } from "@tiptap/pm/transform";
 import { ARRUMACAO_DE_PARTIDA, ehReferenciaCruzada, MAXIMO_DE_PARTES, type Arrumacao, type NotaDeRodape } from "../documento/modelo";
 import { arrumacaoDoNo, NO_DA_FIGURA, NO_DA_NOTA, NO_DA_NOTA_DA_ILUSTRACAO, NO_DA_PARTE_DA_FIGURA, NO_DA_REFERENCIA_CRUZADA } from "../documento/tiptap";
 import { formaDasPartes } from "../modelos/partes-da-figura";
+import { doHistorico } from "./historico-firme";
 import { andouNoHistorico } from "./historico-unico";
 import type { TitulosDoTrabalho } from "./titulos";
 
@@ -139,24 +140,34 @@ export function arrumarPartes(estado: EditorState, pos: number, porLinha: Arruma
   return comoFeita(estado.tr.setNodeMarkup(pos, undefined, { ...no.attrs, porLinha }));
 }
 
+/** A fonte e a nota da figura colada (e o título, quando ela tem partes) estão vazias ou são as mesmas da figura que a recebe? */
+function osTextosEstaoNela(colada: NoPM, figura: NoPM, comTitulo: boolean): boolean {
+  if (colada.attrs.fontePropria && !figura.attrs.fontePropria) return false;
+  const textos = (no: NoPM) => new Map(no.content.content.filter((f): boolean => !ehParte(f)).map((f) => [f.type.name, f.content] as const));
+  const dela = textos(figura);
+  return [...textos(colada)].every(([tipo, conteudo]) => !conteudo.size || (tipo === colada.child(0).type.name && !comTitulo) || conteudo.eq(dela.get(tipo) ?? Fragment.empty));
+}
+
 /**
  * O que se cola com uma imagem selecionada: se são figuras, as imagens delas entram na figura, no fim (o título de uma
- * figura comum vira a legenda). Se não cabem todas, ou se vêm com outros blocos, entram no texto, depois da figura. Null
- * quando não há figura no que se cola.
+ * figura comum vira a legenda). Se não cabem todas, se vêm com outros blocos ou se algum texto delas se perderia (uma
+ * fonte ou uma nota diferente), entram no texto, depois da figura. Null quando não há figura no que se cola.
  */
 export function colarNaFigura(estado: EditorState, colado: Fragment): Transaction | null {
   const parte = parteSelecionada(estado);
   if (!parte || !colado.childCount) return null;
+  const figura = estado.doc.nodeAt(parte.figura)!;
   const novas: NoPM[] = [];
-  let soFiguras = true;
+  let cabemNela = true;
+  // O código vai junto: quem apontava para a imagem recortada continua apontando. Uma cópia o perde em `identificadoresUnicos`.
   colado.forEach((no) => {
-    if (no.type.name !== NO_DA_FIGURA) return void (soFiguras = false);
-    const partes = partesDaFigura(no, 0).map((p) => p.no.type.create({ ...p.no.attrs, id: null }, p.no.content));
-    novas.push(...(partes.length ? partes : [estado.schema.nodes[NO_DA_PARTE_DA_FIGURA].create({ imagem: no.attrs.imagem }, no.child(0).content)]));
+    if (no.type.name !== NO_DA_FIGURA) return void (cabemNela = false);
+    const partes = partesDaFigura(no, 0).map((p) => p.no);
+    if (!osTextosEstaoNela(no, figura, partes.length > 0)) cabemNela = false;
+    novas.push(...(partes.length ? partes : [estado.schema.nodes[NO_DA_PARTE_DA_FIGURA].create({ id: no.attrs.id, imagem: no.attrs.imagem }, no.child(0).content)]));
   });
   if (!novas.length) return null;
-  const figura = estado.doc.nodeAt(parte.figura)!;
-  if (!soFiguras || novas.some((n) => !n.attrs.imagem) || parte.quantas + novas.length > MAXIMO_DE_PARTES) {
+  if (!cabemNela || novas.some((n) => !n.attrs.imagem) || parte.quantas + novas.length > MAXIMO_DE_PARTES) {
     const depois = parte.figura + figura.nodeSize;
     const tr = estado.tr.insert(depois, colado);
     return comoFeita(tr.setSelection(Selection.near(tr.doc.resolve(depois + 1))).scrollIntoView());
@@ -171,73 +182,122 @@ export function colarNaFigura(estado: EditorState, colado: Fragment): Transactio
 export function figuraDaParte(parte: NoPM): NoPM {
   const { nodes } = parte.type.schema;
   const [titulo, ...resto] = nodes[NO_DA_FIGURA].createAndFill()!.content.content;
-  return nodes[NO_DA_FIGURA].create({ imagem: parte.attrs.imagem }, [titulo.type.create(null, parte.content), ...resto]);
+  return nodes[NO_DA_FIGURA].create({ id: parte.attrs.id, imagem: parte.attrs.imagem }, [titulo.type.create(null, parte.content), ...resto]);
 }
 
 // ---------------------------------------------------------------------------
 // Depois de cada mudança
 
-/** O texto que uma mudança pôs no lugar da seleção, numa linha só. */
-function oQueEntrou(tr: Transaction): Fragment {
-  const passo = tr.steps.find((s): s is ReplaceStep => s instanceof ReplaceStep && s.slice.size > 0);
-  if (!passo) return Fragment.empty;
-  const { content } = passo.slice;
-  if (content.firstChild?.isInline) return content;
-  let texto = "";
-  content.descendants((no) => {
-    if (!no.isTextblock) return true;
-    if (no.textContent) texto += (texto ? " " : "") + no.textContent;
-    return false;
-  });
-  return texto ? Fragment.from(tr.doc.type.schema.text(texto)) : Fragment.empty;
+/** O que as mudanças puseram dentro da figura: o texto, numa linha só, e os blocos (uma quebra de página, um espaço). */
+interface OQueEntrou {
+  texto: Fragment;
+  blocos: NoPM[];
 }
 
+/** O que se escreve numa figura, e o que o editor chama de texto corrido: entra como texto, nunca como bloco. */
+const DE_TEXTO = new Set([NO_DA_FIGURA, NO_DA_PARTE_DA_FIGURA, "tituloDaIlustracao", "fonteDaIlustracao", NO_DA_NOTA_DA_ILUSTRACAO, "paragraph"]);
+
+function acrescentarAoQueEntrou(entrou: OQueEntrou, conteudo: Fragment, schema: Schema) {
+  const juntar = (texto: Fragment) => {
+    if (!texto.size) return;
+    entrou.texto = entrou.texto.size ? entrou.texto.append(Fragment.from(schema.text(" "))).append(texto) : texto;
+  };
+  if (conteudo.firstChild?.isInline) return juntar(conteudo);
+  conteudo.forEach((no) => {
+    if (!DE_TEXTO.has(no.type.name)) entrou.blocos.push(no);
+    else if (no.isTextblock) juntar(no.content);
+    else acrescentarAoQueEntrou(entrou, no.content, schema);
+  });
+}
+
+/** O que mudou na figura que começa em `inicio`: onde ela ficou e o que entrou nela. Null se a mudança não foi só por dentro dela. */
+function mudancaPorDentro(trs: readonly Transaction[], inicio: number, fim: number, schema: Schema): { de: number; ate: number; entrou: OQueEntrou } | null {
+  const entrou: OQueEntrou = { texto: Fragment.empty, blocos: [] };
+  let de = inicio;
+  let ate = fim;
+  for (const t of trs)
+    for (const passo of t.steps) {
+      // Um atributo da figura (o código que uma referência lhe dá) não é uma mudança de fora.
+      const soOAtributo = passo instanceof ReplaceAroundStep && passo.from === de && passo.to === ate;
+      let dentro = false;
+      let fora = false;
+      passo.getMap().forEach((a, z) => {
+        if (z <= de || a >= ate) return;
+        if (a > de && z < ate) dentro = true;
+        else fora = true;
+      });
+      if (fora && !soOAtributo) return null;
+      if (dentro && passo instanceof ReplaceStep) acrescentarAoQueEntrou(entrou, passo.slice.content, schema);
+      // O que entrou encostado nela, antes ou depois, não é dela.
+      de = passo.getMap().map(de, 1);
+      ate = passo.getMap().map(ate, -1);
+    }
+  return { de, ate, entrou };
+}
+
+const imagensDe = (figura: NoPM): string => JSON.stringify(partesDaFigura(figura, 0).map((p) => p.no.attrs.imagem));
+
 /**
- * A seleção ia de uma legenda à outra (ou era uma imagem selecionada), e o que se escreveu, colou ou apagou levou imagens
- * embora: a figura volta como estava, só com a mudança no texto. Quem apaga uma imagem de propósito passa por `apagarParte`
- * ou pelo recortar.
+ * O que se escreveu, colou, pôs pelo menu ou apagou por dentro da figura levou uma imagem embora ou partiu a figura em duas:
+ * ela volta como estava, só com a mudança no texto. Um bloco posto ali (uma quebra de página, um espaço, uma epígrafe) entra
+ * depois dela. Quem apaga uma imagem de propósito passa por `apagarParte` ou pelo recortar.
  */
 function devolverAsImagens(trs: readonly Transaction[], antes: EditorState, depois: EditorState): Transaction | null {
   const s = antes.selection;
   const imagemSelecionada = s instanceof NodeSelection && ehParte(s.node);
-  if (trs.some((t) => t.getMeta(CHAVE) || andouNoHistorico(t))) return null;
-  if (imagemSelecionada ? trs.some((t) => t.getMeta("uiEvent") === "cut") : !(s instanceof TextSelection) || s.empty || s.$from.depth < 2 || s.$from.sameParent(s.$to)) return null;
-  if (s.$from.index(0) !== s.$to.index(0) && !imagemSelecionada) return null;
+  if (trs.some((t) => t.getMeta(CHAVE) || andouNoHistorico(t) || doHistorico(t))) return null;
+  if (imagemSelecionada ? trs.some((t) => t.getMeta("uiEvent") === "cut") : !(s instanceof TextSelection) || s.$from.depth < 2) return null;
+  if (s.$from.index(0) !== (imagemSelecionada ? s.$from.index(0) : s.$to.index(0))) return null;
   const figura = s.$from.node(1);
-  if (figura?.type.name !== NO_DA_FIGURA) return null;
-  const quantas = partesDaFigura(figura, 0).length;
-  if (!quantas) return null;
+  if (figura?.type.name !== NO_DA_FIGURA || !partesDaFigura(figura, 0).length) return null;
   const inicio = s.$from.before(1);
-  let onde = inicio;
-  for (const t of trs) {
-    const m = t.mapping.mapResult(onde, 1);
-    if (m.deletedAfter) return null;
-    onde = m.pos;
-  }
-  const agora = depois.doc.nodeAt(onde);
-  if (agora?.type.name !== NO_DA_FIGURA || partesDaFigura(agora, 0).length >= quantas) return null;
+  const mudou = mudancaPorDentro(trs, inicio, inicio + figura.nodeSize, depois.schema);
+  if (!mudou) return null;
+  const { entrou } = mudou;
+  const agora = depois.doc.nodeAt(mudou.de);
+  if (agora?.type.name !== NO_DA_FIGURA || (agora.nodeSize === mudou.ate - mudou.de && imagensDe(agora) === imagensDe(figura))) return null;
 
-  // Na imagem selecionada, o que se escreve vai para o fim da legenda dela.
+  // Na imagem selecionada, o que se escreve vai para o fim da legenda dela. Com um bloco no lugar dele, o texto selecionado fica.
   const de = imagemSelecionada ? s.to - 1 : s.from;
-  const ate = imagemSelecionada ? s.to - 1 : s.to;
-  const entrou = oQueEntrou(trs[0]);
+  const ate = imagemSelecionada || entrou.blocos.length ? de : s.to;
   let cursor = de;
   const filhos: NoPM[] = [];
   figura.forEach((filho, dentro) => {
-    const comeco = inicio + 1 + dentro + 1;
-    const fim = comeco + filho.content.size;
-    if (ate < comeco || de > fim) return void filhos.push(filho);
-    const resto = filho.content.cut(Math.max(ate - comeco, 0) > filho.content.size ? filho.content.size : Math.max(ate - comeco, 0));
+    // O código que uma referência acabou de dar à parte.
+    const pos = inicio + 1 + dentro;
+    const aqui = ehParte(filho) ? depois.doc.nodeAt(trs.reduce((onde, t) => t.mapping.map(onde, 1), pos)) : null;
+    const no = ehParte(aqui) && aqui.attrs.imagem === filho.attrs.imagem && aqui.attrs.id !== filho.attrs.id ? filho.type.create({ ...filho.attrs, id: filho.attrs.id ?? aqui.attrs.id }, filho.content) : filho;
+    const comeco = pos + 1;
+    const fim = comeco + no.content.size;
+    if (ate < comeco || de > fim) return void filhos.push(no);
+    const resto = no.content.cut(Math.min(Math.max(ate - comeco, 0), no.content.size));
     const comecaAqui = de >= comeco && de <= fim;
-    let conteudo = filho.content.cut(0, comecaAqui ? de - comeco : 0);
-    if (comecaAqui && filho.type.validContent(entrou)) {
-      conteudo = conteudo.append(entrou);
-      cursor = de + entrou.size;
+    let conteudo = no.content.cut(0, comecaAqui ? de - comeco : 0);
+    if (comecaAqui && no.type.validContent(entrou.texto)) {
+      conteudo = conteudo.append(entrou.texto);
+      cursor = de + entrou.texto.size;
     }
-    filhos.push(filho.copy(conteudo.append(resto)));
+    filhos.push(no.copy(conteudo.append(resto)));
   });
-  const tr = depois.tr.replaceWith(onde, onde + agora.nodeSize, figura.type.create(agora.attrs, filhos));
-  return tr.setSelection(TextSelection.near(tr.doc.resolve(onde + (cursor - inicio))));
+  const inteira = figura.type.create(agora.attrs, filhos);
+  const tr = depois.tr.replaceWith(mudou.de, mudou.ate, [inteira, ...entrou.blocos]);
+  // O trecho arrastado para outro lugar leva a seleção com ele.
+  if (depois.selection.from < mudou.de || depois.selection.from >= mudou.ate) return tr;
+  const la = entrou.blocos.length ? mudou.de + inteira.nodeSize : mudou.de + (cursor - inicio);
+  return tr.setSelection(Selection.near(tr.doc.resolve(la)));
+}
+
+/**
+ * Onde entra uma peça da linha (uma nota, uma citação, uma referência) posta em `de`..`ate`: com uma imagem da figura
+ * selecionada, no fim da legenda dela, e não no lugar da imagem.
+ */
+export function lugarNaLegenda(doc: NoPM, de: number, ate: number): [number, number] {
+  const $ate = doc.resolve(ate);
+  if ($ate.parent.type.name !== NO_DA_FIGURA) return [de, ate];
+  const antes = ehParte($ate.nodeBefore) ? ate - 1 : null;
+  const depois = ehParte($ate.nodeAfter) ? ate + $ate.nodeAfter.nodeSize - 1 : null;
+  const la = antes ?? depois;
+  return la === null ? [de, ate] : [la, la];
 }
 
 /** Quem apontava para `de` passa a apontar para `para`, também dentro das notas de rodapé. */

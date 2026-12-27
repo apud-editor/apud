@@ -420,7 +420,8 @@ export function documentoParaMarkdown(doc: Documento, modeloDoTrabalho: ModeloRe
     const imagem = b.partes
       ? b.partes.flatMap((p, i) => {
           const aImagem = imagemCom(p.imagem, legendas[i], letraDaParte(partes, i));
-          const aLegenda = escrever(legendas[i]);
+          // No começo da linha, "(a) " e "a) " seriam uma lista para o Pandoc.
+          const aLegenda = escrever(legendas[i]).replace(/^(\(?[a-z])\)/, "$1\\)");
           return partes.emCima ? [aLegenda, aImagem] : [aImagem, aLegenda];
         })
       : [imagemCom(b.imagem, l.titulo)];

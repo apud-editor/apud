@@ -72,7 +72,7 @@ import { estaDeitado, listaNaBeirada, naMesmaFolha, PaginaDeitada } from "./pagi
 import { excecoesAoTrocarDeLista, transformar, TransformarBloco } from "./transformar";
 import { ListaDoApud, ListaEmSequenciaDoApud, ParagrafoDoApud, TipoDoBlocoRapido, TituloDoApud } from "./tipo-do-bloco";
 import { referenciaDoNo } from "./alvos-no-editor";
-import { partesDaFiguraNoTexto } from "./partes-da-figura";
+import { parteDoCursor, partesDaFiguraNoTexto, parteSelecionada } from "./partes-da-figura";
 import { nosDasPartes, referenciaCruzadaNoEditor, ReferenciasCruzadasNoTexto } from "./partes";
 import { ControleDaReferenciaCruzada, referenciaCruzadaRapida, type AlvosDeFora } from "./referencia-cruzada";
 import { excecoesQueValem } from "../modelos/excecoes";
@@ -912,6 +912,8 @@ type PropsDoComando = { state: EditorState; tr: Transaction; commands: { toggleL
 /** O comando de trocar de tipo de lista: o do TipTap, mais devolver à lista nova o "só esta" que ela tinha. */
 export function trocarDeLista(para: "bulletList" | "orderedList") {
   return ({ state, tr, commands }: PropsDoComando): boolean => {
+    // A legenda de uma parte não vira lista, como o título da figura (R26b).
+    if (parteDoCursor(state) || parteSelecionada(state)) return false;
     // R26a: a troca do TipTap junta as listas vizinhas, e juntaria o que está deitado com o que está em pé.
     if (listaNaBeirada(tr) && transformar(state, para === "bulletList" ? "lista" : "listaNumerada", tr)) return true;
     const indice = state.selection.$from.index(0);
