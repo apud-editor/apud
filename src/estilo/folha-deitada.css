@@ -3,11 +3,7 @@
    design. A borda esquerda da folha fica no alinhamento do texto, e ela cresce para a direita. */
 
 .texto {
-  --folha-vao: 8px; /* do nome até a folha */
-  --folha-em-cima: 16px; /* da folha até o primeiro bloco */
-  --folha-embaixo: 20px; /* do último bloco até o fim da folha */
-  --folha-do-lado: 20px;
-  --largura-da-folha: calc(var(--md-largura-da-folha, var(--md-coluna, 580px)) / var(--md-zoom, 1));
+  --na-tela-folha: calc(var(--md-largura-da-folha, var(--md-coluna, 580px)) / var(--md-zoom, 1));
 }
 /* O papel fica atrás do texto e na frente do fundo da área. */
 .texto:has(> .folha-deitada) {
@@ -16,8 +12,9 @@
 }
 .texto > .folha-deitada {
   position: static;
-  width: var(--largura-da-folha);
-  margin: var(--esp-6) 0 calc(var(--folha-vao) + var(--folha-em-cima));
+  width: var(--na-tela-folha);
+  /* Do nome até a folha, 8 px; da folha até o primeiro bloco, 16. */
+  margin: var(--esp-6) 0 calc(var(--esp-8) + var(--esp-16));
   user-select: none;
   cursor: default;
 }
@@ -28,7 +25,7 @@
   position: absolute;
   z-index: -1;
   left: calc(var(--md-margem, 64px) / var(--md-zoom, 1));
-  width: var(--largura-da-folha);
+  width: var(--na-tela-folha);
   border-radius: var(--canto-4);
   background: var(--superficie);
   box-shadow: var(--sombra-deitada);
@@ -103,16 +100,16 @@
    repetida para valer sobre a largura que a tabela e a figura dizem (tabela-e-figura.css). */
 .texto > .na-folha.na-folha {
   box-sizing: border-box;
-  width: calc(var(--largura-da-folha) - 2 * var(--folha-do-lado) + 2 * var(--esp-8));
+  width: calc(var(--na-tela-folha) - 2 * var(--esp-20) + 2 * var(--esp-8));
   max-width: none;
-  margin-inline: calc(var(--folha-do-lado) - var(--esp-8)) 0;
+  margin-inline: calc(var(--esp-20) - var(--esp-8)) 0;
 }
 .texto > :is(.quebra, .epigrafe-no-texto).na-folha.na-folha {
-  width: calc(var(--largura-da-folha) - 2 * var(--folha-do-lado));
-  margin-left: var(--folha-do-lado);
+  width: calc(var(--na-tela-folha) - 2 * var(--esp-20));
+  margin-left: var(--esp-20);
 }
 .texto > .folha-ultima {
-  margin-bottom: calc(28px + var(--folha-embaixo));
+  margin-bottom: calc(var(--esp-28) + var(--esp-20));
 }
 /* Uma folha com uma linha só não encolhe quando se escreve a primeira letra. */
 .texto > .folha-curta {
@@ -123,8 +120,8 @@
   display: none;
 }
 .texto > .pagina-nova:has(+ .na-folha) {
-  width: calc(var(--largura-da-folha) - 2 * var(--folha-do-lado));
-  margin-left: var(--folha-do-lado);
+  width: calc(var(--na-tela-folha) - 2 * var(--esp-20));
+  margin-left: var(--esp-20);
 }
 /* A folha é o cartão: a tabela e a figura dela perdem o delas (o contorno do bloco, a alça e o ⚙ continuam). */
 .texto > figure.figura.na-folha,
@@ -152,8 +149,4 @@
 /* No fundo escolhido (R20c), o contorno do escuro é a linha desse fundo. */
 html[data-tema="escuro"][data-fundo] .na-tela > .folha .texto {
   --sombra-deitada: 0 0 0 1px var(--linha);
-}
-/* No modo foco, o nome fica como os outros parágrafos. */
-.texto.modo-foco .folha-deitada__linha {
-  color: var(--foco-outros);
 }

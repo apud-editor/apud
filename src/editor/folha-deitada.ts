@@ -33,8 +33,8 @@ function peca(ordem: number, nome: string) {
     el.style.setProperty("anchor-name", `--folha-${ordem}`);
     const papel = document.createElement("div");
     papel.className = "folha-deitada__papel";
-    papel.style.setProperty("top", `calc(anchor(--folha-${ordem} bottom) + var(--folha-vao))`);
-    papel.style.setProperty("bottom", `calc(anchor(--folha-${ordem}-fim bottom) - var(--folha-embaixo))`);
+    papel.style.setProperty("top", `calc(anchor(--folha-${ordem} bottom) + var(--esp-8))`);
+    papel.style.setProperty("bottom", `calc(anchor(--folha-${ordem}-fim bottom) - var(--esp-20))`);
     const linha = document.createElement("div");
     linha.className = "folha-deitada__linha";
     const rotulo = document.createElement("span");
