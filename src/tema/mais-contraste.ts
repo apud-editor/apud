@@ -44,8 +44,8 @@ export function gravarMaisContraste(ligado: boolean, armazem: ArmazemDoContraste
 
 const raizDaPagina = () => (typeof document === "undefined" ? null : document.documentElement);
 
-/** Desligado, a página fica sem o atributo: nada muda para quem não ligou. */
-function aplicar(ligado: boolean, raiz: HTMLElement): void {
+/** Desligado, a página fica sem o atributo: nada muda para quem não ligou. (A galeria das peças usa sem guardar nada.) */
+export function aplicarContraste(ligado: boolean, raiz: HTMLElement): void {
   if (ligado) raiz.setAttribute("data-contraste", "mais");
   else raiz.removeAttribute("data-contraste");
 }
@@ -58,14 +58,14 @@ const ouvintes = new Set<() => void>();
 export function escolherMaisContraste(ligado: boolean): void {
   gravarMaisContraste(ligado);
   const raiz = raizDaPagina();
-  if (raiz) aplicar(ligado, raiz);
+  if (raiz) aplicarContraste(ligado, raiz);
   ouvintes.forEach((f) => f());
 }
 
 /** Antes da primeira tela, como o tema; e de novo quando outra janela muda a escolha. */
 export function aplicarContrasteInicial(): void {
   const raiz = raizDaPagina();
-  if (raiz) aplicar(lerMaisContraste(), raiz);
+  if (raiz) aplicarContraste(lerMaisContraste(), raiz);
 }
 
 export function useMaisContraste(): boolean {

@@ -965,3 +965,6 @@ A R20a, a R20b e a R20c ele deu por certas no uso. A pinça do touchpad não faz
 
 ## Resolvido na R24 (27/12/2026)
 - **"1985. " no começo de um parágrafo virava lista, e o ano não era gravado.** Achado na verificação dos atalhos, em 27/12/2026; nunca esteve nas pendências (`documentos/estado/R24.md`).
+
+## Resolvido na R25 (27/12/2026)
+- **O contraste do programa inteiro e os temas de contraste do Windows** (saiu da R20c): a R20c tinha dado o fundo "Contraste" só à área do texto. Agora há "Mais contraste" em Preferências › Aparência, e o programa responde aos temas de contraste do Windows (`documentos/estado/R25.md`).

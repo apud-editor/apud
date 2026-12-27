@@ -88,7 +88,6 @@ A etapa 7 não mudou código: entregou a lista dos problemas, com a prioridade. 
 42. **O que a R6m-1 deixou** (o detalhe está em `documentos/estado/R6m-1.md`): (c) "Espaço antes", "Afastar da peça de cima" e "Subtítulo na mesma linha" de uma peça da Abertura só aparecem nas Configurações (**U5 da lista final:** confere e não atrapalhou); (g) a data de entrega em Dados é o campo de data do sistema: ver no Windows e, se não aparecer dd/mm/aaaa, trocar por campo de texto (**U7;** está em "A conferir no Windows"); (h) as páginas Citações e Referências podem juntar os dois cartões de Referências se ficarem curtos no uso (**U6:** não atrapalhou). (As letras a, b, e e f foram feitas na etapa 6; a d, a janelinha da referência ao rolar, fechou na R7c.)
 
 ## Em aberto, sem etapa
-- **O contraste do programa inteiro e os temas de contraste do Windows** (saiu da R20c): a R20c deu o fundo "Contraste" só à área do texto. Falta medir e acertar menus, botões, janelas e colunas, e respeitar os temas de contraste do Windows (`forced-colors`). Uma parte própria, depois da R20c.
 - **Os detalhes de abelha e colmeia** (R4a): o Francisco quer detalhes sutis que deem mais personalidade ao Apud, mas nenhuma proposta serviu (o ponto em cada ícone, o voo como divisória, a "dança" no carregando, as cores em favo foram recusados). O vazio ("a abelha saiu de casa", `documentos/consulta/reforma-decisoes-visual.md`, seção 8) foi a única ideia de abelha que deu certo na etapa 4. Sem prazo.
 
 ## Depois da V2

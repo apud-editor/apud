@@ -131,6 +131,68 @@ O app deve transmitir calma, clareza e rigor acadêmico. O protagonismo é do te
 - **`--logo`** (o nome "apud" e a abelha junto do favo): `#271602` no claro e `#ffffff` no escuro.
 - **`--logo-2`** (a palavra "editor" do logo, e mais nada; R16c): `#6b5a48` no claro e `#c9b8a3` no escuro.
 
+### Com "Mais contraste" (R25)
+
+Preferências › Aparência › "Mais contraste" (nasce desligado; `src/tema/mais-contraste.ts`). São as mesmas peças e os mesmos lugares, com linhas e letras mais fortes. Só estas variáveis trocam (`src/tema/mais-contraste.css`); as outras ficam como na tabela de cima, e as folhas brancas continuam com as do claro comum. A letra passa de 7:1 (menos `texto-2` sobre `hover-marcado` no escuro, 6,4:1, e a palavra atual do Localizar no escuro, 5,6:1); bordas, ícones e o traço passam de 4,5:1 (`src/pecas/contraste.test.ts`).
+
+| Nome | Claro | Escuro |
+| --- | --- | --- |
+| fundo | #ffffff | #000000 |
+| fundo-fichas | #ffffff | #000000 |
+| superficie | como hoje | #000000 |
+| campo | como hoje | #000000 |
+| linha | #767676 | #8a8a8a |
+| linha-leve | #949494 | #6e6e6e |
+| borda | #000000 | #ffffff |
+| texto | #000000 | #ffffff |
+| texto-2 | #333333 | #d6d6d6 |
+| icone | #000000 | #ffffff |
+| principal | #000000 | #ffffff |
+| principal-hover | #333333 | #d6d6d6 |
+| sobre-principal | como hoje | #000000 |
+| citacao | #6e3700 | #ffd166 |
+| mudou | #6e3700 | #ffd166 |
+| citacao-marcada | #ffe3bd | #4a3800 |
+| moldura-do-bloco | #6b6b6b | #a0a0a0 |
+| halo | rgba(0,0,0,.35) | rgba(255,255,255,.4) |
+| marcado | #dadada | #383838 |
+| hover | #ececec | #262626 |
+| hover-marcado | #c8c8c8 | #474747 |
+| hover-linha | #f2f2f2 | #1c1c1c |
+| escolhida | como hoje | #3d3d3d |
+| etiqueta | #dedede | #3d3d3d |
+| selecao | #c8c8c8 | #555555 |
+| tabela-cabecalho | #efefef | #1c1c1c |
+| tabela-linha | #6b6b6b | #a0a0a0 |
+| quebra | #6b6b6b | #a0a0a0 |
+| linha-mais | #6b6b6b | #a0a0a0 |
+| foco-outros | #767676 | #949494 |
+| foco-citacao-fora | #9a6433 | #bd9a4e |
+| perigo | #8f0f1b | #ffb3ad |
+| falta-letra | #35177a | como hoje |
+| falta-faixa | #4f2f96 | #cbb8ff |
+| apagado | #949494 | #6e6e6e |
+| logo-2 | #4a3b2c | como hoje |
+| pasta-mel | #5f3e00 | #ffca4d |
+| pasta-azul | #154a6b | como hoje |
+| pasta-verde | #27502b | #aedaa3 |
+| pasta-rosa | #7c2456 | como hoje |
+| pasta-violeta | #452d85 | #c8b7fa |
+| pasta-terra | #6b3218 | #f2b797 |
+
+Além das cores: o escolhido numa faixa de opções ganha um contorno de 1,5 px em `texto` (o cartão de um trabalho não); o traço de "onde você está" e as marcas de arrastar e ajustar (`traco-lugar`) passam de mel para `texto`; `sombra-topo` e `sombra-folha` acompanham `linha` e `tabela-linha`. A marca continua em mel. Com o fundo do texto também em "Contraste", o texto é igual ao do fundo "Padrão".
+
+### O tema de contraste do Windows (R25)
+
+Com um tema de contraste ligado (`forced-colors: active`), o Windows troca as cores e apaga fundos e sombras, e manda mais que "Mais contraste" (o interruptor fica ligado e parado). **A regra, para toda tela ou peça nova: o que se sabe por uma cor de fundo ou por uma sombra precisa de outro sinal ali,** posto em `src/estilo/tema-do-windows.css` (um lugar só, com as cores do sistema):
+- o escolhido e o ligado: fundo `Highlight`, letra `HighlightText`; a linha ou o cartão escolhido de uma lista: contorno `Highlight`;
+- "onde você está" e as marcas de arrastar: `Highlight`;
+- o que flutua: contorno; o que não pode ser usado: `GrayText`;
+- a citação, a remissão e o valor mudado: sublinhado pontilhado (ondulado com aviso);
+- as cores que a pessoa escolheu (pastas, marca-textos) ficam; as folhas brancas também.
+
+Um `::before` não vale dentro de `:is()`. Toda tela nova se confere também com "Mais contraste" e com o tema de contraste simulado no Chrome (`forcedColors: "active"`), no claro e no escuro.
+
 ### Para onde foi cada uso do `destaque` (etapa 10)
 | Antes | Agora |
 | --- | --- |
@@ -744,7 +806,7 @@ A ordem para fazer ou mexer numa tela (foi a da etapa 6, uma parte por vez, e é
 3. **Os ícones pela peça `Icone`,** pelo nome da função (`src/pecas/funcoes.ts`). A marca segue o kit v5 (`v2-marca-revisao.md`, "A regra da marca, kit v5"), não o protótipo; os ícones do programa e do .apud saem de `scripts/icone-do-programa.ts` e `scripts/icone-do-trabalho.ts`.
 4. **As peças comuns de `src/pecas/`:** botões `Botao` e `BotaoDeIcone`; campos `CampoDeTexto` e `CampoComLista` (a lista é o `Menu` com `papel="lista"`); escolhas `EscolhaEntrePoucas` e `EscolhaComDescricao`; menu `BotaoDeMenu` ou `Menu`; janelinha `Janelinha`; janela `Janela` (ou `ConfirmacaoDePerda`); aviso `avisar()`; o "?" `Ajuda`; a dica do mouse com `data-dica` (nunca `title`; o que o editor põe no texto leva o atributo no `renderHTML`), e só se disser algo além do texto da tela. **Peça nova só entra se nenhuma serve, e com o aval do Francisco.**
 5. **O estilo da tela** num arquivo de `src/estilo/`, na ordem de `indice.css`, com o par de contraste dele em `src/pecas/contraste.test.ts`. **As cores pelo papel (seção 2):** o que se lê ou se aperta é tinta (`texto`, `principal`); o que mostra onde você está é o traço de mel com a letra em `texto` e peso 600; a citação é `citacao`; o valor mudado é `mudou`; o que pede atenção é flor. O mel nunca é letra de ação nem fundo de botão. O teste `src/tema/kit-tinta-e-mel.test.ts` barra o mel, a `citacao` e o `mudou` fora dos lugares deles. Uma folha branca nova (que fica branca também no escuro) entra na lista das folhas no começo do `tema.css`. O que for botão feito à mão ganha a área de clique de 24 × 24 px (`area-de-clique.css`). A moldura nunca rola: só as áreas de conteúdo, e só na vertical. Toda espera nova usa um dos três carregandos (seção 4, "O movimento") e entra numa das três listas de `src/marca/abelha.test.ts`.
-6. **Conferir:** num Chrome de verdade, nos dois temas, a 1400 e a 1000 px, com e sem movimento reduzido, pelo teclado, sem erros no console; `node scripts/medir-areas-de-clique.mjs` (nenhum "PEQUENO"); os testes de estilo e de contraste de `src/pecas/`. Toda peça ou opção nova de peça entra na galeria.
+6. **Conferir:** num Chrome de verdade, nos dois temas, também com "Mais contraste" e com o tema de contraste do Windows simulado (R25), a 1400 e a 1000 px, com e sem movimento reduzido, pelo teclado, sem erros no console; `node scripts/medir-areas-de-clique.mjs` (nenhum "PEQUENO"); os testes de estilo e de contraste de `src/pecas/`. Toda peça ou opção nova de peça entra na galeria.
 
 **As camadas da tela de escrita (R6e, pendência 30):** quem fica por cima de quem está escrito **num lugar só**, o bloco `--camada-*` do `src/tema/tema.css`, e nenhum CSS usa número solto de `z-index` acima de 3. Da de baixo para a de cima: as gavetas (`gaveta`), a tira de ícones (`tira`), a barrinha do Localizar (`localizar`), a Prévia como camada por cima do texto (`por-cima`), a barra de ferramentas (`barra`), o cabeçalho (`cabecalho`), os avisos (`aviso`), o véu e as janelas (`janela`) e, na frente de tudo, os menus, as janelinhas e as dicas (`flutua`). **O véu cobre o cabeçalho e a barra.** O teste `src/estilo/camadas-da-tela-de-escrita.test.ts` confere a ordem e que cada peça usa a camada dela.
 
