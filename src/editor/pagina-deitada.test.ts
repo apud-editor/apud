@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 // A página deitada no editor (R26a): deitar, pôr em pé, sair, e a folha que não se parte com nada que se faça nela.
 
+import { readFileSync } from "node:fs";
 import { Editor } from "@tiptap/core";
 import { CellSelection } from "@tiptap/pm/tables";
 import { NodeSelection, TextSelection } from "@tiptap/pm/state";
@@ -253,6 +254,8 @@ describe("sair da folha", () => {
     e.view.dispatch(escreverNoFimDaFolha(e.state, folhasDoTexto(e.state.doc)[0]));
     expect(desenho(e)).toBe("a [T x] b");
     expect(e.state.selection.from).toBe(inicioDe(e, 3) - 1);
+    // O papel não segura o clique: com ele no caminho, o cursor ia para o título da tabela.
+    expect(readFileSync("src/estilo/folha-deitada.css", "utf-8")).toMatch(/\.folha-deitada__papel \{[^}]*pointer-events: none;/);
   });
 
   it("Alt+Enter numa tabela no fim da folha escreve embaixo dela, na folha, e não no texto em pé", () => {

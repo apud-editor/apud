@@ -29,6 +29,8 @@
   border-radius: var(--canto-4);
   background: var(--superficie);
   box-shadow: var(--sombra-deitada);
+  /* O clique no papel é do texto: o cursor vai para o bloco mais perto, ou para uma linha nova embaixo da tabela. */
+  pointer-events: none;
 }
 
 /* A linha do nome é do programa: fica do tamanho de sempre com o zoom do texto (a lista de moldura.css). */
