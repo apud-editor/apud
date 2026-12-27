@@ -182,11 +182,13 @@ export function useArrastar(editor: EditorTipTap, folha: RefObject<HTMLElement |
           return;
         }
         const antes = medirAntes(blocosDesenhados(editor));
-        const levados = blocosDesenhados(editor).slice(primeiro, ultimo + 1).map(([no]) => no);
         editor.view.dispatch(tr);
         editor.view.focus();
         const depois = blocosDesenhados(editor);
-        const pousados = depois.filter(([no]) => levados.includes(no)).map(([, el]) => el);
+        // Pelo lugar, e não pelo nó: o bloco que entra numa página deitada (ou sai dela) é outro nó (R26a).
+        const quantos = ultimo - primeiro + 1;
+        const deAgora = lacuna! > ultimo ? lacuna! - quantos : lacuna!;
+        const pousados = depois.slice(deAgora, deAgora + quantos).map(([, el]) => el);
         deslizar(antes, depois, new Set(pousados));
         pousados.forEach(esconderAteOPouso);
         if (pousados[0]) copia?.pousar({ left: (editor.view.dom as HTMLElement).getBoundingClientRect().left, top: pousados[0].getBoundingClientRect().top });

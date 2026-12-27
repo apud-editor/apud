@@ -3255,7 +3255,7 @@ describe("os exemplos da versão 56 (R23): os trabalhos de antes do subscrito, d
       expect(mudado(56, mudar).ok).toBe(false);
       const hoje = mudado(57, mudar);
       if (!hoje.ok) throw new Error(hoje.erro);
-      expect(lerArquivo(escreverArquivo(hoje.trabalho))).toEqual(hoje);
+      expect(lerArquivo(escreverArquivo(hoje.trabalho))).toEqual({ ...hoje, versaoDoArquivo: VERSAO_DO_ARQUIVO });
     });
 
   it("um id repetido, entre títulos ou entre um título e uma figura, é recusado", () => {
@@ -3271,5 +3271,59 @@ describe("os exemplos da versão 56 (R23): os trabalhos de antes do subscrito, d
       (b: Blocos) => void paragrafo(b).trechos!.push({ referenciaCruzada: { alvo: "sec-1", soNumero: false } }),
     ])
       expect(mudado(57, mudar).ok).toBe(false);
+  });
+});
+
+describe("os exemplos da versão 57 (R26a): os trabalhos de antes da página deitada abrem como estão, com o mesmo PDF, Word e Markdown", () => {
+  // Gravados pelo Apud de antes da R26a (main em 540389a, 27/12/2026): o trabalho de teste, em ABNT, um trabalho em APA e um em duas
+  // colunas, frente e verso, com a numeração das linhas. Ao lado, o código Typst, o Word e o Markdown daquele Apud.
+  const pasta = join(import.meta.dirname, "exemplos");
+  for (const nome of ["trabalho-de-teste-versao-57", "titulo-capitulos-apa-versao-57", "duas-colunas-versao-57"]) {
+    const texto = readFileSync(join(pasta, `${nome}.apud`), "utf8");
+    const r = lerArquivo(texto);
+    if (!r.ok) throw new Error(r.erro);
+    const t = r.trabalho;
+    const n = normaDoTrabalho(t.modelo, estilosEmbutidos(), t.ajustes[t.modelo.identificacao.nome] ?? {}, t.documento.dados.idioma);
+    const opcoes = { titulo: t.nome, csl: n.csl };
+
+    it(`${nome}: o mesmo código Typst (o mesmo PDF), o mesmo Word e o mesmo Markdown`, async () => {
+      expect(JSON.parse(texto).versao).toBe(57);
+      expect(r.versaoDoArquivo).toBe(57);
+      expect(documentoParaTypstComLista(t.documento, n.modelo, opcoes)).toBe(readFileSync(join(pasta, `${nome}.typ`), "utf8"));
+      expect(await gabaritoDo({ doc: t.documento, modelo: n.modelo, opcoes })).toBe(readFileSync(join(pasta, `${nome}.word.xml`), "utf8"));
+      expect(documentoParaMarkdownComLista(t.documento, n.modelo, { csl: n.csl }).texto).toBe(readFileSync(join(pasta, `${nome}.md`), "utf8"));
+    }, 60_000);
+
+    it(`${nome}: regravado na versão de hoje, abre igual`, () => {
+      const regravado = escreverArquivo(t);
+      expect(JSON.parse(regravado).versao).toBe(VERSAO_DO_ARQUIVO);
+      expect(lerArquivo(regravado)).toEqual({ ...r, versaoDoArquivo: VERSAO_DO_ARQUIVO });
+    });
+  }
+
+  /** O arquivo da 57 com a marca `deitada` em todos os blocos de um tipo, dito da versão que se quer. */
+  const comAMarca = (versao: number, tipo: string, valor: unknown = true) => {
+    const j = JSON.parse(readFileSync(join(pasta, "trabalho-de-teste-versao-57.apud"), "utf8"));
+    j.versao = versao;
+    j.documento.versao = versao;
+    for (const b of doTexto(j.documento.blocos)) if (b.tipo === tipo) b.deitada = valor;
+    return lerArquivo(JSON.stringify(j));
+  };
+  // Só o texto: a Abertura, que vem antes da marca do fim dela, não deita.
+  const doTexto = <B extends { tipo: string; repetido?: true }>(blocos: B[]) => blocos.slice(blocos.findIndex((b) => b.repetido) + 1);
+  const tipos = [...new Set(doTexto(JSON.parse(readFileSync(join(pasta, "trabalho-de-teste-versao-57.apud"), "utf8")).documento.blocos as { tipo: string }[]).map((b) => b.tipo))];
+  for (const tipo of tipos)
+    it(`a página deitada num bloco "${tipo}": salvar e abrir a guarda; dita da 57, o arquivo está estragado`, () => {
+      expect(comAMarca(57, tipo).ok).toBe(false);
+      const hoje = comAMarca(58, tipo);
+      if (!hoje.ok) throw new Error(hoje.erro);
+      const deitados = hoje.trabalho.documento.blocos.filter((b) => b.deitada);
+      expect(deitados.length).toBeGreaterThan(0);
+      expect(deitados.every((b) => b.tipo === tipo)).toBe(true);
+      expect(lerArquivo(escreverArquivo(hoje.trabalho))).toEqual(hoje);
+    });
+
+  it("a marca só existe como verdadeira", () => {
+    for (const valor of [false, 1, "sim", null]) expect(comAMarca(58, "paragrafo", valor).ok).toBe(false);
   });
 });

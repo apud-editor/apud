@@ -24,6 +24,7 @@ import { PluginKey, TextSelection, type EditorState, type Transaction } from "@t
 import type { Excecoes, NivelDeTitulo } from "../documento/modelo";
 import { elementoDoNoDoEditor, NO_DA_CITACAO_LONGA } from "../documento/tiptap";
 import { excecoesQueValem } from "../modelos/excecoes";
+import { naMesmaFolha } from "./pagina-deitada";
 
 export type TipoDoTransformar = "texto" | `titulo${NivelDeTitulo}` | "citacao" | "lista" | "listaNumerada";
 
@@ -154,7 +155,8 @@ export function transformar(state: EditorState, para: TipoDoTransformar, base?: 
     const no = doc.child(i);
     if (i >= primeiro && i <= ultimo && TRANSFORMAVEIS.has(no.type.name)) {
       const ultimoGrupo = grupos[grupos.length - 1];
-      if (ultimoGrupo && ultimoGrupo.pos + ultimoGrupo.nos.reduce((s, n) => s + n.nodeSize, 0) === pos) ultimoGrupo.nos.push(no);
+      // Um bloco deitado e um em pé não se juntam na mesma citação nem na mesma lista (R26a).
+      if (ultimoGrupo && naMesmaFolha(ultimoGrupo.nos[0], no) && ultimoGrupo.pos + ultimoGrupo.nos.reduce((s, n) => s + n.nodeSize, 0) === pos) ultimoGrupo.nos.push(no);
       else grupos.push({ pos, nos: [no] });
     }
     pos += no.nodeSize;
@@ -165,6 +167,7 @@ export function transformar(state: EditorState, para: TipoDoTransformar, base?: 
   const elemento = elementoDoTipo(para);
   const paraLista = para === "lista" ? "bulletList" : para === "listaNumerada" ? "orderedList" : null;
   const novoParagrafo = (conteudo: Fragment, excecoes?: Excecoes) => schema.nodes.paragraph.create(excecoes ? { excecoes } : null, conteudo);
+  const naFolha = (nos: NoPM[], deitada: unknown) => (deitada ? nos.map((n) => n.type.create({ ...n.attrs, deitada }, n.content, n.marks)) : nos);
   // O cursor e o fim da seleção: em que linha estavam e a que distância do começo dela.
   const ondeEstava = (p: number, linhas: Linha[]) => {
     const k = linhas.findIndex((l) => p >= l.inicio && p <= l.inicio + l.conteudo.size);
@@ -238,7 +241,7 @@ export function transformar(state: EditorState, para: TipoDoTransformar, base?: 
         novos.push(no);
       }
     }
-    tr.replaceWith(g.pos, fimDoGrupo, novos);
+    tr.replaceWith(g.pos, fimDoGrupo, naFolha(novos, g.nos[0].attrs.deitada));
     g.nos.forEach((n, i) => registrarSaidas(n, ficaram[i], saiu));
     const de = ondeEstava($from.pos, linhas);
     const ate = ondeEstava($to.pos, linhas);

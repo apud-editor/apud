@@ -2,7 +2,7 @@
 // O editor preenche este "controle remoto" quando fica pronto.
 
 import type { Transaction } from "@tiptap/pm/state";
-import type { ItemDeInserir, OpcaoDeInserir } from "./lista-de-inserir";
+import type { SituacaoDaLista, OpcaoDeInserir } from "./lista-de-inserir";
 import type { GeracaoDosPassos } from "./historico-unico";
 import type { OpcoesDoBloco } from "./opcoes-do-bloco";
 import type { TrechoAnotado } from "./usar-trecho";
@@ -42,7 +42,7 @@ export interface ComandosDoEditor {
   /** O campo de uma nota está aberto por cima do texto. */
   escrevendoNaNota: () => boolean;
   /** O que, entre os itens únicos da lista de inserir, já existe no trabalho (para mostrar "ir até"). */
-  jaExistem: () => ReadonlySet<NonNullable<ItemDeInserir["unico"]>>;
+  jaExistem: () => SituacaoDaLista;
   /** Sem referências cadastráveis a tela não tem "Citar @". */
   podeCitar: boolean;
   /** Leva o cursor ao bloco número `indice` do texto e o põe no meio da tela. */

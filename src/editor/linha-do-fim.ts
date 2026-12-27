@@ -4,6 +4,7 @@
 
 import { Plugin } from "@tiptap/pm/state";
 import { TrailingNode } from "@tiptap/extensions";
+import { comoEsta } from "./pagina-deitada";
 
 export const LinhaDoFim = TrailingNode.extend({
   addProseMirrorPlugins() {
@@ -13,6 +14,8 @@ export const LinhaDoFim = TrailingNode.extend({
           ...original.spec,
           appendTransaction(transacoes, antes, depois) {
             const tr = original.spec.appendTransaction?.call(this, transacoes, antes, depois);
+            // R26a: a linha do fim é em pé, também depois de uma página deitada.
+            if (tr) comoEsta(tr);
             if (tr && !transacoes.some((t) => t.docChanged && t.getMeta("addToHistory") !== false)) tr.setMeta("addToHistory", false);
             return tr;
           },

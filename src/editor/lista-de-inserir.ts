@@ -12,6 +12,7 @@ import type { EditorState } from "@tiptap/pm/state";
 import type { ItemDoMenu } from "../pecas/Menu";
 import type { NomeDeIcone } from "../pecas/funcoes";
 import type { PecaDaAbertura } from "../telas/pecas-da-abertura";
+import { NOME_DE_POR_EM_PE, selecaoDeitada } from "./pagina-deitada";
 import { NO_DA_LISTA_DE_REFERENCIAS, NO_DO_GLOSSARIO } from "../documento/tiptap";
 import { ATALHO_DA_NOTA, ATALHO_DA_TABELA, ATALHO_DO_IDIOMA, ATALHO_DO_TERMO } from "../telas/atalhos";
 
@@ -33,6 +34,7 @@ export type OpcaoDeInserir =
   | "referencia-da-obra"
   | "epigrafe"
   | "pagina-em-branco"
+  | "pagina-deitada"
   | "indice-remissivo"
   | "marcar-no-indice"
   | "marcar-idioma"
@@ -68,7 +70,12 @@ export interface ItemDeInserir {
   buscas: string[];
   /** Um item só no trabalho: se já existe, a linha mostra "ir até" e o clique leva até ele. */
   unico?: "lista-de-referencias" | "glossario";
+  /** O nome que o item ganha com o cursor já numa página deitada (R26a): ali, ele a desfaz. */
+  naPaginaDeitada?: string;
 }
+
+/** O nome do item agora, conforme o que há no trabalho e onde está o cursor (`jaExistem`). */
+export const rotuloDoItem = (i: ItemDeInserir, situacao: SituacaoDaLista | undefined): string => (i.naPaginaDeitada && situacao?.has("na-pagina-deitada") ? i.naPaginaDeitada : i.rotulo);
 
 /** A lista, na ordem em que aparece (o "…" é de quem abre uma janela antes de agir, como pede a voz da ficha) (a ordem do grupo e, dentro dele, a de quem escreve). */
 export const ITENS_DE_INSERIR: ItemDeInserir[] = [
@@ -90,6 +97,7 @@ export const ITENS_DE_INSERIR: ItemDeInserir[] = [
   // Página
   { id: "quebra", rotulo: "Quebra de página", grupo: "pagina", icone: "quebra-de-pagina", atalho: "Ctrl+Enter", opcao: "quebra", buscas: ["quebra", "pagina", "página", "nova pagina", "salto"] },
   { id: "pagina-em-branco", rotulo: "Página em branco", grupo: "pagina", icone: "pagina-em-branco", opcao: "pagina-em-branco", buscas: ["folha em branco", "vazia"] },
+  { id: "pagina-deitada", rotulo: "Página deitada", naPaginaDeitada: NOME_DE_POR_EM_PE, grupo: "pagina", icone: "pagina-deitada", opcao: "pagina-deitada", buscas: ["paisagem", "horizontal", "virar", "larga", "landscape", "por em pe", "retrato"] },
   { id: "espaco", rotulo: "Espaço", grupo: "pagina", icone: "espaco", atalho: "Ctrl+Shift+Enter", opcao: "espaco", buscas: ["espaço", "linha em branco", "linhas em branco", "pular linha", "distancia", "distância"] },
   // Partes do trabalho
   { id: "referencias", rotulo: "Lista de referências", grupo: "partes", icone: "lista-de-referencias", opcao: "lista-de-referencias", unico: "lista-de-referencias", buscas: ["referencias", "referências", "bibliografia", "lista final"] },
@@ -99,9 +107,13 @@ export const ITENS_DE_INSERIR: ItemDeInserir[] = [
   { id: "indice-remissivo", rotulo: "Índice remissivo", grupo: "partes", icone: "indice-remissivo", opcao: "indice-remissivo", buscas: ["indice", "índice", "remissivo", "onomastico", "onomástico", "assuntos", "nomes", "remissiva"] },
 ];
 
-/** O que, entre os itens de um só, já existe no trabalho. */
-export function jaExistem(estado: Pick<EditorState, "doc">): Set<NonNullable<ItemDeInserir["unico"]>> {
-  const achados = new Set<NonNullable<ItemDeInserir["unico"]>>();
+/** O que a lista precisa saber do trabalho: os itens de um só que já existem e se o cursor está numa página deitada. */
+export type SituacaoDaLista = ReadonlySet<NonNullable<ItemDeInserir["unico"]> | "na-pagina-deitada">;
+
+/** O que, entre os itens de um só, já existe no trabalho; e "na-pagina-deitada", quando o cursor está numa (R26a). */
+export function jaExistem(estado: EditorState): SituacaoDaLista {
+  const achados = new Set<NonNullable<ItemDeInserir["unico"]> | "na-pagina-deitada">();
+  if (selecaoDeitada(estado)) achados.add("na-pagina-deitada");
   estado.doc.forEach((no) => {
     if (no.type.name === NO_DA_LISTA_DE_REFERENCIAS) achados.add("lista-de-referencias");
     else if (no.type.name === NO_DO_GLOSSARIO) achados.add("glossario");
@@ -123,7 +135,7 @@ export interface ComoMontar {
   /** A Abertura: sem isto (um editor sem trabalho em volta), o grupo não aparece. */
   abertura?: PecasNaLista;
   /** O que já existe e é único (de `jaExistem`). */
-  existentes?: ReadonlySet<NonNullable<ItemDeInserir["unico"]>>;
+  existentes?: SituacaoDaLista;
   /** Sem isto, a linha da citação sai da lista (um trabalho sem obras e sem biblioteca não cita). */
   podeCitar?: boolean;
   /** Só estes ids (a "/" mostra o que a busca deixou). Sem isto, todos. */
@@ -147,7 +159,7 @@ export function itensDoMenuDeInserir({ existentes, podeCitar = true, somente, na
       saida.push({
         tipo: "item",
         id: i.id,
-        rotulo: i.rotulo,
+        rotulo: rotuloDoItem(i, existentes),
         ...(i.icone ? { icone: i.icone } : {}),
         ...(jaTem ? { irAte: true } : i.atalho ? { atalho: i.atalho } : {}),
         ...(naSeta !== undefined ? { naSeta: naSeta === i.id } : {}),

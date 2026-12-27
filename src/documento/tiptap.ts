@@ -146,6 +146,12 @@ export function blocosDoEditor(json: JSONContent): Bloco[] {
 
 /** Os blocos do Apud que um nó do topo do editor dá (nenhum ou um: a referência da obra sem a obra não dá nenhum). */
 export function blocosDoNo(no: JSONContent): Bloco[] {
+  const blocos = blocosSemAFolha(no);
+  // A página deitada (R26a): a marca vale para qualquer bloco, e por isso se lê num lugar só.
+  return no.attrs?.deitada === true ? blocos.map((b) => ({ ...b, deitada: true })) : blocos;
+}
+
+function blocosSemAFolha(no: JSONContent): Bloco[] {
   switch (no.type) {
     case "paragraph":
       return [{ tipo: "paragrafo", trechos: trechosDe(no), ...excecoesDe(no) }];
@@ -499,6 +505,11 @@ export function editorDosBlocos(blocos: Bloco[]): JSONContent {
 }
 
 function noDoBloco(b: Bloco): JSONContent {
+  const no = noSemAFolha(b);
+  return b.deitada ? { ...no, attrs: { ...no.attrs, deitada: true } } : no;
+}
+
+function noSemAFolha(b: Bloco): JSONContent {
   switch (b.tipo) {
     case "paragrafo":
       return comTexto(b.excecoes ? { type: "paragraph", attrs: { excecoes: { ...b.excecoes } } } : { type: "paragraph" }, b.trechos);

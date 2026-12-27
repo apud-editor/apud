@@ -32,7 +32,7 @@ describe("a tabela função → ícone (reforma-decisoes-visual.md, seção 4)",
   it("o teste leu as tabelas (e não zero linhas)", () => {
     expect(principal.length).toBeGreaterThan(45);
     expect(lucide.length).toBe(4);
-    expect(inserir.length).toBe(7);
+    expect(inserir.length).toBe(8);
   });
 
   const porFuncao = (funcao: string) => NOMES_DE_ICONE.filter((n) => FUNCOES[n].funcao === funcao);
@@ -121,7 +121,7 @@ describe("a tabela função → ícone (reforma-decisoes-visual.md, seção 4)",
   });
 
   it("a Nota de rodapé e a Quebra de página são desenhos do Apud, diferentes um do outro (R14g), e estão no documento", () => {
-    for (const nome of ["nota-de-rodape", "quebra-de-pagina"] as const) {
+    for (const nome of ["nota-de-rodape", "quebra-de-pagina", "pagina-deitada"] as const) {
       expect(FUNCOES[nome].traco).toBe(`desenhado:${nome}`);
       for (const t of TRACOS[FUNCOES[nome].traco]) expect(visual).toContain(t.d!);
     }

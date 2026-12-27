@@ -199,13 +199,15 @@
 //  57. Parte R23. A marca "subscrito"; o `id` do título, do apêndice e do
 //      anexo, e "só o número" na referência cruzada. Sem conversão. Detalhes
 //      em src/arquivos/formato.ts.
+//  58. Parte R26a. A página deitada: a marca `deitada` em qualquer bloco do
+//      texto. Sem conversão. Detalhes em src/arquivos/formato.ts.
 
 import type { Citacao, Data, Referencia } from "./referencias";
 
 export * from "./referencias";
 
 /** Versão do formato. Sobe quando o formato mudar, para os arquivos antigos serem convertidos. */
-export const VERSAO_DO_FORMATO = 57;
+export const VERSAO_DO_FORMATO = 58;
 
 /** A versão mais antiga do documento que este Apud lê (a primeira da versão 2). */
 export const PRIMEIRA_VERSAO_DO_FORMATO = 5;
@@ -760,7 +762,7 @@ export interface Indice {
  * da Abertura, no começo de um capítulo: os parágrafos e a autoria, recuada como a
  * da Abertura, na ordem do texto (sem página própria).
  */
-export type Bloco =
+export type Bloco = (
   | Titulo
   | Paragrafo
   | Lista
@@ -775,7 +777,17 @@ export type Bloco =
   | ParteDepoisDoTexto
   | Glossario
   | Indice
-  | Epigrafe;
+  | Epigrafe
+) &
+  NaPaginaDeitada;
+
+/**
+ * A página deitada (R26a; versão 58): o bloco sai numa página virada. Os blocos vizinhos com a marca formam uma folha só,
+ * e assim não há começo nem fim que alguém possa esquecer. Só o texto tem: a Abertura fica de fora.
+ */
+export interface NaPaginaDeitada {
+  deitada?: true;
+}
 
 /** Os tipos de bloco que começam uma parte depois do texto e terminam a de antes. */
 export const ehParteDepoisDoTexto = (b: Bloco): b is ParteDepoisDoTexto => b.tipo === "apendice" || b.tipo === "anexo";

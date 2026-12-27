@@ -93,6 +93,7 @@ import { abrirReferenciaNoCursor, alvoComIdentificador, ControleDaReferenciaCruz
 import { ReferenciasCruzadasNoTexto } from "./partes";
 import { inserirParteDoTrabalho } from "./partes-na-tela";
 import { ALTURA_DA_LISTA_DE_INSERIR, ITENS_DE_INSERIR, itensDoMenuDeInserir, jaExistem } from "./lista-de-inserir";
+import { deitarOuPorEmPe } from "./pagina-deitada";
 import type { PecaDaAbertura, PedidoDaAbertura } from "../telas/pecas-da-abertura";
 import { Menu, type ItemDoMenu } from "../pecas/Menu";
 import { naLinha, noPonto } from "../pecas/posicao";
@@ -956,7 +957,12 @@ export default function Editor({
         if (!irAteOBloco(editor, NO_DA_LISTA_DE_REFERENCIAS)) editor.chain().focus().insertContent({ type: NO_DA_LISTA_DE_REFERENCIAS }).run();
       } else if (o === "epigrafe") inserirEpigrafe(editor.chain().focus()).run();
       else if (o === "pagina-em-branco") editor.chain().focus().insertContent({ type: NO_DA_PAGINA_EM_BRANCO }).run();
-      else if (o === "indice-remissivo") editor.chain().focus().insertContent({ type: NO_DO_INDICE, attrs: { lista: "todos", remissivas: [] } }).run();
+      else if (o === "pagina-deitada") {
+        // Um passo só do Ctrl+Z, separado do que se escreveu antes (R26a).
+        const tr = deitarOuPorEmPe(editor.state);
+        if (tr) despacharComoPasso(editor.view, tr);
+        editor.commands.focus();
+      } else if (o === "indice-remissivo") editor.chain().focus().insertContent({ type: NO_DO_INDICE, attrs: { lista: "todos", remissivas: [] } }).run();
       else if (o === "marcar-no-indice") marcarNoIndiceRef.current();
       else if (o === "marcar-idioma") marcarIdiomaRef.current();
       else if (o === "referencia") controle.aoPedir?.("referencia");

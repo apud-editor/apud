@@ -100,6 +100,15 @@ const TIPOS_SEM_ORDEM: TipoDeBloco[] = [
     soNaBarra: true,
   },
   {
+    // R26a: a página virada, com o que está selecionado, a tabela do cursor ou nada ainda.
+    id: "pagina-deitada",
+    rotulo: "Página deitada",
+    buscas: ["paisagem", "horizontal", "virar", "larga", "landscape", "por em pe", "retrato"],
+    aplicar: (c) => c,
+    ativo: () => false,
+    soNaBarra: true,
+  },
+  {
     // Etapa 3n-4b: a epígrafe no começo de um capítulo (frase e autoria, escritas no próprio lugar).
     id: "epigrafe",
     rotulo: "Epígrafe",

@@ -66,6 +66,7 @@ import { nosDaEpigrafe } from "./epigrafe";
 import { DestaqueNaTabela } from "./destaque-na-tabela";
 import { EntrarNasReferencias } from "./entrar-nas-referencias";
 import { DICA_DO_CONVITE, dicaDoParagrafoVazio, EspacoEntreBlocos, novoParagrafoNoMesmoBloco, sairParaOProximo, TecladoDaCitacao } from "./fluidez";
+import { naMesmaFolha, PaginaDeitada } from "./pagina-deitada";
 import { excecoesAoTrocarDeLista, TransformarBloco } from "./transformar";
 import { ListaDoApud, ListaEmSequenciaDoApud, ParagrafoDoApud, TipoDoBlocoRapido, TituloDoApud } from "./tipo-do-bloco";
 import { referenciaDoNo } from "./alvos-no-editor";
@@ -157,7 +158,7 @@ export function sairDaListaParaOTexto(state: EditorState): Transaction | null {
   const tr = state.tr.delete($from.before(2), $from.after(2));
   const fim = tr.mapping.map($from.after(1), -1);
   const abaixo = tr.doc.nodeAt(fim);
-  if (abaixo?.type.name === "paragraph" && abaixo.content.size === 0) return tr.setSelection(TextSelection.create(tr.doc, fim + 1));
+  if (abaixo?.type.name === "paragraph" && abaixo.content.size === 0 && naMesmaFolha(abaixo, lista)) return tr.setSelection(TextSelection.create(tr.doc, fim + 1));
   tr.insert(fim, state.schema.nodes.paragraph.create());
   return tr.setSelection(TextSelection.create(tr.doc, fim + 1));
 }
@@ -988,6 +989,8 @@ export function extensoesDoApud(
       trailingNode: false,
     }),
     LinhaDoFim,
+    // R26a: a página deitada, na tela e no texto.
+    PaginaDeitada,
     HistoricoUnico,
     BarrasDoAlcanceNoEditor,
     ParagrafoDoApud,

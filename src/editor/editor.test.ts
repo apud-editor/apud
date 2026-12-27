@@ -20,17 +20,20 @@ describe("barra /", () => {
     expect(buscarBlocos("titulo").map((t) => t.rotulo)).toEqual(["Título 1", "Título 2", "Título 3", "Título 4", "Título 5"]);
     expect(buscarBlocos("t3").map((t) => t.rotulo)).toEqual(["Título 3"]);
     expect(buscarBlocos("alinea").map((t) => t.rotulo)).toEqual(["Lista"]);
-    expect(buscarBlocos("").length).toBe(28);
+    expect(buscarBlocos("").length).toBe(29);
     expect(buscarBlocos("bibliografia").map((t) => t.rotulo)).toEqual(["Lista de referências"]);
     expect(buscarBlocos("referencias").map((t) => t.rotulo)).toEqual(["Lista de referências"]);
+    // R26a: a página deitada, pelas palavras de quem não sabe o nome dela.
+    for (const busca of ["paisagem", "horizontal", "virar", "larga", "landscape", "deitada"]) expect(buscarBlocos(busca).map((t) => t.rotulo)).toEqual(["Página deitada"]);
     expect(buscarBlocos("quebra").map((t) => t.rotulo)).toEqual(["Quebra de página"]);
     // R8c: a Abertura entra na “/” só para quem escreve o nome; o bloco leva a peça, que é o que o Enter entrega à Abertura.
     const peca = { id: "abertura:capa", rotulo: "Capa", buscas: [], pedido: { acao: "adicionar" as const, tipo: "capa" as const }, onde: "ambos" as const };
-    expect(buscarBlocos("", [peca]).length).toBe(28);
+    expect(buscarBlocos("", [peca]).length).toBe(29);
     expect(buscarBlocos("capa", [peca]).map((t) => t.rotulo)).toContain("Capa");
     expect(buscarBlocos("capa", [peca]).find((t) => t.rotulo === "Capa")?.peca).toBe(peca);
     // 3n-4b: a página em branco também é achada por "pagina"; a quebra, por "quebra".
-    expect(buscarBlocos("pagina").map((t) => t.rotulo)).toEqual(["Quebra de página", "Página em branco"]);
+    expect(buscarBlocos("pagina").map((t) => t.rotulo)).toEqual(["Quebra de página", "Página em branco", "Página deitada"]
+);
     expect(buscarBlocos("pagina em branco").map((t) => t.rotulo)).toEqual(["Página em branco"]);
     expect(buscarBlocos("epigrafe").map((t) => t.rotulo)).toEqual(["Epígrafe"]);
     // 3n-4c-2: o índice remissivo é achado por "indice", "remissivo" e "onomastico".
