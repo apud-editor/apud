@@ -5,7 +5,8 @@
 //   de uns 5 cm, que não se mede). O Apud põe no lugar um parágrafo vazio com
 //   uma borda em cima de 0,5 pt, do comprimento do modelo (`forma.notas.filete`,
 //   5 cm na ABNT): o recuo direito é a largura do texto menos o filete. O mesmo
-//   vale para a nota que continua na página seguinte (como no PDF).
+//   vale para a nota que continua na página seguinte (como no PDF). Com
+//   páginas deitadas (R26a), o comprimento é o de uma tabulação sublinhada.
 // - As notas de fim não têm filete no PDF: o separador delas fica vazio.
 // - O lugar das notas de fim (no fim de cada seção) e os algarismos delas, que
 //   o Word lê nas configurações do documento (`settings.xml`).
@@ -37,7 +38,7 @@ import type { FormaResolvida } from "../forma";
 import { letraDoApud } from "../forma/letras";
 import { emPontos } from "../forma/medidas";
 import { larguraDoTextoNaPagina } from "../forma/tabelas";
-import { meiosPontos, twipsDeCm } from "./medidas";
+import { meiosPontos, twipsDeCm, twipsDePontos } from "./medidas";
 import { semControles } from "../documento/texto-limpo";
 import { comAsMarcasDaHifenizacao } from "./hifenizacao";
 import { comAsListasArrumadas, noXml, type ItemDaLista } from "./listas";
@@ -55,6 +56,23 @@ export function paragrafoDoFilete(forma: FormaResolvida): string {
     `<w:p><w:pPr><w:pBdr><w:top w:val="single" w:sz="4" w:space="0" w:color="auto"/></w:pBdr>` +
     `<w:spacing w:before="0" w:after="0" w:line="240" w:lineRule="auto"/><w:ind w:left="0" w:right="${direito}" w:firstLine="0"/>` +
     `<w:rPr><w:sz w:val="${meiosPontos(forma.notas.tamanho)}"/></w:rPr></w:pPr></w:p>`
+  );
+}
+
+/**
+ * O mesmo filete num trabalho com páginas deitadas (R26a). O separador é um só para o arquivo inteiro, e o recuo direito, que
+ * conta com a página em pé, deixaria o filete mais comprido na virada: aqui ele é uma tabulação sublinhada, do comprimento
+ * do modelo em qualquer página. A altura do parágrafo continua a mesma.
+ */
+export function paragrafoDoFileteEmQualquerPagina(forma: FormaResolvida): string {
+  const filete = Math.min(emPontos(forma.notas.filete) / PONTOS_POR_CM, larguraDoTextoNaPagina(forma.modelo));
+  if (filete <= 0) return PARAGRAFO_VAZIO;
+  const doFilete = 6;
+  const resto = Math.max(0, twipsDePontos(emPontos(forma.notas.tamanho) * 1.15 - doFilete));
+  return (
+    `<w:p><w:pPr><w:tabs><w:tab w:val="left" w:pos="${twipsDeCm(filete)}"/></w:tabs>` +
+    `<w:spacing w:before="0" w:after="${resto}" w:line="${twipsDePontos(doFilete)}" w:lineRule="exact"/><w:ind w:left="0" w:right="0" w:firstLine="0"/></w:pPr>` +
+    `<w:r><w:rPr><w:sz w:val="${meiosPontos(forma.notas.tamanho)}"/><w:u w:val="single"/></w:rPr><w:tab/></w:r></w:p>`
   );
 }
 
@@ -173,7 +191,8 @@ export function depoisDeMontar(bytes: Uint8Array, forma: FormaResolvida, extras:
     const xml = arquivos[nome];
     if (xml) arquivos[nome] = strToU8(f(strFromU8(xml)));
   };
-  trocar("word/footnotes.xml", (xml) => comOsSeparadores(xml, "footnote", paragrafoDoFilete(forma)));
+  const temPaginaDeitada = /<w:pgSz\b[^>]*w:orient="landscape"/.test(strFromU8(arquivos["word/document.xml"]));
+  trocar("word/footnotes.xml", (xml) => comOsSeparadores(xml, "footnote", temPaginaDeitada ? paragrafoDoFileteEmQualquerPagina(forma) : paragrafoDoFilete(forma)));
   trocar("word/endnotes.xml", (xml) => comOsSeparadores(xml, "endnote", PARAGRAFO_VAZIO));
   if (forma.notas.lugar !== "pe") trocar("word/settings.xml", comAsNotasDeFim);
   if (forma.pagina.impressa.invertidasNoVerso) trocar("word/settings.xml", comAsMargensEspelhadas);

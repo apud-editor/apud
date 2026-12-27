@@ -57,6 +57,19 @@ describe("os dados do trabalho, no alto do arquivo", () => {
   });
 });
 
+describe("a página deitada (R26a)", () => {
+  it("não muda o texto: o Markdown não tem folhas", () => {
+    const blocos: Bloco[] = [
+      { tipo: "paragrafo", trechos: [tx("Antes.")] },
+      { tipo: "titulo", nivel: 1, trechos: [tx("Dentro")] },
+      { tipo: "paragrafo", trechos: [tx("Também.")] },
+      { tipo: "paragrafo", trechos: [tx("Depois.")] },
+    ];
+    const deitados = blocos.map((b, i): Bloco => (i === 1 || i === 2 ? { ...b, deitada: true } : b));
+    expect(md(deitados).texto).toBe(md(blocos).texto);
+  });
+});
+
 describe("os títulos", () => {
   const titulos: Bloco[] = [
     { tipo: "titulo", nivel: 1, trechos: [tx("Introdução")] },

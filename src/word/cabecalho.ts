@@ -33,6 +33,7 @@ import {
   type ParagraphChild,
 } from "docx";
 import type { FormaResolvida } from "../forma";
+import { formaDeitada } from "../forma/pagina-deitada";
 import type { LugarDoNumero, ParteDaNumeracao } from "../forma/pagina";
 import { marcasDoDestaque } from "./estilos";
 import type { imagemNoWord } from "./imagens";
@@ -67,6 +68,8 @@ export interface CabecalhoDaSecao {
   secao?: TituloDaSecao;
   /** A imagem de fundo sai nas páginas da seção. */
   fundo: boolean;
+  /** As páginas da seção estão deitadas (R26a): o lugar de cada peça se conta na largura da página virada. */
+  deitada?: boolean;
 }
 
 type Lado = "esquerda" | "centro" | "direita";
@@ -109,11 +112,12 @@ export function campoQueGuardaAForma(instrucao: string, resultado: string, run: 
 /** A chave do cabeçalho de uma seção: seções seguidas com a mesma chave usam o mesmo (o "vincular ao anterior" do Word). */
 export function chaveDoCabecalho(c: CabecalhoDaSecao): string {
   const secao = !c.secao || "nenhum" in c.secao ? "" : "campo" in c.secao ? "campo" : `texto:${c.secao.texto}`;
-  return JSON.stringify([c.parte.parte, c.mostra, secao, c.fundo]);
+  return JSON.stringify([c.parte.parte, c.mostra, secao, c.fundo, !!c.deitada]);
 }
 
 /** O cabeçalho e o rodapé de uma seção: o da frente (ímpar) e, em frente e verso, o do verso (par). */
 export function cabecalhosDaSecao(p: PaginaDoWord, c: CabecalhoDaSecao): { headers: { default: Header; even?: Header }; footers?: { default: Footer; even?: Footer } } {
+  if (c.deitada) p = { ...p, forma: formaDeitada(p.forma) };
   const verso = p.forma.pagina.numeracao.lugarNoVerso;
   const header = (lado: "frente" | "verso") => new Header({ children: [paragrafo(p, c, lado, "alto")] });
   const footer = (lado: "frente" | "verso") => new Footer({ children: [paragrafo(p, c, lado, "pe")] });

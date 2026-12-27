@@ -60,6 +60,7 @@ import {
   type CitacaoLonga,
   type Documento,
   type Epigrafe,
+  type NaPaginaDeitada,
   type Excecoes,
   type Figura,
   type Glossario,
@@ -93,7 +94,8 @@ import {
 import { paragrafosDaCitacaoNoWord } from "../forma/citacoes";
 import { dadosParaAsPropriedades, tituloDasPropriedades } from "../forma/pecas";
 import { paginaNaoContadaSai } from "../forma/pagina";
-import { larguraDoTextoNaPagina } from "../forma/tabelas";
+import { larguraDoTextoDeitado, larguraDoTextoNaPagina } from "../forma/tabelas";
+import { formaDeitada } from "../forma/pagina-deitada";
 import {
   alturaDaLinhaSimplesEmPontos,
   espacoDaEntrelinhaEmPontos,
@@ -466,6 +468,8 @@ function montar(
       ? capitulosDasIlustracoes(doc, forma, dentroDeParte)
       : new Map(),
   };
+  // R26a: as da página deitada cabem na largura dela.
+  const ilustracoesDeitadas: ContextoDasIlustracoes = { ...ilustracoes, forma: formaDeitada(forma) };
   // A seção de cada folha em faixas e a soma das frações dela (para a medição).
   const folhasEmFaixas: { elemento: number; secao: SecaoDoWord; fracoes: number }[] = [];
   // A ficha que não conta: o Word não tira uma página da contagem; a folha seguinte recomeça no número dela.
@@ -574,7 +578,32 @@ function montar(
   // O Espaço e a quebra de página ficam esperando o bloco de baixo (o Espaço vira o espaço antes dele, em pontos).
   let espacoPendente = 0;
   let quebraPendente = false;
+  // R26a: os blocos deitados que vêm seguidos ficam numa seção em paisagem, e os de baixo, noutra em pé. A seção só vira
+  // quando sai alguma coisa nela: uma folha vazia não deixa página em branco.
+  let deitar = false;
+  const deitarOuNao = (deitada: boolean) => {
+    if (deitar === deitada) return;
+    deitar = deitada;
+    // O Espaço que ficou no pé da página não passa para a outra.
+    const ultimo = saida.paragrafos[saida.paragrafos.length - 1];
+    if (espacoPendente && ultimo && !ehBlocoPronto(ultimo))
+      ultimo.spacing = { ...ultimo.spacing, after: (ultimo.spacing?.after ?? 0) + espacoPendente };
+    espacoPendente = 0;
+  };
+  const virarSePreciso = () => {
+    if (!!saida.deitada === deitar) return;
+    // Virar já é página nova: a quebra que esperava é a mesma.
+    quebraPendente = false;
+    if (saida.paragrafos.length) {
+      if (notas.fim) saida.semNotasDeFim = true;
+      saida = { parte: "texto", paragrafos: [], quebra: "pagina", continuaAsNotas: true, ...(saida.secao ? { secao: saida.secao } : {}) };
+      secoes.push(saida);
+    } else if (saida.quebra || secoes.length > 1) saida.quebra = quebraMaisForte(saida.quebra ?? "continua", "pagina");
+    if (deitar) saida.deitada = true;
+    else delete saida.deitada;
+  };
   const por = (p: ParagrafoDoWord) => {
+    virarSePreciso();
     if (espacoPendente) {
       p.spacing = {
         ...p.spacing,
@@ -677,6 +706,7 @@ function montar(
       paragrafos: [],
       quebra,
       ...((secao ?? saida.secao) ? { secao: secao ?? saida.secao } : {}),
+      ...(saida.deitada ? { deitada: true } : {}),
       // A conta das notas só recomeça no capítulo (6b-2b, pendência 17): no PDF, ela continua no apêndice.
       ...(capitulo ? {} : { continuaAsNotas: true }),
     };
@@ -716,6 +746,7 @@ function montar(
 
   /** As peças de uma figura ou tabela: os parágrafos (com o Espaço e a quebra de cima no primeiro) e a tabela. */
   function porAsPecas(pecas: PecaDaIlustracao[]) {
+    virarSePreciso();
     for (const p of pecas) {
       if (ehBlocoPronto(p)) saida.paragrafos.push(p);
       else por(p);
@@ -729,6 +760,7 @@ function montar(
    * fim passam adiante (a ilustração não fecha o capítulo).
    */
   function emUmaColuna(escrever: () => void) {
+    virarSePreciso();
     if (saida.paragrafos.length) {
       if (notas.fim) saida.semNotasDeFim = true;
       saida = {
@@ -761,6 +793,7 @@ function montar(
    * notas de fim passam adiante (a página não fecha o capítulo).
    */
   function paginaEmBrancoNaSecao(mostrarNumero: boolean, naoConta: boolean) {
+    virarSePreciso();
     quebraPendente = false;
     const antes = saida;
     const emFolhaVazia = !saida.paragrafos.length;
@@ -769,7 +802,7 @@ function montar(
         saida.quebra = quebraMaisForte(saida.quebra ?? "continua", "pagina");
     } else {
       if (notas.fim) antes.semNotasDeFim = true;
-      saida = { parte: "texto", paragrafos: [], quebra: "pagina", continuaAsNotas: true, ...(antes.secao ? { secao: antes.secao } : {}) };
+      saida = { parte: "texto", paragrafos: [], quebra: "pagina", continuaAsNotas: true, ...(antes.secao ? { secao: antes.secao } : {}), ...(deitar ? { deitada: true } : {}) };
       secoes.push(saida);
     }
     if (!mostrarNumero) saida.semNumero = true;
@@ -783,6 +816,7 @@ function montar(
       quebra: "pagina",
       continuaAsNotas: true,
       ...(branca.secao ? { secao: branca.secao } : {}),
+      ...(deitar ? { deitada: true } : {}),
     };
     if (naoConta) {
       const inicio = como.paginas?.brancas[secoesBrancas.length - 1];
@@ -809,11 +843,14 @@ function montar(
           forma.notas.numeracao === "capitulo" &&
           capitulo;
     const doTrabalho = fimDoTrabalho && depoisDoTexto && !notasDoTrabalhoSairam;
+    // R26a, a ordem do PDF: a folha se fecha antes das notas de fim que a seguem, e se abre depois delas.
+    if (!b.deitada) deitarOuNao(false);
     if (porCapitulo || doTrabalho) {
       fecharAsNotasDeFim();
       if (doTrabalho) notasDoTrabalhoSairam = true;
       cortar("continua", undefined, true, capitulo);
     }
+    if (b.deitada) deitarOuNao(true);
     if (!BLOCOS_DO_WORD.has(b.tipo)) {
       opcoes.avisar?.(avisoDoBlocoQueNaoSai(i, b.tipo, FORMATO));
       continue;
@@ -882,11 +919,12 @@ function montar(
         break;
       case "figura":
       case "tabela": {
+        const contexto = b.deitada ? ilustracoesDeitadas : ilustracoes;
         const pecas =
           b.tipo === "figura"
-            ? figuraNoWord(b, ilustracoes)
-            : tabelaNoWord(b, ilustracoes);
-        if (b.duasColunas && forma.pagina.colunas.duas)
+            ? figuraNoWord(b, contexto)
+            : tabelaNoWord(b, contexto);
+        if (b.duasColunas && contexto.forma.pagina.colunas.duas)
           emUmaColuna(() => porAsPecas(pecas));
         else porAsPecas(pecas);
         break;
@@ -929,6 +967,7 @@ function montar(
       }
     }
   }
+  deitarOuNao(false);
   // O Espaço no fim do texto vira o espaço depois do último parágrafo (3m-1).
   const ultimo = saida.paragrafos[saida.paragrafos.length - 1];
   if (espacoPendente && ultimo && !ehBlocoPronto(ultimo)) {
@@ -1347,7 +1386,7 @@ function montar(
   }
 
   /** A epígrafe no começo de um capítulo (3n-1b): recuada do meio da página (na posição "recuada à direita"), com a autoria à direita. */
-  function epigrafeParaWord(b: Epigrafe) {
+  function epigrafeParaWord(b: Epigrafe & NaPaginaDeitada) {
     const ps = b.paragrafos.filter((p) => p.some((t) => t.texto.trim()));
     if (!ps.length && !b.autoria.trim()) return;
     const epigrafe = forma.abertura.epigrafe;
@@ -1357,7 +1396,7 @@ function montar(
     const recuo = recuada
       ? {
           indent: {
-            left: twipsDeCm(larguraDoTextoNaPagina(modelo) / 2),
+            left: twipsDeCm((b.deitada ? larguraDoTextoDeitado(modelo) : larguraDoTextoNaPagina(modelo)) / 2),
             firstLine: 0,
           },
         }
