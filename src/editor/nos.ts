@@ -21,17 +21,20 @@ import {
   NO_DA_FONTE_DA_ILUSTRACAO,
   NO_DA_NOTA,
   NO_DA_NOTA_DA_ILUSTRACAO,
+  NO_DA_PARTE_DA_FIGURA,
   NO_DA_TABELA,
   NO_DO_TITULO_DA_ILUSTRACAO,
+  arrumacaoDoNo,
   notaDoNo,
 } from "../documento/tiptap";
-import { especieDaFigura, type NotaDeRodape, type ReferenciaCruzada } from "../documento/modelo";
+import { ARRUMACOES, especieDaFigura, MAXIMO_DE_PARTES, type NotaDeRodape, type ReferenciaCruzada } from "../documento/modelo";
 import { atributoDasObras, citacoesDaNota, notaColada, obrasQueVaoJunto, textosDasCitacoesDaNota } from "./copiar-e-colar";
 import { atributoNaCopia, codigoNaCopia, idNaCopia, simNaoNaCopia } from "./copia-do-apud";
 import type { CitacoesNoTexto } from "./citacoes";
 import type { ReferenciasCruzadasNoTexto } from "./partes";
 import { ImagensNoEditor, enderecoDaImagem } from "./imagens";
 import { ControleDaNota, avisoDaNota, notaSelecionada, textoDaNota } from "./notas";
+import { parteDaFigura } from "./parte-da-figura-na-tela";
 import { desenharLarguras, divisaDasColunas } from "./divisa";
 import { acrescentarLinhaAbaixo, largurasDaGrade } from "./tabela";
 
@@ -194,12 +197,16 @@ const NotaDaIlustracao = parteDaIlustracao(NO_DA_NOTA_DA_ILUSTRACAO, "nota-da-il
  * Figura: a imagem (pelo código) e as três partes de texto, na ordem do PDF.
  * Na tela, a imagem aparece em cima, na largura escolhida; se ela não está no
  * arquivo, a figura avisa e pede a imagem de novo.
+ *
+ * R26b: a figura com partes não tem imagem própria; cada parte tem a sua, com a
+ * legenda (parte-da-figura-na-tela.ts), entre o título e a fonte. Na tela, elas
+ * ficam numa grade em cima do título (tabela-e-figura.css).
  */
 const figura = (controles: ControlesDosNos) =>
   Node.create({
     name: NO_DA_FIGURA,
     group: "block",
-    content: `${NO_DO_TITULO_DA_ILUSTRACAO} ${NO_DA_FONTE_DA_ILUSTRACAO} ${NO_DA_NOTA_DA_ILUSTRACAO}`,
+    content: `${NO_DO_TITULO_DA_ILUSTRACAO} ${NO_DA_PARTE_DA_FIGURA}{0,${MAXIMO_DE_PARTES}} ${NO_DA_FONTE_DA_ILUSTRACAO} ${NO_DA_NOTA_DA_ILUSTRACAO}`,
     isolating: true,
     defining: true,
     addAttributes() {
@@ -207,6 +214,7 @@ const figura = (controles: ControlesDosNos) =>
         // O identificador que não muda (etapa 3g), para a referência cruzada.
         id: idNaCopia,
         imagem: { default: "", parseHTML: (el) => codigoNaCopia(el.getAttribute("data-figura")) ?? "", renderHTML: (a) => ({ "data-figura": a.imagem ?? "" }) },
+        porLinha: atributoNaCopia<number | null>("porLinha", null, (v) => ARRUMACOES.find((n) => n === v)),
         especie: atributoNaCopia<string | null>("especie", null, especieDaFigura),
         largura: atributoNaCopia<number | null>("largura", null, (v) => (typeof v === "number" && v >= 10 && v <= 100 ? v : undefined)),
         // 3n-1a: a figura ocupa as duas colunas do texto (quando o modelo põe o texto em duas colunas).
@@ -215,8 +223,8 @@ const figura = (controles: ControlesDosNos) =>
       };
     },
     parseHTML() {
-      // Sem o código de uma imagem, não é uma figura do programa: um arquivo com ela não abriria.
-      return [{ tag: "figure[data-figura]", getAttrs: (el) => (codigoNaCopia(el.getAttribute("data-figura")) ? null : false) }];
+      // Sem o código de uma imagem (o dela ou o das partes), não é uma figura do programa: um arquivo com ela não abriria.
+      return [{ tag: "figure[data-figura]", getAttrs: (el) => (codigoNaCopia(el.getAttribute("data-figura")) || el.querySelector("div[data-parte-da-figura]") ? null : false) }];
     },
     renderHTML({ HTMLAttributes }) {
       return ["figure", { ...HTMLAttributes, class: "figura" }, 0];
@@ -240,6 +248,16 @@ const figura = (controles: ControlesDosNos) =>
           else dom.removeAttribute("data-excecao");
           const id = String(atual.attrs.imagem ?? "");
           const largura = Number(atual.attrs.largura) || 0;
+          const quantas = atual.children.filter((f) => f.type.name === NO_DA_PARTE_DA_FIGURA).length;
+          dom.classList.toggle("com-partes", quantas > 0);
+          quadro.hidden = quantas > 0;
+          if (quantas) {
+            dom.style.setProperty("--por-linha", String(Math.min(arrumacaoDoNo(atual.attrs), quantas)));
+            dom.style.setProperty("--da-largura", String((largura || 100) / 100));
+            quadro.replaceChildren();
+            desenhada = "";
+            return;
+          }
           const imagem = controles.imagens.buscar(id);
           const chave = `${id}|${largura}|${imagem ? "sim" : "nao"}`;
           if (chave === desenhada) return;
@@ -492,6 +510,7 @@ export const nosDaFase3 = (controles: ControlesDosNos = controlesVazios(), texto
   FonteDaIlustracao,
   NotaDaIlustracao,
   figura(controles),
+  parteDaFigura(controles.imagens),
   TabelaDoApud,
   Grade,
   LinhaDaGrade,

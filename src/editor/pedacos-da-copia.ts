@@ -11,10 +11,12 @@ import {
   NO_DA_FIGURA,
   NO_DA_FONTE_DA_ILUSTRACAO,
   NO_DA_NOTA_DA_ILUSTRACAO,
+  NO_DA_PARTE_DA_FIGURA,
   NO_DA_TABELA,
   NO_DO_GLOSSARIO,
   NO_DO_TITULO_DA_ILUSTRACAO,
 } from "../documento/tiptap";
+import { figuraDaParte } from "./partes-da-figura";
 
 /** Os blocos feitos de partes: só vão como bloco quando copiados inteiros. */
 const FEITOS_DE_PARTES = new Set([NO_DA_FIGURA, NO_DA_TABELA, NO_DO_GLOSSARIO, NO_DA_EPIGRAFE]);
@@ -45,6 +47,13 @@ export function acertarACopia(slice: Slice): Slice {
   const { content, openStart, openEnd } = slice;
   if (!content.childCount) return slice;
   const paragrafo = content.firstChild!.type.schema.nodes.paragraph;
+  // R26b: a imagem selecionada de uma figura com partes vai como uma figura; de uma legenda à outra, vão só os textos.
+  const partes = content.content.filter((no) => no.type.name === NO_DA_PARTE_DA_FIGURA);
+  if (partes.length) {
+    if (!openStart && !openEnd && partes.length === content.childCount) return new Slice(Fragment.from(partes.map(figuraDaParte)), 0, 0);
+    const textos = textosDe(content).filter((t) => t.content.size);
+    return new Slice(Fragment.from(textos.length ? textos.map((t) => paragrafo.create(null, t.content)) : paragrafo.create()), 1, 1);
+  }
   // Algumas palavras de um texto só: só o texto. O parágrafo e o título do texto corrido vão como são.
   let no = content.firstChild!;
   let fundo = 1;

@@ -9,14 +9,15 @@
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { Editor } from "@tiptap/core";
-import { TextSelection } from "@tiptap/pm/state";
+import { NodeSelection, TextSelection } from "@tiptap/pm/state";
 import { CellSelection } from "@tiptap/pm/tables";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { blocosDoEditor, editorDosBlocos } from "../documento/tiptap";
-import type { Bloco, Referencia, Tabela } from "../documento/modelo";
+import type { Bloco, Figura, Referencia, Tabela } from "../documento/modelo";
 import BarraDaIlustracao, { LARGURA_DO_MENU, LARGURA_DO_MENU_DA_TABELA } from "./BarraDaIlustracao";
 import { ControleDaBarra, extensoesDoApud } from "./extensoes";
 import { figuraNova, tabelaNova } from "./ilustracoes";
+import { partesDaFigura } from "./partes-da-figura";
 import { TitulosDoTrabalho } from "./titulos";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -368,26 +369,88 @@ describe("a barra da figura e da tabela", () => {
     expect(LARGURA_DO_MENU).toBeGreaterThanOrEqual(296);
   });
 
-  it("a figura, na janela larga: “Figura ▾”, Trocar…, Largura, Fonte… e apagar", async () => {
+  it("a figura, na janela larga: “Figura ▾”, Trocar…, Largura, Fonte…, adicionar imagem e apagar", async () => {
     const trocar = vi.fn();
     await montar([figuraNova("img1")], { aoEscolherImagem: trocar });
     expect(div.querySelector('[role="group"]')?.getAttribute("aria-label")).toBe("Opções da figura");
-    expect(visiveis()).toEqual(["Figura", "Trocar…", "Largura", "Fonte…", "Apagar a figura"]);
+    expect(visiveis()).toEqual(["Figura", "Trocar…", "Largura", "Fonte…", "Adicionar imagem", "Apagar a figura"]);
     await act(async () => Array.from(div.querySelectorAll("button")).find((b) => b.textContent?.trim() === "Trocar…")!.click());
     expect(trocar).toHaveBeenCalled();
     await abrirOMenu();
     expect(itensDoMenu()).toEqual(["Figura", "Gráfico", "Quadro", "Elaborado pelo próprio autor"]);
   });
 
-  it("a figura, na janela estreita: só “Figura ▾” e apagar; trocar, largura e fonte vão para o menu", async () => {
+  it("a figura, na janela estreita: só “Figura ▾”, adicionar imagem e apagar; trocar, largura e fonte vão para o menu", async () => {
     janela(1000);
     await montar([figuraNova("img1")]);
-    expect(visiveis()).toEqual(["Figura", "Apagar a figura"]);
+    expect(visiveis()).toEqual(["Figura", "Adicionar imagem", "Apagar a figura"]);
     await abrirOMenu();
     const itens = itensDoMenu();
     for (const i of ["Trocar a imagem…", "Tamanho da imagem", "80% do texto", "Fonte da obra…", "Elaborado pelo próprio autor"]) expect(itens, i).toContain(i);
     await escolher("80% do texto");
     expect(blocosDoEditor(editor.state.doc.toJSON())[0]).toMatchObject({ tipo: "figura", largura: 80 });
+  });
+
+  describe("a figura com partes (R26b)", () => {
+    const comPartes = (n: number): Bloco => ({ ...figuraNova("img1"), imagem: undefined, partes: Array.from({ length: n }, (_, i) => ({ imagem: `img${i}` })), porLinha: 2 }) as unknown as Bloco;
+    const botao = (nome: string) => Array.from(div.querySelectorAll("button")).find((b) => (b.getAttribute("aria-label") ?? b.textContent?.trim()) === nome)!;
+    const figura = () => blocosDoEditor(editor.state.doc.toJSON())[0] as Figura;
+    const partes = () => partesDaFigura(editor.state.doc.child(0), 0);
+    const selecionarAImagem = async (i: number) => act(async () => editor.view.dispatch(editor.state.tr.setSelection(NodeSelection.create(editor.state.doc, partes()[i].pos))));
+
+    it("a arrumação só aparece com duas imagens ou mais, antes do apagar, também na janela estreita", async () => {
+      await montar([comPartes(3)]);
+      expect(visiveis().slice(-3)).toEqual(["Adicionar imagem", "Arrumação das imagens", "Apagar a figura"]);
+      for (const nome of ["Adicionar imagem", "Arrumação das imagens"]) expect(botao(nome).getAttribute("data-dica")).toBe(nome);
+      await act(async () => botao("Arrumação das imagens").click());
+      expect(itensDoMenu()).toEqual(["Uma por linha", "Duas por linha", "Três por linha"]);
+      expect(item("Duas por linha")!.getAttribute("aria-checked")).toBe("true");
+      await escolher("Três por linha");
+      expect(figura().porLinha).toBe(3);
+      act(() => raiz.unmount());
+      raiz = createRoot(div);
+      editor.destroy();
+      janela(1000);
+      await montar([comPartes(3)]);
+      expect(visiveis()).toEqual(["Figura", "Adicionar imagem", "Arrumação das imagens", "Apagar a figura"]);
+    });
+
+    it("com uma imagem selecionada, trocar e apagar valem só para ela, e as dicas dizem qual", async () => {
+      const escolherImagem = vi.fn();
+      await montar([comPartes(3)], { aoEscolherImagem: escolherImagem });
+      await selecionarAImagem(1);
+      expect(botao("Trocar…").getAttribute("data-dica")).toBe("Trocar a imagem (b) por outra do computador");
+      await act(async () => botao("Trocar…").click());
+      expect(escolherImagem).toHaveBeenCalledWith({ tipo: "parte", pos: partes()[1].pos });
+      await act(async () => botao("Adicionar imagem").click());
+      expect(escolherImagem).toHaveBeenLastCalledWith({ tipo: "acrescentar", pos: 0 });
+      expect(botao("Apagar a imagem (b)").getAttribute("data-dica")).toBe("Apagar a imagem (b)");
+      await act(async () => botao("Apagar a imagem (b)").click());
+      expect(figura().partes!.map((p) => p.imagem)).toEqual(["img0", "img2"]);
+    });
+
+    it("sem uma imagem selecionada, apagar é da figura inteira e o “Trocar…” fica parado, com o motivo", async () => {
+      await montar([comPartes(3), { tipo: "paragrafo", trechos: [{ texto: "Fim." }] }]);
+      expect(botao("Trocar…").disabled).toBe(true);
+      expect(botao("Trocar…").getAttribute("data-dica")).toBe("Clique antes na imagem que quer trocar");
+      await act(async () => botao("Apagar a figura").click());
+      expect(blocosDoEditor(editor.state.doc.toJSON()).some((b) => b.tipo === "figura")).toBe(false);
+    });
+
+    it("com 12 imagens, “Adicionar imagem” fica parado e diz o motivo", async () => {
+      await montar([comPartes(12)]);
+      const b = botao("Adicionar imagem: Uma figura tem até 12 imagens");
+      expect(b.disabled).toBe(true);
+      expect(b.getAttribute("data-dica")).toContain("até 12 imagens");
+    });
+
+    it("a largura é do conjunto e começa em 100%", async () => {
+      janela(1000);
+      await montar([comPartes(2)]);
+      await abrirOMenu();
+      expect(itensDoMenu()).not.toContain("Tamanho da imagem");
+      expect(item("100% do texto")!.getAttribute("aria-checked")).toBe("true");
+    });
   });
 
   it("“Ocupar as duas colunas” só aparece no menu quando o modelo tem duas colunas", async () => {

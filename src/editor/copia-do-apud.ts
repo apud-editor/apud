@@ -11,7 +11,7 @@
 import type { Attribute } from "@tiptap/core";
 import { DOMSerializer, type Fragment, type Schema, type Slice } from "@tiptap/pm/model";
 import type { Excecoes, Imagem } from "../documento/modelo";
-import { NO_DA_FIGURA } from "../documento/tiptap";
+import { NO_DA_FIGURA, NO_DA_PARTE_DA_FIGURA } from "../documento/tiptap";
 import { excecoesQueValem } from "../modelos/excecoes";
 import type { ImagensNoEditor } from "./imagens";
 
@@ -108,7 +108,7 @@ let copiadas: Imagem[] = [];
 function imagensDas(slice: Slice): string[] {
   const ids = new Set<string>();
   slice.content.descendants((no) => {
-    if (no.type.name === NO_DA_FIGURA && no.attrs.imagem) ids.add(String(no.attrs.imagem));
+    if ((no.type.name === NO_DA_FIGURA || no.type.name === NO_DA_PARTE_DA_FIGURA) && no.attrs.imagem) ids.add(String(no.attrs.imagem));
     return true;
   });
   return [...ids];

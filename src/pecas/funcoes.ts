@@ -28,6 +28,8 @@ export const FUNCOES = {
   "citacao-longa": f("Citação longa", "iconoir:quote"),
   tabela: f("Tabela", "iconoir:table-2-columns"),
   figura: f("Figura", "iconoir:media-image"),
+  "adicionar-imagem": f("Adicionar imagem (a barra da figura)", "iconoir:media-image-plus"),
+  "arrumar-imagens": f("Arrumação das imagens (a barra da figura)", "iconoir:view-columns-2"),
   "nota-de-rodape": f("Nota de rodapé", "desenhado:nota-de-rodape"),
   "alinhar-justificado": f("Alinhamento (justificado; à esquerda, ao centro, à direita)", "iconoir:align-justify"),
   "alinhar-esquerda": f("Alinhamento (justificado; à esquerda, ao centro, à direita)", "iconoir:align-left"),

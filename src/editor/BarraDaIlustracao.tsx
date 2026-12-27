@@ -10,12 +10,17 @@
 //
 // A figura (R3b): "Figura ▾" (como chamar: as espécies do modelo), "Trocar…", "Largura ▾", "Fonte…" e apagar. Na janela
 // estreita, só o "Figura ▾" e o apagar: "Trocar…", a largura e a fonte vão para o menu.
+//
+// R26b: antes do apagar, também na janela estreita, "Adicionar imagem" e, com duas imagens ou mais, a arrumação delas. Com
+// uma imagem selecionada, "Trocar…" e o apagar valem só para ela, e as dicas dizem qual é.
 
 import { useRef, useState, useSyncExternalStore, type RefObject } from "react";
 import { useEditorState, type Editor as EditorTipTap } from "@tiptap/react";
 import type { EditorState } from "@tiptap/pm/state";
-import type { Referencia } from "../documento/modelo";
+import { ARRUMACOES, MAXIMO_DE_PARTES, type Referencia } from "../documento/modelo";
+import { arrumacaoDoNo } from "../documento/tiptap";
 import { especiesDoModelo, mesmaEspecie } from "../modelos/ilustracoes";
+import { formaDasPartes, letraNaFigura } from "../modelos/partes-da-figura";
 import { Botao, BotaoDeIcone } from "../pecas/Botao";
 import { BotaoDeMenu, type ItemDoMenu } from "../pecas/Menu";
 import type { NomeDeIcone } from "../pecas/funcoes";
@@ -23,9 +28,15 @@ import { useLarguraDaJanela } from "../telas/moldura/useLarguraDaJanela";
 import { JANELA_ESTREITA } from "../telas/moldura/lugar-do-texto";
 import { JanelinhaDaFonte } from "./FonteDaObra";
 import { apagarIlustracao, ilustracaoDoCursor, mudarIlustracao } from "./ilustracoes";
+import { apagarParte, arrumarPartes, imagensQueCabem, partesDaFigura, parteSelecionada } from "./partes-da-figura";
 import { JanelinhaDasPropriedades } from "./PropriedadesDaTabela";
 import { gradeDoBloco, juntarCelulas, largurasDaGrade, podeJuntar, podeSeparar, separarCelula } from "./tabela";
 import type { TitulosDoTrabalho } from "./titulos";
+
+/** Onde uma imagem escolhida ou solta entra: numa figura nova, no lugar de uma imagem, a mais numa figura ou num ponto do texto. */
+export type LugarDaImagem = { tipo: "nova" } | { tipo: "trocar" | "parte" | "acrescentar" | "ponto"; pos: number };
+
+const NOMES_DAS_ARRUMACOES = { 1: "Uma por linha", 2: "Duas por linha", 3: "Três por linha" } as const;
 
 const LARGURAS_DA_FIGURA = [100, 80, 60, 50, 40, 30];
 /** A largura do "Figura ▾": cabe "Elaborado pelo próprio autor" e "Ocupar as duas colunas" com a marca, sem reticências. */
@@ -53,7 +64,7 @@ export default function BarraDaIlustracao({
   editor: EditorTipTap | null;
   /** O modelo do trabalho: as espécies que ele lista vão no "Figura ▾" (3n-2a). */
   titulos: TitulosDoTrabalho;
-  aoEscolherImagem: (pos: number) => void;
+  aoEscolherImagem: (onde: LugarDaImagem) => void;
   /** O modelo põe o texto em duas colunas (regra "colunas" da Página): só então "Ocupar as duas colunas" aparece. */
   emDuasColunas: boolean;
   /** Sem isto (o documento de exemplo do Editor de modelo), não há citações: a barra não tem "Fonte…". */
@@ -79,6 +90,12 @@ export default function BarraDaIlustracao({
         largura: il.no.attrs.largura ? Number(il.no.attrs.largura) : 0,
         fontePropria: !!il.no.attrs.fontePropria,
         duasColunas: !!il.no.attrs.duasColunas,
+        // As imagens de uma figura com partes (R26b), e a que está selecionada.
+        quantas: il.tipo === "figura" ? partesDaFigura(il.no, il.pos).length : 0,
+        cabem: il.tipo === "figura" ? imagensQueCabem(il.no) : 0,
+        porLinha: arrumacaoDoNo(il.no.attrs),
+        parte: parteSelecionada(e!.state)?.pos ?? null,
+        ordem: parteSelecionada(e!.state)?.indice ?? 0,
         cabecalho: primeiraLinha?.firstChild?.type.name === "tableHeader",
         // Os botões da tabela (3f-2): o que pode e o que está marcado na seleção de agora.
         juntar: il.tipo === "tabela" ? podeJuntar(e!.state) : null,
@@ -137,8 +154,15 @@ export default function BarraDaIlustracao({
       ? [chave("duas-colunas", "Ocupar as duas colunas", estado.duasColunas, "Em largura cheia, no alto ou no pé da página, por cima das duas colunas do texto.", () => mudar({ duasColunas: !estado.duasColunas }))]
       : []),
   ];
+  // R26b: com uma imagem da figura selecionada, "a imagem (b)".
+  const daParte = estado.parte === null ? null : `a imagem ${letraNaFigura(modelo ? formaDasPartes(modelo) : { letra: "(a)" }, estado.ordem)}`;
+  const apagarAParte = () => {
+    const tr = apagarParte(editor.state, estado.parte!);
+    if (tr) editor.view.dispatch(tr);
+    editor.commands.focus();
+  };
   const apagarBotao = (
-    <BotaoDeIcone nome={`Apagar ${artigo} ${nome}`} icone="apagar" perigoso onMouseDown={semTirarOFoco} onClick={apagar} />
+    <BotaoDeIcone nome={daParte ? `Apagar ${daParte}` : `Apagar ${artigo} ${nome}`} icone="apagar" perigoso onMouseDown={semTirarOFoco} onClick={daParte ? apagarAParte : apagar} />
   );
   const janelinhas = (
     <>
@@ -168,12 +192,28 @@ export default function BarraDaIlustracao({
     const primeira = (modelo && especiesDoModelo(modelo)[0]) || "Figura";
     const larguras = estado.largura && !LARGURAS_DA_FIGURA.includes(estado.largura) ? [...LARGURAS_DA_FIGURA, estado.largura].sort((a, b) => b - a) : LARGURAS_DA_FIGURA;
     const itensDaLargura = (): ItemDoMenu[] => [
-      { tipo: "item", id: "largura-da-imagem", rotulo: "Tamanho da imagem", marcado: !estado.largura, aoEscolher: voltar(() => mudar({ largura: null })) },
-      ...larguras.map<ItemDoMenu>((l) => ({ tipo: "item", id: `largura-${l}`, rotulo: `${l}% do texto`, marcado: estado.largura === l, aoEscolher: voltar(() => mudar({ largura: l })) })),
+      // Com partes (R26b), a largura é do conjunto e começa em 100%: não há o tamanho de uma imagem só.
+      ...(estado.quantas ? [] : [{ tipo: "item", id: "largura-da-imagem", rotulo: "Tamanho da imagem", marcado: !estado.largura, aoEscolher: voltar(() => mudar({ largura: null })) } as ItemDoMenu]),
+      ...larguras.map<ItemDoMenu>((l) => ({ tipo: "item", id: `largura-${l}`, rotulo: `${l}% do texto`, marcado: (estado.largura || (estado.quantas ? 100 : 0)) === l, aoEscolher: voltar(() => mudar({ largura: l })) })),
     ];
+    // Numa figura com partes, trocar é de uma imagem: sem nenhuma selecionada, o botão fica parado e diz por quê.
+    const semQualTrocar = estado.quantas > 0 && !daParte ? "Clique antes na imagem que quer trocar" : undefined;
+    const trocar = () => aoEscolherImagem(estado.parte === null ? { tipo: "trocar", pos: estado.pos } : { tipo: "parte", pos: estado.parte });
+    const cheia = estado.cabem <= 0 ? `Uma figura tem até ${MAXIMO_DE_PARTES} imagens` : undefined;
+    const itensDaArrumacao = (): ItemDoMenu[] =>
+      ARRUMACOES.map((n) => ({
+        tipo: "item",
+        id: `arrumacao-${n}`,
+        rotulo: NOMES_DAS_ARRUMACOES[n],
+        marcado: estado.porLinha === n,
+        aoEscolher: voltar(() => {
+          const tr = arrumarPartes(editor.state, estado.pos, n);
+          if (tr) editor.view.dispatch(tr);
+        }),
+      }));
     const itensDaFigura = (): ItemDoMenu[] => [
       // Na janela estreita, "Trocar…" e a largura também moram aqui (a barra só tem lugar para o "Figura ▾" e o apagar).
-      ...(estreita ? [{ tipo: "item", id: "trocar", rotulo: "Trocar a imagem…", aoEscolher: () => aoEscolherImagem(estado.pos) } as ItemDoMenu, { tipo: "separador", id: "sep-chamar" } as ItemDoMenu] : []),
+      ...(estreita ? [{ tipo: "item", id: "trocar", rotulo: daParte ? `Trocar ${daParte}…` : "Trocar a imagem…", desativado: !!semQualTrocar, dica: semQualTrocar, aoEscolher: trocar } as ItemDoMenu, { tipo: "separador", id: "sep-chamar" } as ItemDoMenu] : []),
       { tipo: "grupo", id: "chamar-de", rotulo: "Chamar de" },
       { tipo: "item", id: "figura", rotulo: "Figura", marcado: atual === undefined, aoEscolher: voltar(() => mudar({ especie: null })) },
       ...especies.map<ItemDoMenu>((e) => ({
@@ -203,7 +243,7 @@ export default function BarraDaIlustracao({
       <span className="md-contexto" role="group" aria-label="Opções da figura">
         {parte === "barra" ? null : menuDaFigura}
         {estreita ? null : (
-          <Botao variante="quieto" data-dica="Escolher outra imagem do computador" onMouseDown={semTirarOFoco} onClick={() => aoEscolherImagem(estado.pos)}>
+          <Botao variante="quieto" disabled={!!semQualTrocar} data-dica={semQualTrocar ?? (daParte ? `Trocar ${daParte} por outra do computador` : "Escolher outra imagem do computador")} onMouseDown={semTirarOFoco} onClick={trocar}>
             Trocar…
           </Botao>
         )}
@@ -223,6 +263,14 @@ export default function BarraDaIlustracao({
             Fonte…
           </Botao>
         ) : null}
+        <BotaoDeIcone
+          nome={cheia ? `Adicionar imagem: ${cheia}` : "Adicionar imagem"}
+          icone="adicionar-imagem"
+          disabled={!!cheia}
+          onMouseDown={semTirarOFoco}
+          onClick={() => aoEscolherImagem({ tipo: "acrescentar", pos: estado.pos })}
+        />
+        {estado.quantas > 1 ? <BotaoDeMenu nome="Arrumação das imagens" icone="arrumar-imagens" largura={200} itens={itensDaArrumacao} /> : null}
         {apagarBotao}
         {janelinhas}
       </span>

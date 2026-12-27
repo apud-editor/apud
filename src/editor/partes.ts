@@ -19,6 +19,7 @@ import {
   NO_DA_NOTA,
   NO_DA_PALAVRA_DO_TERMO,
   NO_DA_PARTE,
+  NO_DA_PARTE_DA_FIGURA,
   NO_DA_REFERENCIA_CRUZADA,
   NO_DA_TABELA,
   NO_DO_GLOSSARIO,
@@ -27,6 +28,7 @@ import {
 import { CODIGO_DA_SECAO, textoDaReferenciaCruzada } from "../modelos/alvos";
 import { referenciaDoNo, TextosDosAlvos } from "./alvos-no-editor";
 import { idNaCopia, simNaoNaCopia } from "./copia-do-apud";
+import { partesDaFigura } from "./partes-da-figura";
 import { acrescentarTermo, backspaceNoGlossario } from "./partes-na-tela";
 import type { TitulosDoTrabalho } from "./titulos";
 
@@ -46,6 +48,7 @@ export const novoIdDeIlustracao = (): string => codigoNovo("il-");
 export const novoIdDeSecao = (): string => codigoNovo(CODIGO_DA_SECAO);
 
 const ehIlustracao = (no: NoPM) => no.type.name === NO_DA_FIGURA || no.type.name === NO_DA_TABELA;
+const ehParteDaFigura = (no: NoPM) => no.type.name === NO_DA_PARTE_DA_FIGURA;
 const ehSecao = (no: NoPM) => no.type.name === "heading" || no.type.name === NO_DA_PARTE;
 const idDoNo = (no: NoPM): string | null => (typeof no.attrs.id === "string" && no.attrs.id ? no.attrs.id : null);
 
@@ -71,14 +74,18 @@ function apontados(doc: NoPM): Set<string> {
  * eles: a cópia fica sem nenhum. O Enter no meio de um título também faz dois
  * com o mesmo código: fica com ele o de cima, ou o de baixo, quando o de cima
  * ficou vazio. E o título colado que ninguém deste trabalho aponta perde o que
- * trouxe do outro.
+ * trouxe do outro. A parte de uma figura (R26b) segue a mesma regra do título.
  */
 export function identificadoresUnicos(trs: readonly Transaction[], estado: EditorState): Transaction | null {
   if (!trs.some((t) => t.docChanged)) return null;
   const lugares = new Map<string, number[]>();
-  estado.doc.forEach((no, pos) => {
-    const id = ehIlustracao(no) || ehSecao(no) ? idDoNo(no) : null;
+  const anotar = (no: NoPM, pos: number) => {
+    const id = idDoNo(no);
     if (id) lugares.set(id, [...(lugares.get(id) ?? []), pos]);
+  };
+  estado.doc.forEach((no, pos) => {
+    if (ehIlustracao(no) || ehSecao(no)) anotar(no, pos);
+    if (no.type.name === NO_DA_FIGURA) for (const p of partesDaFigura(no, pos)) anotar(p.no, p.pos);
   });
   const colou = trs.some((t) => t.getMeta("paste") || t.getMeta("uiEvent") === "paste");
   if (!colou && ![...lugares.values()].some((p) => p.length > 1)) return null;
@@ -116,8 +123,9 @@ export function identificadoresUnicos(trs: readonly Transaction[], estado: Edito
     const candidatas = comConteudo.length ? comConteudo : posicoes;
     const fica = candidatas.find((p) => !escrita(p)) ?? candidatas[0];
     for (const pos of posicoes) {
-      if (pos !== fica) trocar(pos, ehSecao(noEm(pos)) ? null : novoIdDeIlustracao());
-      else if (usados && !usados.has(id) && ehSecao(noEm(pos)) && escrita(pos)) trocar(pos, null);
+      const soQuemEApontado = ehSecao(noEm(pos)) || ehParteDaFigura(noEm(pos));
+      if (pos !== fica) trocar(pos, soQuemEApontado ? null : novoIdDeIlustracao());
+      else if (usados && !usados.has(id) && soQuemEApontado && escrita(pos)) trocar(pos, null);
     }
   }
   return tr;
