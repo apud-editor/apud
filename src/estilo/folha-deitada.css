@@ -1,0 +1,159 @@
+/* A página deitada no texto (R26a): a folha atrás dos blocos dela, o nome em cima e o "Pôr em pé". Quem monta a peça é
+   src/editor/folha-deitada.ts; a largura (`--md-largura-da-folha`) é conta de useTextoNoLugar.ts. Só as variáveis do sistema de
+   design. A borda esquerda da folha fica no alinhamento do texto, e ela cresce para a direita. */
+
+.texto {
+  --folha-vao: 8px; /* do nome até a folha */
+  --folha-em-cima: 16px; /* da folha até o primeiro bloco */
+  --folha-embaixo: 20px; /* do último bloco até o fim da folha */
+  --folha-do-lado: 20px;
+  --largura-da-folha: calc(var(--md-largura-da-folha, var(--md-coluna, 580px)) / var(--md-zoom, 1));
+}
+/* O papel fica atrás do texto e na frente do fundo da área. */
+.texto:has(> .folha-deitada) {
+  position: relative;
+  isolation: isolate;
+}
+.texto > .folha-deitada {
+  position: static;
+  width: var(--largura-da-folha);
+  margin: var(--esp-6) 0 calc(var(--folha-vao) + var(--folha-em-cima));
+  user-select: none;
+  cursor: default;
+}
+.texto > .folha-deitada::after {
+  content: none;
+}
+.folha-deitada__papel {
+  position: absolute;
+  z-index: -1;
+  left: calc(var(--md-margem, 64px) / var(--md-zoom, 1));
+  width: var(--largura-da-folha);
+  border-radius: var(--canto-4);
+  background: var(--superficie);
+  box-shadow: var(--sombra-deitada);
+  /* Com as cores do Windows não há sombra: o contorno, que ali aparece, mostra a folha. */
+  outline: 1px solid transparent;
+}
+
+/* A linha do nome é do programa: fica do tamanho de sempre com o zoom do texto (a lista de moldura.css). */
+.folha-deitada__linha {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--esp-12);
+  color: var(--texto-2);
+  font-family: var(--fonte-interface);
+  font-size: var(--letra-apoio);
+  font-weight: var(--letra-apoio-peso);
+  line-height: 18px;
+  letter-spacing: normal;
+  word-spacing: normal;
+}
+.folha-deitada__nome {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--esp-6);
+  min-width: 0;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.folha-deitada__por-em-pe {
+  position: relative;
+  flex: none;
+  padding: 0;
+  border: 0;
+  border-radius: var(--canto-4);
+  background: none;
+  color: var(--texto);
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+  opacity: 0;
+}
+/* A área do clique, de 24 px ou mais, sem aumentar a linha. */
+.folha-deitada__por-em-pe::before {
+  content: "";
+  position: absolute;
+  inset: -5px calc(var(--esp-8) * -1);
+}
+.folha-deitada__por-em-pe:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.folha-deitada[data-mouse] .folha-deitada__por-em-pe,
+.folha-deitada__por-em-pe:focus-visible {
+  opacity: 1;
+}
+.folha-deitada__por-em-pe:focus-visible {
+  outline: var(--contorno-foco);
+  outline-offset: var(--contorno-foco-folga);
+}
+/* Sem mouse (o toque), o botão fica sempre à mostra. */
+@media (hover: none) {
+  .folha-deitada__por-em-pe {
+    opacity: 1;
+  }
+}
+:where(html:not([data-movimento="reduzido"])) .folha-deitada__por-em-pe {
+  transition: opacity 0.12s linear;
+}
+
+/* Os blocos dentro da folha: a caixa deles, com a folga de 8 px, vai de lado a lado, menos a margem de dentro. A classe vai
+   repetida para valer sobre a largura que a tabela e a figura dizem (tabela-e-figura.css). */
+.texto > .na-folha.na-folha {
+  box-sizing: border-box;
+  width: calc(var(--largura-da-folha) - 2 * var(--folha-do-lado) + 2 * var(--esp-8));
+  max-width: none;
+  margin-inline: calc(var(--folha-do-lado) - var(--esp-8)) 0;
+}
+.texto > :is(.quebra, .epigrafe-no-texto).na-folha.na-folha {
+  width: calc(var(--largura-da-folha) - 2 * var(--folha-do-lado));
+  margin-left: var(--folha-do-lado);
+}
+.texto > .folha-ultima {
+  margin-bottom: calc(28px + var(--folha-embaixo));
+}
+/* Uma folha com uma linha só não encolhe quando se escreve a primeira letra. */
+.texto > .folha-curta {
+  min-height: 84px;
+}
+/* A folha já começa numa página nova: a linha do modelo não repete. */
+.texto > .folha-deitada + .pagina-nova {
+  display: none;
+}
+.texto > .pagina-nova:has(+ .na-folha) {
+  width: calc(var(--largura-da-folha) - 2 * var(--folha-do-lado));
+  margin-left: var(--folha-do-lado);
+}
+/* A folha é o cartão: a tabela e a figura dela perdem o delas (o contorno do bloco, a alça e o ⚙ continuam). */
+.texto > figure.figura.na-folha,
+.texto > div.tabela.na-folha {
+  padding: var(--esp-4) var(--esp-8);
+  border: 0;
+  border-radius: var(--canto-6);
+  background: none;
+}
+.texto > div.tabela.na-folha.folha-ultima,
+.texto > figure.figura.na-folha.folha-ultima {
+  padding-bottom: 0;
+}
+
+/* O navegador sem `anchor-name` (o WebView2 o tem desde maio de 2024): o fundo vai em cada bloco. */
+@supports not (anchor-name: --a) {
+  .folha-deitada__papel {
+    display: none;
+  }
+  .texto > .na-folha {
+    background: var(--superficie);
+  }
+}
+
+/* No fundo escolhido (R20c), o contorno do escuro é a linha desse fundo. */
+html[data-tema="escuro"][data-fundo] .na-tela > .folha .texto {
+  --sombra-deitada: 0 0 0 1px var(--linha);
+}
+/* No modo foco, o nome fica como os outros parágrafos. */
+.texto.modo-foco .folha-deitada__linha {
+  color: var(--foco-outros);
+}

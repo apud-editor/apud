@@ -326,11 +326,12 @@ Os cantos juntam: 4 (de 1,5 a 5); 8 (7, 8 e 9); redondo (11 e 50%). As alturas j
 | `sombra-relevo` | `0 1px 2px rgba(20,20,20,0.14)` | `0 1px 2px rgba(0,0,0,0.30)` | O botão branco dentro da faixa cinza (escolha entre poucas). |
 | `sombra-topo` | `0 1px 0 #e5e5e5, 0 6px 16px -6px rgba(20,20,20,0.12)` | `0 1px 0 #363636, 0 6px 16px -6px rgba(0,0,0,0.31)` | O cabeçalho com a barra de ferramentas, uma peça só. |
 | `sombra-folha` | `0 0 0 1px #d6d6d6, 0 2px 8px rgba(20,20,20,0.08)` | `0 0 0 1px #464646, 0 2px 8px rgba(0,0,0,0.30)` | A página do PDF, as prévias, a folha de Novo trabalho. |
+| `sombra-deitada` | `0 1px 2px rgba(20,20,20,0.07), 0 6px 20px -8px rgba(20,20,20,0.16)` | `0 0 0 1px #363636` | A folha da página deitada, no texto. |
 | `sombra-ficha` | `0 1px 2px rgba(20,20,20,0.05), 0 4px 12px -6px rgba(20,20,20,0.12)` | `0 1px 2px rgba(0,0,0,0.30)` | A ficha de uma anotação, na coluna Anotações. |
 | `sombra-flutua` | `0 12px 32px -8px rgba(20,20,20,0.24), 0 1px 2px rgba(20,20,20,0.06)` | `0 12px 32px -8px rgba(0,0,0,0.62), 0 1px 2px rgba(0,0,0,0.16)` | Menus, janelinhas, avisos, a dica do mouse, o Localizar. |
 | `sombra-janela` | `0 24px 60px -12px rgba(20,20,20,0.30)` | `0 24px 60px -12px rgba(0,0,0,0.72)` | As janelas. |
 
-Na etapa 10, a base das sombras do claro passou de `18,40,90` (azulada) para `32,30,24` e, na R10e, para `20,20,20` (preto puro); o fio da `sombra-topo` usa a cor de `linha`, e o da `sombra-folha`, a de `tabela-linha`. No escuro, a base continua preta, com esses dois fios nas cores novas.
+Na etapa 10, a base das sombras do claro passou de `18,40,90` (azulada) para `32,30,24` e, na R10e, para `20,20,20` (preto puro); os fios da `sombra-topo` e da `sombra-deitada` usam a cor de `linha`, e o da `sombra-folha`, a de `tabela-linha`. No escuro, a base continua preta, com esses dois fios nas cores novas.
 
 - **O contorno do bloco** (`contorno-bloco`): a moldura cinza de 1 px em `moldura-do-bloco`, sem halo. O bloco selecionado no texto e na Abertura.
 - **O contorno de seleção** (`contorno-selecao`): um fio de 1,5 px em `texto`, com o `halo` de 3 px em volta (a moldura ficou cinza, e o fio de tinta continua bem visível). O cartão escolhido em Trabalhos e o que recebe o que se arrasta.

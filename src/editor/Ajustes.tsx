@@ -24,6 +24,7 @@ import { JanelinhaDeAjustes, linhasDoEngrenagem } from "./JanelinhaDeAjustes";
 import Icone from "../pecas/Icone";
 import { adicionarParagrafo, LADO_DO_MAIS, vaoPerto, vaosDoTexto } from "./mais-entre-blocos";
 import { indiceDepoisDeMover, lacunaAoMover, MEIA_MARGEM, moverBloco, podeMover } from "./mover";
+import { estaDeitado } from "./pagina-deitada";
 import {
   blocoAjustavel,
   desteBloco,
@@ -90,7 +91,9 @@ function medirBloco(editor: EditorTipTap, folha: HTMLElement, indice: number): {
   if (!el?.getBoundingClientRect) return null;
   const r = el.getBoundingClientRect();
   const f = folha.getBoundingClientRect();
-  return { top: r.top - f.top + folha.scrollTop + descidaPeloZoom(zoomDe(editor.view.dom)), left: r.left - f.left + folha.scrollLeft };
+  // Numa página deitada, o bloco fica para dentro da folha: a alça e o ⚙ continuam na margem do texto (R26a).
+  const esquerda = estaDeitado(doc.child(indice)) ? colunaDoTexto(editor).esquerda : r.left;
+  return { top: r.top - f.top + folha.scrollTop + descidaPeloZoom(zoomDe(editor.view.dom)), left: esquerda - f.left + folha.scrollLeft };
 }
 
 /** Onde fica o "+" e a linha dele: à esquerda do texto, no lugar do ⚙, no meio do vão. Na medida da folha que rola. */

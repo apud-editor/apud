@@ -325,7 +325,7 @@
    (lugar-do-texto.ts), e dividi-las pelo zoom as deixa do tamanho certo: a coluna cresce junto com a letra, e a margem não.
    O que é do programa e mora dentro do texto (as etiquetas, os botões da margem, a divisa da tabela) leva o zoom contrário, e
    fica do tamanho de sempre: a peça nova desse tipo entra nesta lista. */
-.md-colunas > .folha :is(.divisa-da-coluna, .balao-da-divisa, .espaco-tamanhos, .ab-margem, .ab-peca-margem, .ab-mais__botao),
+.md-colunas > .folha :is(.divisa-da-coluna, .balao-da-divisa, .espaco-tamanhos, .ab-margem, .ab-peca-margem, .ab-mais__botao, .folha-deitada__linha),
 .md-colunas > .folha .texto > *::after,
 .md-colunas > .folha .texto.ver-elementos.ProseMirror-focused > .bloco-selecionado[data-palavras]::before {
   zoom: calc(1 / var(--md-zoom, 1));

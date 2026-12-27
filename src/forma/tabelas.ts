@@ -31,6 +31,12 @@ export function larguraDoTextoNaPagina(modelo: ModeloResolvido): number {
   return p.tamanho.largura - p.margens.esquerda - p.margens.direita;
 }
 
+/** A largura do texto numa página deitada (R26a), em cm: o papel vira, e as margens ficam cada uma no seu lado. */
+export function larguraDoTextoDeitado(modelo: ModeloResolvido): number {
+  const p = paginaImpressa(modelo);
+  return p.tamanho.altura - p.margens.esquerda - p.margens.direita;
+}
+
 const duasCasas = (x: number) => Math.round(x * 100) / 100;
 
 /** O elemento da tabela no modelo: o da Tabela ou, no quadro, o do Quadro. */

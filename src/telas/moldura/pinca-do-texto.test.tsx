@@ -187,7 +187,7 @@ describe("algo muda no meio da pinça", () => {
   let previa: "previa" | null = null;
   function TelaInteira() {
     const folha = useRef<HTMLElement>(null);
-    pinca = useTextoNoLugar(folha, { situacao: { janela: 1400, estrutura: true, direita: previa }, comZoom: true }, null);
+    pinca = useTextoNoLugar(folha, { situacao: { janela: 1400, estrutura: true, direita: previa }, comZoom: true, proporcaoDaDeitada: 1.5 }, null);
     return (
       <main className="folha" ref={folha}>
         <div>

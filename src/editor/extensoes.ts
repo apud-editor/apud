@@ -66,6 +66,7 @@ import { nosDaEpigrafe } from "./epigrafe";
 import { DestaqueNaTabela } from "./destaque-na-tabela";
 import { EntrarNasReferencias } from "./entrar-nas-referencias";
 import { DICA_DO_CONVITE, dicaDoParagrafoVazio, EspacoEntreBlocos, novoParagrafoNoMesmoBloco, sairParaOProximo, TecladoDaCitacao } from "./fluidez";
+import { DesenhoDaFolhaDeitada } from "./folha-deitada";
 import { naMesmaFolha, PaginaDeitada } from "./pagina-deitada";
 import { excecoesAoTrocarDeLista, TransformarBloco } from "./transformar";
 import { ListaDoApud, ListaEmSequenciaDoApud, ParagrafoDoApud, TipoDoBlocoRapido, TituloDoApud } from "./tipo-do-bloco";
@@ -991,6 +992,7 @@ export function extensoesDoApud(
     LinhaDoFim,
     // R26a: a página deitada, na tela e no texto.
     PaginaDeitada,
+    DesenhoDaFolhaDeitada,
     HistoricoUnico,
     BarrasDoAlcanceNoEditor,
     ParagrafoDoApud,

@@ -94,6 +94,7 @@ import { ReferenciasCruzadasNoTexto } from "./partes";
 import { inserirParteDoTrabalho } from "./partes-na-tela";
 import { ALTURA_DA_LISTA_DE_INSERIR, ITENS_DE_INSERIR, itensDoMenuDeInserir, jaExistem } from "./lista-de-inserir";
 import { deitarOuPorEmPe } from "./pagina-deitada";
+import { larguraDoTextoDeitado, larguraDoTextoNaPagina } from "../forma/tabelas";
 import type { PecaDaAbertura, PedidoDaAbertura } from "../telas/pecas-da-abertura";
 import { Menu, type ItemDoMenu } from "../pecas/Menu";
 import { naLinha, noPonto } from "../pecas/posicao";
@@ -306,6 +307,8 @@ export default function Editor({
   const lerModelo = useCallback(() => titulos.modelo, [titulos]);
   // As notas que recomeçam a cada capítulo (14d-2): o contador do texto recomeça no título de nível 1, como no PDF.
   const notasPorCapitulo = useSyncExternalStore(titulos.ouvir, () => !!titulos.modelo && numeracaoPorCapitulo(titulos.modelo));
+  // Quanto a folha da página deitada é mais larga que o texto em pé, no papel e nas margens do modelo (R26a).
+  const proporcaoDaDeitada = useSyncExternalStore(titulos.ouvir, () => (titulos.modelo ? larguraDoTextoDeitado(titulos.modelo) / larguraDoTextoNaPagina(titulos.modelo) : 1.5));
   // O modelo tem duas colunas (3n-4b): só então a figura e a tabela oferecem "Ocupar as duas colunas".
   const emDuasColunas = useSyncExternalStore(titulos.ouvir, () => !!titulos.modelo && textoEmDuasColunas(titulos.modelo));
   // A impressão é só de frente (3n-4b): só então a página em branco oferece "Não contar na numeração".
@@ -1105,7 +1108,7 @@ export default function Editor({
   // As colunas e o texto andam juntos, sem refazer a página a cada quadro (R18b).
   const colunas = useRef<HTMLDivElement>(null);
   const andar = useMemo(() => new ColunasQueAndam(() => colunas.current), []);
-  const pinca = useTextoNoLugar(folha, { situacao, comZoom: !edicaoDoModelo }, editor, andar);
+  const pinca = useTextoNoLugar(folha, { situacao, comZoom: !edicaoDoModelo, proporcaoDaDeitada }, editor, andar);
   useGestosDoZoom(folha, pinca, !edicaoDoModelo);
   const estruturaAberta = lugar.estrutura !== "fora";
   const porCima = lugar.estrutura === "por-cima";
