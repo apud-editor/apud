@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { alturaNaPrevia, lugarDoBloco, pontoDaRolagem, rolagemDoPonto, rolagemPara, rotuloDaPagina, type PosicaoDoBloco } from "./acompanhar";
+import { alturaNaPrevia, folhasNoDesenho, lugarDoBloco, paginasDasDeitadas, pontoDaRolagem, rolagemDoPonto, rolagemPara, rotuloDaPagina, type PosicaoDoBloco } from "./acompanhar";
 
 const posicoes: PosicaoDoBloco[] = [
   [0, 1, 85],
@@ -76,5 +76,38 @@ describe("o número da página no alto da Prévia (R8d, linha 61 da lista final)
   });
   it("número em romanos também vale", () => {
     expect(rotuloDaPagina(3, 33, [[3, "iii"]])).toBe("Página iii · folha 3 de 33");
+  });
+});
+
+describe("a página deitada na Prévia (R26a)", () => {
+  const emPe = { largura: 596, altura: 842 };
+  const deitada = { largura: 842, altura: 596 };
+
+  it("a folha deitada fica na largura das outras, e as em pé não encolhem", () => {
+    const { largura, altura, folhas } = folhasNoDesenho([emPe, deitada, emPe], 16);
+    expect(largura).toBe(596);
+    expect(folhas.map((f) => f.escala)).toEqual([1, 596 / 842, 1]);
+    expect(folhas.every((f) => f.largura === 596)).toBe(true);
+    const naTela = 596 * (596 / 842);
+    expect(folhas[1]).toMatchObject({ topo: 858, altura: naTela });
+    expect(folhas[2].topo).toBeCloseTo(858 + naTela + 16);
+    expect(altura).toBeCloseTo(858 + naTela + 16 + 842);
+  });
+  it("sem folha deitada, a conta é a de sempre", () => {
+    expect(folhasNoDesenho([emPe, emPe], 16)).toEqual({ largura: 596, altura: 1700, folhas: [{ topo: 0, largura: 596, altura: 842, escala: 1 }, { topo: 858, largura: 596, altura: 842, escala: 1 }] });
+    expect(folhasNoDesenho([], 16)).toEqual({ largura: 0, altura: 0, folhas: [] });
+  });
+
+  const b = (...desenho: string[]) => desenho.map((x) => (x === "D" ? { deitada: true as const } : {}));
+  it("conta as páginas de cada folha: da primeira marca dela até a página em pé seguinte", () => {
+    const papeis = [emPe, deitada, deitada, deitada, emPe, deitada];
+    expect(paginasDasDeitadas(b("e", "D", "D", "e", "D"), [[0, 1, 80], [1, 2, 80], [2, 4, 80], [3, 5, 80], [4, 6, 80]], papeis)).toEqual([3, 1]);
+  });
+  it("duas folhas seguidas no papel (a linha vazia entre elas não sai) se separam pela marca da segunda", () => {
+    expect(paginasDasDeitadas(b("D", "e", "D"), [[0, 1, 80], [2, 3, 80]], [deitada, deitada, deitada])).toEqual([2, 1]);
+  });
+  it("a folha vazia não sai (zero), e a quebra que ficou na página em pé não conta", () => {
+    expect(paginasDasDeitadas(b("e", "D", "e", "D", "D"), [[0, 1, 80], [2, 1, 90], [3, 1, 95], [4, 2, 80]], [emPe, deitada])).toEqual([0, 1]);
+    expect(paginasDasDeitadas(b("e"), [[0, 1, 80]], [emPe])).toEqual([]);
   });
 });

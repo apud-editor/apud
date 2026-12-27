@@ -201,6 +201,11 @@
     outline-offset: -1px;
   }
 
+  /* A folha deitada é só um fundo com sombra (R26a). */
+  .folha-deitada__papel {
+    outline: 1px solid CanvasText;
+  }
+
   /* O bloco, a célula e o que mais se escolhe no texto. */
   :is(
     .texto.ProseMirror-focused > .bloco-selecionado:not(.quebra),

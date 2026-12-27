@@ -7,11 +7,14 @@ import {
   ehTexto,
   imagensUsadas,
   type Documento,
+  type Figura,
   type FormatoDeImagem,
   type Imagem,
   type Trecho,
   type TrechoDeTexto,
 } from "../documento/modelo";
+import type { FormaResolvida } from "../forma";
+import { larguraDaArea } from "../forma/ilustracoes";
 import type { ModeloResolvido } from "../modelos/tipos";
 
 /**
@@ -146,4 +149,16 @@ export function larguraPadrao(imagem: Imagem | undefined, larguraDoTextoCm: numb
   if (!imagem?.largura || larguraDoTextoCm <= 0) return 100;
   const cm = (imagem.largura / 96) * 2.54;
   return Math.max(10, Math.min(100, Math.round((cm / larguraDoTextoCm) * 1000) / 10));
+}
+
+/**
+ * A largura com que uma figura sai, em porcentagem de onde ela fica: a escolhida ou a padrão. Na página deitada, que é baixa,
+ * ela diminui até caber na altura (R26a).
+ */
+export function larguraDaFigura(b: Figura, imagem: Imagem | undefined, forma: Pick<FormaResolvida, "ilustracoes" | "pagina">): number {
+  const area = larguraDaArea(b, forma);
+  const largura = b.largura ?? larguraPadrao(imagem, area);
+  const maxima = forma.ilustracoes.alturaDaFigura;
+  if (!maxima || !imagem?.largura || !imagem.altura) return largura;
+  return Math.min(largura, Math.floor(((maxima * imagem.largura) / imagem.altura / area) * 1000) / 10);
 }

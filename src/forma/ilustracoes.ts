@@ -90,6 +90,8 @@ export interface FormaDasIlustracoes extends FormaDaIlustracao {
   tabela: FormaDaTabela;
   /** A largura do texto na página, em cm, para a largura padrão das figuras. */
   larguraDoTexto: number;
+  /** Na página deitada (R26a): a altura que uma figura não passa, em cm. Na página em pé, não há. */
+  alturaDaFigura?: number;
   /** A forma de uma figura ou tabela: a do elemento dela, com as exceções "só esta". */
   doBloco(b: Figura | Tabela): FormaDaIlustracao;
 }

@@ -118,6 +118,7 @@ function avisosDoMarkdown(doc: Documento, modelo: ModeloResolvido): string[] {
     avisos.push("A capa, a folha de rosto, o sumário e as outras folhas da Abertura não saem como folhas: o título, os autores e os outros dados ficam no alto do arquivo, e os resumos e os agradecimentos saem como texto.");
   }
   if (doTexto.some((b) => b.tipo === "indice")) avisos.push("O índice remissivo não sai: ele depende das páginas.");
+  if (doTexto.some((b) => b.deitada)) avisos.push("A página deitada não vai: o que está nela sai junto com o resto do texto.");
   const tabelas = doTexto.flatMap((b) => (b.tipo === "tabela" ? [b] : []));
   if (tabelas.some((t) => t.juncoes?.length)) avisos.push("As células juntadas de uma tabela saem separadas: o Markdown não junta células.");
   if (tabelas.some((t) => t.cabecalho > 1)) avisos.push("O cabeçalho de uma tabela com mais de uma linha sai com a primeira linha de cabeçalho; as outras saem em negrito, no corpo.");

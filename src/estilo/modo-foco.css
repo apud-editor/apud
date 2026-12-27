@@ -125,6 +125,10 @@
   box-shadow: none;
   color: var(--foco-citacao-fora);
 }
+/* O nome da folha deitada (R26a) fica como os outros parágrafos. */
+.texto.modo-foco .folha-deitada__linha {
+  color: var(--foco-outros);
+}
 .texto.modo-foco .foco-frase:is(.citacao, .referencia-cruzada, .nota-de-rodape),
 .texto.modo-foco .foco-frase:is(.citacao, .referencia-cruzada).aviso,
 .texto.modo-foco .foco-frase:is(.citacao, .referencia-cruzada).aviso-grave {

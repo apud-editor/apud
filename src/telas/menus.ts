@@ -5,7 +5,7 @@
 import { ATALHO_DA_ESTRUTURA } from "../editor/estrutura-recolhida";
 import { ATALHOS_DOS_PAINEIS, ATALHOS_DO_COLAR, ATALHOS_DE_COPIAR, ATALHO_DAS_CONFIGURACOES, ATALHO_DAS_PREFERENCIAS, ATALHO_DE_EXPORTAR, ATALHO_DE_NOVO_TRABALHO, ATALHO_DE_VER_ELEMENTOS, ATALHO_DOS_ATALHOS, ATALHO_DO_FOCO, ATALHOS_DO_ZOOM, type Painel } from "./atalhos";
 import type { PedidoDeInsercao } from "../editor/comandos";
-import { ALTURA_DA_LISTA_DE_INSERIR, GRUPOS_DE_INSERIR, ITENS_DE_INSERIR, pecasDaListaDeInserir, ROTULO_DO_GRUPO_DA_ABERTURA, type ItemDeInserir } from "../editor/lista-de-inserir";
+import { ALTURA_DA_LISTA_DE_INSERIR, GRUPOS_DE_INSERIR, ITENS_DE_INSERIR, pecasDaListaDeInserir, rotuloDoItem, ROTULO_DO_GRUPO_DA_ABERTURA, type SituacaoDaLista } from "../editor/lista-de-inserir";
 import type { PecaDaAbertura } from "./pecas-da-abertura";
 import type { NomeDeIcone } from "../pecas/funcoes";
 import type { AssuntoDasConfiguracoes } from "./configuracoes-assuntos";
@@ -189,7 +189,7 @@ export interface ContextoDosMenus {
   localizar?: (modo: "barra" | "cartao") => void;
   inserir: (o: PedidoDeInsercao) => void;
   /** O que, entre os itens únicos do Inserir, já existe no trabalho (a lista de referências, o glossário): mostra "ir até". */
-  jaExistem?: () => ReadonlySet<NonNullable<ItemDeInserir["unico"]>>;
+  jaExistem?: () => SituacaoDaLista;
 }
 
 /** A lista de inserir no menu do cabeçalho: os três grupos, o ícone, o atalho (ou o "ir até") e a citação só se puder citar. */
@@ -203,7 +203,7 @@ function itensDoInserir(c: ContextoDosMenus): ItemDeMenu[] {
       itens.push({
         tipo: "acao",
         id: i.id,
-        rotulo: i.rotulo,
+        rotulo: rotuloDoItem(i, existentes),
         ...(i.icone ? { icone: i.icone } : {}),
         ...(jaTem ? { irAte: true as const } : i.atalho ? { atalho: i.atalho } : {}),
         aoEscolher: () => c.inserir(i.opcao),

@@ -141,7 +141,7 @@ describe("menus do cabeçalho", () => {
       ["Texto", ["Lista", "Lista em sequência", "Citação longa", "Citação (@)", "Epígrafe"]],
       ["Tabelas e figuras", ["Tabela", "Quadro", "Figura", "Cronograma…"]],
       ["Notas e remissões", ["Nota de rodapé", "Referência cruzada…", "Referência da obra…", "Marcar no índice…", "Idioma do trecho…"]],
-      ["Página", ["Quebra de página", "Página em branco", "Espaço"]],
+      ["Página", ["Quebra de página", "Página em branco", "Página deitada", "Espaço"]],
       ["Partes do trabalho", ["Lista de referências", "Glossário", "Apêndice", "Anexo", "Índice remissivo"]],
     ]);
     // Sem poder citar, só a citação sai.
@@ -197,7 +197,7 @@ describe("menus do cabeçalho", () => {
       "lista", "lista-em-sequencia", "citacao-longa", "citacao", "epigrafe",
       "tabela", "quadro", "imagem", "cronograma",
       "nota", "referencia", "referencia-da-obra", "marcar-no-indice", "marcar-idioma",
-      "quebra", "pagina-em-branco", "espaco",
+      "quebra", "pagina-em-branco", "pagina-deitada", "espaco",
       "lista-de-referencias", "glossario", "apendice", "anexo", "indice-remissivo",
     ]);
   });

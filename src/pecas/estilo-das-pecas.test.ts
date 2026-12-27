@@ -26,6 +26,7 @@ const TELAS_REFEITAS = [
   "exportar.css",
   "atalhos.css",
   "tabela-e-figura.css",
+  "folha-deitada.css",
   "abertura.css",
   "preferencias.css",
   "modelos.css",

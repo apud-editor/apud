@@ -574,6 +574,18 @@
 // não pergunta (modelos/mudou.ts). Um Apud de antes recusa o arquivo novo, com o
 // aviso de sempre, em vez de perder o subscrito ou a referência.
 //
+// Versão 58 (parte R26a): a página deitada. Qualquer bloco do texto (não os da
+// Abertura) ganha "deitada", opcional, que só vale "true":
+//     { "tipo": "tabela", "deitada": true, ... }
+// Os blocos vizinhos com a marca formam uma folha só, que sai numa página
+// virada (ou em várias, se não couber numa). Não há marca de começo nem de fim:
+// nenhuma pode faltar, e o que vem depois está em pé porque não tem a marca.
+// Não há conversão: um arquivo de antes não tem a marca e abre como está, com o
+// mesmo PDF, o mesmo Word e o mesmo Markdown (os exemplos da 57 em
+// src/arquivos/exemplos/). Num arquivo até a 57, a marca estraga o bloco. A
+// cópia do modelo não muda. Um Apud de antes recusa o arquivo novo, com o aviso
+// de sempre, em vez de pôr em pé a tabela larga.
+//
 // Os arquivos das versões 1 a 4 são da versão de testes do Apud (a versão 1 do
 // programa) e não abrem mais (decisão do Francisco, 23/11/2026): são recusados
 // com uma mensagem clara e ficam como estão no disco. Arquivo de uma versão
@@ -697,7 +709,7 @@ import { fimDaAbertura } from "../documento/lista";
 import type { ModeloResolvido } from "../modelos/tipos";
 import { IDIOMAS_DO_APUD } from "../modelos/palavras-dos-idiomas";
 
-export const VERSAO_DO_ARQUIVO = 57;
+export const VERSAO_DO_ARQUIVO = 58;
 
 /** A primeira versão do arquivo na versão 2 do Apud. As anteriores são da versão de testes. */
 export const PRIMEIRA_VERSAO_DA_V2 = 5;
@@ -1020,7 +1032,9 @@ function conferirDocumento(v: unknown, modelo: ModeloResolvido): Documento | str
   const idsDosAlvos = new Set<string>();
   // O número do bloco no aviso conta só o texto, como a pessoa o vê no editor.
   for (const [i, b] of naLista.texto.entries()) {
-    const bloco = conferirBloco(b, v.versao);
+    const lido = conferirBloco(b, v.versao);
+    const naFolha = lido && typeof lido === "object" ? deitadaDoArquivo(b as Record<string, unknown>, v.versao) : {};
+    const bloco = lido && naFolha && (typeof lido === "string" ? lido : { ...lido, ...naFolha });
     if (!bloco) return `o bloco ${i + 1} do texto está estragado`;
     if (typeof bloco === "string") return `o bloco ${i + 1} do texto está estragado: ${bloco}`;
     // Dois alvos com o mesmo identificador: a referência cruzada não saberia a qual apontar (desde a 57, também um título).
@@ -1347,6 +1361,12 @@ function conferirBloco(b: unknown, versao: number): Bloco | string | null {
 function duasColunasDoArquivo(b: Record<string, unknown>, versao: number): { duasColunas?: true } | null {
   if (b.duasColunas === undefined) return {};
   return versao >= 41 && b.duasColunas === true ? { duasColunas: true } : null;
+}
+
+/** A marca da página deitada (R26a): só `true`, e só a partir da versão 58; antes, estraga o bloco (null). */
+function deitadaDoArquivo(b: Record<string, unknown>, versao: number): { deitada?: true } | null {
+  if (b.deitada === undefined) return {};
+  return versao >= 58 && b.deitada === true ? { deitada: true } : null;
 }
 
 /** O identificador de uma figura ou tabela (etapa 3g): letras, números, - e _. */

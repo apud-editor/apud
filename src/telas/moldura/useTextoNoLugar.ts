@@ -27,6 +27,11 @@ export function deslocamentoDoTexto(janela: number, esquerdaDaFolha: number, lar
   return Math.max(0, Math.min(centro, larguraDaFolha - area));
 }
 
+/** A largura da folha da página deitada (R26a): a coluna do texto na proporção da página de verdade, deixando à direita a mesma
+ *  margem da esquerda. Sem lugar para crescer, a da coluna. */
+export const larguraDaFolhaDeitada = (coluna: number, proporcao: number, larguraDaFolha: number, deslocar: number, margem: number): number =>
+  Math.max(coluna, Math.min(Math.round(coluna * proporcao), larguraDaFolha - deslocar - 2 * margem));
+
 /** O alto da linha do cursor na tela, se ela está à mostra na folha. */
 function topoDoCursor(editor: EditorTipTap | null, folha: HTMLElement): number | null {
   if (!editor || editor.isDestroyed) return null;
@@ -48,6 +53,8 @@ function escrever(el: HTMLElement, nome: string, valor: string) {
 export interface OndeOTextoFica {
   situacao: Omit<Situacao, "zoom" | "larguraDaColuna">;
   comZoom: boolean;
+  /** Quantas vezes a página deitada do modelo é mais larga que a em pé, no texto (R26a). */
+  proporcaoDaDeitada: number;
 }
 
 /**
@@ -91,6 +98,7 @@ export function useTextoNoLugar(folha: RefObject<HTMLElement | null>, onde: Onde
     escrever(el, "--md-margem", `${lugar.margem}px`);
     const deslocar = deslocamentoNa(el, lugar);
     escrever(el, "--md-deslocar", `${deslocar}px`);
+    escrever(el, "--md-largura-da-folha", `${larguraDaFolhaDeitada(lugar.coluna, atual.current.onde.proporcaoDaDeitada, el.clientWidth, deslocar, lugar.margem)}px`);
     // A "Largura do texto" é do texto corrido: a Abertura fica na de sempre, no mesmo centro (R20c).
     const daAbertura = lugarCom(zoom, COLUNA_DO_TEXTO);
     const largura = daAbertura.coluna === lugar.coluna ? null : daAbertura;
@@ -136,7 +144,7 @@ export function useTextoNoLugar(folha: RefObject<HTMLElement | null>, onde: Onde
 
   // A coluna do texto muda uma vez, quando o lugar muda.
   const { coluna, margem, estrutura, direita } = lugarDoTexto(onde.situacao);
-  useLayoutEffect(() => arrumarRef.current(), [coluna, margem, estrutura, direita, onde.comZoom]);
+  useLayoutEffect(() => arrumarRef.current(), [coluna, margem, estrutura, direita, onde.comZoom, onde.proporcaoDaDeitada]);
 
   // O tamanho mudou: pelo rodapé, pelo menu, pelo teclado ou porque os dedos pararam.
   useLayoutEffect(

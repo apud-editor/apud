@@ -1355,7 +1355,6 @@ O pedido de origem foi do Francisco: perfis de norma configuráveis, com heranç
         | Parte | O que leva | Modelo | Depende |
         | --- | --- | --- | --- |
         | R23, subscrito, referência a uma seção e hifenização: **feita em 26/12/2026** (`documentos/estado/R23.md`) | O subscrito em todo lugar do sobrescrito; o "#" aponta também para seções, apêndices e anexos; a hifenização nasce ligada na ABNT e só parte o texto justificado. Os trabalhos de antes não mudam. O .apud sobe de versão, sem conversão | Opus | |
-        | Página deitada e figura com partes | Por planejar | | R23 |
         | Equações | Por planejar; o que já se decidiu está em "Também depois da V2", abaixo | | |
         | Abrir o .tex | Por planejar; por último | | |
 
@@ -1370,6 +1369,13 @@ O pedido de origem foi do Francisco: perfis de norma configuráveis, com heranç
         | Parte | O que leva | Modelo | Depende |
         | --- | --- | --- | --- |
         | R25, mais contraste no programa inteiro: **feita em 27/12/2026** (`documentos/estado/R25.md`) | "Mais contraste" em Preferências › Aparência, no claro e no escuro, e o tema de contraste do Windows. Nenhum formato muda, e o PDF e o Word também não | Sonnet | |
+
+      - **Etapa 26, a página deitada e a figura com partes (27/12/2026).** A quarta falta frente ao LaTeX, que estava na etapa 23. O desenho é do Francisco; os prompts estão no Projeto.
+
+        | Parte | O que leva | Modelo | Depende |
+        | --- | --- | --- | --- |
+        | R26a, a página deitada: **feita em 27/12/2026** (`documentos/estado/R26a.md`) | Uma tabela larga, ou qualquer trecho, numa página deitada, e o texto continua em pé, no PDF e no Word. Os trabalhos de antes não mudam. O .apud sobe de versão, sem conversão | Opus | R24 |
+        | R26b, a figura com partes | A figura com (a), (b) e (c) | Opus | R26a |
 18. **O marco:** o artigo APA, o TCC ABNT e o trabalho em Vancouver, escritos no Apud e entregues em .docx. **Em 13/12/2026**, três trabalhos de verdade do Francisco, escritos no Apud, ficaram no lugar dos três do marco: o artigo em APA (no modelo da revista), o relatório de estágio e um estudo de caso, os dois em ABNT (nas normas da Univali); o PDF do Apud e o PDF que o Word faz do .docx foram comparados página por página. O artigo e o estudo de caso passaram, cada um com um defeito, e o relatório passou; os defeitos foram corrigidos na R0d-5. O trabalho em Vancouver não foi feito: fica para o Francisco decidir. **Feito em 13/12/2026.** O Francisco conferiu os quatro trabalhos no Word depois da R0d-5: o PDF do Apud e o PDF que o Word faz do .docx, comparados página por página no Projeto (o texto palavra por palavra, as linhas de cada página, a página de cada título, os números do sumário e as páginas lado a lado). Os trabalhos dele não estão em nenhum repositório.
 
     | Trabalho | Páginas (PDF / Word) | Resultado |

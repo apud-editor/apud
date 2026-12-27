@@ -390,6 +390,10 @@ describe("o que sai simplificado no Markdown (6d)", () => {
   it("um trabalho sem Abertura, índice nem tabela avisa só da aparência e das páginas", () => {
     const sem = { ...naLista(documentoDeProva().documento, abnt.modelo), blocos: [] };
     expect(avisosDoFormato("md", sem, abnt.modelo)).toEqual([SO_A_APARENCIA]);
+    // R26a: a página deitada é da folha, e o Markdown não tem folhas; no PDF e no Word, ela sai.
+    const deitado: Documento = { ...sem, blocos: [...sem.blocos, { tipo: "paragrafo", trechos: [{ texto: "Dentro." }], deitada: true }] };
+    expect(avisosDoFormato("md", deitado, abnt.modelo)).toEqual([SO_A_APARENCIA, "A página deitada não vai: o que está nela sai junto com o resto do texto."]);
+    for (const f of ["pdf", "docx"] as const) expect(avisosDoFormato(f, deitado, abnt.modelo)).toEqual(avisosDoFormato(f, sem, abnt.modelo));
   });
 
   it("avisa das folhas da Abertura só quando o trabalho as tem, e diz que os dados ficam no alto", () => {

@@ -31,6 +31,7 @@ Só o que ainda está aberto, agrupado pela parte em que vai ser feito (na ordem
 7. **Os exemplos de verdade do LibreOffice com o Zotero e do Word salvo como .odt** (16e): as citações do Zotero do `testes/odt/` foram escritas à mão, no formato que o plugin grava (a marca de referência `ZOTERO_ITEM CSL_CITATION {…}` e a seção `ZOTERO_BIBL`), em `odt.test.ts`, porque daqui não dá para usar o plugin. O .odt salvo pelo Word (Arquivo › Salvar como › Texto OpenDocument) também não saiu daqui. O Francisco manda um .odt de verdade de cada um (uma página com duas ou três citações do Zotero), e eles entram em `testes/odt/` com um teste.
 8. **As citações do Zotero "como favoritos" do LibreOffice** (16e): o plugin tem a opção de guardar as citações como favoritos (bookmarks, com os dados numa propriedade do documento), e não como marcas de referência. A citação guardada assim fica como o texto que o plugin escreveu, sem os dados da obra. Ler esse jeito pede um exemplo de verdade (pendência 10).
 9. **Um trabalho antigo de verdade, sem estilos** (16f-1): o `testes/escrito-a-mao/` foi feito aqui (um .html convertido pelo LibreOffice; desde a 16f-2, também em .odt). O Francisco manda um ou dois trabalhos antigos dele (pode ser só um pedaço), e eles entram lá com um teste.
+10. **A página deitada de um .docx** (R26a): o texto entra, mas em pé. A orientação está na seção do Word (`w:pgSz`, `w:orient="landscape"`), e o leitor (`src/trazer/texto/docx.ts`) ainda não lê as seções. O .odt e o colar do Word têm o mesmo caso.
 
 ## Polimento (decisão 26; desde a decisão 39, só o acabamento do que já existe)
 **A 17a julgou os itens 4 a 7** (`documentos/consulta/v2-revisao-de-usabilidade.md`, seção 4): o que fazer em cada um, ou "deixar como está". Eles saem daqui quando a parte escolhida pelo Francisco os fizer, ou quando ele aprovar o "deixar como está". **A 17e-A resolveu o 4 e o 7 inteiro** (7b e 7e ficam como estão, por escolha do Francisco; 7c e 7d feitos; estão em `pendencias-resolvidas.md`). **A 17e-C resolveu o 6** (a barra da tabela numa linha, com o "⋯"; está em `pendencias-resolvidas.md`; o que sobrou dele ficou como o novo 6). **A 17e-B resolveu o 7a** (o aviso das exceções; está em `pendencias-resolvidas.md`). **A 17b resolveu os antigos 1, 2, 8 e 9** (as revisões do meio, os endereços do "Sobre", as duas abelhas e a miniatura do PDF; estão em `pendencias-resolvidas.md`). Os que ficaram mantêm o número (3, 6, 8 e 9).
@@ -377,6 +378,10 @@ A etapa 7 não mudou código: entregou a lista dos problemas, com a prioridade. 
   - **um apêndice depois do índice remissivo:** na tela, o editor não fecha o apêndice quando chega o índice, e o número cinza de um título ou de uma figura posto depois do índice pode ser diferente do PDF;
   - **o sobrescrito soma 1 px à altura da linha na tela** (o subscrito foi corrigido);
   - **título que vira parágrafo pelo menu:** o Ctrl+Z traz de volta a referência que apontava para ele; voltar a título pelo menu, não.
+- **A R26a deixou:**
+  - **Alt+setas com o texto inteiro selecionado (Ctrl+A)** dá um erro por dentro, sem mudar nada no texto (`moverSelecao`, `src/editor/mover.ts`). É de antes desta parte; a revisão achou;
+  - **`node scripts/medir-o-zoom.mjs posicao` diz que a janelinha da citação "não abriu" a 125% e a 150%.** No `main` de antes é igual, e à mão ela abre: parece o clique da medição caindo entre as duas linhas de uma citação partida;
+  - **em frente e verso, a página em branco que faz o capítulo cair na ímpar** sai em pé no PDF, mesmo ao lado de uma folha deitada. Ela não tem nada escrito.
 
 ## A conferir no Windows pelo Francisco
 O que só dá para testar no instalador. **Se você já conferiu algum, diga, e ele vai para as resolvidas.**
@@ -675,3 +680,6 @@ O que só dá para testar no instalador. **Se você já conferiu algum, diga, e 
     1. Num trabalho novo em ABNT, exportar em Word, abrir e apertar Ctrl+A e F9: "seção 2.1" continua certo, e os títulos e as Referências estão sem hífen?
     2. Abrir um trabalho antigo: o PDF saiu como antes, sem nenhuma pergunta?
     3. Escrever H₂O e x₁ e ler na tela e no PDF: o tamanho agrada?
+92. **A página deitada no Word e na impressora (R26a)** (`documentos/estado/R26a.md`). O Claude faz no seu computador, junto com os outros, quando você pedir:
+    1. Exportar em Word um trabalho com uma tabela deitada no meio e notas de rodapé: só aquela página está deitada, a numeração segue, e o traço em cima das notas tem o mesmo comprimento nas páginas em pé e na deitada?
+    2. Imprimir essas páginas: o número e as margens agradam?

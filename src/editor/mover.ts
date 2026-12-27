@@ -15,6 +15,7 @@
 import { Selection, TextSelection, type EditorState, type Transaction } from "@tiptap/pm/state";
 import type { Node as NoPM } from "@tiptap/pm/model";
 import { NO_DA_LISTA_DE_REFERENCIAS } from "../documento/tiptap";
+import { acertarNoLugar, folhasInteiras } from "./pagina-deitada";
 
 /** O espaço que um bloco ocupa na tela, de cima (topo) até embaixo (base), na mesma medida do mouse. */
 export interface Faixa {
@@ -63,6 +64,13 @@ export const indiceDepoisDeMover = (de: number, lacuna: number) => (lacuna > de 
 
 /** A mudança no texto que leva o bloco `de` para a lacuna `lacuna`. Nula se nada muda ou se o bloco não pode ser movido. */
 export function moverBloco(estado: EditorState, de: number, lacuna: number): Transaction | null {
+  const tr = levarBloco(estado, de, lacuna);
+  const onde = indiceDepoisDeMover(de, lacuna);
+  // R26a: deitado entre dois deitados, em pé entre dois em pé.
+  return tr && acertarNoLugar(tr, onde, onde);
+}
+
+function levarBloco(estado: EditorState, de: number, lacuna: number): Transaction | null {
   const doc = estado.doc;
   if (de < 0 || de >= doc.childCount || lacuna < 0 || lacuna > doc.childCount) return null;
   if (ficaNoMesmoLugar(de, lacuna)) return null;
@@ -105,10 +113,12 @@ export function moverSelecao(estado: EditorState, sentido: "cima" | "baixo"): Tr
   for (let i = primeiro; i <= ultimo; i++) if (!podeMover(doc.child(i))) return null;
   const vizinho = sentido === "cima" ? primeiro - 1 : ultimo + 1;
   if (vizinho < 0 || vizinho >= doc.childCount || !podeMover(doc.child(vizinho))) return null;
-  const tr = moverBloco(estado, vizinho, sentido === "cima" ? ultimo + 1 : primeiro);
+  // Quem se mexe no texto é o vizinho, mas quem muda de lugar é a seleção: a folha deitada (R26a) se acerta por ela.
+  const tr = levarBloco(estado, vizinho, sentido === "cima" ? ultimo + 1 : primeiro);
   if (!tr) return null;
   // O grupo andou um lugar: a seleção cobre os mesmos blocos, agora um índice para o lado.
   const passo = sentido === "cima" ? -1 : 1;
+  acertarNoLugar(tr, primeiro + passo, ultimo + passo, folhasInteiras(doc, primeiro, ultimo));
   const novo = tr.doc;
   const inicio = (indice: number) => {
     let pos = 0;
@@ -159,6 +169,8 @@ export function moverGrupo(estado: EditorState, primeiro: number, ultimo: number
   const tr = estado.tr.delete(de, ate);
   const destino = tr.mapping.map(inicio(lacuna));
   tr.insert(destino, nos);
+  const novo = lacuna > ultimo ? lacuna - nos.length : lacuna;
+  acertarNoLugar(tr, novo, novo + nos.length - 1, folhasInteiras(doc, primeiro, ultimo));
   const fim = destino + (ate - de);
   return tr.setSelection(TextSelection.between(tr.doc.resolve(destino + 1), tr.doc.resolve(fim - 1))).scrollIntoView();
 }

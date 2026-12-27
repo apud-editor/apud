@@ -180,7 +180,7 @@ Preferências › Aparência › "Mais contraste" (nasce desligado; `src/tema/ma
 | pasta-violeta | #452d85 | #c8b7fa |
 | pasta-terra | #6b3218 | #f2b797 |
 
-Além das cores: o escolhido numa faixa de opções ganha um contorno de 1,5 px em `texto` (o cartão de um trabalho não); o traço de "onde você está" e as marcas de arrastar e ajustar (`traco-lugar`) passam de mel para `texto`; `sombra-topo` e `sombra-folha` acompanham `linha` e `tabela-linha`. A marca continua em mel. Com o fundo do texto também em "Contraste", o texto é igual ao do fundo "Padrão".
+Além das cores: o escolhido numa faixa de opções ganha um contorno de 1,5 px em `texto` (o cartão de um trabalho não); o traço de "onde você está" e as marcas de arrastar e ajustar (`traco-lugar`) passam de mel para `texto`; `sombra-topo` e `sombra-folha` acompanham `linha` e `tabela-linha`, e a folha deitada ganha um contorno em `linha`. A marca continua em mel. Com o fundo do texto também em "Contraste", o texto é igual ao do fundo "Padrão".
 
 ### O tema de contraste do Windows (R25)
 
@@ -326,11 +326,12 @@ Os cantos juntam: 4 (de 1,5 a 5); 8 (7, 8 e 9); redondo (11 e 50%). As alturas j
 | `sombra-relevo` | `0 1px 2px rgba(20,20,20,0.14)` | `0 1px 2px rgba(0,0,0,0.30)` | O botão branco dentro da faixa cinza (escolha entre poucas). |
 | `sombra-topo` | `0 1px 0 #e5e5e5, 0 6px 16px -6px rgba(20,20,20,0.12)` | `0 1px 0 #363636, 0 6px 16px -6px rgba(0,0,0,0.31)` | O cabeçalho com a barra de ferramentas, uma peça só. |
 | `sombra-folha` | `0 0 0 1px #d6d6d6, 0 2px 8px rgba(20,20,20,0.08)` | `0 0 0 1px #464646, 0 2px 8px rgba(0,0,0,0.30)` | A página do PDF, as prévias, a folha de Novo trabalho. |
+| `sombra-deitada` | `0 1px 2px rgba(20,20,20,0.07), 0 6px 20px -8px rgba(20,20,20,0.16)` | `0 0 0 1px #363636` | A folha da página deitada, no texto. |
 | `sombra-ficha` | `0 1px 2px rgba(20,20,20,0.05), 0 4px 12px -6px rgba(20,20,20,0.12)` | `0 1px 2px rgba(0,0,0,0.30)` | A ficha de uma anotação, na coluna Anotações. |
 | `sombra-flutua` | `0 12px 32px -8px rgba(20,20,20,0.24), 0 1px 2px rgba(20,20,20,0.06)` | `0 12px 32px -8px rgba(0,0,0,0.62), 0 1px 2px rgba(0,0,0,0.16)` | Menus, janelinhas, avisos, a dica do mouse, o Localizar. |
 | `sombra-janela` | `0 24px 60px -12px rgba(20,20,20,0.30)` | `0 24px 60px -12px rgba(0,0,0,0.72)` | As janelas. |
 
-Na etapa 10, a base das sombras do claro passou de `18,40,90` (azulada) para `32,30,24` e, na R10e, para `20,20,20` (preto puro); o fio da `sombra-topo` usa a cor de `linha`, e o da `sombra-folha`, a de `tabela-linha`. No escuro, a base continua preta, com esses dois fios nas cores novas.
+Na etapa 10, a base das sombras do claro passou de `18,40,90` (azulada) para `32,30,24` e, na R10e, para `20,20,20` (preto puro); os fios da `sombra-topo` e da `sombra-deitada` usam a cor de `linha`, e o da `sombra-folha`, a de `tabela-linha`. No escuro, a base continua preta, com esses dois fios nas cores novas.
 
 - **O contorno do bloco** (`contorno-bloco`): a moldura cinza de 1 px em `moldura-do-bloco`, sem halo. O bloco selecionado no texto e na Abertura.
 - **O contorno de seleção** (`contorno-selecao`): um fio de 1,5 px em `texto`, com o `halo` de 3 px em volta (a moldura ficou cinza, e o fio de tinta continua bem visível). O cartão escolhido em Trabalhos e o que recebe o que se arrasta.
@@ -627,6 +628,7 @@ As regras de comportamento e de desenho de cada peça comum. A estrutura (o que 
   | Num trabalho sem nada escrito | O mesmo convite |
   | Depois de outra linha vazia | "Linha vazia não sai no PDF. Para espaço: Ctrl+Shift+Enter" |
   | Nos outros lugares | Nada |
+- **A folha da página deitada (R26a; desenho do Francisco):** um fundo `superficie` atrás dos blocos dela, com `sombra-deitada` e `canto-4`, sem contorno no claro (no escuro, 1 px em `linha`). A borda esquerda fica no alinhamento do texto, e a folha cresce para a direita até a proporção da página de verdade; sem lugar, tem a largura do texto. Por dentro, 16 px em cima e 20 px dos lados e embaixo. O nome fica em cima e fora dela, a 8 px: o ícone de 18 px e "Página deitada" (com "· 3 páginas", se passar de uma) em `texto-2`, `letra-apoio`, do mesmo tamanho em qualquer zoom. "Pôr em pé" fica à direita, em `texto` e peso 500, só com o mouse na folha ou com o foco do teclado nele. A tabela e a figura perdem o cartão delas ali: nada de cartão dentro de cartão. Vazia, a dica é "Escreva ou insira uma tabela ou figura".
 - **O "+" da margem (R14g):** um círculo de 24 px, `superficie` com contorno `linha` e o ícone `novo` de 18 px, no lugar do ⚙ e no meio do vão entre dois blocos, com o mouse na margem a até 16 px dali; entra em 0,12 s. Com o mouse nele: fundo `texto`, "+" em `superficie`, e uma linha de `mel` de 3 px na coluna, onde o parágrafo entra. Os blocos de baixo abrem espaço em 0,2 s (nada desliza com o movimento reduzido).
 - **O número das figuras, tabelas e quadros** (R18c) vem antes do título, na mesma linha, em `texto-2` e peso 400, posto pelo programa: não se seleciona nem se apaga, e não entra na cópia, na contagem nem no Localizar. Palavra, número e separador são os do PDF; se o modelo põe o título na linha de baixo, fica sem traço. Com o título vazio, a dica é "Título".
 - O número da nota de rodapé e a referência cruzada: fundo `etiqueta`, letra em `texto` (no texto, o âmbar (mel no escuro) quer dizer só "citação").
@@ -740,7 +742,7 @@ O mesmo cartão do ⋯ de um trabalho (R4b-4): superfície, linha, canto de 10 p
 
 ### "Inserir ▾"
 - 272 px de largura. No alto, a busca ("Buscar o que inserir"), com o foco.
-- Três grupos, com o nome em maiúsculas pequenas (11,5 px, peso 600): **No texto** (Lista; Citação longa; Tabela, Alt+T; Figura; Nota de rodapé, Alt+N), **Página** (Quebra de página, Ctrl+Enter; Página em branco), **Partes do trabalho** (Sumário; Lista de referências; Glossário; Apêndice; Anexo; Índice remissivo).
+- Três grupos, com o nome em maiúsculas pequenas (11,5 px, peso 600): **No texto** (Lista; Citação longa; Tabela, Alt+T; Figura; Nota de rodapé, Alt+N), **Página** (Quebra de página, Ctrl+Enter; Página em branco; Página deitada, desde a R26a), **Partes do trabalho** (Sumário; Lista de referências; Glossário; Apêndice; Anexo; Índice remissivo).
 - O que já existe no trabalho e é único (no exemplo, o Sumário e a Lista de referências) mostra "ir até" à direita, em `texto` e peso 600, no lugar do atalho.
 - É a mesma lista do menu "Inserir" do cabeçalho e da "/" (R3b).
 - **Sete ícones novos, da Iconoir (Francisco, "ok"):** Quebra de página `page-flip` (trocado na R14g); Página em branco `empty-page`; Sumário `numbered-list-left`; Glossário `open-book`; Apêndice `page-plus`; Anexo `attachment`; Índice remissivo `page-search`. A Lista de referências usa o `book`, como as Referências.

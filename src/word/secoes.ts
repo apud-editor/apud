@@ -8,9 +8,9 @@
 // antes de cada seção primária em página ímpar (a quebra "página ímpar" do
 // Word, no lugar da folha em branco que o PDF escreve); e onde o título da
 // seção do cabeçalho muda de jeito (antes do primeiro capítulo, nas
-// referências).
+// referências). Os blocos deitados (R26a) ficam numa seção em paisagem.
 
-import { LineNumberRestartFormat, NoteNumberRestart, NumberFormat, Paragraph, SectionType, Table, TableOfContents, VerticalAlignSection, type IParagraphOptions, type ISectionOptions } from "docx";
+import { LineNumberRestartFormat, NoteNumberRestart, NumberFormat, PageOrientation, Paragraph, SectionType, Table, TableOfContents, VerticalAlignSection, type IParagraphOptions, type ISectionOptions } from "docx";
 import type { FormaResolvida } from "../forma";
 import type { FormatoDoNumero } from "../forma/pagina";
 import { cabecalhosDaSecao, chaveDoCabecalho, type CabecalhoDaSecao, type PaginaDoWord, type TituloDaSecao } from "./cabecalho";
@@ -61,6 +61,8 @@ export interface SecaoDoWord {
   continuaAsNotas?: boolean;
   /** Uma coluna só, no texto em duas colunas: a figura ou a tabela que ocupa as duas (6b-2a). */
   umaColuna?: boolean;
+  /** As páginas dela estão deitadas (R26a), numa coluna só. */
+  deitada?: boolean;
 }
 
 /** As notas de uma seção cortada no meio do capítulo (a página em branco): a numeração não recomeça nela. */
@@ -124,6 +126,7 @@ export function secoesParaWord(secoes: SecaoDoWord[], forma: FormaResolvida, pag
     mostra: !s.semNumero && (s.parte === "texto" || !p.numeroSoNoTexto),
     ...(s.secao ? { secao: s.secao } : {}),
     fundo: fundo === "todas as páginas" || (fundo === "só a capa" && !!s.capa) || (fundo === "só as páginas do texto" && s.parte === "texto"),
+    ...(s.deitada ? { deitada: true } : {}),
   });
   // A página em que o texto começa, quando ele segue a Abertura na mesma página (o artigo): o Word mostra nela o
   // cabeçalho da seção em que a página começa, que é da Abertura. Essas seções da Abertura (as ligadas ao texto
@@ -161,7 +164,11 @@ export function secoesParaWord(secoes: SecaoDoWord[], forma: FormaResolvida, pag
       properties: {
         ...(k && quebra ? { type: TIPO_NO_WORD[quebra] } : {}),
         page: {
-          size: impressa.papel === "Carta" ? { width: 12240, height: 15840 } : { width: 11906, height: 16838 },
+          // R26a: a `docx` troca a largura pela altura sozinha na página deitada; as medidas vão sempre as da página em pé.
+          size: {
+            ...(impressa.papel === "Carta" ? { width: 12240, height: 15840 } : { width: 11906, height: 16838 }),
+            ...(s.deitada ? { orientation: PageOrientation.LANDSCAPE } : {}),
+          },
           margin: {
             top: twipsDeCm(impressa.margens.superior),
             bottom: twipsDeCm(impressa.margens.inferior),
@@ -175,7 +182,7 @@ export function secoesParaWord(secoes: SecaoDoWord[], forma: FormaResolvida, pag
         // 3n-1a (ideia 4): a numeração das linhas, do texto em diante (a Abertura e as notas não levam número).
         ...(texto && linhas ? { lineNumbers: { countBy: 1, restart: linhas.aCadaPagina ? LineNumberRestartFormat.NEW_PAGE : LineNumberRestartFormat.CONTINUOUS } } : {}),
         // 3n-1a (ideia 36): o texto em duas colunas; a Abertura numa só.
-        ...(texto && p.colunas.duas && !s.umaColuna ? { column: { count: 2, space: twips(p.colunas.espaco), equalWidth: true } } : {}),
+        ...(texto && p.colunas.duas && !s.umaColuna && !s.deitada ? { column: { count: 2, space: twips(p.colunas.espaco), equalWidth: true } } : {}),
         ...notas,
         ...(s.continuaAsNotas ? notasQueContinuam(notas) : {}),
         ...(s.vertical ? { verticalAlign: VERTICAL_NO_WORD[s.vertical] } : {}),

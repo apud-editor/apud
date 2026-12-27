@@ -12,6 +12,7 @@
 import { Extension, Node, type ChainedCommands } from "@tiptap/core";
 import { Selection, TextSelection, type EditorState, type Transaction } from "@tiptap/pm/state";
 import { NO_DA_AUTORIA_DA_EPIGRAFE, NO_DA_EPIGRAFE } from "../documento/tiptap";
+import { naMesmaFolha } from "./pagina-deitada";
 
 /** A epígrafe do texto: os parágrafos da frase e, no fim, a autoria. */
 export const EpigrafeNoEditor = Node.create({
@@ -80,7 +81,7 @@ export function enterNaEpigrafe(estado: EditorState): Transaction | null {
   }
   const fim = inicio + epigrafe.nodeSize;
   const abaixo = estado.doc.nodeAt(fim);
-  if (abaixo?.type.name === "paragraph") return estado.tr.setSelection(Selection.near(estado.doc.resolve(fim + 1), 1)).scrollIntoView();
+  if (abaixo?.type.name === "paragraph" && naMesmaFolha(abaixo, epigrafe)) return estado.tr.setSelection(Selection.near(estado.doc.resolve(fim + 1), 1)).scrollIntoView();
   const tr = estado.tr.insert(fim, estado.schema.nodes.paragraph.create());
   return tr.setSelection(TextSelection.create(tr.doc, fim + 1)).scrollIntoView();
 }

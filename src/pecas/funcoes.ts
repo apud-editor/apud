@@ -100,6 +100,8 @@ export const FUNCOES = {
   // Os sete do menu Inserir (R5d) e a Lista de referências, que usa o `book`
   "quebra-de-pagina": f("Quebra de página", "desenhado:quebra-de-pagina"),
   "pagina-em-branco": f("Página em branco", "iconoir:empty-page"),
+  // R26a: a folha virada, no traço da `empty-page`, com o canto dobrado no alto.
+  "pagina-deitada": f("Página deitada", "desenhado:pagina-deitada"),
   sumario: f("Sumário", "iconoir:numbered-list-left"),
   glossario: f("Glossário", "iconoir:open-book"),
   apendice: f("Apêndice", "iconoir:page-plus"),

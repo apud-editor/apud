@@ -6,6 +6,7 @@ import { TextSelection, type EditorState, type Transaction } from "@tiptap/pm/st
 import { deslizar, medirAntes } from "./copia-do-arrasto";
 import { despacharComoPasso } from "./historico-unico";
 import { MEIA_MARGEM } from "./mover";
+import { comoEsta, estaDeitado } from "./pagina-deitada";
 import { zoomDe } from "../pecas/zoom";
 
 /** A até quantos px da altura do vão o "+" aparece. */
@@ -68,7 +69,9 @@ export function porParagrafo(estado: EditorState, indice: number): Transaction |
   if (!cabeUmParagrafo(estado, indice)) return null;
   let pos = 0;
   for (let i = 0; i < indice; i++) pos += estado.doc.child(i).nodeSize;
-  const tr = estado.tr.insert(pos, estado.schema.nodes.paragraph.create());
+  // Entre dois blocos de uma página deitada, o parágrafo é dela; na beirada, fica em pé (R26a: clicar embaixo é sair dela).
+  const deitada = estaDeitado(estado.doc.child(indice - 1)) && estaDeitado(estado.doc.maybeChild(indice)) ? true : null;
+  const tr = comoEsta(estado.tr.insert(pos, estado.schema.nodes.paragraph.create({ deitada })));
   return tr.setSelection(TextSelection.create(tr.doc, pos + 1)).scrollIntoView();
 }
 
