@@ -29,8 +29,6 @@
   border-radius: var(--canto-4);
   background: var(--superficie);
   box-shadow: var(--sombra-deitada);
-  /* Com as cores do Windows não há sombra: o contorno, que ali aparece, mostra a folha. */
-  outline: 1px solid transparent;
 }
 
 /* A linha do nome é do programa: fica do tamanho de sempre com o zoom do texto (a lista de moldura.css). */

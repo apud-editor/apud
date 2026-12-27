@@ -180,7 +180,7 @@ Preferências › Aparência › "Mais contraste" (nasce desligado; `src/tema/ma
 | pasta-violeta | #452d85 | #c8b7fa |
 | pasta-terra | #6b3218 | #f2b797 |
 
-Além das cores: o escolhido numa faixa de opções ganha um contorno de 1,5 px em `texto` (o cartão de um trabalho não); o traço de "onde você está" e as marcas de arrastar e ajustar (`traco-lugar`) passam de mel para `texto`; `sombra-topo` e `sombra-folha` acompanham `linha` e `tabela-linha`. A marca continua em mel. Com o fundo do texto também em "Contraste", o texto é igual ao do fundo "Padrão".
+Além das cores: o escolhido numa faixa de opções ganha um contorno de 1,5 px em `texto` (o cartão de um trabalho não); o traço de "onde você está" e as marcas de arrastar e ajustar (`traco-lugar`) passam de mel para `texto`; `sombra-topo` e `sombra-folha` acompanham `linha` e `tabela-linha`, e a folha deitada ganha um contorno em `linha`. A marca continua em mel. Com o fundo do texto também em "Contraste", o texto é igual ao do fundo "Padrão".
 
 ### O tema de contraste do Windows (R25)
 

@@ -46,6 +46,7 @@
   --traco-lugar: var(--texto);
   --sombra-topo: 0 1px 0 var(--linha), 0 6px 16px -6px rgba(20,20,20,0.12);
   --sombra-folha: 0 0 0 1px var(--tabela-linha), 0 2px 8px rgba(20,20,20,0.08);
+  --sombra-deitada: 0 0 0 1px var(--linha), 0 6px 20px -8px rgba(20,20,20,0.16);
 }
 
 :root[data-contraste="mais"][data-tema="escuro"] {
@@ -90,6 +91,7 @@
   --traco-lugar: var(--texto);
   --sombra-topo: 0 1px 0 var(--linha), 0 6px 16px -6px rgba(0,0,0,0.31);
   --sombra-folha: 0 0 0 1px var(--tabela-linha), 0 2px 8px rgba(0,0,0,0.30);
+  --sombra-deitada: 0 0 0 1px var(--linha);
 }
 
 /* O escolhido numa faixa de opções ganha um contorno: o branco sobre o cinza não basta. */
