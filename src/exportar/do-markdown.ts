@@ -5,7 +5,7 @@
 // não aparece: o trabalho sai num .md só.
 
 import { textoDe } from "../documento/lista";
-import { ehCitacao, trechosNaOrdemDeLeitura, textosDosBlocos, type Documento } from "../documento/modelo";
+import { ehCitacao, imagensDaFigura, trechosNaOrdemDeLeitura, textosDosBlocos, type Documento } from "../documento/modelo";
 import type { CitacoesNoMarkdown } from "../markdown/markdown";
 
 /** Se o texto do trabalho cita alguma obra (a citação sem referência, de paciente ou comunicação pessoal, não conta). */
@@ -31,7 +31,7 @@ export function markdownTemObras(doc: Documento): boolean {
 /** Se alguma figura do trabalho tem a imagem. */
 export function markdownTemImagens(doc: Documento): boolean {
   const imagens = new Set(doc.imagens.map((i) => i.id));
-  return textoDe(doc).some((b) => b.tipo === "figura" && imagens.has(b.imagem));
+  return textoDe(doc).some((b) => b.tipo === "figura" && imagensDaFigura(b).some((id) => imagens.has(id)));
 }
 
 /**

@@ -26,7 +26,9 @@ import { parteDeCadaBloco } from "../documento/partes";
 import { NO_DA_FIGURA, NO_DA_LISTA_DE_REFERENCIAS, NO_DA_PARTE, NO_DA_TABELA, NO_DO_GLOSSARIO, NO_DO_INDICE, NO_DO_TITULO_DA_ILUSTRACAO } from "../documento/tiptap";
 import { formaDasIlustracoes } from "../forma/ilustracoes";
 import { numerarIlustracoes } from "../modelos/ilustracoes";
+import { formaDasPartes, letraNaFigura } from "../modelos/partes-da-figura";
 import { ilustracoesDoEditor } from "./partes";
+import { partesDaFigura } from "./partes-da-figura";
 import { paginasNovasDasPartes, partesDoEditor, rotuloDaParte, tirarPaginaNova } from "./partes-na-tela";
 
 /**
@@ -252,7 +254,7 @@ function desenhar(estado: EditorState, controle: TitulosDoTrabalho, view: () => 
       ),
     );
   }
-  marcas.push(...numerosDasIlustracoes(estado.doc, modelo));
+  marcas.push(...numerosDasIlustracoes(estado.doc, modelo), ...letrasDasPartes(estado.doc, modelo));
   return DecorationSet.create(estado.doc, marcas);
 }
 
@@ -290,6 +292,40 @@ function numerosDasIlustracoes(doc: NoPM, modelo: ModeloResolvido): Decoration[]
     // Com o título vazio, a dica "Título" vai depois do número (tabela-e-figura.css).
     return r.vazio ? [widget, Decoration.node(r.pos, doc.nodeAt(r.pos)!.nodeSize + r.pos, { "data-vazio": "" })] : [widget];
   });
+}
+
+/** A dica da legenda vazia de uma parte da figura. */
+export const DICA_DA_LEGENDA = "Legenda (opcional)";
+
+/** A letra de cada parte de uma figura, antes da legenda dela (R26b), e a figura com as letras em cima das imagens. */
+function letrasDasPartes(doc: NoPM, modelo: ModeloResolvido): Decoration[] {
+  const marcas: Decoration[] = [];
+  const forma = formaDasPartes(modelo);
+  doc.forEach((figura, pos) => {
+    if (figura.type.name !== NO_DA_FIGURA) return;
+    const partes = partesDaFigura(figura, pos);
+    if (partes.length && forma.emCima) marcas.push(Decoration.node(pos, pos + figura.nodeSize, { "data-letras-em-cima": "" }));
+    for (const p of partes) {
+      const letra = letraNaFigura(forma, p.indice);
+      const vazia = p.no.content.size === 0;
+      marcas.push(
+        Decoration.widget(
+          p.pos + 1,
+          () => {
+            const n = document.createElement("span");
+            n.className = "letra-da-parte";
+            n.contentEditable = "false";
+            n.textContent = `${letra} `;
+            n.setAttribute("data-dica", "Letra posta pelo modelo, na ordem das imagens");
+            if (vazia) n.setAttribute("data-vazia", DICA_DA_LEGENDA);
+            return n;
+          },
+          { side: -1, key: `parte-da-figura-${letra}-${vazia}`, ignoreSelection: true },
+        ),
+      );
+    }
+  });
+  return marcas;
 }
 
 /** A extensão: desenha as marcas e cuida do Delete na linha "Página nova". */

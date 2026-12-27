@@ -6,7 +6,7 @@
 // num parágrafo não mexe em nenhum deles: enquanto eles são os mesmos, a conta de antes serve.
 
 import type { Node as NoPM } from "@tiptap/pm/model";
-import { especieDaFigura, type Bloco, type ReferenciaCruzada } from "../documento/modelo";
+import { ARRUMACAO_DE_PARTIDA, especieDaFigura, type Bloco, type ReferenciaCruzada } from "../documento/modelo";
 import {
   blocosDoNo,
   NO_DA_FIGURA,
@@ -18,6 +18,7 @@ import {
   NO_DO_TITULO_DA_ILUSTRACAO,
 } from "../documento/tiptap";
 import { alvosDasReferencias, alvosPeloId, type Alvo } from "../modelos/alvos";
+import { partesDaFigura } from "./partes-da-figura";
 import type { TitulosDoTrabalho } from "./titulos";
 
 const QUALQUER: Bloco = { tipo: "quebra" };
@@ -39,7 +40,9 @@ function comoBloco(no: NoPM): Bloco {
         if (filho.type.name === NO_DO_TITULO_DA_ILUSTRACAO) titulo = filho.textContent;
       });
       if (no.type.name === NO_DA_TABELA) return { tipo: "tabela", ...id, linhas: [], cabecalho: 0, titulo: [{ texto: titulo }], fonte: [], ...(no.attrs.especie === "quadro" ? { especie: "quadro" as const } : {}) };
-      return { tipo: "figura", ...id, imagem: "", titulo: [{ texto: titulo }], fonte: [], ...(especieDaFigura(no.attrs.especie) ? { especie: especieDaFigura(no.attrs.especie) } : {}) };
+      // Das partes (R26b), a conta lê o código e a legenda.
+      const partes = partesDaFigura(no, 0).map((p) => ({ ...(p.no.attrs.id ? { id: String(p.no.attrs.id) } : {}), imagem: "", legenda: [{ texto: p.no.textContent }] }));
+      return { tipo: "figura", ...id, ...(partes.length ? { partes, porLinha: ARRUMACAO_DE_PARTIDA } : { imagem: "" }), titulo: [{ texto: titulo }], fonte: [], ...(especieDaFigura(no.attrs.especie) ? { especie: especieDaFigura(no.attrs.especie) } : {}) };
     case NO_DO_GLOSSARIO:
       return { tipo: "glossario", termos: [] };
     case NO_DO_INDICE:
@@ -60,7 +63,7 @@ function blocoDoNo(no: NoPM): Bloco {
   return b;
 }
 
-/** Um alvo com o lugar dele no editor. */
+/** Um alvo com o lugar dele no editor (o da parte de uma figura é o dela, dentro da figura). */
 export interface AlvoNoEditor extends Alvo {
   pos: number;
   no: NoPM;
@@ -75,7 +78,11 @@ export function alvosDoEditor(doc: NoPM, titulos: TitulosDoTrabalho): AlvoNoEdit
     lugares.push(pos);
     blocos.push(blocoDoNo(no));
   });
-  return alvosDasReferencias(blocos, titulos.modelo, titulos).map((a) => ({ ...a, pos: lugares[a.indice], no: doc.child(a.indice) }));
+  return alvosDasReferencias(blocos, titulos.modelo, titulos).map((a) => {
+    const bloco = { pos: lugares[a.indice], no: doc.child(a.indice) };
+    const { pos, no } = a.parte ? partesDaFigura(bloco.no, bloco.pos)[a.parte.posicao] : bloco;
+    return { ...a, pos, no };
+  });
 }
 
 /** O texto e o número de cada alvo que tem código, para as referências do texto. */
@@ -98,7 +105,7 @@ export class TextosDosAlvos {
     this.contados = contam;
     this.com = { modelo, tipo, titulo };
     // Sem ninguém para apontar, não há conta a fazer.
-    const alguem = contam.some((b) => "id" in b && b.id);
+    const alguem = contam.some((b) => ("id" in b && b.id) || (b.tipo === "figura" && b.partes?.some((p) => p.id)));
     this.textos = alguem && modelo ? new Map([...alvosPeloId(alvosDasReferencias(blocos, modelo, titulos))].map(([id, a]) => [id, { texto: a.texto, ...(a.numero ? { numero: a.numero } : {}) }])) : new Map();
     return this.textos;
   }

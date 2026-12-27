@@ -6,7 +6,7 @@ import type { FormaResolvida } from "./index";
 import { larguraDoTextoDeitado } from "./tabelas";
 
 /** O que se guarda, na altura da página, para a legenda e a fonte de uma figura que a encheria, em cm. */
-const DA_LEGENDA = 2.5;
+export const DA_LEGENDA = 2.5;
 
 /** A forma do modelo para os blocos de uma página deitada. */
 export function formaDeitada(forma: FormaResolvida): FormaResolvida {

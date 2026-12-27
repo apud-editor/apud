@@ -276,7 +276,7 @@ describe("fase 3: blocos novos entre o Apud e o editor", () => {
   it("figura e tabela têm as partes na ordem do PDF: título, imagem ou grade, fonte e nota", () => {
     const [figura, tabela] = editorDosBlocos([BLOCOS_DA_FASE_3[2], BLOCOS_DA_FASE_3[5]]).content!;
     expect(figura.content!.map((c) => c.type)).toEqual([NO_DO_TITULO_DA_ILUSTRACAO, NO_DA_FONTE_DA_ILUSTRACAO, NO_DA_NOTA_DA_ILUSTRACAO]);
-    expect(figura.attrs).toEqual({ id: null, imagem: "img-a1b2", especie: "grafico", largura: 60, duasColunas: false, fontePropria: false });
+    expect(figura.attrs).toEqual({ id: null, imagem: "img-a1b2", porLinha: null, especie: "grafico", largura: 60, duasColunas: false, fontePropria: false });
     expect(tabela.content!.map((c) => c.type)).toEqual([NO_DO_TITULO_DA_ILUSTRACAO, "table", NO_DA_FONTE_DA_ILUSTRACAO, NO_DA_NOTA_DA_ILUSTRACAO]);
     const linhas = tabela.content![1].content!;
     expect(linhas.map((l) => l.content!.map((c) => c.type))).toEqual([
@@ -404,7 +404,7 @@ describe("fase 3: blocos novos entre o Apud e o editor", () => {
 
   it("um documento vazio tem a abertura sem blocos e os dados sem título", () => {
     const d = documentoVazio();
-    expect(d.versao).toBe(58);
+    expect(d.versao).toBe(59);
     expect(d.dados).toEqual({ tipo: "disciplina", idioma: "pt-BR", titulo: "", autores: [] });
     // A Abertura é só a marca do fim dela; o texto, um parágrafo vazio; os guardados ficam no topo.
     expect(aberturaDe(d)).toEqual([FIM_DA_ABERTURA]);

@@ -20,6 +20,7 @@
 // sugestões para conferir"). A pessoa marca as que quer na janela, e o trecho colado é refeito com elas, numa
 // transação só (um Ctrl+Z desfaz), se ele não mudou desde o colar.
 
+import type { EditorView } from "@tiptap/pm/view";
 import { Extension, type Editor } from "@tiptap/core";
 import { Fragment, Slice } from "@tiptap/pm/model";
 import { closeHistory } from "@tiptap/pm/history";
@@ -38,6 +39,7 @@ import { EscritorDaCopia, guardarImagensDaCopia, semOQueEDoOutroTrabalho, trazer
 import { obrasNoHtmlColado, trocarObrasNoHtml } from "./copiar-e-colar";
 import { semControles } from "../documento/texto-limpo";
 import { colarNaGrade, cursorNaGrade, planilhaColada, tabelaDaPlanilha } from "./ilustracoes";
+import { parteSelecionada } from "./partes-da-figura";
 import { acertarACopia, colarACopia } from "./pedacos-da-copia";
 import { seguirOTrecho } from "./lugar-que-segue";
 import { lerImagemDoArquivo, tipoDoFormato, type ImagensNoEditor } from "./imagens";
@@ -368,6 +370,22 @@ function colarTexto(editor: Editor, texto: string, html = "") {
   editor.chain().focus().insertContent(conteudo).scrollIntoView().run();
 }
 
+/** A figura em cima da qual o mouse está, ou null. */
+function figuraEmbaixo(view: EditorView, alvo: EventTarget | null): number | null {
+  const figura = alvo instanceof globalThis.Node ? (alvo instanceof Element ? alvo : alvo.parentElement)?.closest("figure.figura") : null;
+  if (!figura || !view.dom.contains(figura)) return null;
+  let pos: number | null = null;
+  view.state.doc.forEach((_no, p) => void (view.nodeDOM(p) === figura && (pos = p)));
+  return pos;
+}
+
+/** Marca a figura que receberia o arquivo que passa por cima dela. */
+function marcarFigura(view: EditorView, pos: number | null) {
+  const figura = pos === null ? null : (view.nodeDOM(pos) as Element | null);
+  view.dom.querySelectorAll("figure.figura.recebe-imagem").forEach((e) => e !== figura && e.classList.remove("recebe-imagem"));
+  figura?.classList.add("recebe-imagem");
+}
+
 /** O que o colar precisa da tela do trabalho. */
 export interface OpcoesDoColar {
   /** Onde guardar as imagens das figuras coladas. Sem isto (nos testes), as figuras entram sem guardar a imagem. */
@@ -389,6 +407,8 @@ export interface OpcoesDoColar {
    * entra como o texto que mostrava (R0c-1).
    */
   levarObras?: () => ((obras: Referencia[]) => Record<string, string>) | null | undefined;
+  /** Quem recebe os arquivos de imagem soltos no texto (R26b). Sem isto, eles são recusados. */
+  soltarImagens?: () => ((arquivos: File[], onde: { figura: number } | { ponto: number }) => void) | null | undefined;
 }
 
 /** Um espaço (de qualquer tipo, ou a marca de uma nota) entre uma letra e a pontuação: pode ser o lugar de uma nota. */
@@ -408,7 +428,8 @@ export function colarNoEditor(
   const naGrade = cursorNaGrade(estado);
   const jeito = jeitoDeColar({ ...o, naGrade });
   // Numa linha só (o título de uma figura, um termo do glossário), blocos inteiros não cabem: entra o texto.
-  if (jeito === "apud" && (colagemComPecas(o.html) || !soUmaLinha(estado))) return { tratado: false, pronto: Promise.resolve() };
+  // Com uma imagem de uma figura selecionada, a figura colada entra ao lado dela (partes-da-figura.ts).
+  if (jeito === "apud" && (colagemComPecas(o.html) || !soUmaLinha(estado) || parteSelecionada(estado))) return { tratado: false, pronto: Promise.resolve() };
   if (jeito === "planilha") {
     const planilha = planilhaColada(o.texto, o.html);
     const tr = planilha && (naGrade ? colarNaGrade(estado, planilha) : tabelaDaPlanilha(estado, planilha));
@@ -599,10 +620,33 @@ export function colarDoApud(opcoes: OpcoesDoColar = {}) {
               trazerImagensDaCopia(slice, opcoes.imagens?.());
               return slice;
             },
+            handleDOMEvents: {
+              // Aceita o arquivo de imagem enquanto ele passa por cima do texto (a janela recusa o que ninguém aceita:
+              // janela/arrastar-arquivos.ts), e marca a figura que o receberia.
+              dragover: (view, event) => {
+                const { dataTransfer } = event;
+                if (!dataTransfer || !Array.from(dataTransfer.types).includes("Files") || !opcoes.soltarImagens?.()) return false;
+                event.preventDefault();
+                dataTransfer.dropEffect = "copy";
+                marcarFigura(view, figuraEmbaixo(view, event.target));
+                return true;
+              },
+              dragleave: (view) => (marcarFigura(view, null), false),
+              drop: (view) => (marcarFigura(view, null), false),
+            },
             // Texto arrastado de fora entra sem formatação.
             // Ele cai onde a pessoa solta, e entra como texto: um "<" escrito é um "<" (R17b).
             handleDrop: (view, event, _slice, moved) => {
               if (moved) return false;
+              // R26b: arquivos de imagem. Em cima de uma figura, entram nela; fora, viram figuras novas ali.
+              const arquivos = Array.from(event.dataTransfer?.files ?? []);
+              const receber = arquivos.length ? opcoes.soltarImagens?.() : null;
+              if (receber) {
+                const figura = figuraEmbaixo(view, event.target);
+                const ponto = view.posAtCoords({ left: event.clientX, top: event.clientY })?.pos ?? view.state.doc.content.size;
+                receber(arquivos, figura === null ? { ponto } : { figura });
+                return true;
+              }
               const texto = event.dataTransfer?.getData("text/plain") ?? "";
               if (paragrafosColados(texto).length === 0) return false;
               const onde = view.posAtCoords({ left: event.clientX, top: event.clientY });

@@ -201,13 +201,15 @@
 //      em src/arquivos/formato.ts.
 //  58. Parte R26a. A página deitada: a marca `deitada` em qualquer bloco do
 //      texto. Sem conversão. Detalhes em src/arquivos/formato.ts.
+//  59. Parte R26b. A figura com partes: `partes` e `porLinha` no lugar de
+//      `imagem`. Sem conversão. Detalhes em src/arquivos/formato.ts.
 
 import type { Citacao, Data, Referencia } from "./referencias";
 
 export * from "./referencias";
 
 /** Versão do formato. Sobe quando o formato mudar, para os arquivos antigos serem convertidos. */
-export const VERSAO_DO_FORMATO = 58;
+export const VERSAO_DO_FORMATO = 59;
 
 /** A versão mais antiga do documento que este Apud lê (a primeira da versão 2). */
 export const PRIMEIRA_VERSAO_DO_FORMATO = 5;
@@ -598,15 +600,14 @@ export function especieDaFigura(v: unknown): string | undefined {
   return nome.slice(0, TAMANHO_DA_ESPECIE);
 }
 
-export interface Figura extends Identificacao {
+/** O que a figura comum e a figura com partes têm igual. */
+interface DaFigura extends Identificacao {
   tipo: "figura";
   /**
    * O identificador que não muda (etapa 3g), para a referência cruzada. Ausente
    * nos arquivos antigos; o editor dá um a cada figura e tabela.
    */
   id?: string;
-  /** O código da imagem em Documento.imagens. */
-  imagem: string;
   /**
    * A espécie, pelo nome que o modelo lista ("Gráfico", "Fotografia"; desde a
    * versão 43). Ausente: figura. A versão 42 e as anteriores só têm "grafico" ou
@@ -623,6 +624,49 @@ export interface Figura extends Identificacao {
   /** "Só esta" (etapa 3d): a posição e o espaço em volta desta figura. */
   excecoes?: Excecoes;
 }
+
+/** A figura de sempre: uma imagem. */
+export interface FiguraComum extends DaFigura {
+  /** O código da imagem em Documento.imagens. */
+  imagem: string;
+  partes?: undefined;
+  porLinha?: undefined;
+}
+
+/** Uma das imagens de uma figura com partes (R26b): "(a)", "(b)". A letra não se guarda: ela é a ordem. */
+export interface ParteDaFigura {
+  /** O identificador para a referência cruzada ("Figura 3.1b"). Só existe quando alguém aponta para a parte. */
+  id?: string;
+  /** O código da imagem em Documento.imagens. */
+  imagem: string;
+  /** A legenda da parte. Ausente: só a letra. */
+  legenda?: Trecho[];
+}
+
+/** Quantas imagens uma figura com partes tem, no mínimo e no máximo. Com uma só, ela é uma figura comum. */
+export const MINIMO_DE_PARTES = 2;
+export const MAXIMO_DE_PARTES = 12;
+
+/** A arrumação das partes: quantas imagens em cada linha. */
+export const ARRUMACOES = [1, 2, 3] as const;
+export type Arrumacao = (typeof ARRUMACOES)[number];
+export const ARRUMACAO_DE_PARTIDA: Arrumacao = 2;
+
+/** A figura com partes (R26b, versão 59): de 2 a 12 imagens com um título, uma fonte e uma nota só. */
+export interface FiguraComPartes extends DaFigura {
+  imagem?: undefined;
+  partes: ParteDaFigura[];
+  porLinha: Arrumacao;
+}
+
+/**
+ * Quem precisa de "a imagem da figura" pergunta por `imagensDaFigura`: a figura com partes não tem `imagem`, e o
+ * TypeScript acusa quem só conhecer a figura comum.
+ */
+export type Figura = FiguraComum | FiguraComPartes;
+
+/** Os códigos das imagens de uma figura, na ordem (a mesma imagem em duas partes aparece duas vezes). */
+export const imagensDaFigura = (b: Figura): string[] => (b.partes ? b.partes.map((p) => p.imagem) : [b.imagem]);
 
 /** Alinhamento de uma célula escolhido na própria tabela (3f), com os nomes do modelo. */
 export const ALINHAMENTOS_DA_CELULA = ["à esquerda", "centralizado", "à direita"] as const;
@@ -1367,7 +1411,7 @@ export function documentoVazio(): Documento {
  * figura...) na ordem de leitura, que é a ordem do PDF e do editor. Quem
  * precisa olhar todo o texto (as citações, por exemplo) usa esta função, para
  * nenhum bloco novo ficar de fora. Na tabela: o título, as células, a fonte e
- * a nota; o conversor para o Typst monta as citações nessa mesma ordem
+ * a nota (na figura com partes, as legendas delas no lugar das células); o conversor para o Typst monta as citações nessa mesma ordem
  * (identificacao e tabelaParaTypst, em conversor/typst.ts).
  */
 export function textosDosBlocos(blocos: Bloco[]): Trecho[][] {
@@ -1397,7 +1441,8 @@ export function textosDosBlocos(blocos: Bloco[]): Trecho[][] {
         dosItens(b.itens);
         break;
       case "figura":
-        daIdentificacao(b);
+        // As legendas das partes (R26b), entre o título e a fonte, como as células da tabela.
+        daIdentificacao(b, () => b.partes?.forEach((p) => p.legenda && saida.push(p.legenda)));
         break;
       case "tabela":
         daIdentificacao(b, () => b.linhas.forEach((linha) => linha.forEach((celula) => saida.push(celula))));
@@ -1429,7 +1474,7 @@ export function textosDosBlocos(blocos: Bloco[]): Trecho[][] {
 
 /**
  * Os textos onde uma nota de rodapé não cabe (14d): os títulos (também o do
- * apêndice e do anexo) e o título, a fonte e a nota das ilustrações, que saem
+ * apêndice e do anexo) e o título, a legenda das partes, a fonte e a nota das ilustrações, que saem
  * também no sumário e nas listas de ilustrações. No sistema de notas, a
  * citação deles sai na forma da nota, no lugar, sem abrir uma nota (o
  * conversor faz o mesmo, em conversor/typst.ts). Os mesmos objetos de textosDosBlocos.
@@ -1443,6 +1488,7 @@ export function textosSemNota(blocos: Bloco[]): Set<Trecho[]> {
       saida.add(b.fonte);
       if (b.nota) saida.add(b.nota);
     }
+    if (b.tipo === "figura") b.partes?.forEach((p) => p.legenda && saida.add(p.legenda));
   }
   return saida;
 }
@@ -1483,7 +1529,7 @@ export function paresEmOrdem(lista: ListaDeSiglas, alfabetica: boolean): ParDaLi
 export function imagensUsadas(blocos: BlocoDoTrabalho[], abertura?: Abertura): Set<string> {
   const usadas = new Set<string>();
   const daPeca = (b: BlocoDoTrabalho | BlocoDaAbertura) => {
-    if (b.tipo === "figura") usadas.add(b.imagem);
+    if (b.tipo === "figura") imagensDaFigura(b).forEach((id) => usadas.add(id));
     if (b.tipo === "fichaCatalografica" && b.imagem) usadas.add(b.imagem);
     if ((FOLHAS_EM_FAIXAS as readonly string[]).includes(b.tipo)) {
       const p = b as PaginaDaAbertura & FolhaMontada;

@@ -79,6 +79,107 @@
   margin-top: var(--esp-8);
 }
 
+/* A figura com partes (R26b): uma grade de 1 a 3 imagens por linha, em cima do título. As colunas dividem a largura da
+   figura; na linha, as imagens se alinham pelo pé e as legendas pelo alto, e a última incompleta começa à esquerda. */
+.figura.com-partes > .figura-partes {
+  display: grid;
+  grid-template-columns: repeat(var(--por-linha, 2), calc(100% * var(--da-largura, 1) / var(--por-linha, 2)));
+  justify-content: center;
+  gap: 0;
+  margin-top: 0;
+}
+/* O título, a fonte e a nota ficam embaixo e ocupam o cartão todo, também quando as imagens não ocupam. */
+.figura.com-partes > .figura-partes > :not(.figura-parte) {
+  order: 1;
+  grid-column: 1 / -1;
+  width: calc(100% / var(--da-largura, 1));
+  margin: var(--esp-4) 0 0 calc((100% - 100% / var(--da-largura, 1)) / 2);
+}
+.figura-parte {
+  position: relative;
+  display: grid;
+  grid-row: span 2;
+  grid-template-rows: subgrid;
+  padding: var(--esp-8);
+  border-radius: var(--canto-8);
+}
+.figura-parte > .figura-imagem {
+  grid-row: 1;
+  align-self: end;
+  min-width: 0;
+}
+.figura-parte > .figura-imagem img {
+  display: block;
+  width: 100%;
+}
+.figura-parte > .legenda-da-parte {
+  grid-row: 2;
+  min-width: 0;
+  padding-top: var(--esp-6);
+  color: var(--texto);
+  font-family: var(--fonte-interface);
+  font-size: var(--texto-fonte);
+  font-weight: var(--texto-fonte-peso);
+  line-height: var(--texto-fonte-linha);
+  text-align: center;
+}
+/* A letra e a legenda em cima das imagens, quando o modelo pede. */
+.figura[data-letras-em-cima] .figura-parte > .figura-imagem {
+  grid-row: 2;
+}
+.figura[data-letras-em-cima] .figura-parte > .legenda-da-parte {
+  grid-row: 1;
+  padding: 0 0 var(--esp-6);
+}
+/* A letra não é texto, como o número da figura; na legenda vazia, a dica vem depois dela. */
+.letra-da-parte {
+  user-select: none;
+}
+.letra-da-parte[data-vazia]::after {
+  content: attr(data-vazia);
+  color: var(--texto-2);
+}
+/* A imagem selecionada, a que se arrasta e onde ela cai. */
+.figura-parte.selecionada {
+  outline: 1.5px solid var(--texto);
+  outline-offset: -1.5px;
+}
+.figura-parte.arrastada {
+  opacity: 0.28;
+}
+.figura-parte[data-soltar]::after {
+  content: "";
+  position: absolute;
+  border-radius: var(--canto-redondo);
+  background: var(--traco-lugar);
+  pointer-events: none;
+}
+.figura-parte[data-soltar^="coluna"]::after {
+  top: var(--esp-8);
+  bottom: var(--esp-8);
+  left: -1.5px;
+  width: 3px;
+}
+.figura-parte[data-soltar="coluna-depois"]::after {
+  right: -1.5px;
+  left: auto;
+}
+.figura-parte[data-soltar^="linha"]::after {
+  top: -1.5px;
+  right: var(--esp-8);
+  left: var(--esp-8);
+  height: 3px;
+}
+.figura-parte[data-soltar="linha-depois"]::after {
+  top: auto;
+  bottom: -1.5px;
+}
+/* A figura em cima da qual passa um arquivo de imagem: ele entra nela. */
+.texto > figure.figura.recebe-imagem {
+  outline: 2px solid var(--traco-lugar);
+  outline-offset: -1px;
+}
+
 /* As três partes de texto (a legenda, a fonte e a nota). A dica aparece quando a parte está vazia. */
 .texto .titulo-da-ilustracao,
 .texto .fonte-da-ilustracao,

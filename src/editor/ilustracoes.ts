@@ -125,6 +125,23 @@ export function inserirBlocoDeIlustracao(state: EditorState, json: JSONContent):
   return tr.setSelection(TextSelection.create(tr.doc, de + 2)).scrollIntoView();
 }
 
+/**
+ * Figuras novas onde a pessoa soltou os arquivos (R26b), uma para cada imagem: depois do bloco que está no ponto, ou no
+ * lugar dele, se é um parágrafo vazio. O cursor vai para o título da primeira.
+ */
+export function inserirFigurasNoPonto(state: EditorState, ponto: number, imagens: readonly string[]): Transaction | null {
+  const novas = editorDosBlocos(imagens.map(figuraNova)).content!.map((json) => state.schema.nodeFromJSON(json));
+  if (!novas.length) return null;
+  const $la = state.doc.resolve(Math.min(ponto, state.doc.content.size));
+  const topo = $la.depth ? $la.node(1) : null;
+  const vazio = topo?.type.name === "paragraph" && topo.content.size === 0;
+  const de = topo ? (vazio ? $la.before(1) : $la.after(1)) : $la.pos;
+  const tr = state.tr.replaceWith(de, vazio ? $la.after(1) : de, novas);
+  const fim = de + novas.reduce((soma, no) => soma + no.nodeSize, 0);
+  if (!tr.doc.resolve(fim).nodeAfter) tr.insert(fim, state.schema.nodes.paragraph.create());
+  return tr.setSelection(TextSelection.create(tr.doc, de + 2)).scrollIntoView();
+}
+
 export const inserirFigura = (state: EditorState, imagem: string) => inserirBlocoDeIlustracao(state, editorDosBlocos([figuraNova(imagem)]).content![0]);
 export const inserirTabela = (state: EditorState, linhas = 3, colunas = 3, especie?: "quadro") =>
   inserirBlocoDeIlustracao(state, editorDosBlocos([tabelaNova(linhas, colunas, especie)]).content![0]);

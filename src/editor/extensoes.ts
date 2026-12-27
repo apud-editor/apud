@@ -36,6 +36,7 @@ import {
   NO_DO_INDICE,
   MARCA_DO_TERMO,
   NO_DA_NOTA_DA_ILUSTRACAO,
+  NO_DA_PARTE_DA_FIGURA,
   NO_DO_TITULO_DA_ILUSTRACAO,
   NO_DA_FIGURA,
   NO_DA_TABELA,
@@ -71,11 +72,12 @@ import { estaDeitado, listaNaBeirada, naMesmaFolha, PaginaDeitada } from "./pagi
 import { excecoesAoTrocarDeLista, transformar, TransformarBloco } from "./transformar";
 import { ListaDoApud, ListaEmSequenciaDoApud, ParagrafoDoApud, TipoDoBlocoRapido, TituloDoApud } from "./tipo-do-bloco";
 import { referenciaDoNo } from "./alvos-no-editor";
+import { parteDoCursor, partesDaFiguraNoTexto, parteSelecionada } from "./partes-da-figura";
 import { nosDasPartes, referenciaCruzadaNoEditor, ReferenciasCruzadasNoTexto } from "./partes";
 import { ControleDaReferenciaCruzada, referenciaCruzadaRapida, type AlvosDeFora } from "./referencia-cruzada";
 import { excecoesQueValem } from "../modelos/excecoes";
 import type { Excecoes } from "../documento/modelo";
-import { TitulosDoTrabalho, titulosAutomaticos } from "./titulos";
+import { DICA_DA_LEGENDA, TitulosDoTrabalho, titulosAutomaticos } from "./titulos";
 import { tituloDoComecoNoTexto } from "./titulo-do-comeco";
 import { foraDaNormaNosBlocos } from "./fora-da-norma";
 import { notaDoQuadroNoTexto } from "./nota-do-quadro";
@@ -256,6 +258,8 @@ export class ControleDaBarra {
    * trabalho (e na biblioteca) antes de o editor ler as citações. Devolve os códigos que mudaram neste trabalho.
    */
   levarObras: ((obras: Referencia[]) => Record<string, string>) | null = null;
+  /** Recebe os arquivos de imagem soltos no texto (R26b): em cima de uma figura (a posição dela) ou fora dela (o ponto onde caíram). */
+  aoSoltarImagens: ((arquivos: File[], onde: { figura: number } | { ponto: number }) => void) | null = null;
 
   ouvir = (f: () => void) => {
     this.ouvintes.add(f);
@@ -908,6 +912,8 @@ type PropsDoComando = { state: EditorState; tr: Transaction; commands: { toggleL
 /** O comando de trocar de tipo de lista: o do TipTap, mais devolver à lista nova o "só esta" que ela tinha. */
 export function trocarDeLista(para: "bulletList" | "orderedList") {
   return ({ state, tr, commands }: PropsDoComando): boolean => {
+    // A legenda de uma parte não vira lista, como o título da figura (R26b).
+    if (parteDoCursor(state) || parteSelecionada(state)) return false;
     // R26a: a troca do TipTap junta as listas vizinhas, e juntaria o que está deitado com o que está em pé.
     if (listaNaBeirada(tr) && transformar(state, para === "bulletList" ? "lista" : "listaNumerada", tr)) return true;
     const indice = state.selection.$from.index(0);
@@ -1051,6 +1057,8 @@ export function extensoesDoApud(
             return titulos.numera(node.attrs.level) ? "Título (o número entra sozinho)" : "Título. Para numerar, escreva o número antes: 1.1 Contexto";
           case NO_DO_TITULO_DA_ILUSTRACAO:
             return "Título";
+          case NO_DA_PARTE_DA_FIGURA:
+            return DICA_DA_LEGENDA;
           case NO_DA_FONTE_DA_ILUSTRACAO:
             return "Fonte: de onde vem (ou marque “Elaborado pelo próprio autor”)";
           case NO_DA_NOTA_DA_ILUSTRACAO:
@@ -1066,7 +1074,7 @@ export function extensoesDoApud(
         }
       },
     }),
-    colarDoApud({ imagens: () => controles?.imagens, aoColar: () => controle.aoColar, contexto: () => controle.contextoDoColar?.(), levarObras: () => controle.levarObras }),
+    colarDoApud({ imagens: () => controles?.imagens, aoColar: () => controle.aoColar, contexto: () => controle.contextoDoColar?.(), levarObras: () => controle.levarObras, soltarImagens: () => controle.aoSoltarImagens }),
     ListasFaceis,
     barraDeBlocos(controle),
     arrobaRapido(rapido.arroba, janela),
@@ -1084,6 +1092,7 @@ export function extensoesDoApud(
     IdiomaDoTrechoNoEditor,
     ...nosDaEpigrafe(),
     ...nosDaFase3(controles, { citacoes, referencias }),
+    partesDaFiguraNoTexto(titulos),
     ...nosDasPartes(referencias, titulos),
     referenciaCruzadaRapida(listaDaReferencia, titulos),
     CelulaDoCursor,

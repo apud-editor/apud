@@ -5,7 +5,7 @@
 import { pecasDe, textoDe } from "../documento/lista";
 import type { Documento, Imagem } from "../documento/modelo";
 import type { ModeloResolvido } from "../modelos/tipos";
-import { FOLHAS_MONTADAS } from "../documento/modelo";
+import { FOLHAS_MONTADAS, imagensDaFigura } from "../documento/modelo";
 import { formaResolvida } from "../forma";
 import { BLOCOS_DO_MARKDOWN, BLOCOS_DO_TYPST, BLOCOS_DO_WORD, blocosQueNaoSaem } from "../forma/blocos";
 import { elementosQueSaem } from "../forma/folhas-da-abertura";
@@ -75,7 +75,7 @@ function avisosDaPaginaNoWord(doc: Documento, modelo: ModeloResolvido): string[]
   const aparece = onde === "todas as páginas" || onde === "só as páginas do texto" || (onde === "só a capa" && elementos.some((e) => e.tipo === "capa"));
   if (fundo && aparece && !saiNoWord(fundo.formato)) avisos.push("A imagem de fundo em SVG ainda não sai no Word.");
   // 6b-2a: a figura em SVG deixa uma linha no lugar da imagem.
-  if (doTexto.some((b) => b.tipo === "figura" && imagens.get(b.imagem) && !saiNoWord(imagens.get(b.imagem)!.formato))) avisos.push("A figura em SVG ainda não sai no Word.");
+  if (doTexto.some((b) => b.tipo === "figura" && imagensDaFigura(b).some((id) => imagens.get(id) && !saiNoWord(imagens.get(id)!.formato)))) avisos.push("A figura em SVG ainda não sai no Word.");
   // 6b-2a: o Word repete o cabeçalho da tabela na página seguinte, mas não sabe onde ela se divide para escrever a indicação.
   const continua = doTexto.flatMap((b) => (b.tipo === "tabela" && b.linhas.length > b.cabecalho ? [forma.ilustracoes.doBloco(b).tabela?.continuidade] : [])).find(Boolean);
   if (continua) avisos.push(`No Word, a tabela que passa de página repete o cabeçalho, mas não escreve “${continua.continua}”.`);

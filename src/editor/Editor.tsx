@@ -13,7 +13,7 @@ import type { Node as NoDoPM } from "@tiptap/pm/model";
 import { textoDaMontada } from "../telas/contagem-na-tela";
 import { inserirEpigrafe } from "./epigrafe";
 import { NodeSelection, type EditorState } from "@tiptap/pm/state";
-import { novoIdDeReferencia, type Bloco, type Citacao, type NotaDeRodape, type Referencia, type Remissiva } from "../documento/modelo";
+import { MAXIMO_DE_PARTES, novoIdDeReferencia, type Bloco, type Citacao, type Imagem, type NotaDeRodape, type Referencia, type Remissiva } from "../documento/modelo";
 import { trazerParaOTrabalho } from "../biblioteca/biblioteca";
 import { ligarOAvisoDoTipo } from "./aviso-do-tipo";
 import { centralizarOCursor, deslizarOCursor, ligarOFoco, topoDoCursorNaTela } from "./modo-foco";
@@ -52,7 +52,8 @@ import { ControleDaEdicaoDaCitacao } from "./edicao-da-citacao";
 import { ControleDaMarcaDoIndice } from "./edicao-do-termo";
 import { useEdicaoDoModelo } from "./edicao-do-modelo";
 import JanelinhaDoTermo from "./JanelinhaDoTermo";
-import BarraDaIlustracao from "./BarraDaIlustracao";
+import BarraDaIlustracao, { type LugarDaImagem } from "./BarraDaIlustracao";
+import { acrescentarImagens, imagensQueCabem, trocarImagemDaParte } from "./partes-da-figura";
 import BarraDoIndice from "./BarraDoIndice";
 import JanelaDasRemissivas from "./JanelaDasRemissivas";
 import { marcarTermo, termosDoTexto, tirarTermo, trechoDoTermo } from "./termo-do-indice";
@@ -64,8 +65,8 @@ import JanelaDoCronograma from "./JanelaDoCronograma";
 import { ControleDaNota, inserirNota, notaNaTransacao, trocarNota } from "./notas";
 import { ELEMENTO_DA_NOTA } from "../modelos/excecoes";
 import { ImagensNoEditor, ImagemRecusada, TIPOS_ACEITOS, lerImagemDoArquivo } from "./imagens";
-import { inserirCronograma, ilustracaoComOId, inserirFigura, inserirQuadro, inserirTabela, mudarIlustracao } from "./ilustracoes";
-import { seguirOBloco } from "./lugar-que-segue";
+import { inserirCronograma, ilustracaoComOId, inserirFigura, inserirFigurasNoPonto, inserirQuadro, inserirTabela, mudarIlustracao } from "./ilustracoes";
+import { seguirOBloco, seguirOTrecho } from "./lugar-que-segue";
 import type { ControlesDosNos } from "./nos";
 import type { ComandosDoEditor, ObrasDoColar, PedidoDeInsercao } from "./comandos";
 import { trocarObrasNoTexto } from "./trocar-obras-no-texto";
@@ -860,40 +861,79 @@ export default function Editor({
     return ancoraDaNota.current.ancora;
   };
 
+  /** Segue o lugar das imagens enquanto a pessoa escolhe e enquanto elas ficam prontas (R17b): o texto pode andar. */
+  const seguirOLugar = (onde: LugarDaImagem) => {
+    if (!editor || onde.tipo === "nova") return null;
+    if (onde.tipo === "ponto") {
+      const lugar = seguirOTrecho(editor, onde.pos, onde.pos);
+      return { ler: () => lugar.ler().de as number | null, parar: lugar.parar };
+    }
+    const lugar = seguirOBloco(editor, onde.pos);
+    const id = editor.state.doc.nodeAt(onde.pos)?.attrs.id as string | null;
+    return { ler: () => lugar.ler() ?? (onde.tipo === "parte" ? null : ilustracaoComOId(editor.state.doc, id)), parar: lugar.parar };
+  };
+
+  /** Lê os arquivos de imagem e os põe no lugar. O que não entrou vira um aviso, e o resto entra. */
+  const porImagens = async (arquivos: File[], onde: LugarDaImagem, lugar: ReturnType<typeof seguirOLugar>) => {
+    if (!editor) return;
+    setProblemaDaImagem(null);
+    setPreparandoImagem(true);
+    let problema: string | null = null;
+    try {
+      const lidas: Imagem[] = [];
+      for (const arquivo of arquivos)
+        try {
+          lidas.push(await lerImagemDoArquivo(arquivo));
+        } catch (e) {
+          problema ??= e instanceof ImagemRecusada ? e.message : "Não consegui colocar essa imagem. Tente outro arquivo.";
+        }
+      if (editor.isDestroyed || !lidas.length) return;
+      const agora = lugar?.ler() ?? null;
+      if (lugar && agora === null) return void (problema = "A figura não está mais no texto, e a imagem não entrou.");
+      const { state } = editor;
+      const ids = lidas.map((i) => i.id);
+      const cabem = onde.tipo === "acrescentar" ? imagensQueCabem(state.doc.nodeAt(agora!)!) : ids.length;
+      if (ids.length > cabem) problema = `Uma figura tem até ${MAXIMO_DE_PARTES} imagens. ${cabem ? `${ids.length - cabem === 1 ? "Uma ficou" : `${ids.length - cabem} ficaram`} de fora.` : "Esta já está completa."}`;
+      const tr =
+        onde.tipo === "nova"
+          ? inserirFigura(state, ids[0])
+          : onde.tipo === "ponto"
+            ? inserirFigurasNoPonto(state, agora!, ids)
+            : onde.tipo === "trocar"
+              ? mudarIlustracao(state, agora!, { imagem: ids[0] })
+              : onde.tipo === "parte"
+                ? trocarImagemDaParte(state, agora!, ids[0])
+                : acrescentarImagens(state, agora!, ids);
+      if (!tr) return;
+      lidas.slice(0, cabem).forEach((i) => imagens.adicionar(i));
+      editor.view.dispatch(tr);
+      editor.commands.focus();
+    } catch {
+      problema ??= "Não consegui colocar essa imagem. Tente outro arquivo.";
+    } finally {
+      lugar?.parar();
+      setPreparandoImagem(false);
+      if (problema) setProblemaDaImagem(problema);
+    }
+  };
+
   /**
-   * Abre o seletor de arquivo e coloca a imagem: numa figura nova (sem `pos`) ou
-   * no lugar da imagem da figura que está em `pos`. O seletor só abre por um
-   * clique ou tecla da pessoa (regra do navegador), e é o caso aqui.
+   * Abre o seletor de arquivo e coloca a imagem: numa figura nova, no lugar da imagem de uma figura ou de uma parte dela, ou
+   * a mais numa figura (R26b), e só aí dá para escolher várias. O seletor só abre por um clique ou tecla da pessoa (regra
+   * do navegador), e é o caso aqui.
    */
-  const escolherImagem = (pos?: number) => {
+  const escolherImagem = (onde: LugarDaImagem = { tipo: "nova" }) => {
     if (!editor) return;
     const campo = document.createElement("input");
     campo.type = "file";
     campo.accept = TIPOS_ACEITOS;
-    // A figura anda se a pessoa escreve acima dela enquanto escolhe ou enquanto a foto fica pronta (R17b).
-    const figura = pos === undefined ? null : { lugar: seguirOBloco(editor, pos), id: editor.state.doc.nodeAt(pos)?.attrs.id as string | null };
-    campo.oncancel = () => figura?.lugar.parar();
-    campo.onchange = async () => {
-      const arquivo = campo.files?.[0];
-      if (!arquivo) return figura?.lugar.parar();
-      setProblemaDaImagem(null);
-      setPreparandoImagem(true);
-      try {
-        const imagem = await lerImagemDoArquivo(arquivo);
-        if (editor.isDestroyed) return;
-        const agora = figura && (figura.lugar.ler() ?? ilustracaoComOId(editor.state.doc, figura.id));
-        if (figura && agora === null) return setProblemaDaImagem("A figura não está mais no texto, e a imagem não entrou.");
-        imagens.adicionar(imagem);
-        const tr = agora === null ? inserirFigura(editor.state, imagem.id) : mudarIlustracao(editor.state, agora, { imagem: imagem.id });
-        if (tr) editor.view.dispatch(tr);
-        editor.commands.focus();
-        setProblemaDaImagem(null);
-      } catch (e) {
-        setProblemaDaImagem(e instanceof ImagemRecusada ? e.message : "Não consegui colocar essa imagem. Tente outro arquivo.");
-      } finally {
-        figura?.lugar.parar();
-        setPreparandoImagem(false);
-      }
+    campo.multiple = onde.tipo === "acrescentar";
+    const lugar = seguirOLugar(onde);
+    campo.oncancel = () => lugar?.parar();
+    campo.onchange = () => {
+      const arquivos = Array.from(campo.files ?? []);
+      if (!arquivos.length) return lugar?.parar();
+      void porImagens(arquivos, onde, lugar);
     };
     campo.click();
   };
@@ -923,8 +963,13 @@ export default function Editor({
       else if (o === "referencia-da-obra") pedirReferenciaDaObra();
       else escolherImagem();
     };
+    controle.aoSoltarImagens = (arquivos, em) => {
+      const onde: LugarDaImagem = "figura" in em ? { tipo: "acrescentar", pos: em.figura } : { tipo: "ponto", pos: em.ponto };
+      void porImagens(arquivos, onde, seguirOLugar(onde));
+    };
     return () => {
       controle.aoPedir = null;
+      controle.aoSoltarImagens = null;
     };
     // escolherImagem só depende do editor e das imagens.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -1633,7 +1678,7 @@ function itensDaBarra(tipos: TipoDeBloco[], naSeta: string | null, atual: string
 // ---------------------------------------------------------------------------
 // A lista da referência cruzada: o que o texto tem para apontar, embaixo do cursor.
 
-const ICONE_DO_ALVO: Record<AlvoDaReferencia["tipo"], NomeDeIcone> = { figura: "figura", tabela: "tabela", titulo: "titulos", apendice: "apendice", anexo: "anexo" };
+const ICONE_DO_ALVO: Record<AlvoDaReferencia["tipo"], NomeDeIcone> = { figura: "figura", parte: "figura", tabela: "tabela", titulo: "titulos", apendice: "apendice", anexo: "anexo" };
 
 function MenuDaReferenciaCruzada({ controle }: { controle: ControleDaReferenciaCruzada }) {
   const estado = useSyncExternalStore(controle.ouvir, controle.ler);
@@ -1668,7 +1713,10 @@ function MenuDaReferenciaCruzada({ controle }: { controle: ControleDaReferenciaC
       id,
       ...(alvo.tipo === "titulo"
         ? { rotulo: alvo.numero ? `${alvo.numero} ${alvo.titulo}` : alvo.titulo, recuo: (alvo.nivel ?? 1) - 1 }
-        : { rotulo: alvo.texto, detalhe: alvo.titulo || "(sem título ainda)" }),
+        : // R26b: as partes de uma figura, recuadas embaixo dela, com a letra e a legenda.
+          alvo.tipo === "parte"
+          ? { rotulo: alvo.texto, ...(alvo.titulo ? { detalhe: alvo.titulo } : {}), recuo: 1 }
+          : { rotulo: alvo.texto, detalhe: alvo.titulo || "(sem título ainda)" }),
       icone: ICONE_DO_ALVO[alvo.tipo],
       ...(item.atual ? { marca: "marcado" as const, marcaDica: "É o alvo de agora" } : {}),
       ...naSeta,

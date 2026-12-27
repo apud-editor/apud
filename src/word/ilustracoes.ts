@@ -19,6 +19,8 @@
 //   largura do texto, `larguraDaFigura`), dentro da linha, no meio ou à esquerda.
 //   Um PDF chega desenhado (6b-1c); um formato que o Word não aceita (o SVG)
 //   ou uma imagem que falta deixam uma linha no lugar, como o PDF.
+// - A figura com partes (R26b): as imagens e as legendas numa tabela sem fios, com as medidas do PDF
+//   (forma/figura-com-partes.ts). A letra é texto. As linhas da tabela não se partem nem se separam da fonte.
 // - A tabela: a largura de cada coluna (`larguraDasColunas`: fixa, na largura
 //   do texto ou "AutoAjuste ao conteúdo"), os fios (`fiosDaTabela`: todos, ou
 //   os do IBGE, nas bordas das células, como a prova do Word), as junções, o
@@ -47,18 +49,21 @@ import {
   TableRow,
   TextRun,
   UnderlineType,
+  VerticalAlign,
   VerticalMergeType,
   WidthType,
   type IRunOptions,
   type ITableCellBorders,
   type ParagraphChild,
 } from "docx";
-import { ehCitacao, ehTexto, type Bloco, type Figura, type Imagem, type Tabela, type Trecho } from "../documento/modelo";
+import { ehCitacao, ehTexto, type Bloco, type Figura, type FiguraComPartes, type Imagem, type Tabela, type Trecho } from "../documento/modelo";
 import { alinhamentosPorCelula, chaveDaCelula, juncoesPorCelula, mapaDaGrade } from "../documento/tabela";
 import type { FormaResolvida } from "../forma";
 import { larguraDaArea, type FormaDaIlustracao } from "../forma/ilustracoes";
 import { emPontos, mesmaMedida, type Destaque } from "../forma/medidas";
 import { fiosDaTabela, larguraDasColunas } from "../forma/tabelas";
+import { arranjoDasPartes } from "../forma/figura-com-partes";
+import { letraNaFigura } from "../modelos/partes-da-figura";
 import { larguraDaFigura } from "../conversor/elementos";
 import type { NumeroDaIlustracao } from "../modelos/ilustracoes";
 import { corrido, marcadorDaIlustracao, marcadorDoNumero, type Escrita } from "./corrido";
@@ -242,6 +247,7 @@ function arrumar(pecas: PecaDaIlustracao[], f: FormaDaIlustracao, c: ContextoDas
 /** A figura: a identificação, a imagem e a fonte, na ordem do modelo. */
 export function figuraNoWord(b: Figura, c: ContextoDasIlustracoes): PecaDaIlustracao[] {
   const f = c.forma.ilustracoes.doBloco(b);
+  if (b.partes) return figuraComPartesNoWord(b, f, c);
   const imagem = c.imagens.get(b.imagem);
   const area = larguraDaArea(b, c.forma);
   const porcentagem = larguraDaFigura(b, imagem, c.forma);
@@ -260,8 +266,76 @@ export function figuraNoWord(b: Figura, c: ContextoDasIlustracoes): PecaDaIlustr
   return arrumar([daLegenda, daImagem, ...rodapes], f, c);
 }
 
+/** A figura com partes (R26b): a identificação, as imagens com as legendas numa tabela sem fios, e a fonte. */
+function figuraComPartesNoWord(b: FiguraComPartes, f: FormaDaIlustracao, c: ContextoDasIlustracoes): PecaDaIlustracao[] {
+  const il = c.forma.ilustracoes;
+  // A ordem das citações e das notas é a da leitura: o título, as legendas, a fonte, a nota (textosDosBlocos).
+  const titulo = tituloDaLegenda(b, c);
+  const legendas = b.partes.map((p, i) => [new TextRun(letraNaFigura(il.partes, i)), ...(p.legenda && temTexto(p.legenda) ? [new TextRun(" "), ...corrido(p.legenda, semTermos(c.escrita))] : [])]);
+  const embaixo = rodape(b, f, c);
+  const imagens = b.partes.map((p) => c.imagens.get(p.imagem));
+  const arranjo = arranjoDasPartes(b, imagens, c.forma);
+  const { colunas } = arranjo;
+  const recuos = naLargura(arranjo.largura, f, c, larguraDaArea(b, c.forma));
+  const daLegenda = { ...legenda(b, f, c, titulo), ...recuos };
+  const rodapes = embaixo.map((p) => ({ ...p, ...recuos }));
+  // O que vem embaixo da tabela segura a última linha dela; sem nada embaixo, ela não se prende ao texto seguinte.
+  const temEmbaixo = rodapes.length > 0 || f.legenda.identificacaoEmbaixo;
+
+  // O vão entre as colunas são as margens das células: metade de cada lado, e nenhuma nas pontas.
+  const vao = twipsDeCm(arranjo.vao);
+  const esquerda = (k: number) => (k > 0 ? Math.round(vao / 2) : 0);
+  const direita = (k: number) => (k < colunas - 1 ? vao - Math.round(vao / 2) : 0);
+  const larguras = Array.from({ length: colunas }, (_, k) => twipsDeCm(arranjo.coluna) + esquerda(k) + direita(k));
+  const linhas: TableRow[] = [];
+  const total = Math.ceil(b.partes.length / colunas);
+  for (let l = 0; l < total; l++) {
+    const linha = (filhos: (i: number) => ParagraphChild[], style: string, vertical: "bottom" | "top", espaco: { before?: number; after?: number }, comOProximo: boolean) =>
+      new TableRow({
+        cantSplit: true,
+        children: larguras.map((largura, k) => {
+          const i = l * colunas + k;
+          return new TableCell({
+            width: { size: largura, type: WidthType.DXA },
+            borders: SEM_BORDAS,
+            margins: { left: esquerda(k), right: direita(k), top: 0, bottom: 0 },
+            verticalAlign: vertical === "bottom" ? VerticalAlign.BOTTOM : VerticalAlign.TOP,
+            children: [new Paragraph({ style, alignment: AlignmentType.CENTER, spacing: espaco, ...(comOProximo ? { keepNext: true } : {}), children: i < b.partes.length ? filhos(i) : [] })],
+          });
+        }),
+      });
+    const ultima = l === total - 1;
+    const entreAsLinhas = ultima ? 0 : twipsDeCm(arranjo.entreAsLinhas);
+    const respiroDaLegenda = respiro(emPontos(il.tamanhoDoRodape));
+    const dasImagens = (after: number, comOProximo: boolean) =>
+      linha((i) => imagemDaFigura(imagens[i], arranjo.imagem, c, textoAlternativo(b, i, c)), ESTILOS.imagem, "bottom", { after }, comOProximo);
+    const dasLegendas = (espaco: { before?: number; after?: number }, comOProximo: boolean) => linha((i) => legendas[i], ESTILOS.fonteDaIlustracao, "top", espaco, comOProximo);
+    const presa = !ultima || temEmbaixo;
+    if (il.partes.emCima) linhas.push(dasLegendas({ before: 0, after: respiroDaLegenda }, true), dasImagens(entreAsLinhas, presa));
+    else linhas.push(dasImagens(0, true), dasLegendas({ before: respiroDaLegenda, after: entreAsLinhas }, presa));
+  }
+  const tabela = new Table({
+    rows: linhas,
+    width: { size: larguras.reduce((a, x) => a + x, 0), type: WidthType.DXA },
+    columnWidths: larguras,
+    layout: TableLayoutType.FIXED,
+    alignment: f.centralizada ? AlignmentType.CENTER : AlignmentType.LEFT,
+    margins: { left: 0, right: 0, top: 0, bottom: 0 },
+    borders: { ...SEM_BORDAS, insideHorizontal: SEM_FIO, insideVertical: SEM_FIO },
+  });
+  if (f.legenda.identificacaoEmbaixo) {
+    daLegenda.spacing = { ...daLegenda.spacing, before: respiro(emPontos(c.forma.texto.tamanho)) };
+    return arrumar([tabela, daLegenda, ...rodapes], f, c);
+  }
+  return arrumar([daLegenda, tabela, ...rodapes], f, c);
+}
+
+/** O texto alternativo de uma parte: a letra e a legenda dela. */
+const textoAlternativo = (b: FiguraComPartes, i: number, c: ContextoDasIlustracoes): string =>
+  `${letraNaFigura(c.forma.ilustracoes.partes, i)} ${textoSimples(b.partes[i].legenda ?? [], c.escrita)}`.trim();
+
 /** A imagem da figura, dentro da linha, na largura dela; sem a imagem (ou num formato que o Word não aceita), uma linha no lugar. */
-function imagemDaFigura(imagem: Imagem | undefined, larguraCm: number, c: ContextoDasIlustracoes): ParagraphChild[] {
+function imagemDaFigura(imagem: Imagem | undefined, larguraCm: number, c: ContextoDasIlustracoes, alternativo?: string): ParagraphChild[] {
   const noWord = imagem && imagemNoWord(imagem);
   if (!noWord) {
     const aviso = !imagem ? "Imagem não encontrada no arquivo" : "Imagem em SVG: ainda não sai no Word";
@@ -269,7 +343,7 @@ function imagemDaFigura(imagem: Imagem | undefined, larguraCm: number, c: Contex
   }
   const largura = Math.round(larguraCm * PIXELS_POR_CM);
   const altura = noWord.largura && noWord.altura ? Math.round((largura * noWord.altura) / noWord.largura) : Math.round(largura * 0.75);
-  const nome = imagem!.nome?.trim() || "Figura";
+  const nome = alternativo ?? (imagem!.nome?.trim() || "Figura");
   return [new ImageRun({ type: noWord.tipo, data: noWord.dados, transformation: { width: largura, height: altura }, altText: { name: nome, description: nome, title: nome } })];
 }
 

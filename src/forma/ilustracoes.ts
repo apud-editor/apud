@@ -11,6 +11,7 @@
 import type { Excecoes, Figura, Tabela, TamanhoDoEspaco } from "../documento/modelo";
 import { SINAIS_DOS_SEPARADORES } from "../modelos/elementos";
 import { ELEMENTO_DO_QUADRO } from "../modelos/excecoes";
+import { formaDasPartes, type FormaDasPartes } from "../modelos/partes-da-figura";
 import type { ModeloResolvido } from "../modelos/tipos";
 import { Leitor, LeitorDoBloco } from "./leitor";
 import { emCm, type Destaque, type Medida } from "./medidas";
@@ -88,6 +89,8 @@ export interface FormaDasIlustracoes extends FormaDaIlustracao {
   entrelinhaDoRodape: number;
   /** A tabela nas regras gerais (a do elemento Tabela). */
   tabela: FormaDaTabela;
+  /** A figura com partes (R26b): a letra de cada uma e o lugar dela e da legenda. */
+  partes: FormaDasPartes;
   /** A largura do texto na página, em cm, para a largura padrão das figuras. */
   larguraDoTexto: number;
   /** Na página deitada (R26a): a altura que uma figura não passa, em cm. Na página em pé, não há. */
@@ -154,6 +157,7 @@ export function formaDasIlustracoes(modelo: ModeloResolvido): FormaDasIlustracoe
     entrelinhaDoRodape: r.numero("ilustracoes.fonte", "entrelinha"),
     ...formaDoElemento(r, "ilustracoes"),
     tabela,
+    partes: formaDasPartes(modelo),
     larguraDoTexto: larguraDoTextoNaPagina(modelo),
     doBloco(b) {
       const el = elementoDaIlustracao(b);

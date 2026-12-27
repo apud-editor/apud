@@ -22,11 +22,12 @@ import Suggestion, { type SuggestionProps } from "@tiptap/suggestion";
 import type { Node as NoPM } from "@tiptap/pm/model";
 import { NodeSelection, Plugin, PluginKey, Selection, type EditorState, type Transaction } from "@tiptap/pm/state";
 import type { EditorView } from "@tiptap/pm/view";
-import { NO_DA_FIGURA, NO_DA_PARTE, NO_DA_REFERENCIA_CRUZADA, NO_DA_TABELA } from "../documento/tiptap";
+import { NO_DA_FIGURA, NO_DA_PARTE, NO_DA_PARTE_DA_FIGURA, NO_DA_REFERENCIA_CRUZADA, NO_DA_TABELA } from "../documento/tiptap";
 import type { ReferenciaCruzada } from "../documento/modelo";
 import { alvosDoEditor, referenciaDoNo } from "./alvos-no-editor";
 import { simplificar } from "./blocos";
 import { novoIdDeIlustracao, novoIdDeSecao } from "./partes";
+import { lugarNaLegenda } from "./partes-da-figura";
 import type { Posicao } from "./posicao";
 import type { TitulosDoTrabalho } from "./titulos";
 
@@ -34,21 +35,21 @@ import type { TitulosDoTrabalho } from "./titulos";
 export interface AlvoDaReferencia {
   /** A posição do bloco no documento. */
   pos: number;
-  tipo: "figura" | "tabela" | "titulo" | "apendice" | "anexo";
+  tipo: "figura" | "parte" | "tabela" | "titulo" | "apendice" | "anexo";
   /** O identificador; null no que ninguém apontou ainda (ganha um quando alguém aponta). */
   id: string | null;
   /** "Figura 1", "seção 2.1": o que a referência escreve (a mesma conta do PDF, modelos/alvos.ts). */
   texto: string;
   /** O número, ou a letra, sozinho; sem ele quando o alvo não tem. */
   numero?: string;
-  /** O título escrito (só o texto). Vazio quando ainda não tem. */
+  /** O título escrito, ou a legenda da parte de uma figura (só o texto). Vazio quando ainda não tem. */
   titulo: string;
   /** O nível de um título, para o recuo dele na lista. */
   nivel?: number;
 }
 
 /** A ordem dos grupos da lista: as figuras primeiro, como sempre foi; depois as seções, os apêndices e os anexos. */
-const GRUPO: Record<AlvoDaReferencia["tipo"], number> = { figura: 0, tabela: 0, titulo: 1, apendice: 2, anexo: 2 };
+const GRUPO: Record<AlvoDaReferencia["tipo"], number> = { figura: 0, parte: 0, tabela: 0, titulo: 1, apendice: 2, anexo: 2 };
 export const NOMES_DOS_GRUPOS = ["Figuras e tabelas", "Seções", "Apêndices e anexos"] as const;
 export const grupoDoAlvo = (alvo: AlvoDaReferencia): (typeof NOMES_DOS_GRUPOS)[number] => NOMES_DOS_GRUPOS[GRUPO[alvo.tipo]];
 
@@ -56,9 +57,9 @@ export const grupoDoAlvo = (alvo: AlvoDaReferencia): (typeof NOMES_DOS_GRUPOS)[n
 export function alvosDaReferencia(doc: NoPM, titulos: TitulosDoTrabalho): AlvoDaReferencia[] {
   return alvosDoEditor(doc, titulos)
     .filter((a) => !a.doComeco && (a.bloco.tipo !== "titulo" || a.titulo))
-    .map(({ pos, no, bloco, texto, numero, titulo }) => ({
+    .map(({ pos, no, bloco, parte, texto, numero, titulo }) => ({
       pos,
-      tipo: bloco.tipo,
+      tipo: parte ? "parte" as const : bloco.tipo,
       id: typeof no.attrs.id === "string" && no.attrs.id ? no.attrs.id : null,
       texto,
       ...(numero ? { numero } : {}),
@@ -94,8 +95,9 @@ export function inserirReferenciaCruzada(estado: EditorState, de: number, ate: n
   // `deFora` (14c): o alvo é do texto principal, e a referência entra na janela da nota; ele já tem o identificador (alvoComIdentificador).
   if (deFora ? id.novo : !comIdentificador(estado, tr, alvo, id)) return null;
   const no = estado.schema.nodes[NO_DA_REFERENCIA_CRUZADA].create({ alvo: id.valor });
-  tr.replaceWith(de, ate, no);
-  return tr.setSelection(Selection.near(tr.doc.resolve(de + no.nodeSize), 1)).scrollIntoView();
+  const [la, fim] = lugarNaLegenda(tr.doc, de, ate);
+  tr.replaceWith(la, fim, no);
+  return tr.setSelection(Selection.near(tr.doc.resolve(la + no.nodeSize), 1)).scrollIntoView();
 }
 
 /** Troca o alvo da referência que está em `pos` (o alvo sem identificador ganha um, na mesma mudança). "Só o número" continua como estava. */
@@ -154,7 +156,7 @@ export interface AlvosDeFora {
   identificar: (alvo: AlvoDaReferencia) => AlvoDaReferencia | null;
 }
 
-const NO_DO_ALVO: Record<AlvoDaReferencia["tipo"], string> = { figura: NO_DA_FIGURA, tabela: NO_DA_TABELA, titulo: "heading", apendice: NO_DA_PARTE, anexo: NO_DA_PARTE };
+const NO_DO_ALVO: Record<AlvoDaReferencia["tipo"], string> = { figura: NO_DA_FIGURA, parte: NO_DA_PARTE_DA_FIGURA, tabela: NO_DA_TABELA, titulo: "heading", apendice: NO_DA_PARTE, anexo: NO_DA_PARTE };
 
 /** Dá o identificador novo ao alvo, quando ele ainda não tinha. Falso se o alvo não está mais onde estava. */
 function comIdentificador(estado: EditorState, tr: Transaction, alvo: AlvoDaReferencia, id: { valor: string; novo: boolean }): boolean {

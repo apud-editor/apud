@@ -29,7 +29,12 @@ import {
   ehCitacao,
   ehNota,
   ehReferenciaCruzada,
+  ARRUMACAO_DE_PARTIDA,
+  ARRUMACOES,
   especieDaFigura,
+  type Arrumacao,
+  type FiguraComPartes,
+  type FiguraComum,
   ESPECIES_DA_TABELA,
   ORDEM_DAS_MARCAS,
   type AlinhamentoDaCelula,
@@ -82,6 +87,8 @@ export const atributosDoTamanho = (t: TamanhoDoEspaco) => ("pontos" in t ? { lin
 
 export const NO_DA_NOTA = "notaDeRodape";
 export const NO_DA_FIGURA = "figura";
+/** R26b: cada imagem de uma figura com partes, com a legenda dela dentro (a imagem e o `id` nos atributos). */
+export const NO_DA_PARTE_DA_FIGURA = "parteDaFigura";
 export const NO_DA_TABELA = "tabela";
 export const NO_DO_TITULO_DA_ILUSTRACAO = "tituloDaIlustracao";
 export const NO_DA_FONTE_DA_ILUSTRACAO = "fonteDaIlustracao";
@@ -199,7 +206,7 @@ function blocosSemAFolha(no: JSONContent): Bloco[] {
         {
           tipo: "figura",
           ...idDe(no),
-          imagem: String(no.attrs?.imagem ?? ""),
+          ...imagensDoNo(no),
           ...(especie ? { especie } : {}),
           ...(Number.isFinite(largura) && largura >= 10 && largura <= 100 ? { largura } : {}),
           ...duasColunasDe(no),
@@ -369,6 +376,22 @@ export function notaDoNo(dados: NotaDeRodape): NotaDeRodape {
 }
 
 /** Título, fonte e nota de uma figura ou tabela. */
+/** A arrumação guardada no nó da figura: 1, 2 ou 3 por linha (a de partida, quando não há ou não vale). */
+export const arrumacaoDoNo = (attrs: Record<string, unknown> | undefined): Arrumacao => ARRUMACOES.find((n) => n === attrs?.porLinha) ?? ARRUMACAO_DE_PARTIDA;
+
+/** A imagem da figura comum, ou as partes de uma figura com partes (R26b). O editor nunca deixa uma figura com uma parte só (partes-da-figura.ts). */
+function imagensDoNo(no: JSONContent): Pick<FiguraComum, "imagem"> | Pick<FiguraComPartes, "partes" | "porLinha"> {
+  const partes = (no.content ?? []).filter((f) => f.type === NO_DA_PARTE_DA_FIGURA);
+  if (!partes.length) return { imagem: String(no.attrs?.imagem ?? "") };
+  return {
+    partes: partes.map((p) => {
+      const legenda = trechosDe(p);
+      return { ...idDe(p), imagem: String(p.attrs?.imagem ?? ""), ...(legenda.length ? { legenda } : {}) };
+    }),
+    porLinha: arrumacaoDoNo(no.attrs),
+  };
+}
+
 function identificacaoDe(no: JSONContent): Identificacao {
   const parte = (tipo: string) => no.content?.find((f) => f.type === tipo);
   const nota = parte(NO_DA_NOTA_DA_ILUSTRACAO);
@@ -561,12 +584,15 @@ function noSemAFolha(b: Bloco): JSONContent {
         ...(b.excecoes ? { attrs: { excecoes: { ...b.excecoes } } } : {}),
         content: (b.paragrafos.length ? b.paragrafos : [[]]).map((p) => comTexto({ type: "paragraph" }, p)),
       };
-    case "figura":
+    case "figura": {
+      const [titulo, ...resto] = partesDaIdentificacao(b);
+      const partes = (b.partes ?? []).map((p) => comTexto({ type: NO_DA_PARTE_DA_FIGURA, attrs: { id: p.id ?? null, imagem: p.imagem } }, p.legenda ?? []));
       return {
         type: NO_DA_FIGURA,
-        attrs: { id: b.id ?? null, imagem: b.imagem, especie: b.especie ?? null, largura: b.largura ?? null, duasColunas: !!b.duasColunas, fontePropria: !!b.fontePropria, ...(b.excecoes ? { excecoes: { ...b.excecoes } } : {}) },
-        content: partesDaIdentificacao(b),
+        attrs: { id: b.id ?? null, imagem: b.imagem ?? "", porLinha: b.porLinha ?? null, especie: b.especie ?? null, largura: b.largura ?? null, duasColunas: !!b.duasColunas, fontePropria: !!b.fontePropria, ...(b.excecoes ? { excecoes: { ...b.excecoes } } : {}) },
+        content: [titulo, ...partes, ...resto],
       };
+    }
     case "tabela": {
       const [titulo, ...resto] = partesDaIdentificacao(b);
       const grade = gradeParaJson(b);

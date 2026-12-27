@@ -67,6 +67,7 @@ import { pedacosDaNota, type NotaMontada } from "../citacoes/notas";
 import { textoDoLocalizador } from "../citacoes/leve";
 import { deBase64, pontoDaCitacaoLonga } from "../conversor/elementos";
 import { alvosDoTrabalho } from "../modelos/alvos";
+import { letraDaParte, letraNaFigura } from "../modelos/partes-da-figura";
 import { numerarIlustracoes, type NumeroDaIlustracao } from "../modelos/ilustracoes";
 import type { ModeloResolvido } from "../modelos/tipos";
 import { letrasDasPartes } from "../documento/partes";
@@ -371,12 +372,13 @@ export function documentoParaMarkdown(doc: Documento, modeloDoTrabalho: ModeloRe
     return caminho;
   };
 
-  /** A identificação (em cima ou embaixo) e a fonte e a nota (embaixo) de uma figura ou tabela, como parágrafos. */
-  const legenda = (b: Figura | Tabela): { identificacao: string[]; rodape: string[]; embaixo: boolean; titulo: Peca[] } => {
+  /** A identificação (em cima ou embaixo) e a fonte e a nota (embaixo) de uma figura ou tabela, como parágrafos. `meio`: o que se escreve entre o título e a fonte, na ordem da leitura. */
+  const legenda = (b: Figura | Tabela, meio?: () => void): { identificacao: string[]; rodape: string[]; embaixo: boolean; titulo: Peca[] } => {
     const n = numeroDe.get(b);
     const il = forma.ilustracoes;
     const aspas = new TrocaDeAspas();
     const tituloDaIlustracao = pecasDosTrechos(b.titulo, aspas);
+    meio?.();
     const numero = n ? comDestaque([pecaDeTexto(`${n.rotulo} ${n.numeroEscrito}`)], il.destaqueDoNumero) : [];
     const separador = temTexto(tituloDaIlustracao) ? il.separador : "";
     const identificacao = il.tituloNaLinhaDeBaixo
@@ -400,12 +402,30 @@ export function documentoParaMarkdown(doc: Documento, modeloDoTrabalho: ModeloRe
 
   const figura = (b: Figura) => {
     const n = numeroDe.get(b);
-    const l = legenda(b);
-    const caminho = n && b.imagem ? caminhoDaImagem(b.imagem, n) : undefined;
-    // O texto alternativo é o título já escrito na legenda, sem as marcas e sem as chamadas de nota e as citações do Pandoc (que seriam abertas de novo: a nota sairia duas vezes).
-    const alt = escrever(l.titulo.filter((p) => !p.bruto).map((p) => ({ ...p, marcas: undefined })), { quebra: " ", comecoDeLinha: false }).replace(/[[\]]/g, "");
-    const imagem = caminho ? `![${alt}](${caminhoDoLink(caminho)})` : "";
-    bloco([...(l.embaixo ? [] : l.identificacao), imagem, ...(l.embaixo ? l.identificacao : []), ...l.rodape].filter(Boolean).join("\n\n"));
+    const { partes } = forma.ilustracoes;
+    // As legendas das partes (R26b), escritas entre o título e a fonte.
+    const legendas: Peca[][] = [];
+    const l = legenda(b, () =>
+      b.partes?.forEach((p, i) => {
+        const escrita = p.legenda ? pecasDosTrechos(p.legenda) : [];
+        legendas.push([pecaDeTexto(letraNaFigura(partes, i)), ...(temTexto(escrita) ? [pecaDeTexto(" "), ...escrita] : [])]);
+      }),
+    );
+    // O texto alternativo é o título já escrito na legenda (na parte, a letra e a legenda dela), sem as marcas e sem as chamadas de nota e as citações do Pandoc (que seriam abertas de novo: a nota sairia duas vezes).
+    const imagemCom = (id: string, alternativo: Peca[], letra = "") => {
+      const caminho = n && id ? caminhoDaImagem(id, { ...n, numeroEscrito: n.numeroEscrito + letra }) : undefined;
+      const alt = escrever(alternativo.filter((p) => !p.bruto).map((p) => ({ ...p, marcas: undefined })), { quebra: " ", comecoDeLinha: false }).replace(/[[\]]/g, "");
+      return caminho ? `![${alt}](${caminhoDoLink(caminho)})` : "";
+    };
+    const imagem = b.partes
+      ? b.partes.flatMap((p, i) => {
+          const aImagem = imagemCom(p.imagem, legendas[i], letraDaParte(partes, i));
+          // No começo da linha, "(a) " e "a) " seriam uma lista para o Pandoc.
+          const aLegenda = escrever(legendas[i]).replace(/^(\(?[a-z])\)/, "$1\\)");
+          return partes.emCima ? [aLegenda, aImagem] : [aImagem, aLegenda];
+        })
+      : [imagemCom(b.imagem, l.titulo)];
+    bloco([...(l.embaixo ? [] : l.identificacao), ...imagem, ...(l.embaixo ? l.identificacao : []), ...l.rodape].filter(Boolean).join("\n\n"));
   };
 
   const tabela = (b: Tabela) => {

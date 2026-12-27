@@ -98,7 +98,7 @@ describe("o kit “tinta e mel”: cada cor no seu papel", () => {
       ["src/estilo/obras.css", /ob-linha\[data-aberta\]/], // onde você está: a obra aberta no painel da Biblioteca (R15g)
       ["src/estilo/anotacoes.css", /an-item|data-chegou/], // onde você está: a lista das anotações (R15c) e a que acabou de chegar à coluna (R15d)
       ["src/estilo/texto-do-editor.css", /linha-de-soltura|linha-do-mais|barras-do-alcance|ProseMirror-selectednode|citacao-aberta|onde-o-trecho-cai/], // onde o trecho anotado cai (R15d), arrastar, ajustar, onde o parágrafo entra (R14g), a citação selecionada e a aberta (R14g)
-      ["src/estilo/tabela-e-figura.css", /divisa/], // a divisa da coluna da tabela
+      ["src/estilo/tabela-e-figura.css", /divisa|data-soltar|recebe-imagem/], // a divisa da coluna da tabela; onde a imagem arrastada cai e a figura que recebe um arquivo (R26b)
       ["src/estilo/trabalhos.css", /data-alvo/], // a pasta que recebe o que se arrasta (R14e)
     ];
     // R25: a marca continua em mel; o resto passa pelo traço, que "Mais contraste" troca por `texto`.

@@ -586,6 +586,20 @@
 // cópia do modelo não muda. Um Apud de antes recusa o arquivo novo, com o aviso
 // de sempre, em vez de pôr em pé a tabela larga.
 //
+// Versão 59 (parte R26b): a figura com partes. Uma figura pode ter, no lugar
+// de "imagem", de 2 a 12 "partes" e "porLinha" (1, 2 ou 3):
+//     { "tipo": "figura", "porLinha": 2, "partes": [
+//         { "imagem": "im-1", "legenda": [...] },
+//         { "id": "il-ab12cd34", "imagem": "im-2" }], "titulo": [...], ... }
+// A letra não se guarda: é a ordem. A legenda só vai quando existe, e o "id",
+// quando uma referência cruzada aponta para a parte; ele não se repete entre as
+// partes, as figuras, as tabelas e as seções. Com uma imagem, a figura se guarda
+// como sempre, e uma figura com uma parte só está estragada. Num arquivo até a
+// 58, "partes" ou "porLinha" estragam o bloco. Não há conversão. A cópia do
+// modelo ganha a letra das partes e o lugar dela no valor do Em branco
+// (copiaDaVersao58), sem pergunta: o arquivo não tem partes, e as saídas são as
+// mesmas (os exemplos da 58 em src/arquivos/exemplos/).
+//
 // Os arquivos das versões 1 a 4 são da versão de testes do Apud (a versão 1 do
 // programa) e não abrem mais (decisão do Francisco, 23/11/2026): são recusados
 // com uma mensagem clara e ficam como estão no disco. Arquivo de uma versão
@@ -638,6 +652,13 @@ import {
   type ParDaLista,
   type FolhaEmFaixas,
   type NotaDoAutor,
+  ARRUMACOES,
+  MAXIMO_DE_PARTES,
+  MINIMO_DE_PARTES,
+  type Arrumacao,
+  type FiguraComPartes,
+  type FiguraComum,
+  type ParteDaFigura,
   temTextoNaAbertura,
   type CampoDaPeca,
   type FaixasDaFolha,
@@ -684,7 +705,7 @@ import {
   copiaDaVersao25,
   copiaDaVersao26,
   copiaDaVersao27,
-  copiaDaVersao29, copiaDaVersao34, copiaDaVersao37, copiaDaVersao38, copiaDaVersao40, copiaDaVersao41, copiaDaVersao42, copiaDaVersao43, copiaDaVersao44, copiaDaVersao45, copiaDaVersao15, comARegraLigadaDa14a,
+  copiaDaVersao29, copiaDaVersao34, copiaDaVersao37, copiaDaVersao38, copiaDaVersao40, copiaDaVersao41, copiaDaVersao42, copiaDaVersao43, copiaDaVersao44, copiaDaVersao45, copiaDaVersao58, copiaDaVersao15, comARegraLigadaDa14a,
   ajustesDaVersao24,
   ajustesDaVersao43,
   separadoresDaVersao43,
@@ -709,7 +730,7 @@ import { fimDaAbertura } from "../documento/lista";
 import type { ModeloResolvido } from "../modelos/tipos";
 import { IDIOMAS_DO_APUD } from "../modelos/palavras-dos-idiomas";
 
-export const VERSAO_DO_ARQUIVO = 58;
+export const VERSAO_DO_ARQUIVO = 59;
 
 /** A primeira versão do arquivo na versão 2 do Apud. As anteriores são da versão de testes. */
 export const PRIMEIRA_VERSAO_DA_V2 = 5;
@@ -916,7 +937,9 @@ export function lerArquivo(texto: string, embutido: (nome: string) => ModeloReso
   // Até a 15, a página de título sempre ocupava a página dela: entra com o valor do Em branco, e não com o da ABNT de hoje (R8f).
   // Até a 14, sem a hifenização: também com o do Em branco ("não"), porque a ABNT de hoje a liga (R23).
   const comA3k1b = dados.versao < 16 ? copiaDaVersao15(comA3n3a, embutido("Em branco")) : comA3n3a;
-  const modelo = incompleta ? completarCopia(comA3k1b, referenciaDaCopia(comA3k1b, embutido)) : comA3k1b;
+  // Até a 58, sem as opções da figura com partes (R26b): entram com o valor do Em branco, sem pergunta.
+  const comAR26b = dados.versao < 59 ? copiaDaVersao58(comA3k1b, embutido("Em branco")) : comA3k1b;
+  const modelo = incompleta ? completarCopia(comAR26b, referenciaDaCopia(comAR26b, embutido)) : comAR26b;
   const lidos = conferirAjustes(dados.ajustes);
   if (!lidos) return { ok: false, erro: "as escolhas do trabalho estão estragadas" };
   const estilo = modelo.valores.get("citacoes")?.get("estilo csl")?.texto ?? "";
@@ -1038,9 +1061,11 @@ function conferirDocumento(v: unknown, modelo: ModeloResolvido): Documento | str
     if (!bloco) return `o bloco ${i + 1} do texto está estragado`;
     if (typeof bloco === "string") return `o bloco ${i + 1} do texto está estragado: ${bloco}`;
     // Dois alvos com o mesmo identificador: a referência cruzada não saberia a qual apontar (desde a 57, também um título).
-    if ("id" in bloco && bloco.id) {
-      if (idsDosAlvos.has(bloco.id)) return `o bloco ${i + 1} do texto usa o mesmo código de outra figura, tabela ou seção (${bloco.id})`;
-      idsDosAlvos.add(bloco.id);
+    // As partes de uma figura também são alvos (R26b).
+    for (const id of ["id" in bloco ? bloco.id : undefined, ...((bloco.tipo === "figura" && bloco.partes) || []).map((p) => p.id)]) {
+      if (!id) continue;
+      if (idsDosAlvos.has(id)) return `o bloco ${i + 1} do texto usa o mesmo código de outra figura, tabela ou seção (${id})`;
+      idsDosAlvos.add(id);
     }
     blocos.push(bloco);
   }
@@ -1293,7 +1318,8 @@ function conferirBloco(b: unknown, versao: number): Bloco | string | null {
       return typeof ex === "string" ? ex : { tipo: "citacaoLonga", paragrafos, ...ex };
     }
     case "figura": {
-      if (!texto(b.imagem) || !b.imagem) return null;
+      const imagens = imagensDaFiguraDoArquivo(b, versao);
+      if (!imagens) return null;
       // Versão 43 (3n-2a): a espécie é o nome que o modelo lista; até a 42, só "grafico" ou "quadro".
       if (b.especie !== undefined) {
         const antiga = (ESPECIES_ATE_A_VERSAO_42 as readonly unknown[]).includes(b.especie);
@@ -1310,7 +1336,7 @@ function conferirBloco(b: unknown, versao: number): Bloco | string | null {
       return {
         tipo: "figura",
         ...(b.id ? { id: b.id as string } : {}),
-        imagem: b.imagem,
+        ...imagens,
         ...(typeof b.especie === "string" && b.especie ? { especie: b.especie } : {}),
         ...(b.largura !== undefined ? { largura: b.largura } : {}),
         ...colunas,
@@ -1361,6 +1387,21 @@ function conferirBloco(b: unknown, versao: number): Bloco | string | null {
 function duasColunasDoArquivo(b: Record<string, unknown>, versao: number): { duasColunas?: true } | null {
   if (b.duasColunas === undefined) return {};
   return versao >= 41 && b.duasColunas === true ? { duasColunas: true } : null;
+}
+
+/** A imagem da figura comum ou, desde a versão 59 (R26b), as partes e a arrumação delas: uma coisa ou a outra. `null`: estragado. */
+function imagensDaFiguraDoArquivo(b: Record<string, unknown>, versao: number): Pick<FiguraComum, "imagem"> | Pick<FiguraComPartes, "partes" | "porLinha"> | null {
+  if (b.partes === undefined) return texto(b.imagem) && b.imagem && b.porLinha === undefined ? { imagem: b.imagem } : null;
+  if (versao < 59 || b.imagem !== undefined || !ARRUMACOES.includes(b.porLinha as Arrumacao)) return null;
+  if (!Array.isArray(b.partes) || b.partes.length < MINIMO_DE_PARTES || b.partes.length > MAXIMO_DE_PARTES) return null;
+  const partes: ParteDaFigura[] = [];
+  for (const p of b.partes) {
+    if (!objeto(p) || !texto(p.imagem) || !p.imagem || !opcional(p.id, idDaIlustracao)) return null;
+    const legenda = p.legenda === undefined ? undefined : conferirTrechos(p.legenda, versao);
+    if (legenda === null) return null;
+    partes.push({ ...(p.id ? { id: p.id as string } : {}), imagem: p.imagem, ...(legenda?.length ? { legenda } : {}) });
+  }
+  return { partes, porLinha: b.porLinha as Arrumacao };
 }
 
 /** A marca da página deitada (R26a): só `true`, e só a partir da versão 58; antes, estraga o bloco (null). */
