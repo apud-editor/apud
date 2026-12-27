@@ -31,6 +31,52 @@ export function alturaNaPrevia(alturasDasPaginas: number[], espaco: number, pagi
   return topo + y;
 }
 
+/** Uma folha no desenho da Prévia: onde ela começa, o tamanho com que aparece e a escala dela sobre o tamanho do papel. */
+export interface FolhaNoDesenho {
+  topo: number;
+  largura: number;
+  altura: number;
+  escala: number;
+}
+
+/**
+ * As folhas no desenho, uma embaixo da outra, todas na mesma largura (R26a): a deitada encolhe até a das outras, e as em pé ficam
+ * do tamanho de sempre. A medida do desenho é a da folha mais estreita. As alturas de `paginaNaTela`, `paginasParaMontar` e
+ * `alturaNaPrevia` são as daqui, e um ponto da página entra nelas multiplicado pela escala da folha dele.
+ */
+export function folhasNoDesenho(papeis: readonly { largura: number; altura: number }[], espaco: number): { largura: number; altura: number; folhas: FolhaNoDesenho[] } {
+  const largura = Math.min(...papeis.map((x) => x.largura));
+  let topo = 0;
+  const folhas = papeis.map((papel) => {
+    const escala = papel.largura > 0 ? largura / papel.largura : 1;
+    const folha = { topo, largura, altura: papel.altura * escala, escala };
+    topo += folha.altura + espaco;
+    return folha;
+  });
+  return { largura: papeis.length ? largura : 0, altura: Math.max(0, topo - espaco), folhas };
+}
+
+/**
+ * Quantas páginas cada página deitada do texto ocupou nesta montagem (R26a), na ordem delas: as folhas deitadas seguidas, da do
+ * primeiro bloco dela até a do primeiro da seguinte. `blocos` são os do texto, na ordem das marcas; zero quando ela não saiu.
+ */
+export function paginasDasDeitadas(blocos: readonly { deitada?: true }[], posicoes: readonly PosicaoDoBloco[], papeis: readonly { largura: number; altura: number }[]): number[] {
+  const deitado = (pagina: number) => !!papeis[pagina - 1] && papeis[pagina - 1].largura > papeis[pagina - 1].altura;
+  const comecos: number[] = [];
+  blocos.forEach((b, i) => {
+    if (!b.deitada || blocos[i - 1]?.deitada) return;
+    let fim = i;
+    while (blocos[fim + 1]?.deitada) fim++;
+    comecos.push(Math.min(...posicoes.filter(([n, pagina]) => n >= i && n <= fim && deitado(pagina)).map(([, pagina]) => pagina)));
+  });
+  return comecos.map((comeco, k) => {
+    const limite = Math.min(...comecos.slice(k + 1));
+    let n = 0;
+    while (Number.isFinite(comeco) && comeco + n < limite && deitado(comeco + n)) n++;
+    return n;
+  });
+}
+
 /**
  * Para onde rolar a prévia, ou null se o ponto já está à vista (aí não mexe,
  * para não pular à toa). O ponto vai para um terço da altura visível.

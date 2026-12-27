@@ -43,6 +43,8 @@ export interface ComandosDoEditor {
   escrevendoNaNota: () => boolean;
   /** O que, entre os itens únicos da lista de inserir, já existe no trabalho (para mostrar "ir até"). */
   jaExistem: () => SituacaoDaLista;
+  /** Quantas páginas cada página deitada ocupou na última montagem da Prévia, na ordem delas (R26a): vai no nome da folha. */
+  contarAsDeitadas: (paginas: number[]) => void;
   /** Sem referências cadastráveis a tela não tem "Citar @". */
   podeCitar: boolean;
   /** Leva o cursor ao bloco número `indice` do texto e o põe no meio da tela. */

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dividirPaginas, paginaNaTela, paginasParaMontar } from "./paginas-do-svg";
+import { papeisDoSvg, dividirPaginas, paginaNaTela, paginasParaMontar } from "./paginas-do-svg";
 
 const cabeca = '<svg class="typst-doc" viewBox="0 0 596 1700"><defs class="glyph"><path id="g1"></path></defs>';
 const pagina = (n: number) => `<g class="typst-page" transform="translate(0, ${n * 858})" data-page-width="596" data-page-height="842"><g><use href="#g1"></use><foreignObject><h5:div class="tsel">${n}</h5:div></foreignObject></g></g>`;
@@ -70,4 +70,11 @@ describe("paginaNaTela (R6e: o \"Página 3 de 12\" do alto da Prévia)", () => {
     expect(paginaNaTela(alturas, 10, 2, 50, 0, 270)).toBe(1);
     expect(paginaNaTela(alturas, 10, 2, 50, 200, 270)).toBe(2);
   });
+});
+
+it("papeisDoSvg diz o tamanho de cada página, em pé ou deitada (R26a)", () => {
+  expect(papeisDoSvg(`<svg>${pagina(1)}${pagina(2).replace('"596"', '"841.89"').replace('"842"', '"595.28"')}</svg>`)).toEqual([
+    { largura: 596, altura: 842 },
+    { largura: 841.89, altura: 595.28 },
+  ]);
 });

@@ -426,6 +426,7 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAb
   const cursor = useMemo(() => new EventTarget(), []);
   const indiceDoCursor = useRef<number | null>(null);
   const lerCursor = useCallback(() => indiceDoCursor.current, []);
+  const contarAsDeitadas = useCallback((paginas: number[]) => comandos.current?.contarAsDeitadas(paginas), []);
   const moverCursor = useCallback(
     (indice: number) => {
       if (indice === indiceDoCursor.current) return;
@@ -2071,6 +2072,7 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAb
               aoFechar={() => setPainel(null)}
               cursor={cursor}
               lerCursor={lerCursor}
+              aoContarAsDeitadas={contarAsDeitadas}
               ampliada={ampliacao}
               {...(previaNaJanela.vista ? { troca: { vista: previaNaJanela.vista, aoMudar: previaNaJanela.mostrar } } : { aoAmpliar: alternarAAmpliacao })}
             />

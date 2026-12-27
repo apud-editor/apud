@@ -9,6 +9,7 @@ import { CabecalhoDaGaveta, TEMPO_DA_GAVETA_MS } from "./moldura/GavetaDaMoldura
 import type { Ampliacao, VistaDaPrevia } from "./moldura/lugar-do-texto";
 import { EscolhaEntrePoucas } from "../pecas/Escolha";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { textoDe } from "../documento/lista";
 import type { Documento } from "../documento/modelo";
 import { documentoParaTypst } from "../conversor/typst";
 import { doProcessadorNoWorker } from "../citacoes/lista-no-worker";
@@ -20,8 +21,8 @@ import { rodandoNoPrograma } from "../arquivos/armazenamento";
 import { avisoDeFonte } from "./fonte";
 import { Escrevendo, AbelhaDaEspera } from "../marca/Marca";
 import { useEspera } from "../marca/espera";
-import { dividirPaginas, paginaNaTela, paginasParaMontar } from "./paginas-do-svg";
-import { alturaNaPrevia, lugarDoBloco, pontoDaRolagem, rolagemDoPonto, rolagemPara, rotuloDaPagina, type NumeroDaFolha, type PosicaoDoBloco } from "./acompanhar";
+import { dividirPaginas, paginaNaTela, paginasParaMontar, papeisDoSvg } from "./paginas-do-svg";
+import { alturaNaPrevia, folhasNoDesenho, lugarDoBloco, paginasDasDeitadas, pontoDaRolagem, rolagemDoPonto, rolagemPara, rotuloDaPagina, type FolhaNoDesenho, type NumeroDaFolha, type PosicaoDoBloco } from "./acompanhar";
 import { guardarPrevia, lerPreviaGuardada, type PreviaGuardada } from "./previa-guardada";
 import { aoMudarOTexto, escolherPreviaAutomatica, lerPreviaAutomatica, ouvirPreviaAutomatica, topoDaPrevia } from "./previa-automatica";
 
@@ -45,6 +46,8 @@ interface Props {
   troca?: { vista: VistaDaPrevia; aoMudar: (vista: VistaDaPrevia) => void };
   /** O trabalho destas páginas (R18c): com ele, a Prévia reaberta mostra logo as últimas e as refaz por trás. */
   guardarComo?: string;
+  /** Cada montagem diz quantas páginas ocupou cada página deitada do texto, na ordem delas (R26a). */
+  aoContarAsDeitadas?: (paginas: number[]) => void;
 }
 
 const OPCOES_DA_TROCA = [
@@ -59,7 +62,7 @@ const FRASE_DA_ATUALIZACAO = "Ligado, a Prévia se refaz quando você para de di
 /** O espaço entre as folhas na prévia, em pt (as medidas do desenho do Typst). */
 const ESPACO = 16;
 
-export default function Previa({ lerTexto, lerNorma, mudancas, nome, aoFechar, cursor, lerCursor, ampliada = null, aoAmpliar, troca, guardarComo }: Props) {
+export default function Previa({ lerTexto, lerNorma, mudancas, nome, aoFechar, cursor, lerCursor, ampliada = null, aoAmpliar, troca, guardarComo, aoContarAsDeitadas }: Props) {
   /** As páginas da última vez, deste trabalho (R18c). */
   const [antes] = useState(() => (guardarComo ? lerPreviaGuardada(guardarComo) : null));
   const [svg, setSvg] = useState<string | null>(antes?.svg ?? null);
@@ -100,6 +103,10 @@ export default function Previa({ lerTexto, lerNorma, mudancas, nome, aoFechar, c
   /** O número impresso em cada folha que leva o número (R8d, linha 61). */
   const [numeros, setNumeros] = useState<NumeroDaFolha[]>(antes?.numeros ?? []);
   const alturas = useRef<number[]>([]);
+  /** As folhas como estão no desenho: a deitada entra na largura das outras, com a escala dela (R26a). */
+  const folhas = useRef<FolhaNoDesenho[]>([]);
+  const contarAsDeitadas = useRef(aoContarAsDeitadas);
+  contarAsDeitadas.current = aoContarAsDeitadas;
   // Trabalho grande: a tela recebe as páginas vazias e cada uma ganha o conteúdo quando chega perto de ser vista (paginas-do-svg.ts).
   const partes = useMemo(() => (svg ? dividirPaginas(svg) : null), [svg]);
   const partesRef = useRef(partes);
@@ -121,6 +128,12 @@ export default function Previa({ lerTexto, lerNorma, mudancas, nome, aoFechar, c
     const escala = caixaDoDesenho.width / largura;
     const topoDoDesenho = caixaDoDesenho.top - painel.getBoundingClientRect().top + painel.scrollTop;
     return { painel, escala, topoDoDesenho };
+  };
+
+  /** A altura do bloco `indice` no desenho, em pt, na escala da folha em que ele está. Null sem marca nenhuma. */
+  const alturaDoBloco = (indice: number): number | null => {
+    const lugar = lugarDoBloco(posicoes.current, indice);
+    return lugar && alturaNaPrevia(alturas.current, ESPACO, lugar.pagina, lugar.y * (folhas.current[lugar.pagina - 1]?.escala ?? 1));
   };
 
   /** Guarda o ponto que a pessoa está olhando. Com uma mudança de largura pendente, espera: quem a trata é aoMudarDeTamanho. */
@@ -169,12 +182,12 @@ export default function Previa({ lerTexto, lerNorma, mudancas, nome, aoFechar, c
     const doc = caixa.current?.querySelector("svg.typst-doc");
     const painel = lateral.current;
     if (indice == null || !doc || !painel) return;
-    const lugar = lugarDoBloco(posicoes.current, indice);
-    if (!lugar) return;
+    const altura = alturaDoBloco(indice);
+    if (altura === null) return;
     const largura = Number(doc.getAttribute("width")) || 1;
     const escala = doc.getBoundingClientRect().width / largura;
     const topoDoDesenho = doc.getBoundingClientRect().top - painel.getBoundingClientRect().top + painel.scrollTop;
-    const alvo = topoDoDesenho + alturaNaPrevia(alturas.current, ESPACO, lugar.pagina, lugar.y) * escala;
+    const alvo = topoDoDesenho + altura * escala;
     const destino = rolagemPara(alvo, painel.scrollTop, painel.clientHeight);
     if (destino !== null) painel.scrollTo({ top: destino, behavior: comportamentoDaRolagem() });
   };
@@ -184,9 +197,9 @@ export default function Previa({ lerTexto, lerNorma, mudancas, nome, aoFechar, c
     const indice = lerCursorRef.current?.();
     const m = medir();
     if (indice == null || !m) return;
-    const lugar = lugarDoBloco(posicoes.current, indice);
-    if (!lugar) return;
-    m.painel.scrollTop = rolagemDoPonto(alturaNaPrevia(alturas.current, ESPACO, lugar.pagina, lugar.y), m.painel.clientHeight, m.topoDoDesenho, m.escala);
+    const altura = alturaDoBloco(indice);
+    if (altura === null) return;
+    m.painel.scrollTop = rolagemDoPonto(altura, m.painel.clientHeight, m.topoDoDesenho, m.escala);
   };
 
   // O Typst entrega as páginas coladas umas nas outras. Aqui cada página ganha um espaço entre ela e a próxima, e uma folha
@@ -198,20 +211,14 @@ export default function Previa({ lerTexto, lerNorma, mudancas, nome, aoFechar, c
     if (!raiz || !doc) return;
     raiz.querySelector(":scope > .previa-folhas")?.remove();
     const paginas = Array.from(doc.querySelectorAll<SVGGElement>(":scope > g.typst-page"));
-    let y = 0;
-    let largura = 0;
-    alturas.current = [];
-    const folhas: { y: number; w: number; h: number }[] = [];
-    for (const g of paginas) {
-      const w = Number(g.dataset.pageWidth ?? g.getAttribute("data-page-width"));
-      const h = Number(g.dataset.pageHeight ?? g.getAttribute("data-page-height"));
-      g.setAttribute("transform", `translate(0, ${y})`);
-      folhas.push({ y, w, h });
-      alturas.current.push(h);
-      y += h + ESPACO;
-      largura = Math.max(largura, w);
-    }
-    const altura = Math.max(0, y - ESPACO);
+    const noDesenho = folhasNoDesenho(
+      paginas.map((g) => ({ largura: Number(g.getAttribute("data-page-width")), altura: Number(g.getAttribute("data-page-height")) })),
+      ESPACO,
+    );
+    const { largura, altura } = noDesenho;
+    folhas.current = noDesenho.folhas;
+    alturas.current = noDesenho.folhas.map((f) => f.altura);
+    noDesenho.folhas.forEach((f, i) => paginas[i].setAttribute("transform", `translate(0, ${f.topo})${f.escala === 1 ? "" : ` scale(${f.escala})`}`));
     doc.setAttribute("viewBox", `0 0 ${largura} ${altura}`);
     doc.setAttribute("width", String(largura));
     doc.setAttribute("height", String(altura));
@@ -219,12 +226,12 @@ export default function Previa({ lerTexto, lerNorma, mudancas, nome, aoFechar, c
     const caixaDasFolhas = document.createElement("div");
     caixaDasFolhas.className = "previa-folhas";
     caixaDasFolhas.setAttribute("aria-hidden", "true");
-    for (const f of folhas) {
+    for (const f of noDesenho.folhas) {
       const folha = document.createElement("div");
       folha.className = "previa-folha";
-      folha.style.top = `${(f.y / altura) * 100}%`;
-      folha.style.width = `${(f.w / largura) * 100}%`;
-      folha.style.height = `${(f.h / altura) * 100}%`;
+      folha.style.top = `${(f.topo / altura) * 100}%`;
+      folha.style.width = `${(f.largura / largura) * 100}%`;
+      folha.style.height = `${(f.altura / altura) * 100}%`;
       caixaDasFolhas.appendChild(folha);
     }
     raiz.insertBefore(caixaDasFolhas, raiz.firstChild);
@@ -331,6 +338,7 @@ export default function Previa({ lerTexto, lerNorma, mudancas, nome, aoFechar, c
         posicoes.current = pronto.posicoes;
         setNumeros(pronto.numeros);
         setSvg(pronto.svg);
+        contarAsDeitadas.current?.(paginasDasDeitadas(textoDe(doc), pronto.posicoes, papeisDoSvg(pronto.svg)));
         setSituacao("pronta");
         const familia = textoNoModelo(modelo, "texto", "fonte");
         const aviso = avisoDeFonte(familia, motor.fontesDoComputador, rodandoNoPrograma);

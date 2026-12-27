@@ -93,6 +93,7 @@ import { abrirReferenciaNoCursor, alvoComIdentificador, ControleDaReferenciaCruz
 import { ReferenciasCruzadasNoTexto } from "./partes";
 import { inserirParteDoTrabalho } from "./partes-na-tela";
 import { ALTURA_DA_LISTA_DE_INSERIR, ITENS_DE_INSERIR, itensDoMenuDeInserir, jaExistem } from "./lista-de-inserir";
+import { contarAsPaginas } from "./folha-deitada";
 import { deitarOuPorEmPe } from "./pagina-deitada";
 import { larguraDoTextoDeitado, larguraDoTextoNaPagina } from "../forma/tabelas";
 import type { PecaDaAbertura, PedidoDaAbertura } from "../telas/pecas-da-abertura";
@@ -1050,6 +1051,9 @@ export default function Editor({
       obraNoCursor: () => (editor.isDestroyed ? null : obraNoCursor(editor.state)),
       escrevendoNaNota: () => !!campoDaNota.current,
       jaExistem: () => jaExistem(editor.state),
+      contarAsDeitadas: (paginas) => {
+        if (!editor.isDestroyed) contarAsPaginas(editor.view, paginas);
+      },
       podeCitar,
       irParaBloco: (indice) => {
         const doc = editor.state.doc;

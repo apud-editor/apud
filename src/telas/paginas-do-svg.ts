@@ -15,6 +15,10 @@ export interface PaginasDoSvg {
 
 const COMECO_DA_PAGINA = '<g class="typst-page"';
 
+/** O tamanho do papel de cada página do SVG, em pt. */
+export const papeisDoSvg = (svg: string): { largura: number; altura: number }[] =>
+  [...svg.matchAll(/<g class="typst-page"[^>]*?data-page-width="([\d.]+)"[^>]*?data-page-height="([\d.]+)"/g)].map(([, l, a]) => ({ largura: Number(l), altura: Number(a) }));
+
 /** Divide o SVG do Typst em esqueleto + conteúdo de cada página. Devolve null se não reconhecer a forma (aí a tela recebe o SVG inteiro, como antes). */
 export function dividirPaginas(svg: string): PaginasDoSvg | null {
   const fimDoSvg = svg.lastIndexOf("</svg>");
