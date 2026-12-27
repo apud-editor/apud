@@ -9,6 +9,7 @@
 // cresce, e o tamanho que continua depois de fechar e abrir.
 // R20c: o Texto na tela. As quatro letras aparecem mesmo, o Justificado parte as palavras em português (ou a prova diz que o
 // WebView2 não sabe), e as escolhas continuam depois de fechar e abrir, sem mudar o arquivo.
+// R24: o F5, o Ctrl+R, o Ctrl+P e as outras teclas do WebView2 não recarregam, não imprimem e não abrem nada: só o programa as atende.
 // Tudo vem do próprio Windows: o mouse, a roda, o teclado, os dedos na tela e os dois dedos no touchpad. A pinça do touchpad já foi
 // simulada pelo navegador, e a prova passou com ela quebrada: o WebView2 a jogava fora antes de o navegador saber dela. O touchpad de
 // mentira só existe no Windows 11: a prova o usa quando COM_TOUCHPAD está definido (o "touchpad" do check), e ali um Windows que não o
@@ -236,6 +237,42 @@ async function prova() {
   await depois("Ctrl e o − do teclado numérico", 110);
   await teclar(CTRL, TECLA.zeroNumerico);
   await depois("Ctrl e o 0 do teclado numérico", 100);
+
+  passo("As teclas do navegador embutido (R24)");
+  // Recarregar a página apagaria esta marca; imprimir, a pergunta do F7 e outra janela tirariam o foco dela.
+  await pagina("void (window.aMesmaPagina = true)");
+  const janelas = (await paginasAbertas()).length;
+  const naFrente = () => pagina(`JSON.stringify({ janela: [...document.querySelectorAll('[aria-modal="true"]')].map((e) => e.querySelector("h1, h2")?.textContent ?? "?").join(), localizar: !!document.querySelector(".localizar"), negrito: document.querySelector(".folha .ProseMirror.texto").editor.isActive("bold"), noTexto: !!document.activeElement?.closest(".ProseMirror.texto") })`).then(JSON.parse);
+  const NADA = { janela: "", localizar: false, negrito: false, noTexto: true };
+  for (const [oQue, codigos, como, desfazer, semVarredura] of [
+    ["F5", [0x74], NADA],
+    ["F5 de um teclado na tela, sem o código da tecla", [0x74], NADA, null, true],
+    ["Ctrl+F5", [CTRL, 0x74], NADA],
+    ["Ctrl+R", [CTRL, 0x52], NADA],
+    ["Ctrl+Shift+R", [CTRL, SHIFT, 0x52], NADA],
+    ["F7", [0x76], NADA],
+    ["Ctrl+J", [CTRL, 0x4a], NADA],
+    ["Ctrl+H", [CTRL, 0x48], { ...NADA, localizar: true, noTexto: false }, [0x1b]],
+    ["Tab", [0x09], NADA],
+    ["Ctrl+N (o negrito)", [CTRL, 0x4e], { ...NADA, negrito: true }, [CTRL, 0x4e]],
+    ["Ctrl+B (o negrito)", [CTRL, 0x42], { ...NADA, negrito: true }, [CTRL, 0x42]],
+    ["Ctrl+P", [CTRL, 0x50], { ...NADA, janela: "Exportar", noTexto: false }, [0x1b]],
+    ["Ctrl+O", [CTRL, 0x4f], { ...NADA, janela: "Novo trabalho", noTexto: false }, [0x1b]],
+    ["Ctrl+F", [CTRL, 0x46], { ...NADA, localizar: true, noTexto: false }, [0x1b]],
+    ["F3", [0x72], { ...NADA, localizar: true, noTexto: false }, [0x1b]],
+    ["Ctrl+G", [CTRL, 0x47], { ...NADA, localizar: true, noTexto: false }, [0x1b]],
+  ]) {
+    await pedir("teclar", { codigos, semVarredura });
+    await espera(900);
+    const agora = await naFrente().catch((e) => ({ erro: String(e) }));
+    const mesma = await pagina("window.aMesmaPagina === true && document.hasFocus()").catch(() => false);
+    const abertas = (await paginasAbertas()).length;
+    conferir(oQue, mesma && abertas === janelas && JSON.stringify(agora) === JSON.stringify(como), `${JSON.stringify(agora)}${mesma ? "" : ", a página recarregou ou perdeu o foco"}${abertas === janelas ? "" : `, ${abertas} janelas`}`);
+    if (desfazer) {
+      await teclar(...desfazer);
+      await espera(700);
+    }
+  }
 
   passo("Dois dedos na tela");
   y = await escolherALetra(x, 480);

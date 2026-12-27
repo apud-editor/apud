@@ -22,6 +22,7 @@ import { Decoration, DecorationSet, type EditorView } from "@tiptap/pm/view";
 import type { Citacao } from "../documento/modelo";
 import { NO_DA_CITACAO } from "../documento/tiptap";
 import { comLocalizadorNaUltima, localizadorNoComeco, podeVirarLocalizador, ultimaObraSemLocalizador } from "../citacoes/leve";
+import { CLASSE_DO_FIM } from "./aviso-da-citacao";
 
 /** O trecho da citação aberta: onde ela está e até onde vai o que foi digitado (é onde o cursor está). */
 export interface TrechoAberto {
@@ -151,7 +152,6 @@ function depoisDe(tr: Transaction, antes: EstadoDoPlugin, state: EditorState, co
 
 /** O ")" de cada peça aberta, guardado por quem a desenha (extensoes.ts). */
 const FECHOS = new WeakMap<Element, Node | null>();
-const CLASSE_DO_FIM = "citacao-aberta__fim";
 
 /** Tira da peça desenhada o ")" (ou o "]") do fim e o guarda. Com ele num sobrescrito, a cópia também fica no sobrescrito. */
 export function tirarOFecho(dom: HTMLElement): void {

@@ -76,8 +76,11 @@ export function ehAtalhoDaTabela(t: Tecla): boolean {
  * a 6e usou o mesmo E e os dois atalhos disparavam juntos (corrigido na 17c). Ctrl+X recorta no Word; Alt+X não briga com ele.
  */
 export const ATALHO_DE_EXPORTAR = { codigo: "KeyX", texto: "Alt+X" };
+/** Ctrl+P também (R24): quem quer imprimir exporta o PDF e imprime dele. Imprimir a tela do programa não serve a ninguém. */
+export const ATALHO_DE_IMPRIMIR = { codigo: "KeyP", texto: "Ctrl+P" };
 
 export function ehAtalhoDeExportar(t: Tecla): boolean {
+  if ((t.ctrlKey || t.metaKey) && !t.altKey && !t.shiftKey && !t.repeat && t.code === ATALHO_DE_IMPRIMIR.codigo) return true;
   return t.altKey && !t.ctrlKey && !t.shiftKey && !t.metaKey && !t.repeat && t.code === ATALHO_DE_EXPORTAR.codigo;
 }
 
@@ -142,23 +145,43 @@ export function ehAtalhoDeSalvar(t: Tecla): boolean {
 }
 
 /**
- * Ctrl+Shift+, abre as Preferências do programa (R3d; R6h): o mesmo Ctrl+, das configurações do trabalho, com o Shift,
- * porque as Preferências valem para o Apud inteiro e as configurações, só para o trabalho.
+ * Alt+, abre as Preferências do programa (R3d; R24): a mesma vírgula do Ctrl+, das configurações do trabalho. Era Ctrl+Shift+, até a
+ * R24: ao lado do Ctrl+Shift+. do subscrito, um dedo trocado no meio de uma fórmula abria uma janela.
  */
-export const ATALHO_DAS_PREFERENCIAS = { codigo: "Comma", texto: "Ctrl+Shift+," };
+export const ATALHO_DAS_PREFERENCIAS = { codigo: "Comma", texto: "Alt+," };
 
 export function ehAtalhoDasPreferencias(t: Tecla): boolean {
-  return (t.ctrlKey || t.metaKey) && !t.altKey && t.shiftKey && !t.repeat && t.code === ATALHO_DAS_PREFERENCIAS.codigo;
+  return t.altKey && !t.ctrlKey && !t.shiftKey && !t.metaKey && !t.repeat && t.code === ATALHO_DAS_PREFERENCIAS.codigo;
 }
 
 /**
- * Ctrl+N: "Novo trabalho…" (R3e na tela Trabalhos; R8f, linha 72: também no trabalho aberto, pelo menu Arquivo). Nunca
- * abre outra janela do navegador embutido. Pelo código da tecla (KeyN), em qualquer teclado; sem Alt (o AltGr) nem Shift.
+ * Ctrl+O: "Novo trabalho…" (R8f, linha 72), o mesmo do documento novo no Word em português. Até a R24 era Ctrl+N, que no Word em
+ * português é o negrito: quem formatava uma palavra abria uma janela por cima do texto. Pelo código da tecla, em qualquer teclado.
  */
-export const ATALHO_DE_NOVO_TRABALHO = { codigo: "KeyN", texto: "Ctrl+N" };
+export const ATALHO_DE_NOVO_TRABALHO = { codigo: "KeyO", texto: "Ctrl+O" };
 
 export function ehAtalhoDeNovoTrabalho(t: Tecla): boolean {
   return (t.ctrlKey || t.metaKey) && !t.altKey && !t.shiftKey && t.code === ATALHO_DE_NOVO_TRABALHO.codigo;
+}
+
+/** Na tela Trabalhos não há texto para pôr em negrito, e o Ctrl+N continua criando, como na maioria dos programas (R3e). */
+export function ehAtalhoDeNovoTrabalhoForaDoTexto(t: Tecla): boolean {
+  return ehAtalhoDeNovoTrabalho(t) || ((t.ctrlKey || t.metaKey) && !t.altKey && !t.shiftKey && t.code === "KeyN");
+}
+
+/** O Localizar (R6d) e, fora do trabalho, a busca da tela (R24). Pela letra escrita, como desde a R6d. */
+export const ATALHOS_DO_LOCALIZAR = { localizar: "Ctrl+F", substituir: "Ctrl+H" };
+
+export const ehAtalhoDaBusca = (t: Tecla & { key: string }): boolean => (t.ctrlKey || t.metaKey) && !t.altKey && !t.shiftKey && t.key.toLowerCase() === "f";
+
+/** Andar entre as palavras achadas (R24): o F3 do Word e do navegador, e o Ctrl+G do Google Docs. Com o Shift, a anterior. */
+export const ATALHOS_DO_ACHADO = { proximo: ["F3", "Ctrl+G"], anterior: ["Shift+F3", "Ctrl+Shift+G"] };
+
+export function passoDoAchado(t: Tecla): 1 | -1 | null {
+  if (t.altKey) return null;
+  const comCtrl = t.ctrlKey || t.metaKey;
+  if (!(t.code === "F3" && !comCtrl) && !(t.code === "KeyG" && comCtrl)) return null;
+  return t.shiftKey ? -1 : 1;
 }
 
 /** F1: a janela "Atalhos do teclado" (R8f, linha 71), em todas as telas: o trabalho, Trabalhos, Biblioteca e Modelos. */

@@ -1,7 +1,6 @@
 // @vitest-environment jsdom
-// R8f, linha 72: Arquivo › "Novo trabalho…" (Ctrl+N), "Duplicar" e "Mostrar na pasta" no trabalho aberto. Os três
-// salvam antes; se salvar falhar, a pessoa fica no trabalho, com o aviso da R8b. O Ctrl+N nunca abre outra janela do
-// navegador embutido.
+// R8f, linha 72: Arquivo › "Novo trabalho…" (Ctrl+O), "Duplicar" e "Mostrar na pasta" no trabalho aberto. Os três
+// salvam antes; se salvar falhar, a pessoa fica no trabalho, com o aviso da R8b.
 
 import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -9,7 +8,6 @@ import { armazenamento } from "../arquivos/armazenamento";
 import { escreverArquivo, lerArquivo, type Trabalho } from "../arquivos/formato";
 import { documentoVazio } from "../documento/modelo";
 import { modeloEmbutido } from "../modelos/embutidos";
-import { ligarOCtrlNDoPrograma } from "./ctrl-s";
 import { salvarAntes } from "./salvar-antes";
 import { fazerACopia } from "./trabalhos/duplicar";
 
@@ -83,27 +81,8 @@ describe("Duplicar (R6f na tela Trabalhos; R8f no trabalho aberto)", () => {
   });
 });
 
-describe("o Ctrl+N do programa (R8f)", () => {
-  const apertar = (mods: KeyboardEventInit) => {
-    const ev = new KeyboardEvent("keydown", { key: "n", code: "KeyN", bubbles: true, cancelable: true, ...mods });
-    document.body.dispatchEvent(ev);
-    return ev.defaultPrevented;
-  };
-
-  it("nunca abre outra janela do navegador embutido (nem o Ctrl+Shift+N), e o N sozinho continua sendo letra", () => {
-    const desligar = ligarOCtrlNDoPrograma();
-    expect(apertar({ ctrlKey: true })).toBe(true);
-    expect(apertar({ ctrlKey: true, shiftKey: true })).toBe(true);
-    expect(apertar({ metaKey: true })).toBe(true);
-    expect(apertar({})).toBe(false);
-    // O AltGr (Ctrl+Alt) escreve letras em alguns teclados: fica como está.
-    expect(apertar({ ctrlKey: true, altKey: true })).toBe(false);
-    desligar();
-    expect(apertar({ ctrlKey: true })).toBe(false);
-  });
-
-  it("o App o liga uma vez, e o trabalho abre a janela “Novo trabalho” por cima de si (a mesma da tela Trabalhos)", () => {
-    expect(readFileSync("src/App.tsx", "utf8")).toMatch(/ligarOCtrlNDoPrograma\(\)/);
+describe("o Ctrl+O do trabalho (R8f; era Ctrl+N até a R24)", () => {
+  it("o trabalho abre a janela “Novo trabalho” por cima de si (a mesma da tela Trabalhos)", () => {
     const tela = readFileSync("src/telas/TelaDoTrabalho.tsx", "utf8");
     expect(tela).toMatch(/if \(!ehAtalhoDeNovoTrabalho\(ev\)\) return;\s*ev\.preventDefault\(\);/);
     expect(tela).toMatch(/\{novoTrabalho && <JanelaNovoTrabalho /);

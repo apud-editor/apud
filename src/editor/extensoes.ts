@@ -6,7 +6,8 @@ import { moverSelecao } from "./mover";
 import { pedacosNoDom } from "./previa-da-citacao";
 import { semPartirAsPalavrasComHifen } from "./sem-partir";
 import { Extension, Mark, Node, type Editor, type Range } from "@tiptap/core";
-import StarterKit from "@tiptap/starter-kit";
+import { KitDoApud } from "./kit";
+import { TabNoTexto } from "./tab-no-texto";
 import { HistoricoUnico } from "./historico-unico";
 import { BarrasDoAlcanceNoEditor } from "./barras-do-alcance";
 import HorizontalRule from "@tiptap/extension-horizontal-rule";
@@ -316,8 +317,9 @@ function barraDeBlocos(controle: ControleDaBarra) {
           pluginKey: new PluginKey("barraDeBlocos"),
           char: "/",
           startOfLine: false,
-          // Só abre no começo do texto ou depois de um espaço, para não atrapalhar "e/ou" e datas.
-          allowedPrefixes: [" "],
+          // Só no começo da linha (R24): no meio, a barra é texto ("e/ou", "km /h"), e o Enter seguinte mudaria o parágrafo.
+          // O que entra no meio da frase tem a sua tecla: "@", "#", Alt+N, Alt+I e Alt+L.
+          allow: ({ state, range }) => state.doc.resolve(range.from).parentOffset === 0,
           items: ({ query }) => buscarBlocos(query, controle.pecasDaAbertura?.() ?? []),
           command: ({ editor, range, props }: { editor: Editor; range: Range; props: TipoDeBloco }) => {
             // R8c: uma peça da Abertura entra na Abertura, no lugar da norma, com o foco nela.
@@ -965,7 +967,7 @@ export function extensoesDoApud(
     // Etapa 3m-1: o Enter da citação longa. Primeiro da lista para ficar por último
     // entre os atalhos do Apud (o TipTap lê a lista ao contrário), antes só dos de fábrica.
     TecladoDaCitacao,
-    StarterKit.configure({
+    KitDoApud.configure({
       // Etapa 3m-2: o parágrafo, os títulos e as listas vêm abaixo, sem os atalhos de fábrica (tipo-do-bloco.ts).
       heading: false,
       paragraph: false,
@@ -994,6 +996,7 @@ export function extensoesDoApud(
     ListaEmSequenciaDoApud,
     // Ctrl+Shift+0 a 8 e a digitação no começo da linha (decisão 25).
     TipoDoBlocoRapido,
+    TabNoTexto,
     ...MARCAS_DA_ALTURA,
     SublinhadoSoNasLetras,
     QuebraDePagina,
@@ -1122,7 +1125,7 @@ export function extensoesDaNota(opcoes: {
   const rapido = opcoes.rapido ?? { arroba: new ControleDoArroba(), reconhecimento: new ControleDoReconhecimento() };
   const titulos = opcoes.titulos ?? new TitulosDoTrabalho();
   return [
-    StarterKit.configure({
+    KitDoApud.configure({
       blockquote: false,
       bulletList: false,
       code: false,

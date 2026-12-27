@@ -77,12 +77,19 @@ describe("a lista de atalhos (R8f, linha 71)", () => {
 
   it("o teste acha os atalhos de verdade (e não passa por não achar nada)", () => {
     const achados = atalhosDoCodigo();
-    for (const t of ["Ctrl+Z", "Ctrl+Shift+Z", "Alt+↑", "Alt+Enter", "Ctrl+Shift+Enter", "Alt+N", "Alt+T", "Ctrl+S", "Ctrl+N", "F1", "F6", "F2", "Ctrl+Shift+3"]) expect(achados.has(t), t).toBe(true);
+    for (const t of ["Ctrl+Z", "Ctrl+Shift+Z", "Alt+↑", "Alt+Enter", "Ctrl+Shift+Enter", "Alt+N", "Alt+T", "Ctrl+S", "Ctrl+N", "F1", "F6", "F2", "Ctrl+Shift+3", "Ctrl+O", "Ctrl+P", "F3", "Alt+,"]) expect(achados.has(t), t).toBe(true);
   });
 
   it("tem os de agora da etapa 8 (Alt+N, Alt+T, Ctrl+S) e os cinco grupos, na ordem", () => {
     expect(GRUPOS_DE_ATALHOS.map((g) => g.nome)).toEqual(["Escrever", "Inserir", "Citar", "Ver", "O programa"]);
     for (const t of ["Alt+N", "Alt+T", "Ctrl+S", "Ctrl+N", "F1"]) expect(naLista.has(t), t).toBe(true);
+  });
+
+  it("R24: o Parágrafo mostra as duas teclas, e os dois atalhos do bloco ficam um ao lado do outro, para não se confundirem", () => {
+    const escrever = GRUPOS_DE_ATALHOS[0].atalhos;
+    expect(escrever.find((a) => a.acao === "Parágrafo")!.teclas).toEqual(["Ctrl+Shift+P", "Ctrl+Shift+N"]);
+    const i = escrever.findIndex((a) => a.teclas.includes("Alt+F"));
+    expect(escrever[i + 1].teclas).toEqual(["Alt+O"]);
   });
 
   it("nenhuma tecla aparece em dois atalhos", () => {

@@ -36,7 +36,7 @@ import { PrimeiraVez } from "./PrimeiraVez";
 import { colunasDaGrade, proximoIndice } from "./andar";
 import { abrirOTrabalho } from "./abrir-o-trabalho";
 import { fazerACopia, mostrarNaPasta as mostrarONaPasta } from "./duplicar";
-import { ehAtalhoDeNovoTrabalho } from "../atalhos";
+import { ehAtalhoDeNovoTrabalhoForaDoTexto } from "../atalhos";
 import { apagarDepois } from "./apagar-depois";
 import { ExportarSemAbrir } from "./ExportarSemAbrir";
 import { comCor, corDaPasta, CORES_DAS_PASTAS, escreverDadosDasPastas, lerDadosDasPastas, NOME_DA_COR, pastaApagada, pastaRenomeada, type CorDaPasta, type DadosDasPastas } from "./dados-das-pastas";
@@ -212,12 +212,12 @@ export default function TelaTrabalhos({ aoAbrir, aoNovoTrabalho, aoImportar, aoA
     };
   }, [carregar]);
 
-  // Ctrl+N: "Novo trabalho" (R3e), de qualquer lugar da tela, salvo com uma janela aberta.
+  // Ctrl+N ou Ctrl+O: "Novo trabalho" (R3e; R24), de qualquer lugar da tela, salvo com uma janela aberta.
   const novoRef = useRef(aoNovoTrabalho);
   novoRef.current = aoNovoTrabalho;
   useEffect(() => {
     const tecla = (e: globalThis.KeyboardEvent) => {
-      if (ehAtalhoDeNovoTrabalho(e) && !document.querySelector('[role="dialog"]')) {
+      if (ehAtalhoDeNovoTrabalhoForaDoTexto(e) && !document.querySelector('[role="dialog"]')) {
         e.preventDefault();
         novoRef.current();
       }

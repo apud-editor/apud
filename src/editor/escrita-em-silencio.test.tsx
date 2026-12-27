@@ -154,14 +154,15 @@ describe('o sinal da busca ("@" e "/") não leva a classe do bloco vazio', () =>
   let nucleo: Nucleo;
   afterEach(() => nucleo?.destroy());
 
-  it.each(["@", "/"])("%s no meio da linha fica na linha", async (sinal) => {
+  // A "/" só abre a lista no começo da linha (R24).
+  it.each([["@", "Segundo "], ["/", ""]])("%s fica na linha", async (sinal, antes) => {
     const arroba = new ControleDoArroba();
     arroba.ativo = true;
     arroba.lerReferencias = () => [];
     nucleo = new Nucleo({
       element: document.createElement("div"),
       extensions: extensoesDoApud(new ControleDaBarra(), undefined, undefined, undefined, undefined, undefined, { arroba, reconhecimento: new ControleDoReconhecimento() }),
-      content: editorDosBlocos([p("Segundo ")]),
+      content: editorDosBlocos([p(antes)]),
     });
     nucleo.commands.focus("end");
     nucleo.commands.insertContent(sinal);

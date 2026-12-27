@@ -15,7 +15,7 @@
 // A conta (qual tecla, qual texto) está em atalhos-do-tipo.ts; a mudança em si,
 // em transformar.ts.
 
-import { Extension, InputRule } from "@tiptap/core";
+import { Extension, InputRule, wrappingInputRule } from "@tiptap/core";
 import { Heading } from "@tiptap/extension-heading";
 import { BulletList, OrderedList } from "@tiptap/extension-list";
 import { Paragraph } from "@tiptap/extension-paragraph";
@@ -45,8 +45,20 @@ export const TituloDoApud = Heading.extend({
     };
   },
 });
-export const ListaDoApud = BulletList.extend({ addKeyboardShortcuts: () => ({}) });
-export const ListaEmSequenciaDoApud = OrderedList.extend({ addKeyboardShortcuts: () => ({}) });
+// Só "- " e "1. " começam uma lista, também dentro de um item ou da citação longa (R24). As regras de fábrica aceitavam qualquer número
+// ("1985. " no começo de um parágrafo virava lista, e o ano não era gravado) e também "+ " e "* ".
+export const ListaDoApud = BulletList.extend({
+  addKeyboardShortcuts: () => ({}),
+  addInputRules() {
+    return [wrappingInputRule({ find: /^-\s$/, type: this.type })];
+  },
+});
+export const ListaEmSequenciaDoApud = OrderedList.extend({
+  addKeyboardShortcuts: () => ({}),
+  addInputRules() {
+    return [wrappingInputRule({ find: /^1\.\s$/, type: this.type })];
+  },
+});
 
 /**
  * Os atalhos e a digitação que mudam o tipo do bloco. A prioridade é maior que

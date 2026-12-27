@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ATALHO_DE_SALVAR, ehAtalhoDeSalvar, zoomDoAtalho } from "./atalhos";
-import { ATALHO_DAS_CONFIGURACOES, ATALHO_DAS_PREFERENCIAS, ehAtalhoDasConfiguracoes, ehAtalhoDasPreferencias, ATALHOS_DOS_PAINEIS, ATALHO_DE_EXPORTAR, ATALHO_DE_VER_ELEMENTOS, ATALHO_DO_FOCO, ATALHO_DO_IDIOMA, ATALHO_DO_TERMO, ATALHO_DOS_AJUSTES, ehAtalhoDeExportar, ehAtalhoDeVerElementos, ehAtalhoDoFoco, ehAtalhoDoIdioma, ehAtalhoDoTermo, ehAtalhoDosAjustes, painelDoAtalho, type Tecla } from "./atalhos";
+import { ATALHO_DAS_CONFIGURACOES, ATALHO_DAS_PREFERENCIAS, ehAtalhoDasConfiguracoes, ehAtalhoDasPreferencias, ATALHO_DE_NOVO_TRABALHO, ehAtalhoDeNovoTrabalho, ehAtalhoDeNovoTrabalhoForaDoTexto, passoDoAchado, ATALHOS_DOS_PAINEIS, ATALHO_DE_EXPORTAR, ATALHO_DE_VER_ELEMENTOS, ATALHO_DO_FOCO, ATALHO_DO_IDIOMA, ATALHO_DO_TERMO, ATALHO_DOS_AJUSTES, ehAtalhoDeExportar, ehAtalhoDeVerElementos, ehAtalhoDoFoco, ehAtalhoDoIdioma, ehAtalhoDoTermo, ehAtalhoDosAjustes, painelDoAtalho, type Tecla } from "./atalhos";
 import { ATALHO_DA_ESTRUTURA } from "../editor/estrutura-recolhida";
 
 const tecla = (code: string, extra: Partial<Tecla> = {}): Tecla => ({ code, altKey: true, ctrlKey: false, shiftKey: false, metaKey: false, ...extra });
@@ -155,12 +155,40 @@ describe("Ctrl+, abre as Configurações do trabalho (17d-1)", () => {
     expect(ehAtalhoDasConfiguracoes(tecla("KeyP", { altKey: false, ctrlKey: true }))).toBe(false);
   });
 
-  it("Ctrl+Shift+, abre as Preferências do programa (R6h); sem o Shift são as configurações do trabalho", () => {
-    expect(ATALHO_DAS_PREFERENCIAS.texto).toBe("Ctrl+Shift+,");
-    expect(ehAtalhoDasPreferencias(tecla("Comma", { altKey: false, ctrlKey: true, shiftKey: true }))).toBe(true);
+  it("Alt+, abre as Preferências do programa (R24); o Ctrl+Shift+, de antes, vizinho do subscrito, não faz mais nada", () => {
+    expect(ATALHO_DAS_PREFERENCIAS.texto).toBe("Alt+,");
+    expect(ehAtalhoDasPreferencias(tecla("Comma"))).toBe(true);
+    expect(ehAtalhoDasPreferencias(tecla("Comma", { altKey: false, ctrlKey: true, shiftKey: true }))).toBe(false);
     expect(ehAtalhoDasPreferencias(tecla("Comma", { altKey: false, ctrlKey: true }))).toBe(false);
     expect(ehAtalhoDasPreferencias(tecla("Comma", { ctrlKey: true, shiftKey: true }))).toBe(false); // com Alt (AltGr)
-    expect(ehAtalhoDasPreferencias(tecla("Comma", { altKey: false, ctrlKey: true, shiftKey: true, repeat: true }))).toBe(false);
+    expect(ehAtalhoDasPreferencias(tecla("Comma", { repeat: true }))).toBe(false);
+  });
+});
+
+describe("as teclas que mudaram na R24", () => {
+  const ctrl = { altKey: false, ctrlKey: true };
+  it("Ctrl+O é o Novo trabalho; o Ctrl+N só na tela Trabalhos, porque no texto é o negrito", () => {
+    expect(ATALHO_DE_NOVO_TRABALHO.texto).toBe("Ctrl+O");
+    expect(ehAtalhoDeNovoTrabalho(tecla("KeyO", ctrl))).toBe(true);
+    expect(ehAtalhoDeNovoTrabalho(tecla("KeyN", ctrl))).toBe(false);
+    expect(ehAtalhoDeNovoTrabalho(tecla("KeyO"))).toBe(false); // Alt+O são as opções do bloco
+    for (const t of ["KeyO", "KeyN"]) {
+      expect(ehAtalhoDeNovoTrabalhoForaDoTexto(tecla(t, ctrl))).toBe(true);
+      expect(ehAtalhoDeNovoTrabalhoForaDoTexto(tecla(t, { ...ctrl, shiftKey: true }))).toBe(false);
+      expect(ehAtalhoDeNovoTrabalhoForaDoTexto(tecla(t, { ...ctrl, altKey: true }))).toBe(false);
+    }
+  });
+  it("Ctrl+P abre a janela Exportar, como o Alt+X; o Ctrl+Shift+P continua sendo o Parágrafo", () => {
+    expect(ehAtalhoDeExportar(tecla("KeyP", ctrl))).toBe(true);
+    expect(ehAtalhoDeExportar(tecla("KeyP", { ...ctrl, shiftKey: true }))).toBe(false);
+    expect(ehAtalhoDeExportar(tecla("KeyP", { ...ctrl, altKey: true }))).toBe(false);
+    expect(ehAtalhoDeExportar(tecla("KeyP"))).toBe(false); // Alt+P é a Prévia
+  });
+  it("F3 e Ctrl+G vão à próxima achada; com o Shift, à anterior", () => {
+    const sem = { altKey: false };
+    expect([tecla("F3", sem), tecla("KeyG", ctrl)].map(passoDoAchado)).toEqual([1, 1]);
+    expect([tecla("F3", { ...sem, shiftKey: true }), tecla("KeyG", { ...ctrl, shiftKey: true })].map(passoDoAchado)).toEqual([-1, -1]);
+    expect([tecla("F3"), tecla("KeyG", sem), tecla("F3", ctrl), tecla("KeyG", { ...ctrl, altKey: true })].map(passoDoAchado)).toEqual([null, null, null, null]);
   });
 });
 

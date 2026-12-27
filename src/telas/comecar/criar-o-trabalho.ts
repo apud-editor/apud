@@ -1,4 +1,4 @@
-// Gravar o trabalho que a janela "Novo trabalho" (ou a de importar) montou (R6g; separado na R8f para o Ctrl+N do
+// Gravar o trabalho que a janela "Novo trabalho" (ou a de importar) montou (R6g; separado na R8f para o Ctrl+O do
 // trabalho aberto fazer o mesmo que a tela Trabalhos).
 
 import { armazenamento } from "../../arquivos/armazenamento";

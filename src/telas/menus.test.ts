@@ -50,13 +50,13 @@ describe("menus do cabeçalho", () => {
     expect(montarMenus(contexto()).map((m) => m.rotulo)).toEqual(["Arquivo", "Editar", "Exibir", "Inserir", "Modelo", "Referências"]);
   });
 
-  it("Arquivo › Preferências… abre a janela do programa, com Ctrl+Shift+, ao lado (R6h); o tema e o corretor saíram do menu", () => {
+  it("Arquivo › Preferências… abre a janela do programa, com Alt+, ao lado (R6h; R24); o tema e o corretor saíram do menu", () => {
     const aoAbrirPreferencias = vi.fn();
     const arquivo = montarMenus(contexto({ aoAbrirPreferencias }))[0];
     const item = arquivo.itens.find((i) => i.id === "preferencias");
     if (item?.tipo !== "acao") throw new Error("falta o item Preferências…");
     expect(item.rotulo).toBe("Preferências…");
-    expect(item.atalho).toBe("Ctrl+Shift+,");
+    expect(item.atalho).toBe("Alt+,");
     item.aoEscolher();
     expect(aoAbrirPreferencias).toHaveBeenCalledOnce();
     expect(arquivo.itens.some((i) => i.id.startsWith("tema-") || i.id === "corretor")).toBe(false);
@@ -266,13 +266,13 @@ describe("menus do cabeçalho", () => {
     expect(rotulos(menu("referencias").itens)).toContain("Escolhas do autor…");
   });
 
-  it("Arquivo: “Novo trabalho…” (Ctrl+N), “Duplicar” e “Mostrar na pasta” logo depois de Voltar, só com quem os faça (R8f)", () => {
+  it("Arquivo: “Novo trabalho…” (Ctrl+O), “Duplicar” e “Mostrar na pasta” logo depois de Voltar, só com quem os faça (R8f)", () => {
     const aoNovoTrabalho = vi.fn();
     const aoDuplicar = vi.fn();
     const aoMostrarNaPasta = vi.fn();
     const arquivo = montarMenus(contexto({ aoNovoTrabalho, aoDuplicar, aoMostrarNaPasta }))[0].itens;
     expect(arquivo.slice(0, 4).map((i) => i.id)).toEqual(["voltar", "novo-trabalho", "duplicar", "mostrar-na-pasta"]);
-    expect(arquivo[1]).toMatchObject({ rotulo: "Novo trabalho…", atalho: "Ctrl+N" });
+    expect(arquivo[1]).toMatchObject({ rotulo: "Novo trabalho…", atalho: "Ctrl+O" });
     for (const [i, f] of [[1, aoNovoTrabalho], [2, aoDuplicar], [3, aoMostrarNaPasta]] as const) {
       const item = arquivo[i];
       if (item.tipo === "acao") item.aoEscolher();

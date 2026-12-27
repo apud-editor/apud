@@ -264,7 +264,7 @@ export default function JanelaDaNota({ estado, aoConfirmar, aoRemover, aoFechar,
   const fecharPelaJanelinha = () => {
     if (escDecidido.current) return;
     const l = abertas();
-    if (l.arroba || l.referencia || l.reconhecimento || document.querySelector("#formulario-da-citacao, .janela-citacao, .aviso-citacao")) return;
+    if (l.arroba || l.referencia || l.reconhecimento || document.querySelector("#formulario-da-citacao, .janela-citacao")) return;
     fecharSemGravarRef.current();
   };
   const fecharPelaJanelinhaRef = useRef(fecharPelaJanelinha);

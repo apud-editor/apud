@@ -962,3 +962,6 @@ A R20a, a R20b e a R20c ele deu por certas no uso. A pinça do touchpad não faz
 
 ## Resolvido na R22b (26/12/2026)
 - **Um modelo da pessoa feito a partir da APA, com a fonte mudada antes da R22,** guardava a lista de opções daquele dia e avisava que a Latin Modern saía do modelo. A letra e o tamanho agora são duas escolhas livres, também nesses modelos, e não há mais lista (`documentos/estado/R22b.md`).
+
+## Resolvido na R24 (27/12/2026)
+- **"1985. " no começo de um parágrafo virava lista, e o ano não era gravado.** Achado na verificação dos atalhos, em 27/12/2026; nunca esteve nas pendências (`documentos/estado/R24.md`).

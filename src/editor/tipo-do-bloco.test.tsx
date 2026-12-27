@@ -40,6 +40,9 @@ describe("os atalhos Ctrl+Shift+número", () => {
   it("o Parágrafo também tem a letra P, porque o Windows pode engolir o Ctrl+Shift+0", () => {
     expect(tipoDoAtalho(tecla("KeyP"))).toBe("texto");
     expect(tipoDoAtalho(tecla("Digit0"))).toBe("texto");
+    // E a do estilo "Normal" do Word (R24).
+    expect(tipoDoAtalho(tecla("KeyN"))).toBe("texto");
+    expect(tipoDoAtalho(tecla("KeyN", { shiftKey: false }))).toBeNull(); // Ctrl+N é o negrito
     expect(tipoDoAtalho(tecla("KeyP", { altKey: true }))).toBeNull(); // Alt+P é a Prévia
     expect(tipoDoAtalho(tecla("KeyP", { shiftKey: false }))).toBeNull(); // Ctrl+P é imprimir
   });
@@ -83,13 +86,13 @@ describe("os atalhos Ctrl+Shift+número", () => {
 describe("a digitação no começo da linha", () => {
   it("# a ##### são os títulos, - a lista, 1. a lista em sequência, aspas a citação longa", () => {
     expect(["# ", "## ", "### ", "#### ", "##### "].map(tipoDaDigitacao)).toEqual(["titulo1", "titulo2", "titulo3", "titulo4", "titulo5"]);
-    expect(["- ", "+ ", "* "].map(tipoDaDigitacao)).toEqual(["lista", "lista", "lista"]);
+    expect(tipoDaDigitacao("- ")).toBe("lista");
     expect(tipoDaDigitacao("1. ")).toBe("listaNumerada");
     expect(['" ', "“ ", "” ", "« "].map(tipoDaDigitacao)).toEqual(["citacao", "citacao", "citacao", "citacao"]);
   });
 
   it("não vale sem o espaço, com seis #, com outro número ou com texto antes", () => {
-    for (const x of ["#", "###### ", "2. ", "1.", "a# ", "- a", "#  ", "-", '"']) expect(tipoDaDigitacao(x), x).toBeNull();
+    for (const x of ["#", "###### ", "2. ", "1.", "a# ", "- a", "#  ", "-", '"', "+ ", "* ", "1985. "]) expect(tipoDaDigitacao(x), x).toBeNull();
   });
 
   it("o molde e a conta concordam", () => {

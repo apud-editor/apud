@@ -52,10 +52,10 @@ describe("o teclado nas referências do texto e no título da tabela", () => {
     expect(["tableCell", "tableHeader"]).toContain(editor.state.selection.$from.node(editor.state.selection.$from.depth - 1).type.name);
   });
 
-  it("o Tab num parágrafo comum não é tratado: o foco segue para a próxima área da moldura", () => {
+  it("o Tab num parágrafo comum não sai do texto (R24: antes, o que se digitava em seguida se perdia)", () => {
     montar([{ tipo: "paragrafo", trechos: [{ texto: "Um parágrafo" }] }]);
     editor.view.dispatch(editor.state.tr.setSelection(TextSelection.create(editor.state.doc, 3)));
-    expect(tecla("Tab")).toBe(false);
+    expect(tecla("Tab")).toBe(true);
   });
 
   it("o Enter com a lista de referências selecionada entra na primeira referência (e não abre um parágrafo ao lado)", () => {
