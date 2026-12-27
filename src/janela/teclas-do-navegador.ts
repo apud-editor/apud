@@ -5,18 +5,22 @@
 // Elas não se desligam todas de uma vez no Windows: a mesma chave desliga o Ctrl com a roda e a pinça (zoom-do-navegador.ts). A página
 // as segura, em todas as telas e nas duas janelas. Quem usa uma delas no programa (exportar, localizar, negrito) a ouve à parte.
 
-type Tecla = Pick<KeyboardEvent, "code" | "ctrlKey" | "metaKey" | "altKey" | "shiftKey">;
+type Tecla = Pick<KeyboardEvent, "code" | "key" | "ctrlKey" | "metaKey" | "altKey" | "shiftKey">;
+
+/** O código da tecla. O teclado na tela e o acesso remoto podem mandá-la sem ele: aí vale a letra, porque o navegador age do mesmo jeito. */
+const codigoDe = (t: Tecla) => t.code || (/^[a-z]$/i.test(t.key) ? `Key${t.key.toUpperCase()}` : t.key);
 
 /** Com o Ctrl; o AltGr do teclado brasileiro chega como Ctrl e Alt, e escreve. */
 const comCtrl = (t: Tecla) => (t.ctrlKey || t.metaKey) && !t.altKey;
 
 /** Ninguém no programa usa: seguradas antes de todos. */
-const semDono = (t: Tecla) => t.code === "F5" || t.code === "F7" || (comCtrl(t) && (t.code === "KeyR" || t.code === "KeyJ"));
+const SEM_DONO = new Set(["KeyR", "KeyJ"]);
+const semDono = (t: Tecla) => ["F5", "F7"].includes(codigoDe(t)) || (comCtrl(t) && SEM_DONO.has(codigoDe(t)));
 
 /** Têm uso no programa: seguradas por último, porque o editor de texto não atende uma tecla que já foi recusada. */
 const COM_DONO = new Set(["KeyP", "KeyG", "KeyN"]);
 const COM_DONO_SEM_SHIFT = new Set(["KeyF", "KeyH", "KeyO", "KeyS"]);
-const comDono = (t: Tecla) => t.code === "F3" || (comCtrl(t) && (COM_DONO.has(t.code) || (!t.shiftKey && COM_DONO_SEM_SHIFT.has(t.code))));
+const comDono = (t: Tecla) => codigoDe(t) === "F3" || (comCtrl(t) && (COM_DONO.has(codigoDe(t)) || (!t.shiftKey && COM_DONO_SEM_SHIFT.has(codigoDe(t)))));
 
 /** Devolve como parar de segurar. */
 export function segurarAsTeclasDoNavegador(janela: Window = window): () => void {

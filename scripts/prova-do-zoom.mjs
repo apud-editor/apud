@@ -244,8 +244,9 @@ async function prova() {
   const janelas = (await paginasAbertas()).length;
   const naFrente = () => pagina(`JSON.stringify({ janela: [...document.querySelectorAll('[aria-modal="true"]')].map((e) => e.querySelector("h1, h2")?.textContent ?? "?").join(), localizar: !!document.querySelector(".localizar"), negrito: document.querySelector(".folha .ProseMirror.texto").editor.isActive("bold"), noTexto: !!document.activeElement?.closest(".ProseMirror.texto") })`).then(JSON.parse);
   const NADA = { janela: "", localizar: false, negrito: false, noTexto: true };
-  for (const [oQue, codigos, como, desfazer] of [
+  for (const [oQue, codigos, como, desfazer, semVarredura] of [
     ["F5", [0x74], NADA],
+    ["F5 de um teclado na tela, sem o código da tecla", [0x74], NADA, null, true],
     ["Ctrl+F5", [CTRL, 0x74], NADA],
     ["Ctrl+R", [CTRL, 0x52], NADA],
     ["Ctrl+Shift+R", [CTRL, SHIFT, 0x52], NADA],
@@ -261,7 +262,7 @@ async function prova() {
     ["F3", [0x72], { ...NADA, localizar: true, noTexto: false }, [0x1b]],
     ["Ctrl+G", [CTRL, 0x47], { ...NADA, localizar: true, noTexto: false }, [0x1b]],
   ]) {
-    await teclar(...codigos);
+    await pedir("teclar", { codigos, semVarredura });
     await espera(900);
     const agora = await naFrente().catch((e) => ({ erro: String(e) }));
     const mesma = await pagina("window.aMesmaPagina === true && document.hasFocus()").catch(() => false);

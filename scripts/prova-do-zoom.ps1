@@ -62,10 +62,16 @@ public static class Maos {
   }
   public static void Levar(int x, int y) { SetCursorPos(x - 6, y); Thread.Sleep(40); SetCursorPos(x, y); Thread.Sleep(40); }
   public static void Clicar(int x, int y) { Levar(x, y); mouse_event(2, 0, 0, 0, UIntPtr.Zero); Thread.Sleep(20); mouse_event(4, 0, 0, 0, UIntPtr.Zero); }
-  static void Tecla(int codigo, bool aperta) { keybd_event((byte)codigo, 0, aperta ? 0u : 2u, UIntPtr.Zero); Thread.Sleep(30); }
-  public static void Teclar(int[] codigos) {
+  [DllImport("user32.dll")] static extern uint MapVirtualKey(uint codigo, uint para);
+  // O código da tecla no teclado (a varredura) vai junto, como num teclado de verdade: sem ele, a página recebe a tecla sem o `code`.
+  static bool comVarredura = true;
+  static void Tecla(int codigo, bool aperta) { keybd_event((byte)codigo, comVarredura ? (byte)MapVirtualKey((uint)codigo, 0) : (byte)0, aperta ? 0u : 2u, UIntPtr.Zero); Thread.Sleep(30); }
+  public static void Teclar(int[] codigos) { Teclar(codigos, true); }
+  public static void Teclar(int[] codigos, bool varredura) {
+    comVarredura = varredura;
     foreach (var c in codigos) Tecla(c, true);
     for (var i = codigos.Length - 1; i >= 0; i--) Tecla(codigos[i], false);
+    comVarredura = true;
   }
   public static void Roda(int x, int y, int passos, bool ctrl) {
     Levar(x, y);
@@ -185,7 +191,7 @@ function Fazer($o) {
       return [Convert]::ToBase64String($m.ToArray())
     }
     "clicar" { [Maos]::Clicar($o.x, $o.y); return $true }
-    "teclar" { [Maos]::Teclar([int[]]$o.codigos); return $true }
+    "teclar" { [Maos]::Teclar([int[]]$o.codigos, -not $o.semVarredura); return $true }
     "roda" { [Maos]::Roda($o.x, $o.y, $o.passos, $o.ctrl); return $true }
     "tocar" { return [Maos]::Tocar($o.x, $o.y, $o.de, $o.ate, $o.descer, $o.passos) }
     "touchpad" { return [Maos]::NoTouchpad($o.x, $o.y, $o.de, $o.ate, $o.descer, $o.passos) }

@@ -68,6 +68,11 @@ describe("as teclas do navegador embutido", () => {
     document.removeEventListener("keydown", ouvir);
   });
 
+  it("a tecla que chega sem o código (um teclado na tela, o acesso remoto) também é segurada, pela letra", () => {
+    for (const [key, mods] of [["F5", {}], ["r", ctrl], ["R", comShift], ["p", ctrl], ["F3", {}], ["n", ctrl]] as const) expect(apertar("", { key, ...mods }), key).toBe(true);
+    expect(apertar("", { key: "p" })).toBe(false);
+  });
+
   it("recarregar não passa nem quando alguém para a tecla no caminho", () => {
     const parada = document.body.appendChild(document.createElement("div"));
     parada.addEventListener("keydown", (ev) => ev.stopPropagation());
