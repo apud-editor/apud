@@ -133,6 +133,8 @@ const FEITOS: Caso[] = [
   ["_k sem chaves, em LaTeX, e o Backspace", "", async (p) => (await fazer(p, `emLatex("\\\\frac{a}{b}+m_k")`), await p.tecla("Backspace"), p.digitar("2+c")), "\\frac{a}{b}+m_2+c"],
   ["o Backspace na segunda linha de uma matriz, em LaTeX", "", async (p) => (await fazer(p, `emLatex("\\\\begin{pmatrix}a&b\\\\\\\\k")`), await p.tecla("Backspace"), p.digitar("c&d")), "\\begin{pmatrix}a&b\\\\c&d\\end{pmatrix}"],
   ["uma lista entre chaves, em LaTeX", "", (p) => fazer(p, `emLatex("\\\\sqrt{x}+x_{1,2,3}")`), "\\sqrt{x}+x_{1,2,3}"],
+  // Com o NumLock desligado, a tecla 6 do teclado numérico é a seta. (Achado pela prova no Windows.)
+  ["as setas e o End do teclado numérico", "", async (p) => (await p.digitar("1/2"), await p.tecla("Numpad6"), await p.digitar("m+3"), await p.tecla("Numpad4"), await p.digitar("k"), await p.tecla("Control+Numpad1"), p.digitar("z")), "\\frac12m+k3z"],
   ["o expoente de um pedaço", "a+b", async (p) => (await p.tecla("Control+a"), await p.digitar("^2")), "\\left(a+b\\right)^2"],
   ["o expoente de uma letra selecionada", "ab", async (p) => (await p.tecla("Shift+ArrowLeft"), await p.digitar("^2")), "ab^2"],
   ["a coluna de uma tabela com fios só se muda pelo código", "\\begin{array}{c|c}a&b\\\\\\hline c&d\\end{array}", async (p) => (await p.tecla("Control+Home"), await fazer(p, `(K.coluna("tirar"), K.coluna("nova"))`)), "\\begin{array}{c|c}a&b\\\\\\hline c&d\\end{array}"],

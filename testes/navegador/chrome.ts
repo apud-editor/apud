@@ -27,6 +27,8 @@ const ESPECIAIS: Record<string, [codigo: string, numero: number, texto?: string]
   ArrowDown: ["ArrowDown", 40],
   " ": ["Space", 32, " "],
 };
+/** As teclas do teclado numérico com o NumLock desligado. */
+const SEM_NUMLOCK: Record<string, string> = { Numpad1: "End", Numpad4: "ArrowLeft", Numpad6: "ArrowRight", Numpad7: "Home" };
 const TECLAS_DE_APOIO: Record<string, number> = { Alt: 1, Control: 2, Shift: 8 };
 
 export interface Pagina {
@@ -95,10 +97,11 @@ export async function abrirOChrome(arquivos: Record<string, string>, quantas = 1
       };
       const tecla = async (qual: string) => {
         const partes = qual === "+" ? ["+"] : qual.split(/(?<=[^+])\+/);
-        const key = partes.pop() as string;
+        const nome = partes.pop() as string;
+        const key = SEM_NUMLOCK[nome] ?? nome;
         const modifiers = partes.reduce((s, p) => s + TECLAS_DE_APOIO[p], 0);
         const especial = ESPECIAIS[key];
-        const code = especial?.[0] ?? (/[a-z]/i.test(key) ? `Key${key.toUpperCase()}` : /\d/.test(key) ? `Digit${key}` : "");
+        const code = SEM_NUMLOCK[nome] ? nome : (especial?.[0] ?? (/[a-z]/i.test(key) ? `Key${key.toUpperCase()}` : /\d/.test(key) ? `Digit${key}` : ""));
         const numero = especial?.[1] ?? (/[a-z0-9]/i.test(key) ? key.toUpperCase().charCodeAt(0) : 0);
         const text = modifiers & ~8 ? undefined : (especial?.[2] ?? (especial ? undefined : key));
         const comum = { key, code, modifiers, windowsVirtualKeyCode: numero, nativeVirtualKeyCode: numero };

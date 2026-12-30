@@ -66,7 +66,9 @@ public static class Maos {
   [DllImport("user32.dll")] static extern uint MapVirtualKey(uint codigo, uint para);
   // O código da tecla no teclado (a varredura) vai junto, como num teclado de verdade: sem ele, a página recebe a tecla sem o `code`.
   static bool comVarredura = true;
-  static void Tecla(int codigo, bool aperta) { keybd_event((byte)codigo, comVarredura ? (byte)MapVirtualKey((uint)codigo, 0) : (byte)0, aperta ? 0u : 2u, UIntPtr.Zero); Thread.Sleep(30); }
+  // As setas, o Home e o End têm um sinal a mais (1): sem ele, são as do teclado numérico com o NumLock desligado (R27a-2).
+  static uint DeFora(int codigo) { return codigo >= 0x21 && codigo <= 0x28 || codigo == 0x2d || codigo == 0x2e ? 1u : 0u; }
+  static void Tecla(int codigo, bool aperta) { keybd_event((byte)codigo, comVarredura ? (byte)MapVirtualKey((uint)codigo, 0) : (byte)0, (aperta ? 0u : 2u) | DeFora(codigo), UIntPtr.Zero); Thread.Sleep(30); }
   public static void Teclar(int[] codigos) { Teclar(codigos, true); }
   public static void Teclar(int[] codigos, bool varredura) {
     comVarredura = varredura;

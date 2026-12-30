@@ -565,6 +565,11 @@ export class CampoDaFormula {
     // As teclas de letra seguem para o `beforeinput`; a MathLive não as vê (ela as escreveria duas vezes, com os atalhos dela).
     if ([...ev.key].length === 1 && !ctrl && !alt) return void ev.stopPropagation();
     if (/^(Arrow|Home|End|Page)/.test(ev.key)) {
+      // As setas do teclado numérico, com o NumLock desligado: a MathLive olha a tecla, e não o que ela faz, e não as entendia.
+      if (ev.code.startsWith("Numpad")) {
+        const { key, ctrlKey, shiftKey, altKey, metaKey } = ev;
+        return feito(), void this.fosso?.dispatchEvent(new KeyboardEvent("keydown", { key, code: key, ctrlKey, shiftKey, altKey, metaKey, bubbles: true, cancelable: true, composed: true }));
+      }
       this.limparEscrita();
       this.porSeta = !ev.shiftKey && ev.key.startsWith("Arrow") ? ev.key : null;
       // Com um pedaço selecionado, o Home e o End dela começavam da seleção, e a letra seguinte a apagava.

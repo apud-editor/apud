@@ -32,6 +32,11 @@ const teclar = async (...codigos) => (await pedir("teclar", { codigos }), await 
 const escrever = async (texto) => (await pedir("escrever", { texto }), await espera(250));
 const foto = (nome) => pedir("foto", { caminho: join(FOTOS, `${nome}.png`) });
 
+/** A tela pequena, em texto, no registro: dali se vê a fórmula sem baixar as fotos. */
+const noRegistro = async () => {
+  for (const l of (await pedir("miniatura").catch(String)).match(/.{1,3000}/g) ?? []) console.log("MINIATURA", l);
+};
+
 async function clicarEm(elemento) {
   const [x, y] = await ate(elemento, () => pagina(`(() => { const r = (${elemento})?.getBoundingClientRect(); return r?.width ? [r.left + r.width / 2, r.top + r.height / 2] : null; })()`));
   await pedir("clicar", { x: Math.round(canto[0] + x * porPixel), y: Math.round(canto[1] + y * porPixel) });
@@ -114,6 +119,7 @@ async function prova() {
   await teclar(T.ctrl, T.z);
   await noDiscoAte("e o Ctrl+Z a tira", (d) => d.some((l) => l.split("=x^{a}").length === 2));
   await foto("1-em-linha-propria");
+  await noRegistro();
   await teclar(T.esc);
   conferir("o Esc fecha", !(await aberta()));
 
@@ -187,6 +193,7 @@ try {
 } catch (e) {
   console.error("\n✗ A prova parou:", e);
   await foto("onde-parou").catch(() => {});
+  await noRegistro();
   console.error(trabalho && JSON.stringify(noDisco()));
   console.error(await pagina?.(`document.body.innerText.slice(0, 3000)`).catch(String));
 } finally {
