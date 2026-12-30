@@ -7,7 +7,7 @@
 //                 Os dois "/sem-haste" são o mesmo desenho sem a haste do "+" (Tirar a linha, Tirar a coluna).
 //  - "desenhado:*" os do Apud (Destravado, Preferências, Juntar células, Separar células; na R6h-2, a Paleta, que é o contorno
 //                 da `palette` da Iconoir com cinco pontos cheios, porque os pontinhos de traço da original quase somem a 20 px; na R6n-1, a Alça, seis pontos cheios como o ⠿ de antes, que a Iconoir não tem; na R6a, o Sobrescrito e o
-//                 Negrito, que é o `bold` da Iconoir com o traço de 2,5; na R8g, o Modo foco, a barra de destaque, e o Mais (⋯), três pontos cheios de 3 px no lugar dos de 2 px da Iconoir; na R14g, a Nota de rodapé e a Quebra de página; na R26a, a Página deitada, que é a `empty-page` da Iconoir virada), no mesmo traço.
+//                 Negrito, que é o `bold` da Iconoir com o traço de 2,5; na R8g, o Modo foco, a barra de destaque, e o Mais (⋯), três pontos cheios de 3 px no lugar dos de 2 px da Iconoir; na R14g, a Nota de rodapé e a Quebra de página; na R26a, a Página deitada, que é a `empty-page` da Iconoir virada; na R27a-2, a Matriz, Pôr na frase e Pôr em linha própria), no mesmo traço.
 // O texto das duas licenças está em LICENCAS-DOS-ICONES.txt, ao lado deste arquivo.
 // Quem desenha: o componente Icone (Icone.tsx), com stroke="currentColor", pontas e cantos redondos, sem preenchimento.
 
