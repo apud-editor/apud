@@ -99,7 +99,7 @@ function palavra(texto: string, jeito: Jeito): string {
 }
 
 /** A barra que abre, a que fecha e a que fica no meio: pela vizinhança e pelas que já abriram no mesmo parêntese. */
-function papeisDasBarras(nos: readonly No[]): Map<No, "abre" | "fecha"> {
+export function papeisDasBarras(nos: readonly No[]): Map<No, "abre" | "fecha"> {
   const papeis = new Map<No, "abre" | "fecha">();
   const ehBarra = (n: No | undefined): n is Extract<No, { tipo: "sinal" }> => n?.tipo === "sinal" && n.papel === "letra";
   const base = (n: No): No | undefined => (n.tipo === "indices" ? n.base : n);
