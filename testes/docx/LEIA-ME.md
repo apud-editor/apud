@@ -7,7 +7,8 @@ Os arquivos que os testes do leitor do Word (`src/trazer/texto/docx.test.ts`) ab
 - `zotero.docx`: citações do plugin do Zotero (com página, capítulo, "cf.", "Suprimir autor", uma dentro da nota e uma estragada) e a lista de referências que o plugin escreve.
 - `mendeley.docx`: uma citação do Mendeley Desktop (campo) e uma do Mendeley Cite (controle de conteúdo), com as duas listas de referências.
 - `revisoes-e-comentarios.docx`: controle de alterações (inserido, apagado, movido), um comentário, uma caixa de texto, um cabeçalho e um rodapé.
+- `equacoes-do-pandoc.docx`: equações na frase, em linha própria, em linhas alinhadas, num título, numa lista, numa tabela e numa nota (R27b). Gravado pelo Pandoc, por `scripts/exemplos-das-equacoes.ts`.
 
-Todos menos o do LibreOffice são feitos por `scripts/exemplos-do-word.ts` (`npx tsx scripts/exemplos-do-word.ts`), no formato que o Word e os plugins gravam: os códigos dos campos, os estilos com os nomes do Word em português e o JSON das citações como o Zotero e o Mendeley escrevem. Eles abrem no Word e no LibreOffice.
+Todos menos o do LibreOffice e o do Pandoc são feitos por `scripts/exemplos-do-word.ts` (`npx tsx scripts/exemplos-do-word.ts`), no formato que o Word e os plugins gravam: os códigos dos campos, os estilos com os nomes do Word em português e o JSON das citações como o Zotero e o Mendeley escrevem. Eles abrem no Word e no LibreOffice.
 
 **Falta:** um .docx de verdade, salvo pelo Word com o plugin do Zotero e outro com o do Mendeley. Quando o Francisco mandar, eles entram aqui e ganham um teste.

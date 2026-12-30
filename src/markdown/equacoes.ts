@@ -2,6 +2,7 @@
 // Obsidian, do Pandoc, do Jupyter e do GitHub, e a fórmula vai como a pessoa a escreveu.
 
 import { linhasDoCodigo } from "../documento/equacao";
+import { semONumeroDoCodigo, semPontas } from "../equacoes/de-fora";
 import { lerFormula, semCifroes } from "../equacoes/ler";
 import { formulaEmTexto } from "../equacoes/texto";
 import type { NumeroDaEquacao } from "../modelos/equacoes";
@@ -25,7 +26,8 @@ function entreCrases(texto: string): string {
 
 /** A fórmula na frase. */
 export function formulaNaFraseEmMarkdown(formula: string): Peca | undefined {
-  const codigo = paraLatex(formula).replace(/\s+/g, " ").trim();
+  // O `$` não fecha depois de um espaço, nem do que é da fórmula: um grupo vazio fica entre os dois.
+  const codigo = semPontas(paraLatex(formula).replace(/\s+/g, " ")).replace(/ $/, " {}");
   if (!codigo) return undefined;
   return { texto: quebraria(codigo) ? entreCrases(codigo) : `$${codigo}$`, bruto: true, formula: formulaEmTexto(formula) };
 }
@@ -51,9 +53,6 @@ export function formulaNaCelula(p: Peca): Peca {
 }
 
 const numeroEscrito = (numero: string | undefined, colchetes: boolean): string => (numero === undefined ? "" : colchetes ? ` \\tag*{[${numero}]}` : ` \\tag{${numero}}`);
-/** O número é o do Apud: o que a pessoa escreveu no código sobre ele não vai. */
-const semONumeroDoCodigo = (codigo: string): string => codigo.replace(/\\(?:notag|nonumber)(?![A-Za-z])\s*|\\(?:tag\*?|label)\s*\{[^{}]*\}\s*/g, "").trim();
-
 /** A equação em linha própria. */
 export function equacaoEmMarkdown(n: NumeroDaEquacao, colchetes: boolean): string {
   const { formula } = n.bloco;

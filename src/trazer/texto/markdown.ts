@@ -11,6 +11,7 @@
 // - o bloco de dados do alto (YAML, cabecalho.ts) e as seções da Abertura com o título que o Apud escreve
 //   (secoes.ts);
 // - as citações do Pandoc (pandoc.ts), ligadas às obras do .bib que vem ao lado;
+// - as fórmulas em LaTeX entre cifrões (formulas-no-markdown.ts), que saem do texto antes de tudo;
 // - o que o Obsidian acrescenta (fonte.ts): os `[[links]]`, os `![[embeds]]`, os `%%comentários%%`.
 //
 // As imagens vêm do caminho escrito no arquivo, pelos arquivos de apoio (apoio.ts); a que não está lá fica em
@@ -34,6 +35,7 @@ import { lerOCabecalho, separarOCabecalho } from "./cabecalho";
 import { prepararAFonte, semOsLiterais, MARCA_DA_LISTA_DE_REFERENCIAS } from "./fonte";
 import { lerHtml } from "./html";
 import { comecoDoTexto, textoCorrido, type AvisoDeFora, type CitacaoDeFora, type BlocoDeFora, type CelulaDeFora, type DadosDeFora, type DocumentoDeFora, type ImagemDeFora, type ItemDeFora, type MarcaDeFora, type ObraDeFora, type PedacoDeFora, type TextoDeFora } from "./forma";
+import { MARCA_DA_FORMULA, type FormulasDoMarkdown } from "./formulas-no-markdown";
 import { criarProtetor, MARCA_DA_CITACAO, temCitacaoDoPandoc } from "./pandoc";
 import { ajustarAsSecoes } from "./secoes";
 
@@ -83,14 +85,16 @@ export async function lerMarkdown(texto: string, contexto: ContextoDoMarkdown): 
     avisos.push({
       grupo: "simples",
       rotulo: "Citações do Pandoc sem o .bib (ficaram como texto)",
-      detalhe: `${protetor.semObras.length === 1 ? "1 citação" : `${protetor.semObras.length} citações`}, como ${protetor.semObras[0]}. Abra o .zip ou escolha o .bib junto com o .md para ligá-las às obras.`,
+      detalhe: `${protetor.semObras.length === 1 ? "1 citação" : `${protetor.semObras.length} citações`}, como ${preparada.formulas.devolver(protetor.semObras[0])}. Abra o .zip ou escolha o .bib junto com o .md para ligá-las às obras.`,
     });
   }
 
   const arvore = fromMarkdown(preparada.texto, { extensions: [gfm()], mdastExtensions: [gfmFromMarkdown()] });
-  const leitor = new LeitorDeMarkdown(arvore, protetor.citacoes, contexto);
+  const devolver = preparada.formulas.devolver;
+  const citacoes = protetor.citacoes.map((c) => ({ ...c, textoOriginal: devolver(c.textoOriginal), obras: c.obras.map((o) => ({ ...o, ...(o.antes ? { antes: devolver(o.antes) } : {}), ...(o.depois ? { depois: devolver(o.depois) } : {}) })) }));
+  const leitor = new LeitorDeMarkdown(arvore, citacoes, contexto, preparada.formulas);
   await leitor.ler();
-  avisos.push(...leitor.avisos);
+  avisos.push(...leitor.avisos.map((a) => (a.detalhe ? { ...a, detalhe: devolver(a.detalhe) } : a)));
 
   const { blocos, abertura } = contexto.anotacoes ? { blocos: leitor.blocos, abertura: [] } : ajustarAsSecoes(leitor.blocos);
   const documento: DocumentoDeFora = {
@@ -108,9 +112,9 @@ export async function lerMarkdown(texto: string, contexto: ContextoDoMarkdown): 
  * qualquer editor (`comLiterais`: e como o arquivo inteiro será lido aqui). Vazio se não é um parágrafo só.
  */
 export function pedacosDoMarkdown(texto: string, comLiterais = false): PedacoDeFora[] {
-  const { texto: pronto } = prepararAFonte(texto, { comObras: false, proteger: (t) => t, anotacoes: true });
+  const { texto: pronto, formulas } = prepararAFonte(texto, { comObras: false, proteger: (t) => t, anotacoes: true });
   const arvore = fromMarkdown(comLiterais ? pronto : semOsLiterais(pronto), { extensions: [gfm()], mdastExtensions: [gfmFromMarkdown()] });
-  return new LeitorDeMarkdown(arvore, [], { nome: "", apoio: [], anotacoes: true }).umParagrafo();
+  return new LeitorDeMarkdown(arvore, [], { nome: "", apoio: [], anotacoes: true }, formulas).umParagrafo();
 }
 
 /** As obras do .bib (ou do CSL-JSON) do cabeçalho ou, sem ele, todos os .bib que vieram junto. Nulo se não há arquivo de obras. */
@@ -208,6 +212,9 @@ function textoDoNo(n: Nodes): string {
   return "children" in n ? (n.children as Nodes[]).map(textoDoNo).join("") : "";
 }
 
+/** As marcas das citações (pandoc.ts) e das fórmulas (formulas-no-markdown.ts). */
+const MARCAS = new RegExp(`${MARCA_DA_CITACAO.source}|${MARCA_DA_FORMULA.source}`, "g");
+
 class LeitorDeMarkdown {
   blocos: BlocoDeFora[] = [];
   avisos: AvisoDeFora[] = [];
@@ -221,6 +228,7 @@ class LeitorDeMarkdown {
     private raiz: Root,
     private citacoes: ReadonlyArray<CitacaoDeFora>,
     private contexto: ContextoDoMarkdown,
+    private formulas: FormulasDoMarkdown,
   ) {
     this.pasta = pastaDoCaminho(contexto.nome);
   }
@@ -259,7 +267,7 @@ class LeitorDeMarkdown {
     const chaves = linhas.map((l) => /^([^\s:][^:\n]{0,39}):\s+\S/u.exec(l)?.[1]);
     if (!linhas.length || chaves.some((c) => !c || c.trim().split(/\s+/).length > 4)) return false;
     if (!chaves.some((c) => PROPRIEDADES_DO_NOTION.has(c!.trim().toLocaleLowerCase("pt-BR")))) return false;
-    for (const l of linhas) this.blocos.push({ tipo: "paragrafo", conteudo: [{ tipo: "texto", texto: l }], propriedades: true });
+    for (const l of linhas) this.blocos.push({ tipo: "paragrafo", conteudo: [{ tipo: "texto", texto: this.formulas.devolver(l) }], propriedades: true });
     return true;
   }
 
@@ -282,7 +290,7 @@ class LeitorDeMarkdown {
       case "table":
         return this.tabela(n, saida);
       case "code": {
-        const linhas = n.value.split("\n").filter((l) => l.trim());
+        const linhas = this.formulas.devolver(n.value).split("\n").filter((l) => l.trim());
         if (!linhas.length) return;
         this.avisos.push({ grupo: "simples", rotulo: "Bloco de código (entrou como parágrafos)", perto: comecoDoTexto(linhas[0]) });
         saida.push({ tipo: "paragrafo", conteudo: linhas.flatMap((l, i): PedacoDeFora[] => (i ? [{ tipo: "quebra" }, { tipo: "texto", texto: l }] : [{ tipo: "texto", texto: l }])) });
@@ -314,18 +322,12 @@ class LeitorDeMarkdown {
       saida.push({ tipo: "listaDeReferencias" });
       return;
     }
-    // Uma equação em bloco ($$ … $$) não tem lugar no Apud.
-    const texto = n.children.map((c) => (c.type === "text" ? c.value : "")).join("").trim();
-    if (!this.contexto.anotacoes && /^\$\$[\s\S]*\$\$$/.test(texto) && n.children.every((c) => c.type === "text" || c.type === "break")) {
-      this.avisos.push({ grupo: "naoVeio", rotulo: "Equação", detalhe: texto.replace(/\s+/g, " ").slice(0, 80) });
-      return;
-    }
     let grupo: PhrasingContent[] = [];
     const despejar = () => {
       if (!grupo.length) return;
       const conteudo = this.pedacos(grupo, "paragrafo");
       grupo = [];
-      if (textoCorrido(conteudo) || conteudo.some((p) => p.tipo === "nota" || p.tipo === "citacao")) saida.push({ tipo: "paragrafo", conteudo });
+      if (textoCorrido(conteudo) || conteudo.some((p) => p.tipo === "nota" || p.tipo === "citacao" || p.tipo === "formula")) saida.push({ tipo: "paragrafo", conteudo });
     };
     for (const c of n.children) {
       const imagem = c.type === "link" && c.children.length === 1 && (c.children[0].type === "image" || c.children[0].type === "imageReference") ? c.children[0] : c;
@@ -338,8 +340,10 @@ class LeitorDeMarkdown {
     despejar();
   }
 
-  private async figura(url: string, alt: string): Promise<BlocoDeFora> {
-    const titulo: PedacoDeFora[] | undefined = altSignificativo(alt, url) ? [{ tipo: "texto", texto: alt.replace(/\s+/g, " ").trim() }] : undefined;
+  private async figura(doEndereco: string, comMarcas: string): Promise<BlocoDeFora> {
+    const url = this.formulas.devolver(doEndereco);
+    const alt = this.formulas.devolver(comMarcas);
+    const titulo = altSignificativo(alt, url) ? this.comAsPecas(comMarcas.replace(/\s+/g, " ").trim(), (texto) => ({ tipo: "texto", texto })) : undefined;
     const nome = decodificar(nomeDoEndereco(url));
     const comTitulo = (b: Extract<BlocoDeFora, { tipo: "figura" }>): BlocoDeFora => (titulo ? { ...b, titulo } : b);
     if (!url) return comTitulo({ tipo: "figura", descricao: alt || "imagem sem endereço" });
@@ -404,14 +408,14 @@ class LeitorDeMarkdown {
           saida.push(...this.paragrafosDeNo(f.children, contexto));
           break;
         case "code":
-          for (const l of f.value.split("\n")) if (l.trim()) saida.push([{ tipo: "texto", texto: l }]);
+          for (const l of this.formulas.devolver(f.value).split("\n")) if (l.trim()) saida.push([{ tipo: "texto", texto: l }]);
           break;
         case "table":
           this.avisos.push({ grupo: "simples", rotulo: "Tabela dentro de outro bloco (entrou como texto)" });
           for (const linha of f.children) saida.push(linha.children.flatMap((c, i): PedacoDeFora[] => [...(i ? [{ tipo: "texto" as const, texto: " " }] : []), ...this.pedacos(c.children, contexto)]));
           break;
         case "html": {
-          const lido = this.htmlComoTexto(f.value);
+          const lido = this.htmlComoTexto(this.formulas.devolver(f.value));
           if (lido) saida.push(lido);
           break;
         }
@@ -464,7 +468,8 @@ class LeitorDeMarkdown {
   }
 
   /** O HTML que estava solto entre os blocos: as caixas, os detalhes, os comentários. O leitor do HTML o lê. */
-  private html(valor: string, saida: BlocoDeFora[]) {
+  private html(comMarcas: string, saida: BlocoDeFora[]) {
+    const valor = this.formulas.devolver(comMarcas);
     const comentario = /^<!--([\s\S]*?)-->$/.exec(valor.trim());
     if (comentario) {
       const detalhe = comentario[1].replace(/\s+/g, " ").trim();
@@ -482,6 +487,20 @@ class LeitorDeMarkdown {
   private pedacos(filhos: PhrasingContent[], onde: "paragrafo" | "titulo" | "celula" | "nota"): PedacoDeFora[] {
     const saida: PedacoDeFora[] = [];
     this.inline(filhos, ESTADO_INICIAL(), onde, saida);
+    return saida;
+  }
+
+  /** Um texto com as citações e as fórmulas de volta no lugar das marcas. */
+  private comAsPecas(t: string, comoTexto: (t: string) => PedacoDeFora): PedacoDeFora[] {
+    const saida: PedacoDeFora[] = [];
+    let ultimo = 0;
+    for (const m of t.matchAll(MARCAS)) {
+      if (m.index > ultimo) saida.push(comoTexto(t.slice(ultimo, m.index)));
+      const peca = m[1] !== undefined ? this.citacoes[Number(m[1])] : this.formulas.formulas[Number(m[2])];
+      if (peca) saida.push(peca);
+      ultimo = m.index + m[0].length;
+    }
+    if (ultimo < t.length) saida.push(comoTexto(t.slice(ultimo)));
     return saida;
   }
 
@@ -503,14 +522,7 @@ class LeitorDeMarkdown {
       // Uma quebra de linha no meio do parágrafo é um espaço; a marca de uma citação vira a citação.
       // (nas anotações ele fica: dentro de uma citação, é a linha quebrada do PDF, com o remendo dela).
       const limpo = this.contexto.anotacoes ? valor : valor.replace(/\s*\n\s*/g, " ");
-      let ultimo = 0;
-      for (const m of limpo.matchAll(MARCA_DA_CITACAO)) {
-        if (m.index! > ultimo) saida.push(pedacoDeTexto(limpo.slice(ultimo, m.index), marcasAgora(), destaquesAgora()));
-        const citacao = this.citacoes[Number(m[1])];
-        if (citacao) saida.push(citacao);
-        ultimo = m.index! + m[0].length;
-      }
-      if (ultimo < limpo.length) saida.push(pedacoDeTexto(limpo.slice(ultimo), marcasAgora(), destaquesAgora()));
+      saida.push(...this.comAsPecas(limpo, (t) => pedacoDeTexto(t, marcasAgora(), destaquesAgora())));
     };
     for (const f of filhos) {
       switch (f.type) {
@@ -528,14 +540,14 @@ class LeitorDeMarkdown {
           this.inline(f.children, this.contexto.anotacoes ? { ...estado, riscado: estado.riscado + 1 } : estado, onde, saida);
           break;
         case "inlineCode":
-          texto(f.value);
+          texto(this.formulas.devolver(f.value));
           break;
         case "break":
           saida.push({ tipo: "quebra" });
           break;
         case "link":
         case "linkReference": {
-          const endereco = f.type === "link" ? f.url : (this.definicoes.get(f.identifier) ?? "");
+          const endereco = this.formulas.devolver(f.type === "link" ? f.url : (this.definicoes.get(f.identifier) ?? ""));
           const antes = saida.length;
           this.inline(f.children, estado, onde, saida);
           const textoDoLink = textoCorrido(saida.slice(antes));
@@ -582,7 +594,7 @@ class LeitorDeMarkdown {
           break;
         }
         case "html":
-          this.htmlEmLinha(f.value, estado, saida);
+          this.htmlEmLinha(this.formulas.devolver(f.value), estado, saida);
           break;
         default:
           break;

@@ -25,13 +25,13 @@
 // de importar e refaz as citações e a bibliografia depois; aqui, o Apud leva esses pedaços para o lugar certo
 // e avisa o que não veio, só no fim.
 
-import { ehTexto, novoIdDeReferencia, type Bloco, type BlocoDaAbertura, type Citacao, type ItemDeLista, type Marca, type NivelDeTitulo, type Referencia, type Trecho, type TrechoDeTexto } from "../../documento/modelo";
+import { ehTexto, novoIdDeReferencia, textoSimples, type Bloco, type BlocoDaAbertura, type Citacao, type ItemDeLista, type Marca, type NivelDeTitulo, type Referencia, type Trecho, type TrechoDeTexto, type TrechoDoResumo } from "../../documento/modelo";
 import { criarReconhecedor, type CitacaoReconhecida } from "../../citacoes/rapida";
 import { numeroEscritoNoTitulo } from "../../modelos/titulos";
 import { trazerParaOTrabalho, type ObraDaBiblioteca } from "../../biblioteca/biblioteca";
 import { comecoDoTexto, type DadosDeFora } from "./forma";
 import { PALAVRAS_CHAVE, RESUMOS, TITULOS_DAS_REFERENCIAS, paraComparar } from "./secoes";
-import { soOTexto, type LinhaDaConferencia, type PistaDoBloco, type TextoTrazido } from "./tradutor";
+import { soOTexto, textoComFormulas, type LinhaDaConferencia, type PistaDoBloco, type TextoTrazido } from "./tradutor";
 
 // ---------------------------------------------------------------------------
 // As sugestões
@@ -90,15 +90,10 @@ function textoDaLista(trechos: readonly Trecho[]): string {
   return trechos.map((t) => (ehTexto(t) ? t.texto : OBJETO)).join("");
 }
 
-/** O texto que se lê de um bloco de uma linha (parágrafo ou título): sem as notas e as citações. */
+/** O texto que se lê de um bloco de uma linha (parágrafo ou título): sem as notas e as citações, e com as fórmulas como se leem. */
 function textoLido(b: Bloco): string {
   if (b.tipo !== "paragrafo" && b.tipo !== "titulo") return "";
-  return b.trechos
-    .filter(ehTexto)
-    .map((t) => t.texto)
-    .join("")
-    .replace(/\s+/g, " ")
-    .trim();
+  return textoSimples(b.trechos).replace(/\s+/g, " ").trim();
 }
 
 const ehParagrafo = (b: Bloco): b is Extract<Bloco, { tipo: "paragrafo" }> => b.tipo === "paragrafo";
@@ -429,9 +424,9 @@ function ordemDaSugestao(s: SugestaoDaConferencia): number {
 
 function textoDeUmBloco(b: Bloco): string {
   if (b.tipo === "paragrafo" || b.tipo === "titulo") return textoLido(b);
-  if (b.tipo === "citacaoLonga") return b.paragrafos.map((p) => p.filter(ehTexto).map((t) => t.texto).join("")).join(" ");
-  if (b.tipo === "lista") return b.itens.map((i) => i.trechos.filter(ehTexto).map((t) => t.texto).join("")).join(" ");
-  if (b.tipo === "tabela") return b.linhas.flat().map((c) => c.filter(ehTexto).map((t) => t.texto).join("")).join(" ");
+  if (b.tipo === "citacaoLonga") return b.paragrafos.map(textoSimples).join(" ");
+  if (b.tipo === "lista") return b.itens.map((i) => textoSimples(i.trechos)).join(" ");
+  if (b.tipo === "tabela") return b.linhas.flat().map(textoSimples).join(" ");
   if (b.tipo === "figura") return "Figura";
   return "";
 }
@@ -487,9 +482,9 @@ function resumosComRotulo(pecas: Peca[], abertura: BlocoDaAbertura[], conta: Con
     }
     if (!palavras || !textos.length) continue;
     const trechos = textos
-      .map((p) => soOTexto(p, (escrita) => conta.avisar("simples", "Citação num texto da Abertura (ficou como texto)", { detalhe: escrita })))
-      .flatMap((p, k) => (k ? [{ texto: " " }, ...p] : p)) as TrechoDeTexto[];
-    abertura.push({ tipo: "resumo", idioma, trechos: aparar(trechos) as TrechoDeTexto[], palavrasChave: palavras });
+      .map((p) => textoComFormulas(p, (escrita) => conta.avisar("simples", "Citação num texto da Abertura (ficou como texto)", { detalhe: escrita })))
+      .flatMap((p, k) => (k ? [{ texto: " " }, ...p] : p));
+    abertura.push({ tipo: "resumo", idioma, trechos: aparar(trechos) as TrechoDoResumo[], palavrasChave: palavras });
     for (let k = i; k <= j; k++) fora.add(k);
     quantos++;
     i = j;
@@ -705,7 +700,7 @@ function legendas(pecas: readonly Peca[], usados: Set<number>): SugestaoDaConfer
           alvo,
           parte: "titulo",
           ilustracao,
-          texto: textoDaLista(titulo).trim(),
+          texto: textoSimples(titulo).trim(),
           ...(especie ? { especie } : {}),
         });
       }
@@ -720,7 +715,7 @@ function legendas(pecas: readonly Peca[], usados: Set<number>): SugestaoDaConfer
         usados.add(i);
         const espacos = textoDaLista(f.trechos).length - textoDaLista(f.trechos).trimStart().length;
         const fonte = /^not/i.test(m[0]) ? f.trechos : semOComeco(f.trechos, m[0].length + espacos);
-        saida.push({ id: `fonte:${i}`, tipo: "legenda", bloco: i, alvo, parte: "fonte", ilustracao, texto: textoDaLista(fonte).trim() });
+        saida.push({ id: `fonte:${i}`, tipo: "legenda", bloco: i, alvo, parte: "fonte", ilustracao, texto: textoSimples(fonte).trim() });
       }
     }
   });

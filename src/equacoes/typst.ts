@@ -99,7 +99,7 @@ function palavra(texto: string, jeito: Jeito): string {
 }
 
 /** A barra que abre, a que fecha e a que fica no meio: pela vizinhança e pelas que já abriram no mesmo parêntese. */
-function papeisDasBarras(nos: readonly No[]): Map<No, "abre" | "fecha"> {
+export function papeisDasBarras(nos: readonly No[]): Map<No, "abre" | "fecha"> {
   const papeis = new Map<No, "abre" | "fecha">();
   const ehBarra = (n: No | undefined): n is Extract<No, { tipo: "sinal" }> => n?.tipo === "sinal" && n.papel === "letra";
   const base = (n: No): No | undefined => (n.tipo === "indices" ? n.base : n);
@@ -533,7 +533,7 @@ export function ajudasDaFormula({ fonte, matematica }: Pick<AjudasDasEquacoes, "
 }
 
 /** Até quantas linhas a equação não se divide entre duas páginas. */
-const LINHAS_INTEIRAS = 4;
+export const LINHAS_INTEIRAS = 4;
 
 /**
  * A equação em linha própria. Cada linha dela é uma linha de texto que não se parte, com as células no lugar que o alinhamento

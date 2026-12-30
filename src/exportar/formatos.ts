@@ -12,7 +12,7 @@ import { elementosQueSaem } from "../forma/folhas-da-abertura";
 import { tipoNoWord } from "../word/imagens";
 import { imagensDoTrabalho } from "../conversor/elementos";
 import { folhaArrumada } from "../forma/folha-em-faixas";
-import { avisosDasFormulas, temFormula } from "../equacoes/avisos";
+import { avisosDasFormulas, avisosDasFormulasNoWord } from "../equacoes/avisos";
 import { letraDoApud } from "../forma/letras";
 
 export type FormatoDeExportacao = "pdf" | "docx" | "md" | "pdfa";
@@ -97,9 +97,7 @@ export function avisosDoFormato(formato: FormatoDeExportacao, doc: Documento, mo
   if (formato === "md") return avisosDoMarkdown(doc, modelo);
   if (formato === "docx") {
     const blocos = blocosQueNaoSaem(doc, BLOCOS_DO_WORD, "Word").map((a) => a.mensagem);
-    // Até a R27b, a equação no Word é o código dela.
-    const equacoes = temFormula(doc) ? ["No Word, as equações ainda saem como texto, com o código delas, e não desenhadas."] : [];
-    return [...avisosDaPaginaNoWord(doc, modelo), ...equacoes, ...blocos];
+    return [...avisosDaPaginaNoWord(doc, modelo), ...avisosDasFormulasNoWord(doc), ...blocos, ...avisosDasFormulas(doc)];
   }
   // Um bloco que o conversor não conhece (um tipo novo) não sai: a janela diz qual (6a-1a, decisão 33).
   const blocos = blocosQueNaoSaem(doc, BLOCOS_DO_TYPST, formato === "pdfa" ? "PDF/A" : "PDF").map((a) => a.mensagem);

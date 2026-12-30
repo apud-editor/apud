@@ -1,5 +1,5 @@
 import { EFEITOS } from "./catalogo";
-import { lerFormula, semCifroes, type FormulaLida, type No } from "./ler";
+import { grupoSemEfeito, lerFormula, semCifroes, type FormulaLida, type No } from "./ler";
 
 // A ida e a volta do código entre o trabalho e a peça de fórmula (R27a-2). A peça (a MathLive) mostra e edita a fórmula, mas,
 // depois de qualquer mudança, reescreve o código inteiro do jeito dela: troca comandos, e alguns ela nem conhece. Aqui o código
@@ -492,14 +492,35 @@ function comChaves(l: readonly Pedaco[]): Pedaco[] {
   return saida;
 }
 
+/** Os pedaços de um texto como peças soltas: `\text{se $x$}` é `\text{se }x`, e dois pedaços no mesmo jeito são um. */
+function semCostura(nos: readonly No[]): No[] {
+  const saida: No[] = [];
+  for (const n of nos)
+    for (const p of n.tipo === "texto" ? n.pedacos : [n]) {
+      if ("formula" in p) saida.push(...p.formula);
+      else if ("espaco" in p) saida.push({ tipo: "espaco", em: p.espaco });
+      else if ("texto" in p) {
+        const antes = saida[saida.length - 1];
+        const [a] = antes?.tipo === "texto" ? antes.pedacos : [];
+        const junta = a && "texto" in a && !a.negrito === !p.negrito && !a.italico === !p.italico && a.letra === p.letra;
+        if (!p.texto) continue;
+        if (junta) saida[saida.length - 1] = { tipo: "texto", pedacos: [{ ...a, texto: a.texto + p.texto }] };
+        else saida.push({ tipo: "texto", pedacos: [p] });
+      } else saida.push(p);
+    }
+  return saida;
+}
+
 /** A lista sem o que não muda o desenho: chaves em volta de uma peça só, grupos vazios, a ordem dos índices. */
-function nosIguais(nos: readonly No[]): unknown[] {
+function nosIguais(costurados: readonly No[]): unknown[] {
+  const nos = semCostura(costurados);
   return nos.flatMap((n, i) => {
     if (n.tipo === "grupo") {
       if (!n.nos.length) return [];
       if (i === nos.length - 1 && n.nos[0].tipo === "tamanho") return nosIguais(n.nos);
       const dentro = nosIguais(n.nos);
       if (n.nos.length === 1 && n.nos[0].tipo !== "sinal" && n.nos[0].tipo !== "tamanho") return dentro;
+      if (grupoSemEfeito(n.nos)) return dentro;
       return [{ tipo: "grupo", nos: dentro }];
     }
     return [objetoIgual(n)];
@@ -507,6 +528,11 @@ function nosIguais(nos: readonly No[]): unknown[] {
 }
 
 function objetoIgual(n: object): unknown {
+  const no = n as No;
+  // Um sinal (a barra, o ∞) não tem alfabeto; os algarismos e a grega maiúscula são retos nos dois jeitos.
+  if (no.tipo === "letra" && no.sinal && no.letra !== "-" && no.alfabeto !== "italico") return objetoIgual({ ...no, alfabeto: "italico" });
+  if (no.tipo === "numero" && no.alfabeto === "reto") return objetoIgual({ ...no, alfabeto: "italico" });
+  if (no.tipo === "letra" && no.alfabeto === "reto" && /[Α-Ω]/.test(no.letra)) return objetoIgual({ ...no, alfabeto: "italico" });
   const saida: Record<string, unknown> = {};
   for (const chave of Object.keys(n).sort()) {
     const v = (n as Record<string, unknown>)[chave];

@@ -15,16 +15,19 @@
 // - as notas de rodapé e as de fim, no lugar delas;
 // - as tabelas com as células juntas e as linhas de cabeçalho;
 // - as citações do Zotero (a marca de referência ZOTERO_ITEM do plugin do LibreOffice), ligadas às obras, como as do .docx;
+// - as equações do LibreOffice e do Pandoc, pelo MathML que os dois gravam (R27b);
 // - as imagens, que viram figuras, com a legenda pelo estilo de legenda ("Caption", "Illustration", "Table",
 //   "Legenda da ilustração") ou pela numeração do LibreOffice (`<text:sequence>`), e a fonte pelo estilo "Fonte da
 //   ilustração" do Apud.
 //
 // O que não vem vai para a conferência: os comentários, as caixas de texto (o texto entra como parágrafo), as
-// formas, os gráficos, as equações, os cabeçalhos e rodapés, o sumário e os índices (o Apud monta os dele). O
+// formas, os gráficos, os cabeçalhos e rodapés, o sumário e os índices (o Apud monta os dele). O
 // controle de alterações entra com as alterações aceitas (o texto que a pessoa vê com as mudanças aplicadas), e a
 // conferência avisa o que foi inserido e o que foi apagado.
 
 import { strFromU8 } from "fflate";
+import { doMathml, textoDoMathml } from "../../equacoes/do-mathml";
+import { equacoesDaTabela, numeroDoLado } from "./equacoes";
 import { autoresDasPropriedades, comecoDoTexto, formatoPelosBytes, textoCorrido, type AvisoDeFora, type BlocoDeFora, type CelulaDeFora, type DocumentoDeFora, type ImagemDeFora, type MarcaDeFora, type NotaDeFora, type PedacoDeFora } from "./forma";
 import { avisoDaLista, itensDaCitacao, jsonDaInstrucao, ObrasDoWord, type DadosDaCitacao } from "./citacoes-do-word";
 import { abrirZip, avisoDosGrandes, COM_ENTIDADES, LIMITE_ESCRITO, PARTE_DE_TEXTO } from "./zip-com-limite";
@@ -464,7 +467,7 @@ class LeitorDoOdt {
         return;
       case "table:table":
         if (this.naCelula || this.naNota) this.tabelaComoTexto(f, itens);
-        else itens.push(this.tabela(f));
+        else itens.push(...this.tabela(f));
         return;
       case "text:section":
         // A lista do Zotero não entra: no lugar dela entra a lista de referências do Apud, montada pelas citações.
@@ -521,7 +524,10 @@ class LeitorDoOdt {
     const sequenciaDeFora = this.sequencia;
     this.sequencia = false;
     const doEstilo: Marcas = { ...SEM_MARCAS, tamanho: this.estilos.tamanho(idDoEstilo) };
+    const antesDele = this.soEquacao;
+    this.soEquacao = soComEquacao(p);
     for (const c of Array.from(p.childNodes)) this.emLinha(c, s, doEstilo);
+    this.soEquacao = antesDele;
     // A numeração da legenda ("Tabela 1", "Figura 2") é do LibreOffice: um parágrafo com ela é uma legenda.
     const temSequencia = this.sequencia;
     this.sequencia = sequenciaDeFora;
@@ -846,7 +852,7 @@ class LeitorDoOdt {
   private quadro(frame: Element, s: Saida) {
     const descricao = textoDe(filhoDe(frame, "svg:desc")) || textoDe(filhoDe(frame, "svg:title"));
     const objeto = filhos(frame).find((f) => nome(f) === "draw:object" || nome(f) === "draw:object-ole");
-    if (objeto) return this.objeto(objeto, descricao);
+    if (objeto) return this.objeto(objeto, descricao, s);
     const imagem = filhoDe(frame, "draw:image");
     const caixa = filhoDe(frame, "draw:text-box");
     if (imagem) this.figura(imagem, descricao, s);
@@ -884,14 +890,25 @@ class LeitorDoOdt {
     s.push({ tipo: "itens", itens: comTexto.map((i) => (i.tipo === "paragrafo" ? { ...i, papel: "comum" as const, nivel: undefined, lista: undefined } : i)) });
   }
 
+  /** O parágrafo de agora só tem um objeto (e talvez um número): se for uma equação, ela está em linha própria. */
+  private soEquacao = false;
+
   /** O objeto embutido: a equação, o gráfico, ou outro programa. */
-  private objeto(objeto: Element, descricao: string) {
+  private objeto(objeto: Element, descricao: string, s: Saida) {
     const pasta = decodificarEndereco(atributo(objeto, "xlink:href") ?? "").replace(/^\.\//, "").replace(/\/$/, "");
     const dentro = pasta && this.arquivos[`${pasta}/content.xml`] ? strFromU8(this.arquivos[`${pasta}/content.xml`]) : "";
-    const formula = filhos(objeto).find((f) => nome(f) === "math:math") ?? (/<math:math[\s>/]/.test(dentro) ? xml(this.arquivos[`${pasta}/content.xml`])?.getElementsByTagNameNS(NS.math, "math")[0] : undefined);
+    const formula = filhos(objeto).find((f) => nome(f) === "math:math") ?? (/<(?:math:)?math[\s>/]/.test(dentro) ? xml(this.arquivos[`${pasta}/content.xml`])?.getElementsByTagNameNS(NS.math, "math")[0] : undefined);
     if (formula) {
-      const anotacao = Array.from(formula.getElementsByTagNameNS(NS.math, "annotation")).map(textoDe).find(Boolean);
-      this.avisar({ grupo: "naoVeio", rotulo: "Equação", ...(anotacao ? { detalhe: anotacao } : {}) });
+      const propria = this.soEquacao;
+      const lida = doMathml(formula, { propria });
+      if (lida) {
+        s.push({ tipo: "formula", ...lida, ...(propria ? { propria } : {}) });
+        // O espaço depois dela conta.
+        if (s instanceof SaidaDoOdt) s.branco = false;
+        return;
+      }
+      const anotacao = Array.from(formula.getElementsByTagNameNS(NS.math, "annotation")).map(textoDe).find(Boolean) ?? textoDoMathml(formula);
+      if (anotacao) this.avisar({ grupo: "naoVeio", rotulo: "Equação", detalhe: anotacao });
     } else if (/<chart:chart[\s>/]/.test(dentro)) this.avisar({ grupo: "naoVeio", rotulo: "Gráfico do LibreOffice (insira como figura)", ...(descricao ? { detalhe: descricao } : {}) });
     else this.avisar({ grupo: "naoVeio", rotulo: "Objeto de outro programa (insira como figura)", ...(descricao ? { detalhe: descricao } : {}) });
   }
@@ -910,7 +927,7 @@ class LeitorDoOdt {
     });
   }
 
-  private tabela(tbl: Element): ItemDoCorpo {
+  private tabela(tbl: Element): ItemDoCorpo[] {
     const linhas: CelulaDeFora[][] = [];
     const papeis: Papel[][][] = [];
     let cabecalho = 0;
@@ -944,9 +961,10 @@ class LeitorDoOdt {
       this.naCelula--;
       this.doParagrafo = doParagrafo;
     }
+    const equacoes = equacoesDaTabela(linhas)?.map(({ formula }) => [formula]);
     const bloco: Extract<BlocoDeFora, { tipo: "tabela" }> = { tipo: "tabela", linhas, cabecalho: cabecalho || null };
     legendaEFonteDentroDaTabela(bloco, papeis);
-    return { tipo: "tabela", bloco };
+    return [{ tipo: "tabela", bloco, ...(equacoes ? { equacoes } : {}) }];
   }
 
   /** Os parágrafos de uma célula (e o papel de cada, para achar a legenda e a fonte dentro da tabela). */
@@ -1005,6 +1023,19 @@ class LeitorDoOdt {
 
 const AVISO_DO_SUMARIO: AvisoDeFora = { grupo: "naoVeio", rotulo: "Sumário ou lista de ilustrações (o programa monta os dele)" };
 const ROTULO_DO_LINK = "Endereço de um link (o texto entrou, o endereço não)";
+
+/** O parágrafo só tem um objeto e, no máximo, o número dele? */
+function soComEquacao(p: Element): boolean {
+  let texto = "";
+  let objetos = 0;
+  const andar = (no: Node) => {
+    if (no.nodeType === 3) texto += no.nodeValue ?? "";
+    else if (no.nodeType === 1 && nome(no as Element) === "draw:frame") objetos++;
+    else for (const c of Array.from(no.childNodes)) andar(c);
+  };
+  andar(p);
+  return objetos === 1 && (!texto.trim() || !!numeroDoLado(texto));
+}
 
 /** O fim do parágrafo sem espaços sobrando (o `<text:s/>` no começo ou no fim, o espaço antes da quebra). */
 function aparar(s: Saida) {

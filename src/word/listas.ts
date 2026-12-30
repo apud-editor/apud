@@ -18,6 +18,8 @@
 // legendas, sem a coluna.
 
 import { ehFormula, ehTexto, type Trecho, type TrechoDeTexto } from "../documento/modelo";
+import { lerFormula } from "../equacoes/ler";
+import { equacaoDoWord } from "../equacoes/omml";
 import { codigoDaFormulaNoWord } from "./corrido";
 import type { FormaResolvida } from "../forma";
 import { emPontos } from "../forma/medidas";
@@ -48,12 +50,16 @@ const LIGACAO_E_PAGINA = /<w:r><w:tab\/><\/w:r><w:r><w:fldChar w:fldCharType="be
 /** Escapa um texto para o XML. */
 export const noXml = (t: string) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
-/** O título da legenda nos trechos do Word: só o texto, com o código das fórmulas (sem as citações e as notas, como no PDF), com o negrito, o itálico, o sublinhado, o sobrescrito e o subscrito dele. */
+/** O título da legenda nos trechos do Word: o texto e as equações (sem as citações e as notas, como no PDF), com o negrito, o itálico, o sublinhado, o sobrescrito e o subscrito dele. */
 export function tituloEmTrechos(trechos: Trecho[]): string {
   return trechos
-    .flatMap((t) => (ehFormula(t) ? [{ texto: codigoDaFormulaNoWord(t.formula) }] : ehTexto(t) ? [t] : []))
-    .filter((t) => t.texto)
-    .map((t: TrechoDeTexto) => {
+    .flatMap((t): (TrechoDeTexto | string)[] => {
+      if (!ehFormula(t)) return ehTexto(t) && t.texto ? [t] : [];
+      const { formula } = lerFormula(t.formula);
+      return formula ? [equacaoDoWord(formula).xml] : [{ texto: codigoDaFormulaNoWord(t.formula) }];
+    })
+    .map((t) => {
+      if (typeof t === "string") return t;
       const m = t.marcas ?? [];
       const rPr = `${m.includes("negrito") ? "<w:b/><w:bCs/>" : ""}${m.includes("italico") ? "<w:i/><w:iCs/>" : ""}${m.includes("sublinhado") ? `<w:u w:val="single"/>` : ""}${m.includes("sobrescrito") ? `<w:vertAlign w:val="superscript"/>` : m.includes("subscrito") ? `<w:vertAlign w:val="subscript"/>` : ""}`;
       return `<w:r>${rPr ? `<w:rPr>${rPr}</w:rPr>` : ""}<w:t xml:space="preserve">${noXml(t.texto)}</w:t></w:r>`;

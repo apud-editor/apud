@@ -6,7 +6,7 @@
 
 import { escapar, linhaSegura } from "../../markdown/inline";
 import { semOsLiterais } from "../../trazer/texto/fonte";
-import type { PedacoDeFora } from "../../trazer/texto/forma";
+import { textoCorrido, type PedacoDeFora } from "../../trazer/texto/forma";
 import { pedacosDoMarkdown } from "../../trazer/texto/markdown";
 import { MARCAS, type MarcaDaAnotacao, type TextoDaAnotacao } from "../modelo";
 import { textoSemEmendas } from "../somar";
@@ -130,7 +130,7 @@ export function textoDosPedacos(pedacos: readonly PedacoDeFora[], pular = 0): Te
     } else if (p.tipo === "texto") {
       const marcas = MARCAS.filter((m) => (m === "riscado" ? p.riscado : p.marcas?.includes(m)));
       saida.push({ texto: p.texto.replace(/[ \t]*\n[ \t]*/g, " "), ...(marcas.length ? { marcas } : {}), ...(p.marcaTexto ? { marcaTexto: p.marcaTexto } : {}) });
-    } else saida.push({ texto: p.textoOriginal });
+    } else saida.push({ texto: textoCorrido([p]) });
   }
   if (pular && saida[0]) saida[0] = { ...saida[0], texto: saida[0].texto.slice(pular) };
   return saida;

@@ -11,18 +11,23 @@
 //   a caixa de texto vira parágrafos no lugar dela.
 // - **não tem texto nem lugar:** não entra e fica em "não veio", com o conteúdo à vista para a pessoa
 //   refazer à mão: o comentário (com o texto dele), o endereço de um link (com o texto e o endereço), a
-//   imagem que não foi achada, a equação, o texto apagado no controle de alterações.
+//   imagem que não foi achada, a equação que não deu para ler, o texto apagado no controle de alterações.
 // - **é aparência:** não entra e não é listado, porque o modelo decide (a fonte, o tamanho, a cor, o
 //   tachado, o alinhamento, o recuo, a quebra de página feita à mão, a linha horizontal).
 // - **a quebra de linha dentro do bloco** (Shift+Enter no Word, <br>) vira um parágrafo novo, como no
 //   colar só o texto; no título, na célula e na nota, vira um espaço.
 
-import { ORDEM_DAS_MARCAS, textosDosBlocos, textoSimples, type Bloco, type BlocoDaAbertura, type Citacao, type Imagem, type ItemDeLista, type JuncaoDeCelulas, type Marca, type ObraCitada, type Referencia, type Trecho, type TrechoDaNota, type TrechoDeTexto } from "../../documento/modelo";
+import { ehFormula, ORDEM_DAS_MARCAS, textosDosBlocos, textoSimples, type Bloco, type BlocoDaAbertura, type Citacao, type Equacao, type Imagem, type ItemDeLista, type JuncaoDeCelulas, type Marca, type ObraCitada, type Referencia, type Trecho, type TrechoDaNota, type TrechoDeTexto, type TrechoDoResumo } from "../../documento/modelo";
+import { codigoNovo } from "../../documento/codigo-novo";
+import { CODIGO_DA_EQUACAO, semLinhasVazias } from "../../documento/equacao";
 import { normalizar } from "../../documento/tiptap";
 import { semControles } from "../../documento/texto-limpo";
 import { imagemDosBytes } from "../../editor/imagens";
+import { numeracaoDeFora } from "../../equacoes/de-fora";
+import { formulaEmTexto } from "../../equacoes/texto";
+import { separarEquacoes, type EquacaoAchada } from "./equacoes";
 import type { SugestaoDaConferencia } from "./reconhecer";
-import { comecoDoTexto, textoCorrido, type AvisoDeFora, type BlocoDeFora, type CelulaDeFora, type CitacaoDeFora, type DadosDeFora, type DocumentoDeFora, type ImagemDeFora, type ItemDeFora, type PedacoDeFora, type TextoDaAberturaDeFora } from "./forma";
+import { comecoDoTexto, textoCorrido, type AvisoDeFora, type BlocoDeFora, type CelulaDeFora, type CitacaoDeFora, type DadosDeFora, type DocumentoDeFora, type FormulaDeFora, type ImagemDeFora, type ItemDeFora, type PedacoDeFora, type ReferenciaDeFora, type TextoDeFora, type TextoDaAberturaDeFora } from "./forma";
 
 /** O que foi reconhecido, em números (a primeira parte da conferência). */
 export interface Reconhecido {
@@ -33,6 +38,8 @@ export interface Reconhecido {
   notas: number;
   tabelas: number;
   figuras: number;
+  /** As fórmulas na frase e as equações em linha própria (R27b). */
+  equacoes?: number;
   /** As citações que ficaram ligadas a uma obra (as do Pandoc com o .bib; 16c). */
   citacoes?: number;
   /** As listas de referências que o Apud monta das citações (o `{#refs}` do Pandoc; 16c). */
@@ -106,8 +113,10 @@ export const quantosAvisos = (c: Conferencia) => c.simples.reduce((n, l) => n + 
 export async function traduzir(doc: DocumentoDeFora, opcoes: OpcoesDoTradutor = {}): Promise<TextoTrazido> {
   const t = new Traducao(opcoes.prepararImagem ?? prepararComoVeio, new Map((doc.obras ?? []).map((o) => [o.chave, o.referencia])), opcoes.lerCaminho);
   for (const aviso of doc.avisos) t.avisar(aviso);
+  t.acharAsEquacoes(doc.blocos);
   for (const b of doc.blocos) await t.bloco(b);
   for (const a of doc.abertura ?? []) t.textoDaAbertura(a);
+  t.ligarAsReferencias();
   return {
     blocos: t.blocos,
     imagens: t.imagens,
@@ -130,6 +139,11 @@ class Traducao {
   private usadas = new Map<string, Referencia>();
   private simples = new Map<string, LinhaDaConferencia>();
   private naoVeio = new Map<string, LinhaDaConferencia>();
+  /** As equações com número que algum campo pode apontar, pelos marcadores delas (R27b); `linha`: a de cada linha com número próprio. */
+  private apontaveis = new Map<string, { de: FormulaDeFora; linha?: number }>();
+  /** Os códigos de quem foi apontado: o da equação e os das linhas. */
+  private codigos = new Map<FormulaDeFora, { id?: string; linhas: Map<number, string> }>();
+  private equacoes: { de: FormulaDeFora; bloco: Equacao }[] = [];
   /** O começo do bloco que está sendo traduzido, para os avisos de dentro dele. */
   private perto = "";
 
@@ -172,8 +186,14 @@ class Traducao {
       }
       case "paragrafo": {
         const tamanho = tamanhoDoConteudo(b.conteudo);
-        for (const parte of this.partes(b.conteudo)) {
-          this.blocos.push({ tipo: "paragrafo", trechos: parte });
+        for (const parte of linhasDe(b.conteudo).flatMap(separarEquacoes)) {
+          if ("equacao" in parte) {
+            this.equacao(parte.equacao);
+            continue;
+          }
+          const trechos = this.trechos(parte.pedacos);
+          if (!temTexto(trechos)) continue;
+          this.blocos.push({ tipo: "paragrafo", trechos });
           if (tamanho || b.propriedades) this.pistas[this.blocos.length - 1] = { ...(tamanho ? { tamanho } : {}), ...(b.propriedades ? { propriedades: true } : {}) };
           this.contagem.paragrafos++;
         }
@@ -210,10 +230,10 @@ class Traducao {
     this.perto = "";
     switch (a.tipo) {
       case "resumo": {
-        const ps = paragrafos(a.paragrafos);
+        const ps = a.paragrafos.map((p) => this.comFormulas(p)).filter(temTexto);
         if (ps.length > 1) this.avisar({ grupo: "simples", rotulo: "Resumo com mais de um parágrafo (ficou num só)", perto: comecoDoTexto(textoSimples(ps[0])) });
         const titulo = a.titulo ? textoSimples(this.soTexto(a.titulo)).trim() : "";
-        const trechos = normalizar(ps.flatMap((p, i) => (i ? [{ texto: " " }, ...p] : p))) as TrechoDeTexto[];
+        const trechos = normalizar(ps.flatMap((p, i) => (i ? [{ texto: " " }, ...p] : p))) as TrechoDoResumo[];
         this.abertura.push({ tipo: "resumo", idioma: a.idioma, ...(titulo ? { titulo } : {}), trechos, palavrasChave: a.palavrasChave });
         break;
       }
@@ -237,17 +257,100 @@ class Traducao {
 
   /** O conteúdo como texto com marcas, sem citação nem nota (a Abertura não as aceita): elas ficam como texto. */
   private soTexto(conteudo: PedacoDeFora[]): TrechoDeTexto[] {
-    return this.trechos(conteudo, "texto").filter((t): t is TrechoDeTexto => "texto" in t);
+    return this.comFormulas(conteudo).map((t) => {
+      if (!ehFormula(t)) return t;
+      const texto = formulaEmTexto(t.formula);
+      this.avisar({ grupo: "simples", rotulo: "Fórmula num texto da Abertura (ficou como texto)", detalhe: texto });
+      return { texto };
+    });
+  }
+
+  /** O mesmo, com as fórmulas: o resumo as aceita. */
+  private comFormulas(conteudo: PedacoDeFora[]): TrechoDoResumo[] {
+    return this.trechos(conteudo, "texto").filter((t): t is TrechoDoResumo => "texto" in t || ehFormula(t));
   }
 
   /** Os parágrafos de um conteúdo: cada quebra de linha começa um, e os vazios saem. */
   private partes(conteudo: PedacoDeFora[]): Trecho[][] {
-    const partes: PedacoDeFora[][] = [[]];
-    for (const p of conteudo) {
-      if (p.tipo === "quebra") partes.push([]);
-      else partes[partes.length - 1].push(p);
+    return linhasDe(conteudo).map((p) => this.trechos(p)).filter(temTexto);
+  }
+
+  // -------------------------------------------------------------------------
+  // As equações (R27b)
+
+  /** Antes de traduzir: a referência pode vir antes da equação que ela aponta. */
+  acharAsEquacoes(blocos: readonly BlocoDeFora[]) {
+    for (const b of blocos) {
+      if (b.tipo !== "paragrafo") continue;
+      for (const parte of linhasDe(b.conteudo).flatMap(separarEquacoes)) {
+        if (!("equacao" in parte) || !(parte.equacao.numero || parte.equacao.numeros)) continue;
+        const { de } = parte.equacao;
+        for (const m of de.marcadores ?? []) this.apontaveis.set(m, { de });
+        de.marcadoresDasLinhas?.forEach((ms, linha) => ms.forEach((m) => this.apontaveis.set(m, { de, linha })));
+      }
     }
-    return partes.map((p) => this.trechos(p)).filter(temTexto);
+  }
+
+  private equacao({ de, ...lida }: EquacaoAchada) {
+    const bloco: Equacao = { tipo: "equacao", formula: lida.codigo, ...numeracaoDeFora(lida) };
+    this.blocos.push(bloco);
+    this.equacoes.push({ de, bloco });
+    this.contarEquacao(de);
+  }
+
+  private contarEquacao(de: FormulaDeFora) {
+    this.contagem.equacoes = (this.contagem.equacoes ?? 0) + 1;
+    if (de.mudou) this.avisar({ grupo: "simples", rotulo: "Equação com um desenho de letra que não tem aqui (a letra veio, com outro desenho)", detalhe: formulaEmTexto(de.codigo) });
+  }
+
+  /** O código de uma equação (ou de uma linha dela) que alguém aponta. */
+  private codigoDaEquacao({ de, linha }: { de: FormulaDeFora; linha?: number }): string {
+    const c = this.codigos.get(de) ?? { linhas: new Map<number, string>() };
+    this.codigos.set(de, c);
+    const id = (linha === undefined ? c.id : c.linhas.get(linha)) ?? codigoNovo(CODIGO_DA_EQUACAO);
+    if (linha === undefined) c.id = id;
+    else c.linhas.set(linha, id);
+    return id;
+  }
+
+  /** Depois de traduzir: cada equação apontada ganha o código que a referência usa. */
+  ligarAsReferencias() {
+    for (const { de, bloco } of this.equacoes) {
+      const c = this.codigos.get(de);
+      if (!c) continue;
+      if (c.id) bloco.id = c.id;
+      if (!c.linhas.size) continue;
+      const linhas = Array.from({ length: Math.max(bloco.linhas?.length ?? 0, ...[...c.linhas.keys()].map((k) => k + 1)) }, (_, k) => ({ ...bloco.linhas?.[k], ...(c.linhas.has(k) ? { id: c.linhas.get(k) } : {}) }));
+      bloco.linhas = semLinhasVazias(linhas);
+    }
+  }
+
+  /**
+   * O campo que mostra o número de uma equação vira a referência "só o número": a palavra de antes fica como a pessoa escreveu. Os
+   * parênteses em volta saem, porque quem os põe é o modelo.
+   */
+  private referencia(p: ReferenciaDeFora, saida: Trecho[], proximo: TextoDeFora | undefined): boolean {
+    const alvo = this.apontaveis.get(p.marcador);
+    const escrito = /^([^\d([]*?\s*)([([]?)\s*(?:(?<!\p{L})(?:\p{L}|[IVXLC]{2,})[.\-–]?)?\d[\p{L}\d.\-–]*\s*[)\]]?$/u.exec(textoCorrido(p.escrito));
+    if (!alvo || !escrito) return false;
+    if (escrito[1]) saida.push({ texto: escrito[1] });
+    let linha = alvo.linha;
+    // "(3b)": o campo mostra o 3, e a letra vem escrita depois dele.
+    const letra = /^(\p{Ll}+)(?=[)\]\s.,;]|$)/u.exec(proximo?.texto ?? "")?.[1];
+    if (letra && linha === undefined) {
+      const k = alvo.de.numeros?.findIndex((n) => n?.endsWith(letra)) ?? -1;
+      if (k >= 0) {
+        linha = k;
+        proximo!.texto = proximo!.texto.slice(letra.length);
+      }
+    }
+    const antes = saida[saida.length - 1];
+    if (!escrito[2] && antes && "texto" in antes && /[([]$/.test(antes.texto) && /^[)\]]/.test(proximo?.texto ?? "")) {
+      antes.texto = antes.texto.slice(0, -1);
+      proximo!.texto = proximo!.texto.slice(1);
+    }
+    saida.push({ referenciaCruzada: { alvo: this.codigoDaEquacao({ de: alvo.de, ...(linha === undefined ? {} : { linha }) }), soNumero: true } });
+    return true;
   }
 
   private itens(itens: ItemDeFora[]): ItemDeLista[] {
@@ -309,8 +412,18 @@ class Traducao {
   /** Os trechos do Apud de um conteúdo de uma linha (título, célula, nota): a quebra vira espaço. */
   private trechos(conteudo: PedacoDeFora[], modo: "texto" | "nota" | "corrido" = "corrido"): Trecho[] {
     const saida: Trecho[] = [];
-    for (const p of conteudo) {
+    const pedacos = conteudo.map((p) => (p.tipo === "texto" ? { ...p } : p));
+    for (const [i, p] of pedacos.entries()) {
       if (p.tipo === "quebra") saida.push({ texto: " " });
+      else if (p.tipo === "formula") {
+        saida.push({ formula: p.codigo });
+        const numero = p.numero ?? p.numeros?.find(Boolean);
+        if (numero) saida.push({ texto: ` (${numero})` });
+        this.contarEquacao(p);
+      } else if (p.tipo === "referencia") {
+        const proximo = pedacos[i + 1];
+        if (modo === "texto" || !this.referencia(p, saida, proximo?.tipo === "texto" ? proximo : undefined)) saida.push(...this.comMarcas(p.escrito));
+      }
       else if (p.tipo === "citacao") {
         const ligada = modo === "texto" ? null : this.citacao(p);
         if (ligada) {
@@ -331,19 +444,24 @@ class Traducao {
         if (!temTexto(trechos)) continue;
         saida.push({ nota: { trechos } });
         this.contagem.notas++;
-      } else {
-        const marcas = new Set<Marca>();
-        for (const m of p.marcas ?? []) marcas.add(m);
-        // Um exclui o outro (R23): o arquivo de fora que traz os dois no mesmo trecho fica com o sobrescrito.
-        if (marcas.has("sobrescrito")) marcas.delete("subscrito");
-        const ordenadas = ORDEM_DAS_MARCAS.filter((m) => marcas.has(m));
-        saida.push({ texto: p.texto, ...(ordenadas.length ? { marcas: ordenadas } : {}) });
-      }
+      } else saida.push(...this.comMarcas([p]));
     }
     // Vários espaços seguidos (o Word os escreve com o espaço que não quebra) viram um; um espaço que não quebra sozinho fica.
     // Os caracteres de controle somem, e a quebra manual do Word (`\v`) vira espaço, como a quebra (R0c-1).
     const juntos = normalizar(saida).map((t) => ("texto" in t ? { ...t, texto: semControles(t.texto).replace(/[ \t\r\n]+/g, " ").replace(/[ \u00a0]{2,}/g, " ") } : t));
     return aparar(juntos);
+  }
+
+  private comMarcas(pedacos: readonly PedacoDeFora[]): TrechoDeTexto[] {
+    return pedacos.flatMap((p) => {
+      if (p.tipo !== "texto") return [];
+      const marcas = new Set<Marca>();
+      for (const m of p.marcas ?? []) marcas.add(m);
+      // Um exclui o outro (R23): o arquivo de fora que traz os dois no mesmo trecho fica com o sobrescrito.
+      if (marcas.has("sobrescrito")) marcas.delete("subscrito");
+      const ordenadas = ORDEM_DAS_MARCAS.filter((m) => marcas.has(m));
+      return [{ texto: p.texto, ...(ordenadas.length ? { marcas: ordenadas } : {}) }];
+    });
   }
 
   /** A citação ligada às obras do Apud; nula quando alguma obra dela não veio com o arquivo. */
@@ -366,6 +484,16 @@ class Traducao {
     comoEstavaEscrita.set(citacao, c.textoOriginal);
     return { citacao };
   }
+}
+
+/** O conteúdo partido nas quebras de linha. */
+function linhasDe(conteudo: readonly PedacoDeFora[]): PedacoDeFora[][] {
+  const linhas: PedacoDeFora[][] = [[]];
+  for (const p of conteudo) {
+    if (p.tipo === "quebra") linhas.push([]);
+    else linhas[linhas.length - 1].push(p);
+  }
+  return linhas;
 }
 
 /** O tamanho da letra de um parágrafo inteiro (16f): o mesmo em todo o texto, ou nulo. */
@@ -422,16 +550,21 @@ function textoDoBloco(b: BlocoDeFora): string {
 /** Como a citação que virou citação do programa estava escrita no arquivo: o reconhecimento precisa do texto quando ela vai para a Abertura, que não aceita citações. */
 const comoEstavaEscrita = new WeakMap<Citacao, string>();
 
-/** O texto com as marcas, sem citação nem nota (a Abertura não as aceita): elas ficam como texto, no lugar (R17c). */
-export function soOTexto(trechos: readonly Trecho[], aoTirarCitacao?: (escrita: string) => void): TrechoDeTexto[] {
-  const saida: TrechoDeTexto[] = [];
+/** O texto com as marcas, sem citação nem nota (a Abertura não as aceita): elas ficam como texto, no lugar (R17c). As fórmulas também. */
+export const soOTexto = (trechos: readonly Trecho[], aoTirarCitacao?: (escrita: string) => void): TrechoDeTexto[] =>
+  normalizar(textoComFormulas(trechos, aoTirarCitacao).map((t) => (ehFormula(t) ? { texto: formulaEmTexto(t.formula) } : t))) as TrechoDeTexto[];
+
+/** O mesmo, com as fórmulas: o resumo as aceita. */
+export function textoComFormulas(trechos: readonly Trecho[], aoTirarCitacao?: (escrita: string) => void): TrechoDoResumo[] {
+  const saida: TrechoDoResumo[] = [];
   for (const t of trechos) {
-    if ("texto" in t) saida.push({ ...t });
+    if ("texto" in t || ehFormula(t)) saida.push({ ...t });
     else if ("nota" in t) {
-      const nota = soOTexto(t.nota.trechos, aoTirarCitacao);
+      const nota = textoComFormulas(t.nota.trechos, aoTirarCitacao);
       if (!nota.length) continue;
       // A nota vem colada à palavra: no meio do texto, um espaço as separa.
-      if (saida.length && !/\s$/.test(saida[saida.length - 1].texto)) saida.push({ texto: " " });
+      const antes = saida[saida.length - 1];
+      if (antes && !("texto" in antes && /\s$/.test(antes.texto))) saida.push({ texto: " " });
       saida.push(...nota);
     } else {
       const escrita = "citacao" in t ? comoEstavaEscrita.get(t.citacao) : undefined;
@@ -440,7 +573,7 @@ export function soOTexto(trechos: readonly Trecho[], aoTirarCitacao?: (escrita: 
       saida.push({ texto: escrita });
     }
   }
-  return normalizar(saida) as TrechoDeTexto[];
+  return normalizar(saida) as TrechoDoResumo[];
 }
 
 /**

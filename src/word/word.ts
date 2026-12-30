@@ -46,6 +46,7 @@ import {
   NumberFormat,
   Packer,
   Tab,
+  Table,
   TabStopType,
   TextRun,
   UnderlineType,
@@ -79,6 +80,8 @@ import {
   termosEmOrdem,
 } from "../documento/modelo";
 import { linhasDoCodigo } from "../documento/equacao";
+import { formulaEmTexto } from "../equacoes/texto";
+import { emPontos } from "../forma/medidas";
 import { formaDasEquacoes, numerarEquacoes, numeroNaEquacao, semRecuoDepoisDaEquacao } from "../modelos/equacoes";
 import { entradasDoIndice, etiquetasDoIndice } from "../documento/indice";
 import { letrasDasPartes } from "../documento/partes";
@@ -124,7 +127,7 @@ import {
   referenciasDasNotas,
 } from "../citacoes/lista-a-mao";
 import { imagensDoTrabalho, pontoDaCitacaoLonga } from "../conversor/elementos";
-import { alvosDoTrabalho } from "../modelos/alvos";
+import { alvosDoTrabalho, type Alvo } from "../modelos/alvos";
 import {
   numeracaoPorCapitulo,
   numerarIlustracoes,
@@ -153,7 +156,9 @@ import {
   type Escrita,
   COMO_CODIGO,
   codigoDaFormulaNoWord,
+  type ReferenciaNoWord,
 } from "./corrido";
+import { equacaoNoWord, EquacoesDoWord, marcadorDaEquacao, sequenciaDasEquacoes } from "./equacoes";
 import {
   espacoEmTwips,
   estilosDoWord,
@@ -201,7 +206,7 @@ import {
 import type { PaginaDoWord, TituloDaSecao } from "./cabecalho";
 import { imagemNoWord } from "./imagens";
 import { tituloEmTrechos, type ItemDaLista } from "./listas";
-import { figuraNoWord, sequenciaDoRotulo, tabelaNoWord, type CapituloDaIlustracao, type ContextoDasIlustracoes, type PecaDaIlustracao } from "./ilustracoes";
+import { espacador, figuraNoWord, sequenciaDoRotulo, tabelaNoWord, type CapituloDaIlustracao, type ContextoDasIlustracoes, type PecaDaIlustracao } from "./ilustracoes";
 import {
   ehBlocoPronto,
   quebraMaisForte,
@@ -401,7 +406,8 @@ function montar(
 
   // As figuras e tabelas, numeradas (para a referência cruzada): o marcador de cada uma, pela ordem.
   const numeros = numerarIlustracoes(doTexto, modelo);
-  const equacoes = new Map(numerarEquacoes(doTexto, modelo).map((n) => [n.bloco, n]));
+  const equacoes = new Map(numerarEquacoes(doTexto, modelo).map((n, k) => [n.bloco, { ...n, ordem: k + 1 }]));
+  const equacoesDoWord = new EquacoesDoWord(emPontos(forma.texto.tamanho));
   const formaDasEquacoesDoModelo = formaDasEquacoes(modelo);
   const semRecuo = semRecuoDepoisDaEquacao(doTexto, modelo);
   const alvos = alvosDoTrabalho(doc, modelo);
@@ -413,6 +419,7 @@ function montar(
     : undefined;
   const escrita: Escrita = {
     notas,
+    equacoes: equacoesDoWord,
     citacoes,
     enfase: forma.citacoes.enfase,
     idioma: doc.dados.idioma,
@@ -426,8 +433,7 @@ function montar(
         const letra = alvo.parte?.letra;
         return letra ? { texto: texto.slice(0, -letra.length), campo, depois: letra } : { texto, campo };
       }
-      // O número da equação ainda é texto no Word (R27b): não há marcador nem campo.
-      if (alvo.bloco.tipo === "equacao") return { texto };
+      if (alvo.bloco.tipo === "equacao") return referenciaDaEquacao(alvo, texto);
       const marcador = marcadorDaSecao(alvos.secoesApontadas.get(alvo.bloco)!);
       // O número que o Word põe no título é o que o campo lê (\r); o resto ("seção") fica antes, em texto comum.
       if (alvo.numero && alvo.numeroDoApud)
@@ -485,6 +491,8 @@ function montar(
       ? capitulosDasIlustracoes(doc, forma, dentroDeParte)
       : new Map(),
   };
+  // R27b: as equações têm a contagem delas, e o modelo pode numerá-las por capítulo sem numerar assim as figuras.
+  const capitulosDasEquacoes = formaDasEquacoesDoModelo.porCapitulo ? capitulosDasIlustracoes(doc, forma, dentroDeParte) : new Map<Figura | Tabela | Equacao, CapituloDaIlustracao>();
   // R26a: as da página deitada cabem na largura dela.
   const ilustracoesDeitadas: ContextoDasIlustracoes = { ...ilustracoes, forma: formaDeitada(forma) };
   // A seção de cada folha em faixas e a soma das frações dela (para a medição).
@@ -623,6 +631,9 @@ function montar(
     if (deitar) saida.deitada = true;
     else delete saida.deitada;
   };
+  /** As tabelas das equações com número (R27b). */
+  const tabelasDeEquacao = new WeakSet<object>();
+  const acabaEmEquacao = (s: { paragrafos: readonly object[] }) => s.paragrafos.length > 0 && tabelasDeEquacao.has(s.paragrafos[s.paragrafos.length - 1]);
   const por = (p: ParagrafoDoWord) => {
     virarSePreciso();
     folhaComecada = deitar;
@@ -773,8 +784,11 @@ function montar(
     virarSePreciso();
     folhaComecada = deitar;
     for (const p of pecas) {
-      if (ehBlocoPronto(p)) saida.paragrafos.push(p);
-      else por(p);
+      if (!ehBlocoPronto(p)) por(p);
+      else {
+        if (acabaEmEquacao(saida)) por(espacador(0, 0, true));
+        saida.paragrafos.push(p);
+      }
     }
   }
 
@@ -950,7 +964,7 @@ function montar(
         referenciasParaWord(b);
         break;
       case "equacao":
-        for (const p of equacaoParaWord(b)) por(p);
+        porAEquacao(equacaoParaWord(b));
         break;
       case "figura":
       case "tabela": {
@@ -1013,6 +1027,8 @@ function montar(
   }
   fecharAsNotasDeFim();
   acertarOsVizinhos(secoes, fluxo);
+  // R27b: a tabela de uma equação não fecha o texto; o Word quer um parágrafo depois dela.
+  for (const s of secoes) if (acabaEmEquacao(s)) s.paragrafos.push(espacador(0, 0, false));
 
   // As notas de rodapé que recomeçam (a cada página, a cada capítulo) e as de fim, em algarismos e no fim da seção.
   const restart = continua
@@ -1095,6 +1111,7 @@ function montar(
       finais.flatMap((x, k) => (x.semNotasDeFim ? [k] : [])),
     );
     MARCAS_PROPRIAS.set(documento, marcas);
+    EQUACOES.set(documento, equacoesDoWord.guardadas);
     ITENS_DAS_LISTAS.set(
       documento,
       numeros.map((n, k) => ({
@@ -1309,36 +1326,68 @@ function montar(
     return mesmaMedida(tamanho, forma.texto.tamanho) ? undefined : { size: meiosPontos(tamanho) };
   }
 
-  /**
-   * A equação em linha própria, até a R27b: o código dela em texto, uma linha do código em cada parágrafo, com o número do lado e
-   * no alinhamento do modelo. O número do conjunto vai na última linha.
-   */
-  function equacaoParaWord(b: Equacao & NaPaginaDeitada): ParagrafoDoWord[] {
+  /** A equação em linha própria (equacoes.ts). A que o Apud não entende sai como o código dela, com o número do lado. */
+  function equacaoParaWord(b: Equacao & NaPaginaDeitada): (ParagrafoDoWord | Table)[] {
     const n = equacoes.get(b);
     if (!n) return [];
-    const f = formaDoParagrafo(modelo, "paragrafo", undefined);
-    const { numeroNaEsquerda, aEsquerda, colchetes } = formaDasEquacoesDoModelo;
-    const largura = twipsDeCm(larguraDaArea({}, (b.deitada ? ilustracoesDeitadas : ilustracoes).forma));
+    const daVez = (b.deitada ? ilustracoesDeitadas : ilustracoes).forma;
+    const largura = larguraDaArea({}, daVez);
+    if (n.leitura.formula) {
+      const { tamanho, margens } = daVez.pagina.impressa;
+      const capitulo = capitulosDasEquacoes.get(b);
+      return equacaoNoWord(n, n.ordem, {
+        forma,
+        daEquacao: formaDasEquacoesDoModelo,
+        equacoes: equacoesDoWord,
+        sequencia: sequenciaDasEquacoes(numeros.map((x) => sequenciaDoRotulo(x.rotulo))),
+        largura: largura * PONTOS_POR_CM,
+        altura: (tamanho.altura - margens.superior - margens.inferior) * PONTOS_POR_CM,
+        ...(capitulo ? { capitulo } : {}),
+      });
+    }
+    const { numeroNaEsquerda, colchetes } = formaDasEquacoesDoModelo;
+    const oNumero = n.numero === undefined ? [] : [new TextRun(numeroNaEquacao(n.numero, { colchetes }))];
     const linhas = linhasDoCodigo(b.formula).map(codigoDaFormulaNoWord);
     return linhas.map((codigo, i) => {
-      const numero = n.linhas ? n.linhas[i]?.numero : i === linhas.length - 1 ? n.numero : undefined;
-      const escrito = numero === undefined ? "" : numeroNaEquacao(numero, { colchetes });
       const formula = new TextRun({ text: codigo, ...COMO_CODIGO });
-      const separado = (...filhos: ParagraphChild[]) => filhos.flatMap((x, k) => (k ? [new TextRun({ children: [new Tab()] }), x] : [x]));
-      const oNumero = new TextRun(escrito);
-      const children = aEsquerda
-        ? !escrito
-          ? [formula]
-          : numeroNaEsquerda
-            ? separado(oNumero, formula)
-            : separado(formula, oNumero)
-        : [...(numeroNaEsquerda && escrito ? [oNumero] : []), new TextRun({ children: [new Tab()] }), formula, ...(!numeroNaEsquerda && escrito ? [new TextRun({ children: [new Tab()] }), oNumero] : [])];
-      const tabStops = [
-        ...(aEsquerda ? (numeroNaEsquerda ? [{ type: TabStopType.LEFT, position: twipsDeCm(1.5) }] : []) : [{ type: TabStopType.CENTER, position: Math.round(largura / 2) }]),
-        ...(numeroNaEsquerda ? [] : [{ type: TabStopType.RIGHT, position: largura }]),
-      ];
-      return noFluxo(f, { alignment: AlignmentType.LEFT, indent: { firstLine: 0 }, tabStops, ...(i < linhas.length - 1 ? { keepNext: true } : {}), children });
+      const numero = i === linhas.length - 1 ? oNumero : [];
+      const tab = numero.length ? [new TextRun({ children: [new Tab()] })] : [];
+      return noFluxo(formaDoParagrafo(modelo, "paragrafo", undefined), {
+        alignment: AlignmentType.LEFT,
+        indent: { firstLine: 0 },
+        tabStops: [numeroNaEsquerda ? { type: TabStopType.LEFT, position: twipsDeCm(1.5) } : { type: TabStopType.RIGHT, position: twipsDeCm(largura) }],
+        ...(i < linhas.length - 1 ? { keepNext: true } : {}),
+        children: numeroNaEsquerda ? [...numero, ...tab, formula] : [formula, ...tab, ...numero],
+      });
     });
+  }
+
+  /** A equação no texto. Entre duas tabelas seguidas vai um parágrafo de 1 pt: sem ele, o Word as juntaria numa só. */
+  function porAEquacao(pecas: (ParagrafoDoWord | Table)[]) {
+    if (!pecas.length) return;
+    virarSePreciso();
+    folhaComecada = deitar;
+    for (const p of pecas) {
+      if (!(p instanceof Table)) {
+        por(p);
+        continue;
+      }
+      if (quebraPendente || espacoPendente || saida.paragrafos[saida.paragrafos.length - 1] instanceof Table) por(espacador(0, 0, true));
+      saida.paragrafos.push(p);
+      tabelasDeEquacao.add(p);
+    }
+  }
+
+  /** A referência a uma equação: o campo mostra o número dela, e "equação (", a letra da linha e o ")" vão em texto. */
+  function referenciaDaEquacao(alvo: Alvo, texto: string): ReferenciaNoWord {
+    const n = equacoes.get(alvo.bloco as Equacao);
+    if (!n?.leitura.formula || !alvo.numero || alvo.equacao?.semNumero) return { texto };
+    const linha = n.linhas ? (alvo.equacao?.linha ?? n.linhas.findIndex((l) => l.numero !== undefined)) : undefined;
+    const doNumero = n.numero ?? (linha === undefined ? undefined : n.linhas?.[linha]?.numero);
+    const onde = doNumero === undefined ? -1 : texto.lastIndexOf(doNumero);
+    if (doNumero === undefined || onde < 0) return { texto };
+    const marcador = marcadorDaEquacao(n.ordem, n.numero === undefined ? linha : undefined);
+    return { antes: texto.slice(0, onde), texto: doNumero, depois: texto.slice(onde + doNumero.length), campo: `REF ${marcador} \\h` };
   }
 
   /** R6k-3: guarda o espaço da entrelinha do parágrafo e se ele tem letra própria, para acertar os vizinhos no fim. */
@@ -1662,8 +1711,8 @@ function capitulosDasIlustracoes(
   doc: Documento,
   forma: FormaResolvida,
   dentroDeParte: Set<Bloco>,
-): Map<Figura | Tabela, CapituloDaIlustracao> {
-  const saida = new Map<Figura | Tabela, CapituloDaIlustracao>();
+): Map<Figura | Tabela | Equacao, CapituloDaIlustracao> {
+  const saida = new Map<Figura | Tabela | Equacao, CapituloDaIlustracao>();
   let parte = false;
   let capitulo = 0;
   let pelaWord = false;
@@ -1679,7 +1728,7 @@ function capitulosDasIlustracoes(
       // Depois deles, e antes do capítulo seguinte, a sequência do Word pode ter recomeçado: o número sai escrito.
       parte = false;
       pelaWord = false;
-    } else if (b.tipo === "figura" || b.tipo === "tabela") {
+    } else if (b.tipo === "figura" || b.tipo === "tabela" || b.tipo === "equacao") {
       saida.set(b, !parte && capitulo > 0 && pelaWord ? "campo" : "escrito");
     }
   }
@@ -1692,6 +1741,12 @@ const SEM_NOTAS_DE_FIM = new WeakMap<Document, number[]>();
 /** As marcas próprias das notas das afiliações (*, †...), pela ordem das chamadas (pos.ts). */
 const MARCAS_PROPRIAS = new WeakMap<Document, string[]>();
 
+/** Os pontos de um centímetro. */
+const PONTOS_POR_CM = 72 / 2.54;
+
+/** As equações, no lugar das caixas delas (equacoes.ts, pos.ts). */
+const EQUACOES = new WeakMap<Document, readonly string[]>();
+
 /** As legendas que as listas de ilustrações e de tabelas escrevem (listas.ts). */
 const ITENS_DAS_LISTAS = new WeakMap<Document, ItemDaLista[]>();
 
@@ -1699,7 +1754,7 @@ const ITENS_DAS_LISTAS = new WeakMap<Document, ItemDaLista[]>();
 function textoDoTitulo(trechos: Trecho[], idioma: string): string {
   return comAspasCurvas(
     trechos
-      .map((t) => (ehTexto(t) ? t.texto : ehFormula(t) ? codigoDaFormulaNoWord(t.formula) : ""))
+      .map((t) => (ehTexto(t) ? t.texto : ehFormula(t) ? formulaEmTexto(t.formula) : ""))
       .join("")
       .replace(/\s+/g, " ")
       .trim(),
@@ -1752,6 +1807,7 @@ export async function documentoParaWord(
     semNotasDeFim: SEM_NOTAS_DE_FIM.get(documento) ?? [],
     marcas: MARCAS_PROPRIAS.get(documento) ?? [],
     itens: ITENS_DAS_LISTAS.get(documento) ?? [],
+    equacoes: EQUACOES.get(documento) ?? [],
   });
 }
 

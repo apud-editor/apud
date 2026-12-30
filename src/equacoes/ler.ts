@@ -548,6 +548,9 @@ class Leitor {
         } else if (/^\\\s$/.test(comando)) {
           this.i += 2;
           por(" ");
+        } else if (comando === "\\textasciitilde") {
+          this.andarComando(comando);
+          por("~");
         } else {
           const efeito = EFEITOS.get(comando);
           if (efeito?.faz === "espaco") {
@@ -863,3 +866,11 @@ export function lerFormula(codigo: string): Leitura {
 
 /** A fórmula não tem nada para desenhar: a pessoa ainda não escreveu. */
 export const formulaVazia = (codigo: string): boolean => !semCifroes(codigo);
+
+/** As peças que, na ponta de um grupo, o deixam igual ao que está solto. */
+const LETRA_NA_PONTA = new Set<No["tipo"]>(["letra", "numero", "fracao", "raiz", "acento", "traco", "texto", "riscar", "caixa"]);
+/** O grupo entre chaves não muda o espaço de nada: as duas pontas são letras. */
+export function grupoSemEfeito(nos: readonly No[]): boolean {
+  const ehLetra = (n: No | undefined): boolean => !!n && (LETRA_NA_PONTA.has(n.tipo) || (n.tipo === "indices" && ehLetra(n.base)) || (n.tipo === "grupo" && grupoSemEfeito(n.nos)));
+  return ehLetra(nos[0]) && ehLetra(nos[nos.length - 1]) && !nos.some((n) => n.tipo === "tamanho");
+}

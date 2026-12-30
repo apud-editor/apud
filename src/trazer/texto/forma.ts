@@ -12,6 +12,8 @@
 
 import { strFromU8 } from "fflate";
 import type { DadosDoTrabalho, Localizador, Referencia } from "../../documento/modelo";
+import type { EquacaoDeFora } from "../../equacoes/de-fora";
+import { formulaEmTexto } from "../../equacoes/texto";
 
 /** As marcas que o texto de fora pode ter. O sublinhado (R15a) é o que a pessoa pôs: o leitor de cada formato não conta o de um link. */
 export type MarcaDeFora = "negrito" | "italico" | "sublinhado" | "sobrescrito" | "subscrito";
@@ -67,7 +69,28 @@ export interface CitacaoDeFora {
   textoOriginal: string;
 }
 
-export type PedacoDeFora = TextoDeFora | NotaDeFora | QuebraDeFora | CitacaoDeFora;
+/**
+ * Uma fórmula (R27b), já no código que o Apud guarda. A que está numa linha só dela vira um bloco (equacoes.ts); onde só cabe
+ * texto (o título, a célula, a nota, a lista), ela corre na frase.
+ */
+export interface FormulaDeFora extends EquacaoDeFora {
+  tipo: "formula";
+  /** O arquivo a põe numa linha só dela, mesmo no meio de um parágrafo. */
+  propria?: true;
+  /** Os marcadores do Word em volta dela e do número: por eles se acha quem a aponta. */
+  marcadores?: string[];
+  /** Os de cada linha, na equação com um número por linha. */
+  marcadoresDasLinhas?: string[][];
+}
+
+/** Um campo do Word que mostra o número de uma equação: vira referência cruzada, ou fica como está escrito (`escrito`). */
+export interface ReferenciaDeFora {
+  tipo: "referencia";
+  marcador: string;
+  escrito: PedacoDeFora[];
+}
+
+export type PedacoDeFora = TextoDeFora | NotaDeFora | QuebraDeFora | CitacaoDeFora | FormulaDeFora | ReferenciaDeFora;
 
 /** Um item de lista: os parágrafos dele (o primeiro com o marcador) e as listas de dentro. */
 export interface ItemDeFora {
@@ -138,7 +161,7 @@ export type BlocoDeFora =
 
 /**
  * O que o leitor achou e não cabe em bloco nenhum, para a conferência: um comentário, o endereço de um
- * link, uma equação. `grupo` diz onde ele aparece: "simples" (o texto veio, mas como texto simples) ou
+ * link, uma equação que não deu para ler. `grupo` diz onde ele aparece: "simples" (o texto veio, mas como texto simples) ou
  * "naoVeio" (não entrou no trabalho).
  */
 export interface AvisoDeFora {
@@ -195,7 +218,7 @@ export function formatoPelosBytes(b: Uint8Array): ImagemDeFora["formato"] | null
 /** O texto corrido de pedaços (sem as notas e com a quebra como espaço), para os avisos e a contagem. */
 export function textoCorrido(pedacos: readonly PedacoDeFora[]): string {
   return pedacos
-    .map((p) => (p.tipo === "texto" ? p.texto : p.tipo === "quebra" ? " " : p.tipo === "citacao" ? p.textoOriginal : ""))
+    .map((p) => (p.tipo === "texto" ? p.texto : p.tipo === "quebra" ? " " : p.tipo === "citacao" ? p.textoOriginal : p.tipo === "formula" ? formulaEmTexto(p.codigo) : p.tipo === "referencia" ? textoCorrido(p.escrito) : ""))
     .join("")
     .replace(/\s+/g, " ")
     .trim();

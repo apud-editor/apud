@@ -66,7 +66,8 @@ import { arranjoDasPartes } from "../forma/figura-com-partes";
 import { letraNaFigura } from "../modelos/partes-da-figura";
 import { larguraDaFigura } from "../conversor/elementos";
 import type { NumeroDaIlustracao } from "../modelos/ilustracoes";
-import { codigoDaFormulaNoWord, corrido, marcadorDaIlustracao, marcadorDoNumero, type Escrita } from "./corrido";
+import { corrido, marcadorDaIlustracao, marcadorDoNumero, type Escrita } from "./corrido";
+import { formulaEmTexto } from "../equacoes/texto";
 import { espacoEmTwips, ESTILOS } from "./estilos";
 import { imagemNoWord } from "./imagens";
 import { larguraDoTexto } from "./largura-do-texto";
@@ -75,7 +76,7 @@ import type { ParagrafoDoWord } from "./secoes";
 
 /** O texto de uma célula, sem as marcas (as citações já montadas), para a largura estimada. */
 function textoSimples(trechos: Trecho[], e: Escrita): string {
-  return trechos.map((t) => (ehCitacao(t) ? e.citacoes.montada(t.citacao).pedacos.map((p) => p.texto).join("") : ehTexto(t) ? t.texto : ehFormula(t) ? codigoDaFormulaNoWord(t.formula) : "")).join("");
+  return trechos.map((t) => (ehCitacao(t) ? e.citacoes.montada(t.citacao).pedacos.map((p) => p.texto).join("") : ehTexto(t) ? t.texto : ehFormula(t) ? formulaEmTexto(t.formula) : "")).join("");
 }
 
 /** O que a ilustração vira no Word: parágrafos e, na tabela, a tabela do Word. */
@@ -214,7 +215,7 @@ function rodape(b: Figura | Tabela, f: FormaDaIlustracao, c: ContextoDasIlustrac
 }
 
 /** O parágrafo de 1 pt que leva o espaço antes ou depois de uma tabela na ponta da ilustração. */
-const espacador = (antes: number, depois: number, comOProximo: boolean): ParagrafoDoWord => ({
+export const espacador = (antes: number, depois: number, comOProximo: boolean): ParagrafoDoWord => ({
   style: ESTILOS.imagem,
   spacing: { before: antes, after: depois, line: 20, lineRule: LineRuleType.EXACT },
   ...(comOProximo ? { keepNext: true } : {}),
