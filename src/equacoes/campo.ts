@@ -538,7 +538,9 @@ export class CampoDaFormula {
 
   /** Uma mudança que a própria MathLive fez (apagar). */
   private aoEntrar = () => {
-    if (this.calado) return;
+    // No LaTeX digitado e na que só se muda pelo código, a peça mostra o que o programa guardou, e não o contrário. Ela avisa um
+    // instante depois da mudança: sem isto, o aviso atrasado trocava o código guardado pelo pedaço que estava à vista.
+    if (this.calado || this.latex || !this.fiel) return;
     this.entregar();
   };
 

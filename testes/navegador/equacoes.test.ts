@@ -128,6 +128,8 @@ const FEITOS: Caso[] = [
   ["a/b/c", "", (p) => p.digitar("a/b/c+1"), "\\frac{\\frac{a}{b}}{c}+1"],
   ["n!/k!", "", (p) => p.digitar("n!/k!+1"), "\\frac{n!}{k!}+1"],
   ["um comando pela metade se guarda ao fechar", "", async (p) => (await fazer(p, `emLatex("a=b\\\\hspace{2")`), fazer(p, "K.terminar()")), "a=b\\hspace{2}"],
+  // A MathLive avisa da mudança um instante depois, e num computador lento isso chega com o código já guardado.
+  ["e o aviso atrasado da peça não o apaga", "", async (p) => (await fazer(p, `emLatex("a=b\\\\hspace{2")`), fazer(p, `(K.terminar(), document.querySelector("math-field").dispatchEvent(new InputEvent("input", { bubbles: true })))`)), "a=b\\hspace{2}"],
   ["_k sem chaves, em LaTeX, e o Backspace", "", async (p) => (await fazer(p, `emLatex("\\\\frac{a}{b}+m_k")`), await p.tecla("Backspace"), p.digitar("2+c")), "\\frac{a}{b}+m_2+c"],
   ["o Backspace na segunda linha de uma matriz, em LaTeX", "", async (p) => (await fazer(p, `emLatex("\\\\begin{pmatrix}a&b\\\\\\\\k")`), await p.tecla("Backspace"), p.digitar("c&d")), "\\begin{pmatrix}a&b\\\\c&d\\end{pmatrix}"],
   ["uma lista entre chaves, em LaTeX", "", (p) => fazer(p, `emLatex("\\\\sqrt{x}+x_{1,2,3}")`), "\\sqrt{x}+x_{1,2,3}"],
