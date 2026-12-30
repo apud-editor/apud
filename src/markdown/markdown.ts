@@ -29,7 +29,7 @@
 // As expressões latinas das notas (Ibid., Id.) saem por extenso: dependem da
 // página, que o Markdown não tem.
 
-import { textoDe } from "../documento/lista";
+import { comTexto, textoDe } from "../documento/lista";
 import { soTemTexto, tituloDoComecoDe } from "../documento/titulo-do-comeco";
 import {
   ehCitacao,
@@ -49,6 +49,7 @@ import {
   type Figura,
   type ItemDeLista,
   type Lista,
+  type Paragrafo,
   type ObraCitada,
   type Referencia,
   type Resumo,
@@ -79,6 +80,8 @@ import { citacoesDoTrabalho } from "../percurso/citacoes";
 import { blocosDentroDeParte, formasDosTitulos, numeroETexto, temConteudo } from "../percurso/titulos";
 import { chavesLegiveis } from "../referencias/chave";
 import { formaDasEquacoes, numerarEquacoes } from "../modelos/equacoes";
+import { fechoDoRotulo, nomePedeParenteses, type NumeroDoEnunciado } from "../modelos/enunciados";
+import { prepararEnunciados, ultimoTextoDoBloco, type PapelNoEnunciado } from "../percurso/enunciados";
 import { equacaoEmMarkdown, formulaNaCelula, formulaNaFraseEmMarkdown } from "./equacoes";
 import { caminhoDoLink, escapar, escrever, linhaDeTitulo, marcar, pecaBruta, pecaDeTexto, temTexto, type MarcasDoMarkdown, type Peca } from "./inline";
 
@@ -121,12 +124,15 @@ const FORMATO = "Markdown";
 const EXTENSAO_DA_IMAGEM: Record<string, string> = { png: "png", jpeg: "jpg", gif: "gif", webp: "webp", svg: "svg", pdf: "pdf" };
 
 /** O .md do trabalho: o texto, as imagens e as obras do .bib. */
-export function documentoParaMarkdown(doc: Documento, modeloDoTrabalho: ModeloResolvido, opcoes: OpcoesDoMarkdown = {}): ResultadoDoMarkdown {
-  const doTexto = textoDe(doc);
-  const forma = formaResolvida(modeloDoTrabalho, doc.dados.idioma);
+export function documentoParaMarkdown(original: Documento, modeloDoTrabalho: ModeloResolvido, opcoes: OpcoesDoMarkdown = {}): ResultadoDoMarkdown {
+  const forma = formaResolvida(modeloDoTrabalho, original.dados.idioma);
   const modelo = forma.modelo;
+  // R27c: o rótulo de cada enunciado é, daqui em diante, um parágrafo; quem segue a ordem das citações lê o original.
+  const enunciados = prepararEnunciados(textoDe(original), modelo);
+  const doc = original.blocos.some((b) => b.tipo === "enunciado") ? comTexto(original, enunciados.blocos) : original;
+  const doTexto = textoDe(doc);
   const comoPandoc = opcoes.citacoesComo === "pandoc";
-  const citacoes = citacoesDoTrabalho(doc, modelo, opcoes.citacoes);
+  const citacoes = citacoesDoTrabalho(original, modelo, opcoes.citacoes);
   const prontas = opcoes.listas;
   if (citacoes.notasPedemReferencias && !prontas) throw new Error("falta a lista de referências pronta (citacoes/lista.ts) para escrever as notas");
   const referenciasDasNotasDoTrabalho = citacoes.notasPedemReferencias ? referenciasDasNotas(prontas, doTexto) : undefined;
@@ -141,9 +147,9 @@ export function documentoParaMarkdown(doc: Documento, modeloDoTrabalho: ModeloRe
 
   const numeros = numerarIlustracoes(doTexto, modelo);
   const numeroDe = new Map(numeros.map((n) => [n.bloco, n]));
-  const equacoes = new Map(numerarEquacoes(doTexto, modelo).map((n) => [n.bloco, n]));
+  const equacoes = new Map(numerarEquacoes(textoDe(original), modelo).map((n) => [n.bloco, n]));
   const formaDasEquacoesDoModelo = formaDasEquacoes(modelo);
-  const alvos = alvosDoTrabalho(doc, modelo);
+  const alvos = alvosDoTrabalho(original, modelo);
   const dentroDeParte = blocosDentroDeParte(doc);
   const formasDosTitulosDoTexto = formasDosTitulos(doc, modelo, dentroDeParte);
   const letras = letrasDasPartes(doTexto);
@@ -318,6 +324,29 @@ export function documentoParaMarkdown(doc: Documento, modeloDoTrabalho: ModeloRe
     bloco(escrever(pecasDosTrechos(trechos)));
   };
 
+  /** "**Teorema 2.1** (Banach)." (R27c). O texto sai como a pessoa o escreveu: o itálico da norma é da página. */
+  const rotulo = (e: NumeroDoEnunciado): Peca[] => {
+    const cabeca = `${e.palavra}${e.numero === undefined ? "" : ` ${e.numero}`}`;
+    const fecho = fechoDoRotulo(e);
+    if (!e.nome.length) return [pecaDeTexto(cabeca + fecho, { negrito: true })];
+    const nome = pecasDosTrechos(e.nome);
+    if (!e.nomeEntreParenteses) return [...marcar([pecaDeTexto(`${cabeca} `), ...nome], { negrito: true }), ...(fecho ? [pecaDeTexto(fecho, { negrito: true })] : [])];
+    // A citação do Pandoc ganha os parênteses quando ele a monta.
+    const escrito = nome.length === 1 && nome[0].bruto && comoPandoc ? "()" : nome.map((p) => (p.marcas?.sobrescrito || p.bruto ? "" : p.texto)).join("");
+    const [abre, fecha] = nomePedeParenteses(e, escrito) ? ["(", ")"] : ["", ""];
+    return [pecaDeTexto(cabeca, { negrito: true }), pecaDeTexto(` ${abre}`), ...nome, ...(fecha + fecho ? [pecaDeTexto(fecha + fecho)] : [])];
+  };
+  /** O sinal do fim da demonstração, depois deste texto. */
+  const comOFim = (texto: Trecho[] | undefined, b: Bloco): Peca[] => {
+    const papel = enunciados.papeis.get(b);
+    return papel?.ultimo && papel.e.fim && texto === ultimoTextoDoBloco(b) ? [pecaDeTexto(` ${papel.e.fim}`)] : [];
+  };
+  const paragrafoDoEnunciado = (b: Paragrafo, papel: PapelNoEnunciado) => {
+    const doRotulo = papel.rotulo ? rotulo(papel.e) : [];
+    if (papel.rotulo === "sozinho") bloco(escrever(doRotulo));
+    else bloco(escrever([...doRotulo, ...(doRotulo.length ? [pecaDeTexto(" ")] : []), ...pecasDosTrechos(b.trechos), ...comOFim(b.trechos, b)]));
+  };
+
   const lista = (b: Lista) => {
     const linhas: string[] = [];
     const itens = (itensDaLista: ItemDeLista[], nivel: number) => {
@@ -326,9 +355,9 @@ export function documentoParaMarkdown(doc: Documento, modeloDoTrabalho: ModeloRe
         const [primeiro, ...seguintes] = [item.trechos, ...(item.maisParagrafos ?? [])].filter(temConteudo);
         if (primeiro) {
           const marcador = b.sequencia ? `${k + 1}.` : "-";
-          linhas.push(`${recuo}${marcador} ${escrever(pecasDosTrechos(primeiro), { recuo: `${recuo}    ` })}`);
+          linhas.push(`${recuo}${marcador} ${escrever([...pecasDosTrechos(primeiro), ...comOFim(primeiro, b)], { recuo: `${recuo}    ` })}`);
           // Os parágrafos seguintes do item, sem marcador, no recuo do texto dele.
-          for (const p of seguintes) linhas.push("", `${recuo}    ${escrever(pecasDosTrechos(p), { recuo: `${recuo}    ` })}`);
+          for (const p of seguintes) linhas.push("", `${recuo}    ${escrever([...pecasDosTrechos(p), ...comOFim(p, b)], { recuo: `${recuo}    ` })}`);
         }
         if (item.subitens?.length) itens(item.subitens, nivel + 1);
       });
@@ -346,7 +375,7 @@ export function documentoParaMarkdown(doc: Documento, modeloDoTrabalho: ModeloRe
       forma.citacoes.enfase,
     );
     const semEnfase = (ts: Trecho[]) => pecasDosTrechos(ts);
-    const textos = paragrafos.map((p, k) => escrever(semEnfase(k === paragrafos.length - 1 ? pontoDaCitacaoLonga(p, c.ponto) : p)));
+    const textos = paragrafos.map((p, k) => escrever(k === paragrafos.length - 1 ? [...semEnfase(pontoDaCitacaoLonga(p, c.ponto)), ...comOFim(ultimoTextoDoBloco(b), b)] : semEnfase(p)));
     bloco(textos.map((t) => t.split("\n").map((l) => `> ${l}`.trimEnd()).join("\n")).join("\n>\n"));
   };
 
@@ -582,7 +611,7 @@ export function documentoParaMarkdown(doc: Documento, modeloDoTrabalho: ModeloRe
   for (let i = 0; i < doTexto.length; i++) {
     const b = doTexto[i];
     if (!BLOCOS_DO_MARKDOWN.has(b.tipo)) {
-      opcoes.avisar?.(avisoDoBlocoQueNaoSai(i, b.tipo, FORMATO));
+      opcoes.avisar?.(avisoDoBlocoQueNaoSai(enunciados.indices[i], b.tipo, FORMATO));
       continue;
     }
     switch (b.tipo) {
@@ -590,7 +619,8 @@ export function documentoParaMarkdown(doc: Documento, modeloDoTrabalho: ModeloRe
         titulo(b);
         break;
       case "paragrafo":
-        paragrafo(b.trechos);
+        if (!enunciados.papeis.has(b)) paragrafo(b.trechos);
+        else if (temConteudo(b.trechos)) paragrafoDoEnunciado(b, enunciados.papeis.get(b)!);
         break;
       case "lista":
         lista(b);
@@ -627,6 +657,9 @@ export function documentoParaMarkdown(doc: Documento, modeloDoTrabalho: ModeloRe
       default:
         break;
     }
+    // R27c: a demonstração que acaba numa equação, numa figura ou numa tabela tem o sinal na linha de baixo.
+    const papel = enunciados.papeis.get(b);
+    if (papel?.ultimo && papel.e.fim && !ultimoTextoDoBloco(b)) bloco(papel.e.fim);
     fecharBloco();
   }
 

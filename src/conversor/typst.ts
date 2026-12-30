@@ -752,7 +752,7 @@ export function documentoParaTypst(original: Documento, modeloDoTrabalho: Modelo
     // 6a-1 (decisão 33): um tipo de bloco que este conversor não sabe escrever (as equações, depois da V2)
     // não sai, e a exportação continua; quem exporta recebe o aviso.
     if (!BLOCOS_DO_TYPST.has(b.tipo)) {
-      opcoes.avisar?.(avisoDoBlocoQueNaoSai(i, b.tipo, "PDF"));
+      opcoes.avisar?.(avisoDoBlocoQueNaoSai(enunciados.indices[i], b.tipo, "PDF"));
       l(`// O bloco ${i + 1} (${String(b.tipo).replace(/[^\p{L}\p{N}]/gu, "")}): este conversor ainda não o escreve.`);
       continue;
     }

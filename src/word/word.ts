@@ -912,7 +912,7 @@ function montar(
     }
     if (b.deitada) deitarOuNao(true);
     if (!BLOCOS_DO_WORD.has(b.tipo)) {
-      opcoes.avisar?.(avisoDoBlocoQueNaoSai(i, b.tipo, FORMATO));
+      opcoes.avisar?.(avisoDoBlocoQueNaoSai(enunciados.indices[i], b.tipo, FORMATO));
       continue;
     }
     switch (b.tipo) {
