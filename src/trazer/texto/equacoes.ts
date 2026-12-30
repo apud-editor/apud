@@ -19,8 +19,16 @@ export interface EquacaoAchada extends EquacaoDeFora {
 type Parte = { pedacos: PedacoDeFora[] } | { equacao: EquacaoAchada };
 
 const vazio = (pedacos: readonly PedacoDeFora[]) => pedacos.every((p) => p.tipo === "texto" && !p.texto.trim());
-/** O número do lado da equação: entre parênteses ou colchetes, com algum algarismo, e não uma medida ("(3)", "[2.1]", "(A.4b)"). */
-export const numeroDoLado = (texto: string): string | undefined => (/^\s*[([]\s*(?!0)[^\d]*\d.*[)\]]\s*$/.test(texto) ? numeroEscrito(texto) : undefined);
+/** Um ano, como o de uma citação ("(2019)", "(1905a)"): nenhum trabalho chega a tantas equações. */
+const ANO = /^(?:1[5-9]|20)\d\d\p{L}?$/u;
+/**
+ * O número do lado da equação: entre parênteses ou colchetes, com algum algarismo, e não uma medida nem um ano ("(3)", "[2.1]",
+ * "(A.4b)"). O "(0.1)" é o da equação que vem antes do primeiro capítulo.
+ */
+export function numeroDoLado(texto: string): string | undefined {
+  const numero = /^\s*[([]\s*(?!0(?![.\-–][1-9]))[^\d]*\d.*[)\]]\s*$/.test(texto) ? numeroEscrito(texto) : undefined;
+  return numero && !ANO.test(numero) ? numero : undefined;
+}
 /** Um número vem logo depois do outro ("(2.1)" e "(2.2)", "(3a)" e "(3b)")? */
 function segue(antes: string, depois: string): boolean {
   const partir = (n: string) => /^(.*?)(\d+)(\p{L}*)$/u.exec(n);
@@ -64,7 +72,8 @@ export function separarEquacoes(pedacos: readonly PedacoDeFora[]): Parte[] {
     if (ultima && p.tipo === "texto" && p.texto.trim()) {
       // O que vem colado na equação é dela: o número e a pontuação.
       const m = /^\s*([([]\s*[\p{L}\d.\-–]+\s*[)\]])?\s*([.,;:](?!\S))?\s*/u.exec(p.texto);
-      const numero = m?.[1] ? numeroDoLado(m[1]) : undefined;
+      // Seguido de mais texto, ele é da frase ("(5) mostrou que…"): tirá-lo comeria uma parte dela.
+      const numero = m?.[1] && (m[2] || m[0].length === p.texto.length) ? numeroDoLado(m[1]) : undefined;
       if (numero && !ultima.numeros) ultima.numero = numero;
       if (m && (numero || !m[1])) {
         ultima.codigo = comPontuacao(ultima.codigo, m[2] ?? "");
@@ -80,6 +89,13 @@ export function separarEquacoes(pedacos: readonly PedacoDeFora[]): Parte[] {
   fechar();
   return saida;
 }
+
+/** O texto de uma legenda que é mesmo de uma tabela, e não o rótulo de uma equação ("Equação 3"). */
+export const legendaDeTabela = (legenda: readonly PedacoDeFora[]): boolean => !/^\s*(?:equa|eq\.|f[oó]rmula)/i.test(textoCorrido(legenda));
+
+/** O rótulo de uma tabela escrito à mão, sem o estilo de legenda: "Tabela 1 – Valores", ou só "Tabela 1", com o título na linha de baixo. */
+export const rotuloDeTabela = (p: readonly PedacoDeFora[], { sozinho = false } = {}): boolean => (sozinho ? /^\s*(?:tabela|quadro|table|tabla|cuadro)\s+\d[\d.]*\s*$/i : /^\s*(?:tabela|quadro|table|tabla|cuadro)\s+\d[\d.]*\s*(?:[-–—:|]|$)/i).test(textoCorrido(p));
+export const fonteDeTabela = (p: readonly PedacoDeFora[]): boolean => /^\s*(?:fonte|source|fuente)\s*:/i.test(textoCorrido(p));
 
 /** A equação de cada linha da tabela que só põe o número no lugar; null quando ela é uma tabela de verdade. */
 export function equacoesDaTabela(linhas: readonly CelulaDeFora[][]): { linha: number; formula: FormulaDeFora }[] | null {

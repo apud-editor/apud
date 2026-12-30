@@ -112,7 +112,7 @@ function matriz(no: Extract<No, { tipo: "matriz" }>): string {
 }
 
 /** As letras de um texto, com a barra antes do que o LaTeX leria como comando. */
-const noTexto = (s: string): string => s.replace(/\\/g, "\\backslash{}").replace(/(?<!\\backslash)[{}%$#&_]/g, (c, i: number, t: string) => (t.slice(0, i).endsWith("\\backslash{") ? c : `\\${c}`)).replace(/\u00a0/g, "~");
+const noTexto = (s: string): string => s.replace(/\\/g, "\\backslash{}").replace(/(?<!\\backslash)[{}%$#&_]/g, (c, i: number, t: string) => (t.slice(0, i).endsWith("\\backslash{") ? c : `\\${c}`)).replace(/~/g, "\\textasciitilde{}").replace(/\u00a0/g, "~");
 
 function pedaco(p: PedacoDoTexto): string {
   if ("espaco" in p) return espaco(p.espaco);

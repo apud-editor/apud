@@ -65,6 +65,33 @@ describe("as fórmulas de prova e o catálogo", () => {
   }, 60_000);
 });
 
+describe("pelo Word, o que não pode mudar na volta", () => {
+  const volta = async (blocos: Bloco[], ajustes: Record<string, string> = {}) => {
+    const norma = carregarNorma("abnt.txt", ajustes);
+    const doc = { ...comoNaNorma(documentoDeProva().documento, norma.modelo), blocos } as Documento;
+    return (await abrir("t.docx", await documentoParaWordComLista(doc, norma.modelo, { csl: norma.csl }))).trazido;
+  };
+
+  it("a equação antes do primeiro capítulo, numerada por capítulo", async () => {
+    const { blocos } = await volta(
+      [{ tipo: "paragrafo", trechos: [{ texto: "Pela equação " }, { referenciaCruzada: { alvo: "e", soNumero: true } }, { texto: "." }] }, { tipo: "equacao", formula: "x=1", id: "e" }, { tipo: "titulo", nivel: 1, trechos: [{ texto: "Um" }] }, { tipo: "equacao", formula: "y=1" }],
+      { "Equações › numeração": "por capítulo" },
+    );
+    expect(blocos.map((b) => b.tipo)).toEqual(["paragrafo", "equacao", "titulo", "equacao"]);
+    expect(JSON.stringify(blocos[0])).toContain("referenciaCruzada");
+  });
+
+  it("a que não desenha nada, e o til dentro de um texto", async () => {
+    const { blocos, conferencia } = await volta([
+      { tipo: "paragrafo", trechos: [{ texto: "a" }] },
+      { tipo: "equacao", formula: "{}" },
+      { tipo: "equacao", formula: "x=\\text{a\\textasciitilde{}b}", numeracao: "nenhuma" },
+    ]);
+    expect(blocos.slice(1)).toMatchObject([{ tipo: "equacao", formula: "{}" }, { tipo: "equacao", formula: "x=\\text{a\\textasciitilde{}b}" }]);
+    expect(conferencia.naoVeio).toEqual([]);
+  });
+});
+
 describe("o trabalho de Física", () => {
   const equacoesDe = (blocos: Bloco[]) => blocos.filter((b): b is Equacao => b.tipo === "equacao");
   /** Os alvos das referências, pela posição da equação e da linha no texto: os códigos (ids) são outros na volta. */

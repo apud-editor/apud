@@ -85,7 +85,7 @@ export async function lerMarkdown(texto: string, contexto: ContextoDoMarkdown): 
     avisos.push({
       grupo: "simples",
       rotulo: "Citações do Pandoc sem o .bib (ficaram como texto)",
-      detalhe: `${protetor.semObras.length === 1 ? "1 citação" : `${protetor.semObras.length} citações`}, como ${protetor.semObras[0]}. Abra o .zip ou escolha o .bib junto com o .md para ligá-las às obras.`,
+      detalhe: `${protetor.semObras.length === 1 ? "1 citação" : `${protetor.semObras.length} citações`}, como ${preparada.formulas.devolver(protetor.semObras[0])}. Abra o .zip ou escolha o .bib junto com o .md para ligá-las às obras.`,
     });
   }
 

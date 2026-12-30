@@ -70,6 +70,14 @@ describe("na frase", () => {
     expect(texto(duas)).toBe("∑\u200b∑ fim");
   });
 
+  it("leva o tamanho de letra do lugar onde está, e no sumário, o do sumário", async () => {
+    const { documento } = await montar([{ tipo: "titulo", nivel: 1, trechos: t("Um ", f("w")) }, { ...p("a ", f("x")), excecoes: { tamanho: "20 pt" } } as Bloco, p("b ", f("y"))]);
+    const [grande, comum] = ["x", "y"].map((l) => paragrafos(documento).find((x) => x.includes(`<m:t xml:space="preserve">${l}</m:t>`))!);
+    expect(/<m:oMath>[\s\S]*<\/m:oMath>/.exec(grande)![0]).toContain('<w:sz w:val="40"/>');
+    expect(/<m:oMath>[\s\S]*<\/m:oMath>/.exec(comum)![0]).not.toContain("<w:sz ");
+    for (const x of paragrafos(documento).filter((x) => x.includes("PAGEREF") && x.includes("<m:oMath>"))) expect(/<m:oMath>[\s\S]*<\/m:oMath>/.exec(x)![0]).not.toContain("<w:sz ");
+  });
+
   it("no texto alternativo da figura e onde só cabe texto, vai o que se lê, e não o código", async () => {
     const { imagens, blocos } = trabalhoDeFisica(normaDaProvaDeFisica());
     const figura = structuredClone(blocos.find((b) => b.tipo === "figura")!) as Extract<Bloco, { tipo: "figura" }>;

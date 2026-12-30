@@ -548,6 +548,9 @@ class Leitor {
         } else if (/^\\\s$/.test(comando)) {
           this.i += 2;
           por(" ");
+        } else if (comando === "\\textasciitilde") {
+          this.andarComando(comando);
+          por("~");
         } else {
           const efeito = EFEITOS.get(comando);
           if (efeito?.faz === "espaco") {

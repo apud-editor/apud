@@ -44,6 +44,8 @@ describe("o Word", () => {
       "word/document.xml": strToU8(
         `<?xml version="1.0"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math" xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:v="urn:schemas-microsoft-com:vml"><w:body>${corpo}</w:body></w:document>`,
       ),
+      "word/_rels/document.xml.rels": strToU8(`<?xml version="1.0"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="s1" Type="${R}/styles" Target="styles.xml"/></Relationships>`),
+      "word/styles.xml": strToU8('<?xml version="1.0"?><w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:style w:type="paragraph" w:styleId="Caption"><w:name w:val="caption"/></w:style></w:styles>'),
     });
   const word = (corpo: string) => abrir("t.docx", docx(corpo));
   const p = (dentro: string) => `<w:p>${dentro}</w:p>`;
@@ -55,6 +57,31 @@ describe("o Word", () => {
   const celula = (dentro: string) => `<w:tc>${dentro}</w:tc>`;
   const campo = (instrucao: string, resultado: string) => `<w:r><w:fldChar w:fldCharType="begin"/></w:r><w:r><w:instrText xml:space="preserve"> ${instrucao} </w:instrText></w:r><w:r><w:fldChar w:fldCharType="separate"/></w:r>${t(resultado)}<w:r><w:fldChar w:fldCharType="end"/></w:r>`;
   const marca = (nome: string, dentro: string) => `<w:bookmarkStart w:id="1" w:name="${nome}"/>${dentro}<w:bookmarkEnd w:id="1"/>`;
+
+  it("a tabela de verdade fica: a que tem legenda ou fonte, e a de um ano do lado", async () => {
+    const tabela = (...linhas: [string, string][]) => `<w:tbl>${linhas.map(([a, b]) => `<w:tr>${celula(p(eq(r(a))))}${celula(p(t(b)))}</w:tr>`).join("")}</w:tbl>`;
+    const duas = tabela(["x", "(1)"], ["y", "(2)"]);
+    expect(ler((await word(p(t("Texto.")) + duas)).blocos)).toEqual(["Texto.", "$$x$$ #", "$$y$$ #"]);
+    const comLegenda = await word(p(t("Tabela 1 – Valores")) + duas);
+    expect(ler(comLegenda.blocos)).toEqual(["Tabela 1 – Valores", "tabela $x$ | (1) // $y$ | (2)"]);
+    // A conferência continua sugerindo ligar a legenda à tabela.
+    expect(comLegenda.conferencia.sugestoes?.map((s) => s.tipo)).toContain("legenda");
+    expect(ler((await word(p(t("Tabela 1")) + p(t("Valores")) + duas)).blocos).at(-1)).toBe("tabela $x$ | (1) // $y$ | (2)");
+    expect(ler((await word(duas + p(t("Fonte: o autor (2026).")))).blocos)[0]).toBe("tabela $x$ | (1) // $y$ | (2)");
+    // Com o estilo de legenda, ela já vem ligada.
+    const comEstilo = await word(`<w:p><w:pPr><w:pStyle w:val="Caption"/></w:pPr>${t("Tabela 1 – Valores")}</w:p>${duas}`);
+    expect(comEstilo.blocos).toMatchObject([{ tipo: "tabela", titulo: [{ texto: "Valores" }] }]);
+    expect(ler((await word(tabela(["x", "(2020)"]))).blocos)).toEqual(["tabela $x$ | (2020)"]);
+  });
+
+  it("a referência a uma equação com letra no número (a do apêndice) não repete a letra", async () => {
+    for (const n of ["A.1", "A-1", "A.2a", "IV.3", "A1"]) {
+      const lido = await word(p(eq(r("a=b")) + TAB + marca("e", t(`(${n})`))) + p(t("Pela equação ") + campo("REF e \\h", n) + t(".")));
+      expect(ler(lido.blocos), n).toEqual(["$$a=b$$ #", "Pela equação @."]);
+    }
+    const comPalavra = await word(p(eq(r("a=b")) + TAB + marca("e", t("(A.1)"))) + p(t("Pela ") + campo("REF e \\h", "Equação A.1") + t(".")));
+    expect(ler(comPalavra.blocos)).toEqual(["$$a=b$$ #", "Pela Equação @."]);
+  });
 
   it("na frase e em linha própria", async () => {
     const lido = await word(p(t("Vale ") + eq(r("E=mc")) + t(" aqui.")) + p(linha(eq(r("a=b")))) + p(linha(eq(r("c=d")))) + p(linha(eq(r("a")) + eq(r("b")))));
@@ -186,6 +213,34 @@ describe("as páginas da internet", () => {
     });
 });
 
+describe("o que se cola de uma página", () => {
+  it("o MathJax só com o desenho se avisa: nenhuma fórmula some calada", async () => {
+    const svg = '<svg viewBox="0 0 9 9"><path d="M0 0"/></svg>';
+    for (const [formula, detalhe] of [
+      [`<mjx-container jax="SVG">${svg}</mjx-container>`],
+      [`<span class="MathJax_SVG">${svg}</span>`],
+      ['<mjx-container jax="CHTML"><mjx-math><mjx-mi><mjx-c class="mjx-c1D465"></mjx-c></mjx-mi></mjx-math></mjx-container>'],
+      [`<mjx-container jax="SVG" aria-label="x ao quadrado">${svg}</mjx-container>`, "x ao quadrado"],
+    ]) {
+      const lido = await colar(`<p>Vale ${formula} aqui.</p>`);
+      expect(lido.conferencia.naoVeio, formula).toEqual([{ rotulo: "Equação", ocorrencias: [{ ...(detalhe ? { detalhe } : {}), perto: expect.any(String) }] }]);
+    }
+  });
+
+  it("o ano depois da equação fica no texto", async () => {
+    const lido = await colar('<p>Vale <math display="block"><mi>x</mi></math> (1905) é a equação.</p>');
+    expect(ler(lido.blocos)).toEqual(["Vale", "$$x$$", "(1905) é a equação."]);
+  });
+
+  it("a tabela com legenda é uma tabela, e a legenda vem", async () => {
+    const linhas = "<tr><td><math><mi>x</mi></math></td><td>(1)</td></tr><tr><td><math><mi>y</mi></math></td><td>(2)</td></tr>";
+    const [tabela, ...mais] = (await colar(`<table><caption>Valores medidos</caption>${linhas}</table>`)).blocos;
+    expect(mais).toEqual([]);
+    expect(tabela).toMatchObject({ tipo: "tabela", titulo: [{ texto: "Valores medidos" }] });
+    expect(ler((await colar(`<table>${linhas}</table>`)).blocos)).toEqual(["$$x$$ #", "$$y$$ #"]);
+  });
+});
+
 describe("o Markdown", () => {
   const casos = async (pares: readonly (readonly [escrito: string, ...lido: string[]])[]) => {
     for (const [escrito, ...lido] of pares) expect(ler((await markdown(escrito)).blocos), escrito).toEqual(lido);
@@ -201,6 +256,22 @@ describe("o Markdown", () => {
       ["De $ 5 a 6 $ por dia.", "De $ 5 a 6 $ por dia."],
       ["| R$ 5 | 6$ |\n|---|---|\n| $5 | 6$ |", "tabela R$ 5 | 6$ // $5 | 6$"],
     ]);
+    // O cifrão entre parênteses, com a unidade, em dois itens ou em duas colunas (a revisão de fora da R27b).
+    await casos([
+      ["O custo ($) e o preço ($) de cada item.", "O custo ($) e o preço ($) de cada item."],
+      ["Preço ($/kg) e custo ($/ha) da soja.", "Preço ($/kg) e custo ($/ha) da soja."],
+      ["Custa $5 (em R$).", "Custa $5 (em R$)."],
+      ["Pagou $20 (US$) ontem.", "Pagou $20 (US$) ontem."],
+      ["De $5/mês ou 10$ no total.", "De $5/mês ou 10$ no total."],
+      ["Preço: $5-10; custo: 3$", "Preço: $5-10; custo: 3$"],
+      ["- maçã: $5\n- pera: 10$", "- maçã: $5 / pera: 10$"],
+      ["- maçã: $5+2\n- pera: 10$", "- maçã: $5+2 / pera: 10$"],
+      ["# Preço: $5+2\nou 10$", "h1 Preço: $5+2", "ou 10$"],
+      ["Item | Preço ($) | Custo ($)\n---|---|---\nSoja | $5 | 10$\nMilho | $5+1 | 10$", "tabela Item | Preço ($) | Custo ($) // Soja | $5 | 10$ // Milho | $5+1 | 10$"],
+    ]);
+    // E a fórmula de verdade continua sendo: um intervalo, uma velocidade, um módulo, a letra R no fim.
+    await casos([["Em $(0, 1]$, a $km/h$, $|x|$ e $V = 2 R$, e só.", "Em $(0, 1]$, a $km/h$, $|x|$ e $V = 2 R$, e só."]]);
+    expect(JSON.stringify((await markdown("Em $(0, 1]$, a $km/h$, $|x|$ e $V = 2 R$, e só.")).blocos).split('"formula"').length - 1).toBe(4);
     // A letra R de uma fórmula não é dinheiro.
     await casos([["O raio $R$ vale 5, e o $2R$ vale 10.", "O raio $R$ vale 5, e o $2R$ vale 10."]]);
     expect((await markdown("O raio $R$ vale 5.")).blocos[0]).toMatchObject({ trechos: [{}, { formula: "R" }, {}] });
@@ -241,8 +312,33 @@ describe("o Markdown", () => {
       ["$$E=mc^2 \\tag{3}$$", "$$E=mc^2$$ #"],
       ["$$E=mc^2$$ (3)", "$$E=mc^2$$ #"],
       ["$$E=mc^2$$", "$$E=mc^2$$"],
+      ["$$x=1$$ (2019) mostrou que sim.", "$$x=1$$", "(2019) mostrou que sim."],
+      ["$$x=1$$ (5) mostrou que sim.", "$$x=1$$", "(5) mostrou que sim."],
+      ["$n$ (2019)", "$n$ (2019)"],
       ["$$\\begin{align*}a&=b\\tag{8a}\\\\c&=d\\tag{8b}\\end{align*}$$", "$$\\begin{aligned}\na&=b \\\\\nc&=d\n\\end{aligned}$$ #letras"],
     ]);
+  });
+
+  it("a equação com palavras também é equação, e a frase entre dois cifrões, não", async () => {
+    await casos([
+      ["$$Lucro total = Receita total - Custo total$$", "$$Lucro total = Receita total - Custo total$$"],
+      ["$$\\frac{lucro bruto}{receita total}$$", "$$\\frac{lucro bruto}{receita total}$$"],
+      ["$$\\mathrm{Custo total} = 5$$", "$$\\mathrm{Custo total} = 5$$"],
+      ["$$F = m a \\qquad para todo m$$", "$$F = m a \\qquad para todo m$$"],
+      ["Um é $$ muito caro e o outro $$ também.", "Um é $$ muito caro e o outro $$ também."],
+    ]);
+    expect((await markdown("$$Lucro total = Receita total - Custo total$$")).blocos[0].tipo).toBe("equacao");
+  });
+
+  it("um texto com muitos `\\(` soltos se lê depressa", async () => {
+    const antes = performance.now();
+    await markdown("\\(a ".repeat(40_000));
+    expect(performance.now() - antes).toBeLessThan(5_000);
+  });
+
+  it("o aviso das citações sem o .bib mostra a fórmula como estava escrita", async () => {
+    const lido = await markdown("Texto [@silva2020, eq. $x^2$].");
+    expect(lido.conferencia.simples.find((l) => /\.bib/.test(l.rotulo))?.ocorrencias[0].detalhe).toContain("[@silva2020, eq. $x^2$]");
   });
 
   it("a que o editor não entende não some: a conferência mostra o código", async () => {

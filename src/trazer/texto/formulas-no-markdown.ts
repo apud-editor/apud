@@ -21,12 +21,25 @@ export const MARCA_DA_FORMULA = /\u2045\uE004(\d+)\uE005\u2046/g;
 const MOEDA = /(?:^|[^\p{L}\\])(?:R|US|U|AU|A|CA|C|NZ|HK|MX)$/u;
 const MOEDA_NO_FIM = /[\s(](?:R|US|U|AU|A|CA|C|NZ|HK|MX)$/u;
 const RELACAO = /[=<>+*/×÷±≤≥≠≈≡∑∏∫√∞→←↔∈∉⊂⊆∪∩∀∃∂∇·]/;
-/** Tem algum sinal de que é uma fórmula: um comando, um índice, uma conta. */
-const temSinal = (t: string) => /\\[A-Za-z]|[\^_]/.test(t) || RELACAO.test(t);
+/** O que só uma fórmula tem: um comando ou um índice. */
+const doLatex = (t: string) => /\\[A-Za-z]|[\^_]/.test(t);
+/** Tem algum sinal de que é uma fórmula: um comando, um índice, uma conta. A barra sozinha também é de preço ("$5/mês"). */
+const temSinal = (t: string) => doLatex(t) || RELACAO.test(t.replace(/\//g, " "));
+/** Um parêntese fecha antes de abrir, ou abre e não fecha: os cifrões é que estavam entre parênteses ("o custo ($) e o preço ($)"). */
+function parentesesSoltos(t: string): boolean {
+  // Um intervalo pode abrir com um sinal e fechar com outro ("(0, 1]").
+  if (doLatex(t) || /[[\]]/.test(t)) return false;
+  let abertos = 0;
+  for (const c of t) {
+    if (c === "(") abertos++;
+    else if (c === ")" && --abertos < 0) return true;
+  }
+  return abertos > 0;
+}
 /** Duas palavras comuns seguidas: é uma frase. */
 const ehFrase = (t: string) => /\p{L}{3,}[,;]?\s+\p{L}{2,}/u.test(t.replace(/\\(?:text\w*|mbox|operatorname\*?)\s*\{[^{}]*\}|\\[A-Za-z]+/g, " "));
 /** Dois preços e o que está entre eles ("$10, ou 5$"). */
-const saoPrecos = (t: string) => /^\d/.test(t) && /\s\p{L}{2,}(?:\s|$)/u.test(t);
+const saoPrecos = (t: string) => /^\d/.test(t) && /\s\p{L}{2,}(?:[\s.,:;]|$)/u.test(t);
 const pareceFormula = (t: string) => (temSinal(t) || /^\s*\p{L}\s*$/u.test(t)) && !ehFrase(t);
 
 /** O `i` está depois de um número ímpar de barras: o sinal é ele mesmo. */
@@ -59,6 +72,37 @@ const procurar = (t: string, fim: string, i: number): number => {
   return -1;
 };
 
+const ITEM = /^[ \t>]*(?:[-*+]|\d+[.)])[ \t]/;
+const TITULO = /^[ \t>]*#{1,6}[ \t]/;
+const TRACOS_DA_TABELA = /^[ \t>]*\|?[ \t]*:?-+:?[ \t]*(?:\|[ \t]*:?-+:?[ \t]*)+\|?[ \t]*$/;
+const BARRA_DA_COLUNA = /(?:^|[^\\])\|/;
+
+/** A linha onde o lugar está. */
+const linhaDe = (t: string, i: number): string => t.slice(t.lastIndexOf("\n", i - 1) + 1, ((fim) => (fim < 0 ? t.length : fim))(t.indexOf("\n", i)));
+
+/** A linha é de uma tabela: começa com a barra, ou o parágrafo dela tem a linha de traços. */
+function naTabela(t: string, i: number): boolean {
+  const linha = linhaDe(t, i);
+  if (/^[ \t>]*\|/.test(linha)) return true;
+  if (!BARRA_DA_COLUNA.test(linha)) return false;
+  const vazia = /^[ \t>]*$/;
+  const antes = t.slice(0, t.lastIndexOf("\n", i - 1) + 1).split("\n").slice(0, -1);
+  for (let k = antes.length - 1; k >= 0 && !vazia.test(antes[k]); k--) if (TRACOS_DA_TABELA.test(antes[k])) return true;
+  // O cabeçalho: os traços vêm na linha de baixo.
+  const fim = t.indexOf("\n", i);
+  return fim >= 0 && TRACOS_DA_TABELA.test(linhaDe(t, fim + 1));
+}
+
+/** Os dois cifrões estão em pedaços diferentes do texto: dois itens de uma lista, um título e o parágrafo dele, duas células. */
+function emDoisLugares(t: string, i: number, codigo: string): boolean {
+  if (codigo.includes("\n")) {
+    const linha = linhaDe(t, i);
+    const seguintes = codigo.split("\n").slice(1);
+    if (TITULO.test(linha) || seguintes.some((l) => TITULO.test(l)) || (ITEM.test(linha) && seguintes.some((l) => ITEM.test(l)))) return true;
+  }
+  return (codigo.includes("\n") || BARRA_DA_COLUNA.test(codigo)) && naTabela(t, i);
+}
+
 /** O pedaço ocupa o parágrafo inteiro. */
 function sozinha(t: string, i: number, fim: number): boolean {
   const antes = t.slice(0, i).split("\n");
@@ -73,9 +117,20 @@ export class FormulasDoMarkdown {
   readonly avisos: AvisoDeFora[] = [];
   /** Como cada uma estava escrita: volta para o lugar no que não é texto (um endereço, um bloco de código). */
   private readonly escritas: string[] = [];
+  /** O próximo lugar de cada fecho no texto que se lê: sem isso, um texto com muitos `\\(` soltos seria procurado inteiro a cada um. */
+  private readonly fechos = new Map<string, number>();
+
+  private fecho(t: string, sinal: string, i: number): number {
+    const sabido = this.fechos.get(sinal);
+    if (sabido !== undefined && (sabido < 0 || sabido >= i)) return sabido;
+    const achado = procurar(t, sinal, i);
+    this.fechos.set(sinal, achado);
+    return achado;
+  }
 
   tirar(t: string): string {
     if (!/\$|\\[([]/.test(t)) return t;
+    this.fechos.clear();
     let saida = "";
     let desde = 0;
     let i = 0;
@@ -97,18 +152,20 @@ export class FormulasDoMarkdown {
 
   private em(t: string, i: number): { codigo: string; fim: number; propria: boolean; certa: boolean } | null {
     if (t.startsWith("$$", i)) {
-      const j = procurar(t, "$$", i + 2);
+      const j = this.fecho(t, "$$", i + 2);
       const codigo = j < 0 ? "" : t.slice(i + 2, j);
-      return codigo.trim() && !ehFrase(codigo) ? { codigo, fim: j + 2, propria: true, certa: true } : null;
+      // Uma fórmula também tem palavras ("$$Lucro total = Receita total - Custo total$$"): só é texto a frase sem nenhum sinal.
+      return codigo.trim() && (!ehFrase(codigo) || temSinal(codigo) || sozinha(t, i, j + 2)) ? { codigo, fim: j + 2, propria: true, certa: true } : null;
     }
     if (t[i] === "$") {
       const j = fimDoCifrao(t, i);
       const codigo = j < 0 ? "" : t.slice(i + 1, j);
-      return j > 0 && (temSinal(codigo) || !(ehFrase(codigo) || saoPrecos(codigo))) ? { codigo, fim: j + 1, propria: false, certa: temSinal(codigo) } : null;
+      if (j < 0 || parentesesSoltos(codigo) || emDoisLugares(t, i, codigo)) return null;
+      return (temSinal(codigo) || !(ehFrase(codigo) || saoPrecos(codigo))) ? { codigo, fim: j + 1, propria: false, certa: temSinal(codigo) } : null;
     }
     const propria = t.startsWith("\\[", i);
     if (!propria && !t.startsWith("\\(", i)) return null;
-    const j = procurar(t, propria ? "\\]" : "\\)", i + 2);
+    const j = this.fecho(t, propria ? "\\]" : "\\)", i + 2);
     const codigo = j < 0 ? "" : t.slice(i + 2, j);
     if (!codigo || /\n[ \t]*\n/.test(codigo) || !pareceFormula(codigo)) return null;
     if (propria && !sozinha(t, i, j + 2)) return null;
@@ -120,9 +177,9 @@ export class FormulasDoMarkdown {
     let codigo = escrito;
     // Dentro de uma citação longa, o `>` do começo de cada linha é do Markdown.
     if (/^[ \t]*>/.test(linha)) codigo = codigo.replace(/\n[ \t]*(?:>[ \t]?)+/g, "\n");
-    if (/^[ \t]*\|/.test(linha)) {
+    if (codigo.includes("|") && naTabela(t, i)) {
       // Numa célula, a barra em pé separa as colunas, a menos que leve a de escape.
-      if (/(^|[^\\])\|/.test(codigo)) return null;
+      if (BARRA_DA_COLUNA.test(codigo)) return null;
       codigo = codigo.replace(/\\\|/g, "|");
     }
     codigo = semPontas(codigo.replace(/\n(?:[ \t]*\n)+/g, "\n"));

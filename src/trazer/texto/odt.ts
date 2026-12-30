@@ -961,11 +961,10 @@ class LeitorDoOdt {
       this.naCelula--;
       this.doParagrafo = doParagrafo;
     }
-    const equacoes = equacoesDaTabela(linhas);
-    if (equacoes) return equacoes.map(({ formula }) => ({ tipo: "paragrafo", papel: "comum", pedacos: [formula] }));
+    const equacoes = equacoesDaTabela(linhas)?.map(({ formula }) => [formula]);
     const bloco: Extract<BlocoDeFora, { tipo: "tabela" }> = { tipo: "tabela", linhas, cabecalho: cabecalho || null };
     legendaEFonteDentroDaTabela(bloco, papeis);
-    return [{ tipo: "tabela", bloco }];
+    return [{ tipo: "tabela", bloco, ...(equacoes ? { equacoes } : {}) }];
   }
 
   /** Os parágrafos de uma célula (e o papel de cada, para achar a legenda e a fonte dentro da tabela). */

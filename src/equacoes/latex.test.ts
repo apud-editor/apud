@@ -23,7 +23,7 @@ describe("da árvore para o LaTeX", () => {
   });
 
   it("o que uma letra ou um sinal do lado estragaria", () => {
-    for (const x of ["\\alpha x", "f(1, 2)", "f(1,2)", "0{,}05", "\\sqrt[{[n]}]{x}", "{a+b}^2", "{x_1}^2", "\\text{50\\% de {a} \\& b_1 $x^2$}", "\\text{a\\backslash b}", "\\not\\perp", "\\left.x\\right|_0", "\\left\\langle x\\middle|y\\right\\rangle", "\\mathrm{H_2O}", "f''", "f'^2_i", "\\begin{array}{|c|r|}\\hline 1&2\\\\\\hline 3&4\\\\\\hline\\end{array}", "a &= b \\\\ &= c"])
+    for (const x of ["\\alpha x", "f(1, 2)", "f(1,2)", "0{,}05", "\\sqrt[{[n]}]{x}", "{a+b}^2", "{x_1}^2", "\\text{50\\% de {a} \\& b_1 $x^2$}", "\\text{a\\backslash b}", "\\text{a\\textasciitilde{}b~c}", "\\not\\perp", "\\left.x\\right|_0", "\\left\\langle x\\middle|y\\right\\rangle", "\\mathrm{H_2O}", "f''", "f'^2_i", "\\begin{array}{|c|r|}\\hline 1&2\\\\\\hline 3&4\\\\\\hline\\end{array}", "a &= b \\\\ &= c"])
       expect(mesmaFormula(x, deVolta(x)), `${x}  →  ${deVolta(x)}`).toBe(true);
   });
 

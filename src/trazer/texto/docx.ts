@@ -658,6 +658,11 @@ class LeitorDoDocx {
       return;
     }
     const detalhe = textoDoWord(el);
+    // A fórmula do Apud que não desenha nada (`{}`) sai com um espaço de largura zero: ela volta como era.
+    if (onde === "texto" && !detalhe && el.textContent?.trim() === "\u200b") {
+      s.push({ tipo: "formula", codigo: "{}", ...(propria ? { propria } : {}) });
+      return;
+    }
     if (detalhe || propria) this.avisar({ grupo: "naoVeio", rotulo: "Equação", ...(detalhe ? { detalhe } : {}) });
   }
 
@@ -1093,14 +1098,11 @@ class LeitorDoDocx {
       this.naCelula--;
       this.doParagrafo = doParagrafo;
     }
-    const equacoes = equacoesDaTabela(linhas);
-    if (equacoes) {
-      const trs = linhasDa(tbl).filter((tr) => !filho(filho(tr, "w:trPr"), "w:del"));
-      return equacoes.map(({ linha, formula }) => paragrafoCom([{ ...formula, marcadores: marcadoresDe(trs[linha]) }]));
-    }
+    const trs = linhasDa(tbl).filter((tr) => !filho(filho(tr, "w:trPr"), "w:del"));
+    const equacoes = equacoesDaTabela(linhas)?.map(({ linha, formula }) => [{ ...formula, marcadores: marcadoresDe(trs[linha]) }]);
     const bloco: Extract<BlocoDeFora, { tipo: "tabela" }> = { tipo: "tabela", linhas, cabecalho: cabecalho || null };
     legendaEFonteDentroDaTabela(bloco, papeis);
-    return [{ tipo: "tabela", bloco }];
+    return [{ tipo: "tabela", bloco, ...(equacoes ? { equacoes } : {}) }];
   }
 
   /**

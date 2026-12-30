@@ -27,7 +27,7 @@
 import { doTex, type EquacaoDeFora } from "../../equacoes/de-fora";
 import { doMathml, textoDoMathml } from "../../equacoes/do-mathml";
 import { doWord, nomeDoElemento, textoDoWord } from "../../equacoes/do-word";
-import { equacoesDaTabela, numeroDoLado } from "./equacoes";
+import { equacoesDaTabela, legendaDeTabela, numeroDoLado } from "./equacoes";
 import { comecoDoTexto, textoCorrido, type AvisoDeFora, type BlocoDeFora, type CelulaDeFora, type DocumentoDeFora, type ImagemDeFora, type ItemDeFora, type MarcaDeFora, type PedacoDeFora } from "./forma";
 
 export interface OpcoesDoHtml {
@@ -227,8 +227,9 @@ class LeitorDeHtml {
     const tex = imagem ?? script;
     const achada: EquacaoDeFora | null = (lido ? doMathml(lido, { propria }) : null) ?? (tex ? doTex(tex, { daPagina: true }) : null);
     if (achada) return [{ tipo: "formula", ...achada, ...(propria ? { propria: true } : {}) }];
-    const detalhe = (lido && textoDoMathml(lido)) || tex || (el.textContent ?? "").replace(/\s+/g, " ").trim();
-    if (detalhe) this.avisar({ grupo: "naoVeio", rotulo: "Equação", detalhe });
+    const detalhe = (lido && textoDoMathml(lido)) || tex || (el.textContent ?? "").replace(/\s+/g, " ").trim() || el.getAttribute("aria-label") || el.querySelector("[aria-label]")?.getAttribute("aria-label")?.trim();
+    // Só o desenho (o MathJax em SVG, sem o MathML do lado) também se avisa: quem lê o texto precisa saber que ali havia uma fórmula.
+    this.avisar({ grupo: "naoVeio", rotulo: "Equação", ...(detalhe ? { detalhe } : {}) });
     return [];
   }
 
@@ -583,7 +584,8 @@ class LeitorDeHtml {
       })),
     );
     this.naCelula--;
-    const equacoes = equacoesDaTabela(grade);
+    const legenda = tabela.caption ? this.conteudoDoBloco(tabela.caption) : undefined;
+    const equacoes = legenda?.length && legendaDeTabela(legenda) ? null : equacoesDaTabela(grade);
     if (equacoes) {
       for (const { formula } of equacoes) this.porBloco(saida, { tipo: "paragrafo", conteudo: [formula] });
       return;
@@ -595,7 +597,6 @@ class LeitorDeHtml {
       while (n < celulas.length && celulas[n].length && celulas[n].every((c) => c.tagName === "TH")) n++;
       if (n) cabecalho = n;
     }
-    const legenda = tabela.caption ? this.conteudoDoBloco(tabela.caption) : undefined;
     this.porBloco(saida, { tipo: "tabela", linhas: grade, cabecalho, ...(legenda && legenda.length ? { titulo: legenda } : {}) });
   }
 

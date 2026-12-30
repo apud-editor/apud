@@ -59,7 +59,7 @@ export class EquacoesDoWord {
 
   /** A fórmula na frase. */
   naFrase(formula: FormulaLida, meiosPontos?: number): ParagraphChild {
-    return this.caixa(equacaoDoWord(formula).xml, medidaDaFormula(formula, false), meiosPontos === undefined ? undefined : meiosPontos / 2);
+    return this.caixa(equacaoDoWord(formula, meiosPontos === undefined ? {} : { letra: meiosPontos }).xml, medidaDaFormula(formula, false), meiosPontos === undefined ? undefined : meiosPontos / 2);
   }
 }
 
@@ -74,6 +74,8 @@ const PARAGRAFO = /<w:p\b[^>]*>(?:(?!<\/w:p>)[\s\S])*<\/w:p>/g;
 export function comAsEquacoes(xml: string, guardadas: readonly string[]): string {
   if (!guardadas.length || !/[\u{F0000}-\u{FFFFD}]/u.test(xml)) return xml;
   const equacao = (sinal: string) => guardadas[(sinal.codePointAt(0) ?? 0) - PRIMEIRO];
+  // No sumário, o tamanho é o do sumário, e não o do título.
+  const noSumario = (sinal: string) => equacao(sinal)?.replace(/<w:sz w:val="\d+"\/><w:szCs w:val="\d+"\/>/g, "");
   return xml
     .replace(NO_LUGAR, (inteira, sinal: string) => equacao(sinal) ?? inteira)
     .replace(PARAGRAFO, (p) =>
@@ -82,7 +84,7 @@ export function comAsEquacoes(xml: string, guardadas: readonly string[]): string
         : p.replace(NO_SUMARIO, (_, rPr: string | undefined, texto: string) =>
             texto
               .split(/([\u{F0000}-\u{FFFFD}])/u)
-              .map((t) => (/^[\u{F0000}-\u{FFFFD}]$/u.test(t) ? (equacao(t) ?? "") : t && `<w:r>${rPr ?? ""}<w:t xml:space="preserve">${t}</w:t></w:r>`))
+              .map((t) => (/^[\u{F0000}-\u{FFFFD}]$/u.test(t) ? (noSumario(t) ?? "") : t && `<w:r>${rPr ?? ""}<w:t xml:space="preserve">${t}</w:t></w:r>`))
               .join(""),
           ),
     );

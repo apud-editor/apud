@@ -25,6 +25,7 @@ describe("a equação no parágrafo", () => {
     expect(ler(f("x=1"), t(" (ver a nota)"))).toEqual(["{x=1} (ver a nota)"]);
     expect(ler(f("x"), t(" (0,5)"))).toEqual(["{x} (0,5)"]);
     expect(ler(f("x"), t(" 3"))).toEqual(["{x} 3"]);
+    expect(ler(f("n"), t(" (2019)"))).toEqual(["{n} (2019)"]);
   });
 
   it("a que tem uma linha dela parte o parágrafo, e a pontuação vai com ela", () => {
@@ -32,6 +33,9 @@ describe("a equação no parágrafo", () => {
     expect(ler(t("Temos "), f("x=1", propria), t(", onde "), f("x"), t(" é."))).toEqual(["Temos ", "|x=1,|", "onde {x} é."]);
     expect(ler(t("Temos "), f("x=1", propria), t(" (4), e fim."))).toEqual(["Temos ", "|x=1,|4", "e fim."]);
     expect(ler(f("x", propria), f("y", propria))).toEqual(["|x|", "|y|"]);
+    // O que segue a frase é dela, e não o número da equação.
+    expect(ler(f("x", propria), t(" (5) mostrou que sim."))).toEqual(["|x|", " (5) mostrou que sim."]);
+    expect(ler(t("Temos "), f("x", propria), t(" (5)"))).toEqual(["Temos ", "|x|5"]);
   });
 });
 
@@ -54,6 +58,6 @@ describe("a tabela que só põe o número no lugar", () => {
   });
 
   it("o número de equação é um número entre parênteses", () => {
-    expect(["(3)", "[2.1]", "(A.4b)", "(0,5)", "3", "(a)", "(3"].map(numeroDoLado)).toEqual(["3", "2.1", "A.4b", undefined, undefined, undefined, undefined]);
+    expect(["(3)", "[2.1]", "(A.4b)", "(0.1)", "(0,5)", "(0.05)", "(2019)", "(1905a)", "3", "(a)", "(3"].map(numeroDoLado)).toEqual(["3", "2.1", "A.4b", "0.1", undefined, undefined, undefined, undefined, undefined, undefined, undefined]);
   });
 });

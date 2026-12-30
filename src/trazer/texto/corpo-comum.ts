@@ -6,7 +6,7 @@
 // à tabela e à figura. Esta parte é a mesma nos dois, então mora aqui. O que é de cada formato (os estilos,
 // a numeração, os campos, as notas) fica no leitor dele.
 
-import { separarEquacoes } from "./equacoes";
+import { fonteDeTabela, legendaDeTabela, rotuloDeTabela, separarEquacoes } from "./equacoes";
 import { textoCorrido, type AvisoDeFora, type BlocoDeFora, type ItemDeFora, type PedacoDeFora } from "./forma";
 
 /** O papel do parágrafo no texto, já com o estilo e o que o parágrafo muda. */
@@ -20,7 +20,8 @@ export type ItemDoCorpo =
   | { tipo: "listaDeReferencias" }
   | { tipo: "paragrafo"; papel: Papel; nivel?: number; lista?: { numerada: boolean; nivel: number; continuacao?: boolean }; pedacos: PedacoDeFora[] }
   | { tipo: "figura"; bloco: FiguraDeFora }
-  | { tipo: "tabela"; bloco: TabelaDeFora };
+  /** `equacoes`: ela só põe o número do lado de cada equação (equacoes.ts). Com legenda ou fonte, é uma tabela de verdade. */
+  | { tipo: "tabela"; bloco: TabelaDeFora; equacoes?: PedacoDeFora[][] };
 
 /** O que um parágrafo vai juntando: os pedaços de texto e, no meio deles, as figuras e as caixas de texto. */
 export class Saida {
@@ -158,9 +159,22 @@ export function montar(itens: ItemDoCorpo[], ganchos: GanchosDaMontagem): BlocoD
     const item = cheios[i];
     return item?.tipo === "paragrafo" && item.papel === papel && !usados.has(i);
   };
+  const emEquacoes = new Map<number, PedacoDeFora[][]>();
+  const doParagrafo = (i: number) => {
+    const p = cheios[i];
+    return p?.tipo === "paragrafo" ? p.pedacos : [];
+  };
+  const temLegenda = (i: number) => comPapel(i, "legenda") && legendaDeTabela(doParagrafo(i));
+  /** Tem legenda ou fonte, com o estilo delas ou escritas à mão (a conferência ainda vai sugerir ligá-las). */
+  const deVerdade = (i: number) =>
+    temLegenda(i - 1) || (temLegenda(i + 1) && !ehIlustracao(i + 2)) || comPapel(i + 1, "fonte") || rotuloDeTabela(doParagrafo(i - 1)) || rotuloDeTabela(doParagrafo(i - 2), { sozinho: true }) || fonteDeTabela(doParagrafo(i + 1));
   cheios.forEach((item, i) => {
     if (item.tipo === "paragrafo" || item.tipo === "listaDeReferencias") return;
     const b = item.bloco;
+    if (item.tipo === "tabela" && item.equacoes && !b.titulo && !deVerdade(i)) {
+      emEquacoes.set(i, item.equacoes);
+      return;
+    }
     let depois = i + 1;
     if (!b.titulo) {
       if (comPapel(i - 1, "legenda")) {
@@ -195,7 +209,9 @@ export function montar(itens: ItemDoCorpo[], ganchos: GanchosDaMontagem): BlocoD
     if (item.tipo !== "paragrafo") {
       lista = null;
       citacao = null;
-      blocos.push(item.bloco);
+      const equacoes = emEquacoes.get(i);
+      if (equacoes) blocos.push(...equacoes.map((conteudo) => ({ tipo: "paragrafo" as const, conteudo })));
+      else blocos.push(item.bloco);
       return;
     }
     if (item.lista) {

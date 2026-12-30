@@ -331,7 +331,7 @@ class Traducao {
    */
   private referencia(p: ReferenciaDeFora, saida: Trecho[], proximo: TextoDeFora | undefined): boolean {
     const alvo = this.apontaveis.get(p.marcador);
-    const escrito = /^([^\d([]*)([([]?)\s*[\p{L}\d]*\d[\p{L}\d.\-–]*\s*[)\]]?$/u.exec(textoCorrido(p.escrito));
+    const escrito = /^([^\d([]*?\s*)([([]?)\s*(?:(?<!\p{L})(?:\p{L}|[IVXLC]{2,})[.\-–]?)?\d[\p{L}\d.\-–]*\s*[)\]]?$/u.exec(textoCorrido(p.escrito));
     if (!alvo || !escrito) return false;
     if (escrito[1]) saida.push({ texto: escrito[1] });
     let linha = alvo.linha;
