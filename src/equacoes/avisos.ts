@@ -95,8 +95,11 @@ function listas(v: unknown): No[][] {
 /** A fórmula tem uma caixa que ficou por preencher. */
 export const comCaixaVazia = (codigo: string): boolean => !!lerFormula(codigo).formula?.linhas.some((l) => l.celulas.some(temCaixaVazia));
 
+/** A caixa vazia aparece no aviso: “A = □/2”. */
+const comACaixaAVista = (codigo: string): string => codigo.replace(/\{\s*\}/g, "{\\square}");
+
 function dasCaixasVazias(formulas: FormulaNoLugar[]): string[] {
-  const vazias = formulas.filter((f) => comCaixaVazia(f.codigo)).map((f) => `“${curto(formulaEmTexto(f.codigo)) || curto(f.codigo)}”, ${f.lugar}`);
+  const vazias = formulas.filter((f) => comCaixaVazia(f.codigo)).map((f) => `“${curto(formulaEmTexto(comACaixaAVista(f.codigo))) || curto(f.codigo)}”, ${f.lugar}`);
   if (!vazias.length) return [];
   if (vazias.length === 1) return [`Ficou uma caixa vazia na fórmula ${vazias[0]}. Ela não sai no arquivo: preencha ou apague.`];
   return [`Ficaram caixas vazias em ${vazias.length} fórmulas: ${asPrimeiras(vazias)}. Elas não saem no arquivo: preencha ou apague.`];

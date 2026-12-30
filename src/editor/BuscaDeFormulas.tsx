@@ -32,7 +32,24 @@ export function BuscaDeFormulas({ comBarra, ancora, formulas, aoFazer, aoFechar,
 
   useFlutuar({ aberta: true, ancora, caixa, folga: 4, largura: 296, alturaMaxima: escrito ? 320 : 420, ladoFixo: true });
   useEntrarESairDoMenu(caixa);
-  const { fechar } = useCamadaLeve({ ativa: true, caixa, ancora, aoFechar, devolverFoco: devolverFoco as React.RefObject<HTMLElement | null> });
+  const acabou = useRef(false);
+  const { fechar: fecharACamada } = useCamadaLeve({
+    ativa: true,
+    caixa,
+    ancora,
+    // Um clique fora com o comando já inteiro ("E=\psi" e fim): ele entra na fórmula, e não se perde.
+    aoFechar: () => {
+      const o = acabou.current ? null : comandoCompleto(`${texto} `);
+      acabou.current = true;
+      aoFechar();
+      if (o?.faz === "comando") aoFazer(o);
+    },
+    devolverFoco: devolverFoco as React.RefObject<HTMLElement | null>,
+  });
+  const fechar = (devolver: boolean) => {
+    acabou.current = true;
+    fecharACamada(devolver);
+  };
 
   const grupos = useMemo<GrupoDaBusca[]>(() => {
     if (escrito) return [];

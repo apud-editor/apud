@@ -74,17 +74,20 @@ const desenhos = new Map<string, string | null>();
 
 /**
  * O desenho de uma fórmula, em HTML, ou null: a peça ainda não se carregou, ou o nosso leitor não entende o código. Só o que ele
- * entende se desenha, e por isso nenhum HTML de fora entra na tela por aqui.
+ * entende se desenha, e por isso nenhum HTML de fora entra na tela por aqui. Na "amostra" (um botão, uma linha de lista), os limites
+ * ficam ao lado, como na frase, e a fração tem o tamanho inteiro.
  */
-export function desenhoDaFormula(codigo: string, naFrase = false): string | null {
+export function desenhoDaFormula(codigo: string, como: "linha" | "frase" | "amostra" = "linha"): string | null {
   if (!peca) return null;
-  const chave = `${naFrase ? "f" : "l"}${codigo}`;
+  const chave = `${como} ${codigo}`;
   const guardado = desenhos.get(chave);
   if (guardado !== undefined) return guardado;
   let html: string | null = null;
   if (codigo.trim() && lerFormula(codigo).formula) {
     try {
-      html = peca.convertLatexToMarkup(paraAPeca(codigo), { defaultMode: naFrase ? "inline-math" : "math", letterShapeStyle: "tex", macros: macrosDoDesenho } as never) || null;
+      // Na frase a fórmula é a baixa, como no PDF e no campo aberto. A peça só usa o `inline-math` para ler o código e desenha
+      // sempre como em linha própria: o `\textstyle` diz o tamanho no próprio código.
+      html = peca.convertLatexToMarkup((como === "frase" ? "\\textstyle " : "") + paraAPeca(codigo), { defaultMode: como === "linha" ? "math" : "inline-math", letterShapeStyle: "tex", macros: macrosDoDesenho } as never) || null;
     } catch {
       html = null;
     }

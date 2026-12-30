@@ -125,7 +125,7 @@ class VistaDoNo implements VistaDaFormula, NodeView {
     this.dom.toggleAttribute("data-vazia", !codigo.trim());
     if (!comCampo) {
       // Com o código pela metade, o desenho fica como estava.
-      const html = desenhoDaFormula(codigo, this.naFrase);
+      const html = desenhoDaFormula(codigo, this.naFrase ? "frase" : "linha");
       if (html !== null && html !== this.desenhado) this.desenho.innerHTML = html;
       else if (html === null && !(aberta && this.desenhado)) this.desenho.textContent = naTela(this.atual);
       if (html !== null || !aberta) this.desenhado = html;

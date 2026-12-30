@@ -36,6 +36,8 @@ export interface Pagina {
   tecla(...quais: string[]): Promise<void>;
   /** Letra por letra, como no teclado. O acento entra como texto. */
   digitar(texto: string): Promise<void>;
+  /** Um clique de verdade no meio do primeiro elemento achado (ou no fim dele). */
+  clicar(seletor: string, onde?: "fim"): Promise<void>;
   /** Os erros que a página deu. */
   erros: string[];
 }
@@ -108,6 +110,15 @@ export async function abrirOChrome(arquivos: Record<string, string>, quantas = 1
         erros,
         tecla: async (...quais) => {
           for (const q of quais) await tecla(q);
+        },
+        clicar: async (seletor, onde) => {
+          const ponto = await rodar<{ x: number; y: number } | null>(
+            `(() => { const e = document.querySelector(${JSON.stringify(seletor)}); if (!e) return null; e.scrollIntoView({ block: "nearest" }); const r = e.getBoundingClientRect(); return { x: ${onde === "fim" ? "r.right - 2" : "r.left + r.width / 2"}, y: r.top + r.height / 2 }; })()`,
+          );
+          if (!ponto) throw new Error(`Não achei ${seletor} na página`);
+          const mouse = (type: string) => mandar("Input.dispatchMouseEvent", { type, ...ponto, button: "left", clickCount: 1, buttons: type === "mousePressed" ? 1 : 0 });
+          await mouse("mousePressed");
+          await mouse("mouseReleased");
         },
         digitar: async (texto) => {
           for (const c of texto) {

@@ -261,10 +261,12 @@ export type OQueFazer =
   | { faz: "inserir"; modelo: string }
   | { faz: "colar"; codigo: string }
   | { faz: "linhaNova" }
-  | { faz: "sairDoPar" }
-  | { faz: "sairDoAmbiente" };
+  /** `\left\langle`, `\begin{pmatrix}`: o que abre, o que fecha e o sinal que veio depois. */
+  | { faz: "abrir"; abre: string; fecha: string; depois: string }
+  /** `\right)`, `\end{pmatrix}`. */
+  | { faz: "fechar"; texto: string; depois: string };
 
-const FECHA: Readonly<Record<string, string>> = { "\\langle": "\\rangle", "\\lfloor": "\\rfloor", "\\lceil": "\\rceil", "\\lvert": "\\rvert", "\\lVert": "\\rVert", "\\{": "\\}", "\\lbrace": "\\rbrace", "\\lbrack": "\\rbrack", "\\|": "\\|", "\\vert": "\\vert", "\\Vert": "\\Vert" };
+const FECHA: Readonly<Record<string, string>> = { "\\langle": "\\rangle", "\\lfloor": "\\rfloor", "\\lceil": "\\rceil", "\\lvert": "\\rvert", "\\lVert": "\\rVert", "\\{": "\\}", "\\lbrace": "\\rbrace", "\\lbrack": "\\rbrack", "\\|": "\\|", "\\vert": "\\vert", "\\Vert": "\\Vert", "(": ")", "[": "]", "<": ">" };
 
 /**
  * Quem escreve em LaTeX não para: com o comando completo, o espaço ou o sinal seguinte já o põe. Nulo: ainda falta escrever, ou o
@@ -277,27 +279,28 @@ export function comandoCompleto(escrito: string): OQueFazer | null {
   const ambiente = /^\\(begin|end)\{([a-zA-Z]*\*?)\}(.*)$/s.exec(escrito);
   if (ambiente) {
     const [, qual, nome, resto] = ambiente;
-    if (qual === "end") return { faz: "sairDoAmbiente" };
+    if (qual === "end") return { faz: "fechar", texto: `\\end{${nome}}`, depois: resto };
     const comando = `\\begin{${nome}}`;
-    const item = porComando.get(comando);
-    if (!item) return null;
-    if (nome !== "array") return { faz: "inserir", modelo: item.modelo ?? comando };
+    if (!porComando.has(comando)) return null;
+    // Um código inteiro, colado na busca.
+    if (escrito.includes("\\end{")) return { faz: "colar", codigo: escrito };
+    if (nome !== "array") return { faz: "abrir", abre: comando, fecha: `\\end{${nome}}`, depois: resto };
     // A tabela diz as colunas antes: `{cc|c}`.
     const colunas = /^\{([lcr| ]*)\}$/.exec(resto);
     if (!colunas) return null;
-    const quantas = Math.max(1, colunas[1].replace(/[^lcr]/g, "").length);
-    const linha = Array(quantas).fill("#?").join("&");
-    return { faz: "inserir", modelo: `\\begin{array}{${colunas[1]}}${linha}\\\\${linha}\\end{array}` };
+    return { faz: "abrir", abre: comando + resto, fecha: "\\end{array}", depois: "" };
   }
   if (/^\\(begin|end)(\{|$)/.test(escrito)) return null;
   // `\left(`, `\left\langle ` e `\right)`.
   const lado = /^\\(left|right)(?![a-zA-Z])(\\[a-zA-Z]+(?=[^a-zA-Z])|\\[^a-zA-Z]|[^\\])/.exec(escrito);
   if (lado) {
     const [tudo, qual, sinal] = lado;
-    if (qual === "right") return { faz: "sairDoPar" };
-    if (sinal.length === 1) return { faz: "comando", comando: "\\left", modelo: "\\left", depois: sinal };
-    const fecha = FECHA[sinal];
-    return fecha && !escrito.slice(tudo.length).trim() ? { faz: "inserir", modelo: `\\left${sinal} #?\\right${fecha}` } : null;
+    const depois = escrito.slice(tudo.length);
+    if (qual === "right") return { faz: "fechar", texto: tudo, depois };
+    if (depois.length > 2) return { faz: "colar", codigo: escrito };
+    const fecha = FECHA[sinal] ?? sinal;
+    // O espaço separa o `\rangle` da letra que já estava depois do cursor.
+    return { faz: "abrir", abre: tudo, fecha: `\\right${fecha}${/[a-zA-Z]$/.test(fecha) ? " " : ""}`, depois };
   }
   if (/^\\(left|right)(\\[a-zA-Z]*)?$/.test(escrito)) return null;
   // Um sinal que não é letra (`\,`, `\{`) já está completo.
@@ -306,7 +309,9 @@ export function comandoCompleto(escrito: string): OQueFazer | null {
   const [, comando, depois] = partes;
   if (!EFEITOS.has(comando) || (/[a-zA-Z]$/.test(comando) && !depois)) return null;
   // Um código inteiro, colado na busca.
-  if (depois.includes("\\") || depois.length > 2) return { faz: "colar", codigo: escrito };
+  if (depois.length > 2 || /\\./.test(depois)) return { faz: "colar", codigo: escrito };
   const item = porComando.get(comando)!;
-  return { faz: "comando", comando, modelo: item.modelo ?? comando, depois };
+  // `\lim_{x\to0}`: quem escreve o índice faz a caixa dele.
+  const modelo = /^[_^\\]/.test(depois) ? (item.modelo ?? comando).replace(/[_^]\{#\?\}$/, "") : (item.modelo ?? comando);
+  return { faz: "comando", comando, modelo, depois };
 }

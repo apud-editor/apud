@@ -43,6 +43,8 @@ export interface EstadoDaEquacao {
   menu: MenuDaEquacao;
   /** A busca abriu com o `\` que a pessoa digitou. */
   buscaComBarra: boolean;
+  /** Muda a cada `\` digitado: em `\alpha\beta`, a busca que fecha e a que abre são duas. */
+  vezDaBusca: number;
   codigoAVista: boolean;
   /** O texto do painel do código. */
   escrito: string;
@@ -62,6 +64,17 @@ let aberta: SessaoDaEquacao | null = null;
 /** A equação aberta agora, se há uma. */
 export const equacaoAberta = (): SessaoDaEquacao | null => aberta;
 
+const quemOuve = new Set<() => void>();
+function trocarAAberta(nova: SessaoDaEquacao | null) {
+  aberta = nova;
+  for (const f of quemOuve) f();
+}
+/** Chama `f` quando uma equação se abre ou se fecha. */
+export function ouvirAEquacaoAberta(f: () => void): () => void {
+  quemOuve.add(f);
+  return () => void quemOuve.delete(f);
+}
+
 /** O que faz parte da equação aberta, mesmo fora do texto: o cartão das ferramentas, os menus e a dica do mouse. */
 export const DA_EQUACAO = "data-da-equacao";
 const PECAS_QUE_ELA_ABRE = `[${DA_EQUACAO}], .ap-menu, .ap-dica`;
@@ -78,6 +91,7 @@ export class SessaoDaEquacao {
   /** A última equação que se entendeu: com o código pela metade, é por ela que as linhas guardam as referências. */
   private boa: Equacao | null = null;
   private novoPassoNoProximo = true;
+  private mudou = false;
   /** Um clique em andamento fora dela: ela fecha quando ele acaba, para o texto não andar debaixo do mouse. */
   private saindo = false;
   private espera: HTMLTextAreaElement | null = null;
@@ -89,7 +103,7 @@ export class SessaoDaEquacao {
     private readonly nasceu: number | null = null,
   ) {
     const codigo = this.codigo();
-    this.estado = { lugar: LUGAR_NENHUM, menu: null, buscaComBarra: false, codigoAVista: false, escrito: comLinhasEmbaixo(codigo), erro: null, aviso: null, pronta: false, soPeloCodigo: false };
+    this.estado = { lugar: LUGAR_NENHUM, menu: null, buscaComBarra: false, vezDaBusca: 0, codigoAVista: false, escrito: comLinhasEmbaixo(codigo), erro: null, aviso: null, pronta: false, soPeloCodigo: false };
     this.guardarABoa();
     vista.dom.classList.add("aberta");
     this.selecionarNoTexto();
@@ -140,13 +154,15 @@ export class SessaoDaEquacao {
         naFrase: vista.naFrase,
         aoMudar: (novo, passo) => {
           this.gravar(novo, passo);
-          this.mudar({ escrito: comLinhasEmbaixo(novo), erro: null, aviso: null });
+          // O que se colou, ou se digitou em LaTeX, e a peça não sabe devolver igual: daqui em diante, pelo código.
+          if (this.campo && !this.campo.fiel) this.mudar({ soPeloCodigo: true, menu: null, aviso: null, ...this.verOCodigo(novo) });
+          else this.mudar({ escrito: comLinhasEmbaixo(novo), erro: null, aviso: null });
         },
         aoSair: (para) => this.sair(para),
         aoPassarPeloTab: (passo) => this.andarPeloTab(passo),
         aoDesfazer: () => this.andar("desfazer"),
         aoRefazer: () => this.andar("refazer"),
-        aoPedirABusca: () => (this.darLugarAoMenu(), this.mudar({ menu: "busca", buscaComBarra: true, aviso: null })),
+        aoPedirABusca: () => (this.darLugarAoMenu(), this.mudar({ menu: "busca", buscaComBarra: true, vezDaBusca: this.estado.vezDaBusca + 1, aviso: null })),
         aoMover: (lugar) => this.moveu(lugar),
         aoRecusar: (motivo) => this.mudar({ aviso: oQueFalta(motivo) }),
       });
@@ -302,6 +318,7 @@ export class SessaoDaEquacao {
     tr.setSelection(naFrase ? TextSelection.create(tr.doc, pos + 1) : NodeSelection.create(tr.doc, pos));
     if (passo || this.novoPassoNoProximo) tr = closeHistory(tr);
     this.novoPassoNoProximo = passo;
+    this.mudou = true;
     view.dispatch(tr);
     this.guardarABoa();
   }
@@ -389,7 +406,7 @@ export class SessaoDaEquacao {
   fechar() {
     if (this.fechada) return;
     this.fechada = true;
-    if (aberta === this) aberta = null;
+    if (aberta === this) trocarAAberta(null);
     document.removeEventListener("pointerdown", this.aoApertarFora, true);
     document.removeEventListener("focusin", this.aoFocarFora, true);
     this.vista.dom.removeEventListener("keydown", this.aoTeclar);
@@ -401,6 +418,8 @@ export class SessaoDaEquacao {
     const { view } = this.vista;
     const pos = this.vista.pos();
     if (view.isDestroyed || pos === undefined) return;
+    // O que se escreve no texto logo depois é outro passo: o Ctrl+Z dele não leva a fórmula junto.
+    if (this.mudou) view.dispatch(closeHistory(view.state.tr));
     if (this.codigo().trim()) return this.vista.desenhar();
     // Nada escrito: ela some. Se acabou de nascer, como se nunca tivesse entrado.
     const { selection, doc } = view.state;
@@ -553,6 +572,6 @@ export function abrirAFormula(vista: VistaDaFormula, onde: OndeAbrir, nasceu: nu
   if (!vista.view.editable) return null;
   aberta?.fechar();
   if (vista.pos() === undefined) return null;
-  aberta = new SessaoDaEquacao(vista, onde, nasceu);
+  trocarAAberta(new SessaoDaEquacao(vista, onde, nasceu));
   return aberta;
 }

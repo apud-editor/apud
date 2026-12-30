@@ -447,6 +447,13 @@ button.eq-numero[data-sem-numero] {
 
 /* ---- A grade da matriz ---- */
 
+/* Na janela baixa o menu rola inteiro: as três contas ficam à vista, e a grade aparece cortada, dizendo que há mais. */
+.ap-menu:has(.eq-grade) {
+  overflow-y: auto;
+}
+.ap-menu:has(.eq-grade) > :is(.ap-menu__lista, .ap-menu__rodape) {
+  flex: none;
+}
 .eq-grade {
   display: flex;
   flex-direction: column;

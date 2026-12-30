@@ -28,7 +28,7 @@ describe("barra /", () => {
     expect(buscarBlocos("quebra").map((t) => t.rotulo)).toEqual(["Quebra de página"]);
     // R8c: a Abertura entra na “/” só para quem escreve o nome; o bloco leva a peça, que é o que o Enter entrega à Abertura.
     const peca = { id: "abertura:capa", rotulo: "Capa", buscas: [], pedido: { acao: "adicionar" as const, tipo: "capa" as const }, onde: "ambos" as const };
-    expect(buscarBlocos("", [peca]).length).toBe(29);
+    expect(buscarBlocos("", [peca]).length).toBe(30);
     expect(buscarBlocos("capa", [peca]).map((t) => t.rotulo)).toContain("Capa");
     expect(buscarBlocos("capa", [peca]).find((t) => t.rotulo === "Capa")?.peca).toBe(peca);
     // 3n-4b: a página em branco também é achada por "pagina"; a quebra, por "quebra".

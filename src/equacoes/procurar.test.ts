@@ -72,13 +72,13 @@ describe("o comando escrito inteiro", () => {
     ["\\frac{", { faz: "comando", comando: "\\frac", modelo: "\\frac{#?}{#?}", depois: "{" }],
     ["\\naoexiste ", null],
     ["\\\\", { faz: "linhaNova" }],
-    ["\\left(", { faz: "comando", comando: "\\left", modelo: "\\left", depois: "(" }],
-    ["\\left\\langle ", { faz: "inserir", modelo: "\\left\\langle #?\\right\\rangle" }],
-    ["\\right)", { faz: "sairDoPar" }],
+    ["\\left(", { faz: "abrir", abre: "\\left(", fecha: "\\right)", depois: "" }],
+    ["\\left\\langle ", { faz: "abrir", abre: "\\left\\langle", fecha: "\\right\\rangle ", depois: " " }],
+    ["\\right)", { faz: "fechar", texto: "\\right)", depois: "" }],
     ["\\begin{pma", null],
-    ["\\end{pmatrix}", { faz: "sairDoAmbiente" }],
+    ["\\end{pmatrix}", { faz: "fechar", texto: "\\end{pmatrix}", depois: "" }],
     ["\\begin{array}", null],
-    ["\\begin{array}{c|c}", { faz: "inserir", modelo: "\\begin{array}{c|c}#?&#?\\\\#?&#?\\end{array}" }],
+    ["\\begin{array}{c|c}", { faz: "abrir", abre: "\\begin{array}{c|c}", fecha: "\\end{array}", depois: "" }],
     ["\\frac{1}{2}", { faz: "colar", codigo: "\\frac{1}{2}" }],
   ])("%s", (escrito, esperado) => {
     expect(comandoCompleto(escrito)).toEqual(esperado);

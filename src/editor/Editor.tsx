@@ -92,6 +92,7 @@ import type { Conferencia } from "../trazer/texto/tradutor";
 import type { NomeDeIcone } from "../pecas/funcoes";
 import { referenciaDoNo } from "./alvos-no-editor";
 import { EquacaoNumaLinha, TextoComFormulas } from "./DesenhoDaFormula";
+import { useAvisoDasFormulas } from "./aviso-das-formulas";
 import { codigoDaFormula } from "./equacoes-no-texto";
 import { porEquacao } from "./por-equacao";
 import { abrirReferenciaNoCursor, alvoComIdentificador, ControleDaReferenciaCruzada, grupoDoAlvo, SINAL_DA_REFERENCIA, type AlvoDaReferencia, type AlvosDeFora, type ItemDaReferencia } from "./referencia-cruzada";
@@ -1611,7 +1612,8 @@ export default function Editor({
  *  (M-55) vão para o aviso do canto de baixo, cada vez que mudam, e não empurram mais o texto. */
 function AvisosDoTexto({ citacoes, editor, titulos }: { citacoes: CitacoesNoTexto; editor: EditorTipTap | null; titulos: TitulosDoTrabalho }) {
   useSyncExternalStore(citacoes.ouvir, citacoes.ler);
-  const mensagens = citacoes.avisosDoTexto.map((a) => a.mensagem).join(" ");
+  const dasFormulas = useAvisoDasFormulas(citacoes);
+  const mensagens = [...citacoes.avisosDoTexto.filter((a) => a.tipo !== "formula-com-erro").map((a) => a.mensagem), dasFormulas].filter(Boolean).join(" ");
   const faltam = citacoes.avisosDoTexto.some((a) => a.tipo === "capitulo-sem-lista");
   const editorAgora = useRef(editor);
   editorAgora.current = editor;
@@ -1628,7 +1630,7 @@ function AvisosDoTexto({ citacoes, editor, titulos }: { citacoes: CitacoesNoText
       e.view.dispatch(tr);
       citacoes.agendar(0);
     };
-    avisar({ texto: mensagens, ...(faltam ? { acoes: [{ rotulo: "Inserir as listas que faltam", aoClicar: inserirAsQueFaltam }] } : {}) });
+    return avisar({ texto: mensagens, ...(faltam ? { acoes: [{ rotulo: "Inserir as listas que faltam", aoClicar: inserirAsQueFaltam }] } : {}) });
   }, [mensagens, faltam, citacoes, titulos]);
   return null;
 }

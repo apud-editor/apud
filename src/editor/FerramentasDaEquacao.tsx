@@ -142,7 +142,7 @@ function Ferramentas({ vista, sessao }: { vista: VistaDaFormula; sessao: SessaoD
         </div>
       ) : null}
       {e.codigoAVista ? <Codigo sessao={sessao} escrito={e.escrito} erro={e.erro} semAPeca={e.soPeloCodigo && !e.erro} /> : null}
-      <MenusDaEquacao vista={vista} sessao={sessao} menu={e.menu} linha={linha} comBarra={e.buscaComBarra} codigoAVista={e.codigoAVista} soPeloCodigo={e.soPeloCodigo} ambiente={ambiente} />
+      <MenusDaEquacao vista={vista} sessao={sessao} menu={e.menu} linha={linha} comBarra={e.buscaComBarra} vez={e.vezDaBusca} codigoAVista={e.codigoAVista} soPeloCodigo={e.soPeloCodigo} ambiente={ambiente} />
     </div>
   );
 }
@@ -246,9 +246,9 @@ function Codigo({ sessao, escrito, erro, semAPeca }: { sessao: SessaoDaEquacao; 
   );
 }
 
-type PropsDosMenus = { vista: VistaDaFormula; sessao: SessaoDaEquacao; menu: MenuDaEquacao; linha: RefObject<HTMLElement | null>; comBarra: boolean; codigoAVista: boolean; soPeloCodigo: boolean; ambiente: string | null };
+type PropsDosMenus = { vista: VistaDaFormula; sessao: SessaoDaEquacao; menu: MenuDaEquacao; linha: RefObject<HTMLElement | null>; comBarra: boolean; vez: number; codigoAVista: boolean; soPeloCodigo: boolean; ambiente: string | null };
 
-function MenusDaEquacao({ vista, sessao, menu, linha, comBarra, codigoAVista, soPeloCodigo, ambiente }: PropsDosMenus) {
+function MenusDaEquacao({ vista, sessao, menu, linha, comBarra, vez, codigoAVista, soPeloCodigo, ambiente }: PropsDosMenus) {
   const ancora = useMemo<AncoraNoTexto>(() => ({ medir: () => ondeAbre(vista, sessao, menu, comBarra, linha.current), dentroDe: () => vista.dom }), [vista, sessao, menu, comBarra, linha]);
   if (!menu) return null;
   const aoFechar = () => sessao.ler().menu === menu && sessao.abrirMenu(null);
@@ -261,9 +261,11 @@ function MenusDaEquacao({ vista, sessao, menu, linha, comBarra, codigoAVista, so
         if (o.faz === "comando") campo.comando(o.comando, o.modelo, o.depois);
         else if (o.faz === "inserir") campo.inserir(o.modelo);
         else if (o.faz === "colar") campo.colar(o.codigo);
-        else campo[o.faz]();
+        else if (o.faz === "abrir") campo.abrirNoLatex(o.abre, o.fecha, o.depois);
+        else if (o.faz === "fechar") campo.fecharNoLatex(o.texto, o.depois);
+        else campo.linhaNoLatex();
       });
-    return <BuscaDeFormulas {...comum} comBarra={comBarra} formulas={() => formulasDaqui(view)} aoFazer={fazer} />;
+    return <BuscaDeFormulas key={vez} {...comum} comBarra={comBarra} formulas={() => formulasDaqui(view)} aoFazer={fazer} />;
   }
   const item = (id: string, rotulo: string, fazer: (campo: CampoDaFormula) => void, resto: Partial<Extract<ItemDoMenu, { tipo: "item" }>> = {}): ItemDoMenu => ({ tipo: "item", id, rotulo, aoEscolher: () => sessao.fazer(fazer), ...resto });
   const par = (id: string, rotulo: string, abre: string, fecha: string, digite: string) => item(id, rotulo, (c) => c.inserir(`\\left${abre} #?\\right${fecha}`), { atalho: digite });

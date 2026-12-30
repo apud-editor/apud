@@ -61,6 +61,8 @@ const DIGITADOS: Caso[] = (
     ["x=-b+-raizd", "x=-b\\pm\\sqrt{d}"],
     ["<=>", "\\Leftrightarrow"],
     ["50%", "50\\%"],
+    ["13{,}6+x", "13{,}6+x"],
+    ["x^{n+1}y_ij", "x^{n+1}y_ij"],
   ] as const
 ).map(([a, b]) => digitando(a, b));
 
@@ -102,6 +104,19 @@ const FEITOS: Caso[] = [
   ["\\frac{1}{2}+3 em LaTeX", "", async (p) => (await fazer(p, String.raw`K.comando("\\frac", "\\frac{#?}{#?}", "{")`), p.digitar("1}{2}+3")), "\\frac{1}{2}+3"],
   ["\\sqrt[3]{x}+3 em LaTeX", "", async (p) => (await fazer(p, String.raw`K.comando("\\sqrt", "\\sqrt{#?}", "[")`), p.digitar("3]{x}+3")), "\\sqrt[3]{x}+3"],
   ["\\sum_{i=1}^{n}x_i em LaTeX", "", async (p) => (await fazer(p, String.raw`K.comando("\\sum", "\\sum", "_")`), p.digitar("{i=1}^{n}x_i")), "\\sum_{i=1}^{n}x_i"],
+  ["a letra de um conjunto, escolhido na busca", "x", async (p) => (await fazer(p, String.raw`K.inserir("\\mathbb{#?}")`), p.digitar("R^3+a")), "x\\mathbb{R}^3+a"],
+  ["as letras retas, escolhidas na busca", "", async (p) => (await fazer(p, String.raw`K.inserir("\\mathrm{#?}")`), p.digitar("pH=1/2")), "\\mathrm{pH}=\\frac{1}{2}"],
+  ["o nome de uma função", "", async (p) => (await fazer(p, String.raw`K.inserir("\\operatorname{#?}")`), p.digitar("posto(A)")), "\\operatorname{posto}\\left(A\\right)"],
+  ["a soma tem a caixa do que se soma", "a=", async (p) => (await fazer(p, String.raw`K.inserir("\\sum_{#?}^{#?}#@")`), await p.digitar("i=1"), await p.tecla("Tab"), await p.digitar("n"), await p.tecla("Tab"), p.digitar("x_i +1")), "a=\\sum_{i=1}^{n}x_i+1"],
+  ["a soma, com as setas em vez do Tab", "a=", async (p) => (await fazer(p, String.raw`K.inserir("\\sum_{#?}^{#?}#@")`), await p.digitar("i=1"), await p.tecla("ArrowRight"), await p.digitar("n"), await p.tecla("ArrowRight"), p.digitar("x+1")), "a=\\sum_{i=1}^{n}x+1"],
+  ["uma seta e um apagar no meio do LaTeX", "", async (p) => (await fazer(p, `emLatex("\\\\frac{1}{2")`), await p.tecla("Backspace"), await p.digitar("3"), await p.tecla("ArrowRight"), p.digitar("+x_ij")), "\\frac{1}{3}+x_ij"],
+  ["o acento em cima de duas letras", "", async (p) => (await fazer(p, String.raw`K.comando("\\vec", "\\vec{#?}", "{")`), p.digitar("AB}+1")), "\\vec{AB}+1"],
+  [
+    "a chave de um acento dentro da de uma fração",
+    "",
+    async (p) => (await fazer(p, String.raw`(K.comando("\\frac", "\\frac{#?}{#?}", "{"), K.comando("\\bar", "\\bar{#?}", "{"))`), p.digitar("x}^2}{n}+1")),
+    "\\frac{\\bar{x}^2}{n}+1",
+  ],
   ["\\alpha^2+1 em LaTeX", "", async (p) => (await fazer(p, String.raw`K.comando("\\alpha", "\\alpha", "^")`), p.digitar("2+1")), "\\alpha^2+1"],
 ];
 
@@ -171,7 +186,6 @@ describe.skipIf(!CHROME && !process.env.CI)("o campo da fórmula, num Chrome de 
     expect(await onde(`\\begin{aligned}a&=b${LINHA}&=c\\end{aligned}`)).toMatchObject({ onde: "conta", linhas: 2 });
   });
 
-  // As 43 fórmulas de prova e cada item do catálogo: abrir, escrever uma letra em cada lugar, apagá-la. Nada mais muda.
   it("sem caixa vazia, o Tab anda pelas partes e sai", async () => {
     const p = paginas[0];
     const lugares = async (codigo: string, ...teclas: string[]) => {
@@ -198,6 +212,7 @@ describe.skipIf(!CHROME && !process.env.CI)("o campo da fórmula, num Chrome de 
     expect(await p.rodar("onde.onde")).toBe("matriz");
   });
 
+  // As 43 fórmulas de prova e cada item do catálogo: abrir, escrever uma letra em cada lugar, apagá-la. Nada mais muda.
   it("mudar uma letra não muda o resto de nenhuma fórmula", async () => {
     const deProva = readFileSync(join(RAIZ, "src/equacoes/exemplos/formulas-de-prova.txt"), "utf8").trim().split("\n");
     const formulas = [...(await paginas[0].rodar<string[]>("doCatalogo")), ...deProva];
@@ -210,9 +225,44 @@ describe.skipIf(!CHROME && !process.env.CI)("o campo da fórmula, num Chrome de 
     expect(ruins).toEqual([]);
   }, 120_000);
 
+  // Com a busca que o `\\` abre no meio do caminho. As regras estão em src/equacoes/latex-digitado.test.ts; aqui, com a peça de verdade.
+  it("quem digita em LaTeX, letra por letra, tem a fórmula igual", async () => {
+    const deProva = readFileSync(join(RAIZ, "src/equacoes/exemplos/formulas-de-prova.txt"), "utf8").trim().split("\n");
+    const outras = String.raw`\mathbb{R}+1
+\mathbf{F}=m\vec{a}
+\boldsymbol{v}+1
+\operatorname{sen}x
+\underbrace{a+b}_{n}+1
+\sum\limits_{i=1}^{n}x
+\alpha\beta\gamma
+\nabla\cdot a
+x^2\pi+y^\alpha z
+\sqrt[3]{x}+1
+\frac{\bar{x}^2}{n}`.split("\n");
+    const ruins: string[] = [];
+    await emTodas([...deProva, ...outras], async (p, f) => {
+      const ficou = await p.rodar<string>(naPagina("emLatex", f));
+      // "(" pode ter virado o par que cresce, antes da primeira chave.
+      const igual = (c: string) => c.replace(/\\(?:left|right)(?=[([|)\]])/g, "");
+      if (!(await p.rodar<boolean>(naPagina("A.mesmaFormula", igual(ficou), igual(f))))) ruins.push(`${f}\n    ficou ${ficou}`);
+      else if (!(await p.rodar<boolean>("K.fiel"))) ruins.push(`${f}\n    não é fiel`);
+    });
+    expect(ruins).toEqual([]);
+  }, 60_000);
+
   it("toda fórmula que o leitor entende se desenha, também fechada", async () => {
     const deProva = readFileSync(join(RAIZ, "src/equacoes/exemplos/formulas-de-prova.txt"), "utf8").trim().split("\n");
     expect(await paginas[0].rodar<string[]>(`malDesenhadas([...doCatalogo, ...daBusca, ...${JSON.stringify(deProva)}])`)).toEqual([]);
+  });
+
+  // A peça desenhava a da frase como em linha própria: ela encolhia ao abrir.
+  it("a fórmula fechada tem o tamanho da aberta, na frase e em linha própria", async () => {
+    const p = paginas[0];
+    for (const naFrase of [true, false])
+      for (const f of ["\\bar{x}=\\frac{a}{b}", "\\sum_{i=1}^n x_i", "\\begin{pmatrix}1&2\\end{pmatrix}", "-b+c"]) {
+        await p.rodar(naPagina("abrir", f, naFrase));
+        expect(await p.rodar<number>(naPagina("maisAltaFechada", f, naFrase)), `${f}, na frase: ${naFrase}`).toBeCloseTo(0, 0);
+      }
   });
 
   it("o texto dentro da fórmula nunca vira HTML", async () => {

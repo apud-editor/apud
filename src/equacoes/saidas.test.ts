@@ -69,7 +69,7 @@ describe("os avisos", () => {
     for (const x of ["\\frac{}{2}", "x^{}", "\\sum_{i=1}^{} x", "\\sqrt{}", "\\sqrt[3]{}", "\\vec{}", "\\left(\\right)", "a &= b \\\\ &= {}", "x = {}", "\\frac{1}{\\sqrt{}}", "\\begin{pmatrix} 1 & {} \\\\ 0 & 1 \\end{pmatrix}", "\\underbrace{}_{n}"])
       expect(comCaixaVazia(x), x).toBe(true);
     for (const x of ["{}^{14}C", "{} + b", "\\begin{pmatrix} 1 & \\\\ & 1 \\end{pmatrix}", "a &= b \\\\ &= c", "&= x", "\\xrightarrow{a}", "\\sqrt{2}", "\\left. x \\right|_{0}", "f(x)", "\\phantom{}", ""]) expect(comCaixaVazia(x), x).toBe(false);
-    expect(avisosDasFormulasDoTexto([p("a ", f("\\frac{}{2}"))])).toEqual([expect.stringMatching(/^Ficou uma caixa vazia na fórmula “.*2.*”, no começo do texto\. Ela não sai no arquivo: preencha ou apague\.$/)]);
+    expect(avisosDasFormulasDoTexto([p("a ", f("\\frac{}{2}"))])).toEqual([expect.stringMatching(/^Ficou uma caixa vazia na fórmula “□.*2”, no começo do texto\. Ela não sai no arquivo: preencha ou apague\.$/)]);
     expect(avisosDasFormulasDoTexto([eq("x^{}"), eq("y^{}")])[0]).toMatch(/^Ficaram caixas vazias em 2 fórmulas/);
   });
 

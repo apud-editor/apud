@@ -58,7 +58,8 @@
     .ob-filtro,
     .ob-aba[data-aberta],
     .form-ref .tipo-item.sel,
-    .previa-atualizar[data-destaque] > .ap-botao-de-icone
+    .previa-atualizar[data-destaque] > .ap-botao-de-icone,
+    .eq-ferramenta[data-aceso]
   ) {
     forced-color-adjust: none;
     border-color: Highlight !important;
@@ -89,7 +90,8 @@
     .ob-filtro,
     .ob-aba[data-aberta],
     .form-ref .tipo-item.sel,
-    .previa-atualizar[data-destaque] > .ap-botao-de-icone
+    .previa-atualizar[data-destaque] > .ap-botao-de-icone,
+    .eq-ferramenta[data-aceso]
   )
     * {
     color: HighlightText !important;
@@ -197,7 +199,7 @@
   }
 
   /* O que flutua perde a sombra: ganha o contorno. */
-  :is(.ap-menu, .ap-janelinha, .ap-janela, .ap-aviso, .ap-dica, .ap-ajuda-cartao, .localizar, .citar-dica, .obras-da-gaveta__cartao, .cartao-da-citacao, .an-selecao, .balao-da-divisa, .ab-listas__vazio, .form-ref .menu-dos-tipos, .tt-etiqueta-do-arrasto, .tt-selecionar, .md-gaveta[data-por-cima], .md-gaveta[data-camada] > .md-gaveta__dentro) {
+  :is(.ap-menu, .ap-janelinha, .ap-janela, .ap-aviso, .ap-dica, .ap-ajuda-cartao, .localizar, .citar-dica, .obras-da-gaveta__cartao, .cartao-da-citacao, .an-selecao, .balao-da-divisa, .ab-listas__vazio, .form-ref .menu-dos-tipos, .tt-etiqueta-do-arrasto, .tt-selecionar, .md-gaveta[data-por-cima], .md-gaveta[data-camada] > .md-gaveta__dentro, .eq-cartao) {
     outline: 1px solid CanvasText;
     outline-offset: -1px;
   }
@@ -213,6 +215,8 @@
     .texto > .quebra.ProseMirror-selectednode,
     .texto > .pagina-nova.selecionada,
     .texto .lista-referencias.ProseMirror-selectednode,
+    .texto > .equacao:is(.aberta, .ProseMirror-selectednode),
+    .texto .formula:is(.aberta, .ProseMirror-selectednode),
     .ab-bloco.selecionado,
     .ab-bloco.com-ajustes,
     .ab-pagina-nova:focus,
@@ -249,6 +253,45 @@
     color: HighlightText !important;
   }
 
+  /* A equação inteira é a achada: a marca é só na fórmula dela. */
+  .texto > .equacao.achado {
+    outline: none;
+  }
+  .texto > .equacao.achado .eq-desenho {
+    outline: 1px solid Highlight;
+  }
+  .texto > .equacao.achado-atual .eq-desenho {
+    outline: 2px solid Highlight;
+  }
+
+  /* A borda transparente da equação fechada não aparece. */
+  .texto > .equacao:not(.aberta, .ProseMirror-selectednode, .bloco-selecionado) {
+    border-color: Canvas;
+  }
+
+  /* As ferramentas da equação (R27a-2): o achado em que as setas estão, as casas da grade da matriz e o que não pode ser usado. */
+  .eq-busca [data-na-seta] {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+  .eq-grade__casa {
+    border: 1px solid GrayText;
+  }
+  .eq-grade__casa[data-cheia] {
+    forced-color-adjust: none;
+    border-color: Highlight;
+    background: Highlight;
+  }
+  .eq-divisoria {
+    forced-color-adjust: none;
+    background: CanvasText;
+  }
+  .eq-ferramenta[aria-disabled],
+  .eq-ferramentas[data-parado] > button:not([data-sempre]) {
+    color: GrayText !important;
+    opacity: 1;
+  }
+
   /* A citação, a remissão e o valor que a pessoa mudou perdem a cor: o sublinhado pontilhado diz. Com aviso, ondulado. */
   :is(.texto, .campo-da-nota) :is(.citacao, .referencia-cruzada),
   :is(.fn-item__valor, .cfg-mudadas, .md-barra__campo .ap-campo__entrada[data-diferente], .pc-linha[data-diferente] :is(.ap-campo__entrada, .ap-interruptor__nome, .ap-escolha__opcao[aria-checked="true"], .ap-grupo-de-ligados__botao[aria-pressed="true"]), .aj-linha[data-diferente] :is(.ap-escolha__opcao[aria-checked="true"], .ap-grupo-de-ligados__botao[aria-pressed="true"], .ap-interruptor__nome)) {
@@ -282,7 +325,9 @@
   .texto.modo-foco .foco-paragrafo,
   .texto.modo-foco .foco-paragrafo *,
   .texto.modo-foco .foco-frase,
-  .texto.modo-foco .foco-frase * {
+  .texto.modo-foco .foco-frase *,
+  .texto.modo-foco :is(.equacao, .formula).aberta,
+  .texto.modo-foco :is(.equacao, .formula).aberta * {
     color: CanvasText !important;
   }
 
