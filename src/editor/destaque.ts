@@ -10,6 +10,7 @@
 
 import { Extension } from "@tiptap/core";
 import { Plugin, PluginKey, type EditorState } from "@tiptap/pm/state";
+import { textoComAsFormulas } from "./equacoes-no-texto";
 import { Decoration, DecorationSet, type EditorView } from "@tiptap/pm/view";
 
 export interface EstadoDoDestaque {
@@ -81,7 +82,7 @@ function desenhar(estado: EditorState): DecorationSet {
     const atributos: Record<string, string> = { class: classes.join(" ") };
     // No bloco de texto sem nada dentro, não: a contagem e a dica do bloco vazio usam o mesmo `::before` (R14a).
     const vazio = no.isTextblock && no.content.size === 0;
-    if (selecionados.size === 1 && selecionados.has(indice) && !vazio) atributos["data-palavras"] = rotuloDasPalavras(no.textContent);
+    if (selecionados.size === 1 && selecionados.has(indice) && !vazio) atributos["data-palavras"] = rotuloDasPalavras(textoComAsFormulas(no));
     marcas.push(Decoration.node(inicio, inicio + no.nodeSize, atributos));
   });
   return DecorationSet.create(estado.doc, marcas);

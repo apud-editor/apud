@@ -8,7 +8,7 @@ import { impressaoSoDeFrente, numeracaoPorCapitulo, perfilDeCitacoes, textoEmDua
 import BarraDaPaginaEmBranco from "./BarraDaPaginaEmBranco";
 import { EditorContent, useEditor, type Editor as EditorTipTap } from "@tiptap/react";
 import { opcoesDoCursor } from "./opcoes-do-bloco";
-import { blocosDoEditor, editorDosBlocos, NO_DA_CITACAO, NO_DA_LISTA_DE_REFERENCIAS, NO_DA_NOTA, NO_DA_PAGINA_EM_BRANCO, NO_DA_PARTE, NO_DA_REFERENCIA_CRUZADA, NO_DO_GLOSSARIO, NO_DO_INDICE } from "../documento/tiptap";
+import { blocosDoEditor, editorDosBlocos, NO_DA_CITACAO, NO_DA_FORMULA, NO_DA_LISTA_DE_REFERENCIAS, NO_DA_NOTA, NO_DA_PAGINA_EM_BRANCO, NO_DA_PARTE, NO_DA_REFERENCIA_CRUZADA, NO_DO_GLOSSARIO, NO_DO_INDICE } from "../documento/tiptap";
 import type { Node as NoDoPM } from "@tiptap/pm/model";
 import { textoDaMontada } from "../telas/contagem-na-tela";
 import { inserirEpigrafe } from "./epigrafe";
@@ -74,6 +74,7 @@ import { Localizar, buscaDaSelecao, type ModoDoLocalizar } from "./TelaDoLocaliz
 import { ehAtalhoDaEstrutura } from "./estrutura-recolhida";
 import { alternarEstrutura, alternarVerElementos, definirEstruturaTirada, definirGavetaDaEsquerda, fecharEstruturaPorCima, sairDoModoFoco, useExibicao } from "../telas/exibicao";
 import { contarTexto } from "../documento/contagem";
+import { formulaComoPalavra } from "../equacoes/texto";
 import { abrirACitacao, acabouDeMudar, ControleDaCitacaoAberta } from "./citacao-aberta";
 import { comoEntraria, obraNoCursor, usarOTrecho } from "./usar-trecho";
 import { porOCursorAVista, voltarAoTexto } from "./voltar-ao-texto";
@@ -90,6 +91,7 @@ import type { ObraDaBiblioteca } from "../biblioteca/biblioteca";
 import type { Conferencia } from "../trazer/texto/tradutor";
 import type { NomeDeIcone } from "../pecas/funcoes";
 import { referenciaDoNo } from "./alvos-no-editor";
+import { codigoDaFormula } from "./equacoes-no-texto";
 import { abrirReferenciaNoCursor, alvoComIdentificador, ControleDaReferenciaCruzada, grupoDoAlvo, SINAL_DA_REFERENCIA, type AlvoDaReferencia, type AlvosDeFora, type ItemDaReferencia } from "./referencia-cruzada";
 import { ReferenciasCruzadasNoTexto } from "./partes";
 import { inserirParteDoTrabalho } from "./partes-na-tela";
@@ -1678,7 +1680,7 @@ function itensDaBarra(tipos: TipoDeBloco[], naSeta: string | null, atual: string
 // ---------------------------------------------------------------------------
 // A lista da referência cruzada: o que o texto tem para apontar, embaixo do cursor.
 
-const ICONE_DO_ALVO: Record<AlvoDaReferencia["tipo"], NomeDeIcone> = { figura: "figura", parte: "figura", tabela: "tabela", titulo: "titulos", apendice: "apendice", anexo: "anexo" };
+const ICONE_DO_ALVO: Record<AlvoDaReferencia["tipo"], NomeDeIcone> = { figura: "figura", parte: "figura", tabela: "tabela", equacao: "referencia-cruzada", titulo: "titulos", apendice: "apendice", anexo: "anexo" };
 
 function MenuDaReferenciaCruzada({ controle }: { controle: ControleDaReferenciaCruzada }) {
   const estado = useSyncExternalStore(controle.ouvir, controle.ler);
@@ -1742,7 +1744,7 @@ function MenuDaReferenciaCruzada({ controle }: { controle: ControleDaReferenciaC
 }
 
 /** O id que a linha tem no menu (a lista aponta para ele enquanto a linha está marcada). */
-const idDaLinhaDaReferencia = (item: ItemDaReferencia | undefined, i: number): string => (item?.tipo === "alvo" ? `alvo-${item.alvo.pos}` : `${item?.tipo ?? "x"}-${i}`);
+const idDaLinhaDaReferencia = (item: ItemDaReferencia | undefined, i: number): string => (item?.tipo === "alvo" ? `alvo-${item.alvo.pos}${item.alvo.linha === undefined ? "" : `-${item.alvo.linha}`}` : `${item?.tipo ?? "x"}-${i}`);
 
 /** O aviso embaixo de "(Silva, 2019)" escrito à mão: Tab (ou o clique) vira citação. */
 function AvisoDeCitacao({ controle }: { controle: ControleDoReconhecimento }) {
@@ -1876,7 +1878,7 @@ export interface PalavrasEscolhidas {
 /**
  * As palavras do trecho selecionado (17c), ou null sem seleção. Contam como o "Texto" da contagem (R14b): o que está num
  * apêndice, num anexo ou no glossário vai à parte, para a barra nunca dizer mais escolhidas que o total. A citação conta
- * pelo texto que mostra na norma e a referência cruzada, pelo rótulo ("Tabela 2"); a nota de rodapé e o título do
+ * pelo texto que mostra na norma, a referência cruzada, pelo rótulo ("Tabela 2"), e a fórmula na frase, como uma palavra; a nota de rodapé e o título do
  * trabalho no começo do texto (`titulo`; R14h), não.
  */
 export function palavrasDaSelecao(estado: EditorState, citacoes: CitacoesNoTexto, referencias?: ReferenciasCruzadasNoTexto, titulo = ""): PalavrasEscolhidas | null {
@@ -1884,6 +1886,7 @@ export function palavrasDaSelecao(estado: EditorState, citacoes: CitacoesNoTexto
   if (empty) return null;
   const doNo = (no: NoDoPM) => {
     if (no.type.name === NO_DA_REFERENCIA_CRUZADA) return referencias?.textoDe(referenciaDoNo(no)).texto ?? "";
+    if (no.type.name === NO_DA_FORMULA) return formulaComoPalavra(codigoDaFormula(no));
     if (no.type.name !== NO_DA_CITACAO) return "";
     const m = citacoes.textoDe(no);
     return m ? textoDaMontada(m).corpo : "";

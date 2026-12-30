@@ -130,3 +130,6 @@ export function formulaEmTexto(codigo: string): string {
   const { formula } = lerFormula(codigo);
   return (formula ? lista(nosDaFormula(formula)) : "") || semCifroes(codigo).replace(/\s+/g, " ");
 }
+
+/** A fórmula como uma palavra só, sem espaços: na contagem de palavras e no tamanho de um trecho citado, ela vale uma. */
+export const formulaComoPalavra = (codigo: string): string => formulaEmTexto(codigo).replace(/[\s"“”]+/g, "");

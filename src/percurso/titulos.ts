@@ -9,7 +9,7 @@
 
 import { textoDe } from "../documento/lista";
 import { separarNumero } from "../documento/estrutura";
-import { ehParteDepoisDoTexto, ehTexto, type Bloco, type Documento, type NaPaginaDeitada, type Titulo, type Trecho } from "../documento/modelo";
+import { ehFormula, ehParteDepoisDoTexto, ehTexto, type Bloco, type Documento, type NaPaginaDeitada, type Titulo, type Trecho } from "../documento/modelo";
 import { parteDeCadaBloco } from "../documento/partes";
 import { formaDosTitulos, numeroEscritoNoTitulo, type FormaDoTitulo } from "../modelos/titulos";
 import type { ModeloResolvido } from "../modelos/tipos";
@@ -68,6 +68,9 @@ export function correNoParagrafo(naMesmaLinha: boolean, titulo: Titulo & NaPagin
   return naMesmaLinha && temConteudo(titulo.trechos) && seguinte?.tipo === "paragrafo" && titulo.deitada === seguinte.deitada && temConteudo(seguinte.trechos);
 }
 
+/** O último trecho que se lê no fim do título: um texto ou uma fórmula (a nota e a citação não contam). */
+const fechaOTitulo = (t: Trecho) => (ehTexto(t) ? !!t.texto.trim() : ehFormula(t));
+
 /**
  * O título sem o sinal que o fecha (APA: o ponto), como ele entra no sumário (decisão do Claude, 09/12/2026: o
  * título 4 ou 5 entra sem o ponto, corra ele no parágrafo ou não). Undefined quando ele não termina pelo sinal.
@@ -75,7 +78,8 @@ export function correNoParagrafo(naMesmaLinha: boolean, titulo: Titulo & NaPagin
 export function semOFinal(trechos: Trecho[], final: string): Trecho[] | undefined {
   if (!final) return undefined;
   let k = trechos.length - 1;
-  while (k >= 0 && !(ehTexto(trechos[k]) && (trechos[k] as { texto: string }).texto.trim())) k--;
+  // Uma fórmula no fim (R27a-1) é conteúdo: o ponto de antes dela não fecha o título.
+  while (k >= 0 && !fechaOTitulo(trechos[k])) k--;
   const t = trechos[k];
   if (!t || !ehTexto(t)) return undefined;
   const texto = t.texto.trimEnd();
@@ -85,7 +89,7 @@ export function semOFinal(trechos: Trecho[], final: string): Trecho[] | undefine
 
 /** O que fecha um título na mesma linha do texto (APA: o ponto), se a pessoa não pôs pontuação; "" quando nada. */
 export function finalQueFalta(trechos: Trecho[], final: string): string {
-  const ultimo = [...trechos].reverse().find((t) => ehTexto(t) && t.texto.trim());
+  const ultimo = [...trechos].reverse().find(fechaOTitulo);
   const termina = ultimo && ehTexto(ultimo) ? /[.?!:]$/.test(ultimo.texto.trim()) : false;
   return final && !termina ? final : "";
 }

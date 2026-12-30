@@ -249,10 +249,11 @@ export function alvosDoTrabalho(doc: Documento, modelo: ModeloResolvido): AlvosD
   const alvos = alvosDasReferencias(blocos, modelo, { tipo: doc.dados.tipo, titulo: tituloPorExtenso(doc.dados) });
   const pelosIds = alvosPeloId(alvos);
   const ehIlustracao = (b: BlocoApontado) => b.tipo === "figura" || b.tipo === "tabela";
+  const ehSecao = (b: BlocoApontado) => !ehIlustracao(b) && b.tipo !== "equacao";
   const apontados = new Set(referencias.flatMap((r) => pelosIds.get(r.alvo)?.bloco ?? []));
   return {
     daReferencia: (r) => ({ texto: textoDaReferenciaCruzada(pelosIds, r), alvo: pelosIds.get(r.alvo) }),
-    secoesApontadas: new Map(alvos.filter((a) => apontados.has(a.bloco) && !ehIlustracao(a.bloco)).map((a, i) => [a.bloco, i + 1])),
+    secoesApontadas: new Map(alvos.filter((a) => apontados.has(a.bloco) && ehSecao(a.bloco)).map((a, i) => [a.bloco, i + 1])),
     soPeloNumero: new Set(referencias.flatMap((r) => (r.soNumero ? (pelosIds.get(r.alvo)?.bloco ?? []) : [])).filter(ehIlustracao)),
     temReferencias: referencias.length > 0,
   };

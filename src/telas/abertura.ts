@@ -32,6 +32,7 @@ import {
   type RotulosDoResumo,
   IDIOMA_OUTRO,
   type TipoDeTrabalho,
+  type TrechoDoResumo,
 } from "../documento/modelo";
 import {
   afiliacaoDoTrabalho,
@@ -139,7 +140,7 @@ export function moverSolto(blocos: BlocoDaAbertura[], indice: number, ancora: nu
  * `notaDaNorma`.)
  */
 export function situacaoDoBloco(b: BlocoDaAbertura): string | null {
-  const vazio = (ps: { texto: string }[][]) => !ps.some((p) => p.some((t) => t.texto.trim()));
+  const vazio = (ps: TrechoDoResumo[][]) => !ps.some((p) => p.some((t) => ("formula" in t ? t.formula : t.texto).trim()));
   if ((b.tipo === "dedicatoria" || b.tipo === "agradecimentos" || b.tipo === "epigrafe") && vazio(b.paragrafos)) return "Vazio: só sai no PDF depois de ter texto.";
   if (b.tipo === "resumo" && vazio([b.trechos])) return "Vazio: só sai no PDF depois de ter texto.";
   // Etapa 3j: a errata sem referência nem correção, e a lista sem nenhum par.

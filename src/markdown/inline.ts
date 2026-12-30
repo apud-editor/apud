@@ -30,6 +30,8 @@ export interface Peca {
   endereco?: string;
   /** Já é Markdown: não leva escape nem marca. */
   bruto?: true;
+  /** O pedaço é uma fórmula (R27a-1): ela em texto legível, para onde só cabe texto (o texto alternativo da imagem). */
+  formula?: string;
 }
 
 export const pecaBruta = (texto: string): Peca => ({ texto, bruto: true });

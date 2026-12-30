@@ -90,12 +90,13 @@ export function ExportarSemAbrir({ arquivo, aoFechar, aoTentarDeNovo, carregar =
     if (!trabalho || !norma) return;
     setExportando(true);
     const descricao = descricaoDoFormato(formato);
+    let depoisDeMontar = "";
     try {
-      const onde = await montar({ formato, doc: trabalho.documento, norma, titulo: trabalho.nome, markdown, ...(inicio.lembranca.pasta ? { pasta: inicio.lembranca.pasta } : {}) }, armazenamento);
+      const onde = await montar({ formato, doc: trabalho.documento, norma, titulo: trabalho.nome, markdown, ...(inicio.lembranca.pasta ? { pasta: inicio.lembranca.pasta } : {}), aoMontar: (aviso) => (depoisDeMontar = aviso) }, armazenamento);
       if (onde) {
         lembrarExportado(arquivo, formato, onde);
         avisar({
-          texto: `${descricao.salvo}: ${nomeDoCaminho(onde)}`,
+          texto: `${descricao.salvo}: ${nomeDoCaminho(onde)}${depoisDeMontar ? `. ${depoisDeMontar}` : ""}`,
           fica: true,
           ...(rodandoNoPrograma
             ? {

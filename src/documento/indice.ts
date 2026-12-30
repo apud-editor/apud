@@ -8,7 +8,7 @@
 // sairia depois do espaço ("Monte Zebu" antes de "Monte, Ana"). Por isso o
 // termo é cortado em palavras e as palavras são comparadas uma a uma.
 
-import { ehCitacao, ehNota, ehReferenciaCruzada, type Bloco, type Indice, type ItemDeLista, type ListaDoIndice, type TermoDoIndice, type Trecho, type TrechoDeTexto } from "./modelo";
+import { ehNota, ehTexto, type Bloco, type Indice, type ItemDeLista, type ListaDoIndice, type TermoDoIndice, type Trecho } from "./modelo";
 
 /** O termo como ele entra no índice: sem espaços nas pontas e com um espaço só entre as palavras. */
 export const limparTermo = (t: string): string => t.replace(/\s+/g, " ").trim();
@@ -36,8 +36,6 @@ export interface Ocorrencia {
 
 const mesmaMarca = (a: TermoDoIndice | undefined, b: TermoDoIndice | undefined) =>
   !!a && !!b && (a.forma ?? "") === (b.forma ?? "") && (a.sub ?? "") === (b.sub ?? "") && (a.tipo ?? "") === (b.tipo ?? "");
-
-const ehTexto = (t: Trecho): t is TrechoDeTexto => !ehCitacao(t) && !ehNota(t) && !ehReferenciaCruzada(t);
 
 /**
  * As ocorrências dos termos num texto, pela posição do último pedaço de cada

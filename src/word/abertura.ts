@@ -45,7 +45,7 @@ import {
   type ITableCellBorders,
   type ParagraphChild,
 } from "docx";
-import { IDIOMA_OUTRO, paresEmOrdem, type Documento, type Errata, type Imagem, type ListaDeSiglas, type Resumo, type TrechoDeTexto } from "../documento/modelo";
+import { IDIOMA_OUTRO, paresEmOrdem, type Documento, type Errata, type Imagem, type ListaDeSiglas, type Resumo, type TrechoDeTexto, type TrechoDoResumo } from "../documento/modelo";
 import { ehPaginaInteira } from "../conversor/elementos";
 import type { FormaResolvida } from "../forma";
 import { linhasDaErrata, palavrasChave, rotulosDoResumo, type ElementoDaAbertura } from "../forma/abertura";
@@ -113,7 +113,7 @@ export function elementoNoWord(el: ElementoDaAbertura, k: number, c: ContextoDaA
 function conteudoDoElemento(el: ElementoDaAbertura, k: number, c: ContextoDaAbertura): FolhaNoWord {
   const { doc, forma, escrita } = c;
   const abertura = forma.abertura;
-  const corridoDe = (ts: TrechoDeTexto[], extra?: IRunOptions) => corrido(ts, escrita, extra);
+  const corridoDe = (ts: TrechoDoResumo[], extra?: IRunOptions) => corrido(ts, escrita, extra);
   const comConteudo = (ps: TrechoDeTexto[][]) => ps.filter((p) => p.some((t) => t.texto.trim()));
   switch (el.tipo) {
     case "capa":

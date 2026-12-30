@@ -37,6 +37,15 @@ export const FONTES_DO_APUD = [
   "lmroman10-bolditalic.otf",
 ];
 
+/**
+ * As letras das equações (R27a-1): a STIX Two Math (licença OFL), a Latin Modern Math e a Latin Modern Mono (licença GUST), esta
+ * para o código da fórmula que não se entende. Ficam fora do começo: só o trabalho que tem fórmula as carrega.
+ */
+export const FONTES_DAS_EQUACOES = ["STIXTwoMath-Regular.otf", "latinmodern-math.otf", "lmmono10-regular.otf"].map((f) => `matematica/${f}`);
+
+/** O código do Typst usa as letras das equações? O conversor só escreve esta ajuda no trabalho que tem fórmula. */
+const usaAsEquacoes = (typst: string): boolean => typst.includes("#let apud-formula(");
+
 type Espera = { resolver: (r: Resposta) => void; rejeitar: (erro: Error) => void };
 
 /** O aviso quando o motor para sem dizer por quê. */
@@ -51,15 +60,16 @@ interface FontesDoMotor {
 /** O que o motor pede de fora: o worker e as fontes (os testes passam os de mentira). */
 export interface PecasDoMotor {
   criarWorker: () => Worker;
-  fontes: () => Promise<FontesDoMotor>;
+  /** `comAsDasEquacoes`: também as letras de matemática. */
+  fontes: (comAsDasEquacoes: boolean) => Promise<FontesDoMotor>;
 }
 
 const PECAS_DO_PROGRAMA: PecasDoMotor = {
   criarWorker: () => new Worker(new URL("./motor.worker.ts", import.meta.url), { type: "module" }),
-  fontes: async () => {
+  fontes: async (comAsDasEquacoes) => {
     const [reserva, doComputador] = await Promise.all([
       Promise.all(
-        FONTES_DO_APUD.map(async (nome) => {
+        [...FONTES_DO_APUD, ...(comAsDasEquacoes ? FONTES_DAS_EQUACOES : [])].map(async (nome) => {
           const r = await fetch(`/fontes/${nome}`);
           if (!r.ok) throw new Error(`não encontrei a fonte ${nome}`);
           return new Uint8Array(await r.arrayBuffer());
@@ -74,6 +84,9 @@ const PECAS_DO_PROGRAMA: PecasDoMotor = {
 export class Motor {
   private worker: Worker | null = null;
   private iniciado: Promise<void> | null = null;
+  /** As letras das equações já estão no motor (ou a caminho). */
+  private equacoes: Promise<void> | null = null;
+  private aoTrocarAsLetras: Espera | null = null;
   private proximoId = 1;
   private esperando = new Map<number, Espera>();
   /**
@@ -86,10 +99,10 @@ export class Motor {
 
   constructor(private readonly pecas: PecasDoMotor = PECAS_DO_PROGRAMA) {}
 
-  private iniciar(): Promise<void> {
-    if (this.iniciado) return this.iniciado;
-    this.iniciado = (async () => {
-      const { reserva, doComputador } = await this.pecas.fontes();
+  private iniciar(comAsDasEquacoes: boolean): Promise<void> {
+    if (this.iniciado) return comAsDasEquacoes ? this.levarAsDasEquacoes(this.iniciado) : this.iniciado;
+    const inicio = (async () => {
+      const { reserva, doComputador } = await this.pecas.fontes(comAsDasEquacoes);
       this.fontesDoComputador = doComputador.map((f) => f.nome);
       const worker = this.pecas.criarWorker();
       this.worker = worker;
@@ -97,6 +110,11 @@ export class Motor {
         worker.onmessage = (e: MessageEvent<Resposta>) => {
           const r = e.data;
           if (r.tipo === "pronto") return resolver();
+          if (r.tipo === "letras") {
+            this.aoTrocarAsLetras?.resolver(r);
+            this.aoTrocarAsLetras = null;
+            return;
+          }
           if (r.tipo === "erro" && r.id === null) return rejeitar(new Error(r.mensagem));
           if ("id" in r && r.id !== null) {
             this.esperando.get(r.id)?.resolver(r);
@@ -117,9 +135,36 @@ export class Motor {
         worker.postMessage(pedido);
       });
     })();
+    this.iniciado = inicio;
+    this.equacoes = comAsDasEquacoes ? inicio : null;
     // Se falhar, deixa tentar de novo na próxima vez.
-    this.iniciado.catch(() => (this.iniciado = null));
-    return this.iniciado;
+    inicio.catch(() => {
+      this.iniciado = null;
+      this.equacoes = null;
+    });
+    return inicio;
+  }
+
+  /** O motor já andava sem as letras das equações, e o trabalho ganhou a primeira fórmula: as letras vão todas de novo, com elas. */
+  private levarAsDasEquacoes(inicio: Promise<void>): Promise<void> {
+    if (this.equacoes) return this.equacoes;
+    const levar = (async () => {
+      await inicio;
+      const { reserva, doComputador } = await this.pecas.fontes(true);
+      const worker = this.worker;
+      if (!worker) throw new Error(MOTOR_PAROU);
+      const r = await new Promise<Resposta>((resolver, rejeitar) => {
+        this.aoTrocarAsLetras = { resolver, rejeitar };
+        const pedido: Pedido = { tipo: "letras", fontes: [...doComputador.map((f) => f.dados), ...reserva] };
+        worker.postMessage(pedido);
+      });
+      if (r.tipo === "letras" && r.erro) throw new Error(r.erro);
+    })();
+    this.equacoes = levar;
+    levar.catch(() => {
+      if (this.equacoes === levar) this.equacoes = null;
+    });
+    return levar;
   }
 
   /**
@@ -131,14 +176,17 @@ export class Motor {
     worker.terminate();
     this.worker = null;
     this.iniciado = null;
+    this.equacoes = null;
     this.enviadas.clear();
+    this.aoTrocarAsLetras?.rejeitar(erro);
+    this.aoTrocarAsLetras = null;
     const esperando = [...this.esperando.values()];
     this.esperando.clear();
     for (const e of esperando) e.rejeitar(erro);
   }
 
   private async pedir(tipo: "previa" | "pdf", typst: string, arquivos: ArquivoDoTypst[], padrao?: PadraoDoPdf): Promise<Resposta> {
-    await this.iniciar();
+    await this.iniciar(usaAsEquacoes(typst));
     const id = this.proximoId++;
     const novos = arquivos.filter((a) => !this.enviadas.has(a.caminho));
     novos.forEach((a) => this.enviadas.add(a.caminho));
@@ -153,19 +201,24 @@ export class Motor {
    * As páginas, como imagem SVG, para a prévia, e onde cada bloco ficou (se o
    * texto veio com as marcas da prévia). As imagens das figuras vão em arquivos.
    */
-  async previa(typst: string, arquivos: ArquivoDoTypst[] = []): Promise<{ svg: string; posicoes: PosicaoDoBloco[]; numeros: NumeroDaFolha[] }> {
+  async previa(typst: string, arquivos: ArquivoDoTypst[] = []): Promise<{ svg: string; posicoes: PosicaoDoBloco[]; numeros: NumeroDaFolha[]; largas: number[] }> {
     const r = await this.pedir("previa", typst, arquivos);
     if (r.tipo === "erro") throw new Error(r.mensagem);
     if (r.tipo !== "previa") throw new Error("resposta inesperada do motor");
-    return { svg: tirarEstilos(r.svg), posicoes: r.posicoes, numeros: r.numeros ?? [] };
+    return { svg: tirarEstilos(r.svg), posicoes: r.posicoes, numeros: r.numeros ?? [], largas: r.largas ?? [] };
   }
 
   /** O PDF; com `padrao`, no padrão pedido (o PDF/A, 6e). Sem ele, o PDF comum. */
   async pdf(typst: string, arquivos: ArquivoDoTypst[] = [], padrao?: PadraoDoPdf): Promise<Uint8Array> {
+    return (await this.pdfComAvisos(typst, arquivos, padrao)).pdf;
+  }
+
+  /** O PDF e as equações que saíram menores, para caber na linha (R27a-1): o lugar de cada uma no texto. */
+  async pdfComAvisos(typst: string, arquivos: ArquivoDoTypst[] = [], padrao?: PadraoDoPdf): Promise<{ pdf: Uint8Array; largas: number[] }> {
     const r = await this.pedir("pdf", typst, arquivos, padrao);
     if (r.tipo === "erro") throw new Error(r.mensagem);
     if (r.tipo !== "pdf") throw new Error("resposta inesperada do motor");
-    return r.pdf;
+    return { pdf: r.pdf, largas: r.largas ?? [] };
   }
 }
 

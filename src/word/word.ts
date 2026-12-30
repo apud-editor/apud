@@ -45,6 +45,8 @@ import {
   NoteNumberRestart,
   NumberFormat,
   Packer,
+  Tab,
+  TabStopType,
   TextRun,
   UnderlineType,
   type IRunOptions,
@@ -54,9 +56,11 @@ import {
 } from "docx";
 import { estimatePageNumbersWith, layoutDocument } from "docx/layout";
 import {
+  ehFormula,
   ehParteDepoisDoTexto,
   ehTexto,
   type Bloco,
+  type Equacao,
   type CitacaoLonga,
   type Documento,
   type Epigrafe,
@@ -74,6 +78,8 @@ import {
   type Trecho,
   termosEmOrdem,
 } from "../documento/modelo";
+import { linhasDoCodigo } from "../documento/equacao";
+import { formaDasEquacoes, numerarEquacoes, numeroNaEquacao } from "../modelos/equacoes";
 import { entradasDoIndice, etiquetasDoIndice } from "../documento/indice";
 import { letrasDasPartes } from "../documento/partes";
 import { formaResolvida, mesmaMedida, type FormaResolvida, type Medida } from "../forma";
@@ -94,6 +100,7 @@ import {
 import { paragrafosDaCitacaoNoWord } from "../forma/citacoes";
 import { dadosParaAsPropriedades, tituloDasPropriedades } from "../forma/pecas";
 import { paginaNaoContadaSai } from "../forma/pagina";
+import { larguraDaArea } from "../forma/ilustracoes";
 import { larguraDoTextoDeitado, larguraDoTextoNaPagina } from "../forma/tabelas";
 import { formaDeitada } from "../forma/pagina-deitada";
 import {
@@ -144,6 +151,8 @@ import {
   marcadorDoNumero,
   pecasDaLista,
   type Escrita,
+  COMO_CODIGO,
+  codigoDaFormulaNoWord,
 } from "./corrido";
 import {
   espacoEmTwips,
@@ -392,6 +401,8 @@ function montar(
 
   // As figuras e tabelas, numeradas (para a referência cruzada): o marcador de cada uma, pela ordem.
   const numeros = numerarIlustracoes(doTexto, modelo);
+  const equacoes = new Map(numerarEquacoes(doTexto, modelo).map((n) => [n.bloco, n]));
+  const formaDasEquacoesDoModelo = formaDasEquacoes(modelo);
   const alvos = alvosDoTrabalho(doc, modelo);
   const ordemDaIlustracao = new Map(numeros.map((n, k) => [n.bloco, k + 1]));
   const notas = new NotasDoWord(forma.notas, paginas, continua);
@@ -414,6 +425,8 @@ function montar(
         const letra = alvo.parte?.letra;
         return letra ? { texto: texto.slice(0, -letra.length), campo, depois: letra } : { texto, campo };
       }
+      // O número da equação ainda é texto no Word (R27b): não há marcador nem campo.
+      if (alvo.bloco.tipo === "equacao") return { texto };
       const marcador = marcadorDaSecao(alvos.secoesApontadas.get(alvo.bloco)!);
       // O número que o Word põe no título é o que o campo lê (\r); o resto ("seção") fica antes, em texto comum.
       if (alvo.numero && alvo.numeroDoApud)
@@ -935,6 +948,9 @@ function montar(
       case "referencias":
         referenciasParaWord(b);
         break;
+      case "equacao":
+        for (const p of equacaoParaWord(b)) por(p);
+        break;
       case "figura":
       case "tabela": {
         const contexto = b.deitada ? ilustracoesDeitadas : ilustracoes;
@@ -1288,6 +1304,38 @@ function montar(
   /** R6k-3: o tamanho de um bloco do texto como formatação direta, quando é outro que o do Texto. */
   function letraPropria(tamanho: Medida): IRunOptions | undefined {
     return mesmaMedida(tamanho, forma.texto.tamanho) ? undefined : { size: meiosPontos(tamanho) };
+  }
+
+  /**
+   * A equação em linha própria, até a R27b: o código dela em texto, uma linha do código em cada parágrafo, com o número do lado e
+   * no alinhamento do modelo. O número do conjunto vai na última linha.
+   */
+  function equacaoParaWord(b: Equacao & NaPaginaDeitada): ParagrafoDoWord[] {
+    const n = equacoes.get(b);
+    if (!n) return [];
+    const f = formaDoParagrafo(modelo, "paragrafo", undefined);
+    const { numeroNaEsquerda, aEsquerda, colchetes } = formaDasEquacoesDoModelo;
+    const largura = twipsDeCm(larguraDaArea({}, (b.deitada ? ilustracoesDeitadas : ilustracoes).forma));
+    const linhas = linhasDoCodigo(b.formula).map(codigoDaFormulaNoWord);
+    return linhas.map((codigo, i) => {
+      const numero = n.linhas ? n.linhas[i]?.numero : i === linhas.length - 1 ? n.numero : undefined;
+      const escrito = numero === undefined ? "" : numeroNaEquacao(numero, { colchetes });
+      const formula = new TextRun({ text: codigo, ...COMO_CODIGO });
+      const separado = (...filhos: ParagraphChild[]) => filhos.flatMap((x, k) => (k ? [new TextRun({ children: [new Tab()] }), x] : [x]));
+      const oNumero = new TextRun(escrito);
+      const children = aEsquerda
+        ? !escrito
+          ? [formula]
+          : numeroNaEsquerda
+            ? separado(oNumero, formula)
+            : separado(formula, oNumero)
+        : [...(numeroNaEsquerda && escrito ? [oNumero] : []), new TextRun({ children: [new Tab()] }), formula, ...(!numeroNaEsquerda && escrito ? [new TextRun({ children: [new Tab()] }), oNumero] : [])];
+      const tabStops = [
+        ...(aEsquerda ? (numeroNaEsquerda ? [{ type: TabStopType.LEFT, position: twipsDeCm(1.5) }] : []) : [{ type: TabStopType.CENTER, position: Math.round(largura / 2) }]),
+        ...(numeroNaEsquerda ? [] : [{ type: TabStopType.RIGHT, position: largura }]),
+      ];
+      return noFluxo(f, { alignment: AlignmentType.LEFT, indent: { firstLine: 0 }, tabStops, ...(i < linhas.length - 1 ? { keepNext: true } : {}), children });
+    });
   }
 
   /** R6k-3: guarda o espaço da entrelinha do parágrafo e se ele tem letra própria, para acertar os vizinhos no fim. */
@@ -1648,8 +1696,7 @@ const ITENS_DAS_LISTAS = new WeakMap<Document, ItemDaLista[]>();
 function textoDoTitulo(trechos: Trecho[], idioma: string): string {
   return comAspasCurvas(
     trechos
-      .filter(ehTexto)
-      .map((t) => t.texto)
+      .map((t) => (ehTexto(t) ? t.texto : ehFormula(t) ? codigoDaFormulaNoWord(t.formula) : ""))
       .join("")
       .replace(/\s+/g, " ")
       .trim(),

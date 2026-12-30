@@ -14,6 +14,7 @@ import type { Documento } from "../documento/modelo";
 import { documentoParaTypst } from "../conversor/typst";
 import { doProcessadorNoWorker } from "../citacoes/lista-no-worker";
 import { arquivosDasImagens } from "../conversor/elementos";
+import { avisoDasLargas } from "../equacoes/avisos";
 import { motor } from "../conversor/motor";
 import type { NormaDoTrabalho } from "../modelos/norma";
 import { textoNoModelo } from "../modelos/embutidos";
@@ -73,6 +74,7 @@ export default function Previa({ lerTexto, lerNorma, mudancas, nome, aoFechar, c
   const [menuAberto, setMenuAberto] = useState(false);
   const ancoraDoMenu = useRef<HTMLButtonElement>(null);
   const [avisoDaFonte, setAvisoDaFonte] = useState<string | null>(antes?.avisoDaFonte ?? null);
+  const [largas, setLargas] = useState<string | null>(antes?.avisoDasLargas ?? null);
   /** "Atualizar automaticamente" (na janelinha da setinha do "Atualizar"): escolha do programa (como o tema), guardada neste computador. */
   const [automatica, setAutomatica] = useState(() => lerPreviaAutomatica());
   const automaticaRef = useRef(automatica);
@@ -343,8 +345,10 @@ export default function Previa({ lerTexto, lerNorma, mudancas, nome, aoFechar, c
         const familia = textoNoModelo(modelo, "texto", "fonte");
         const aviso = avisoDeFonte(familia, motor.fontesDoComputador, rodandoNoPrograma);
         setAvisoDaFonte(aviso);
+        const dasLargas = avisoDasLargas(doc, pronto.largas);
+        setLargas(dasLargas);
         if (guardarComo) {
-          paraGuardar.current = { trabalho: guardarComo, svg: pronto.svg, posicoes: pronto.posicoes, numeros: pronto.numeros, avisoDaFonte: aviso };
+          paraGuardar.current = { trabalho: guardarComo, svg: pronto.svg, posicoes: pronto.posicoes, numeros: pronto.numeros, avisoDaFonte: aviso, avisoDasLargas: dasLargas };
           guardarPrevia(paraGuardar.current);
         }
       } catch (e) {
@@ -480,6 +484,7 @@ export default function Previa({ lerTexto, lerNorma, mudancas, nome, aoFechar, c
         </p>
       )}
       {avisoDaFonte && <p className="previa-aviso">{avisoDaFonte}</p>}
+      {largas && <p className="previa-aviso">{largas}</p>}
       {situacao === "erro" && (
         <p className="previa-aviso previa-aviso--erro" role="alert">
           Não consegui montar a prévia: {erro}

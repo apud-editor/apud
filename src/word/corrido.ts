@@ -27,7 +27,7 @@
 
 import { TrocaDeAspas } from "../percurso/aspas";
 import { Bookmark, EndnoteReferenceRun, ExternalHyperlink, FootnoteReferenceRun, InternalHyperlink, Paragraph, SimpleField, Tab, TextRun, UnderlineType, type IRunOptions, type ParagraphChild } from "docx";
-import { ehCitacao, ehNota, ehReferenciaCruzada, ehTexto, type ReferenciaCruzada, type Trecho } from "../documento/modelo";
+import { ehCitacao, ehFormula, ehNota, ehReferenciaCruzada, ehTexto, type ReferenciaCruzada, type Trecho } from "../documento/modelo";
 import { enderecoQueAbre } from "../documento/texto-limpo";
 import type { Pedaco } from "../citacoes/motor";
 import type { PedacoDaLista } from "../citacoes/lista";
@@ -35,6 +35,7 @@ import { pedacosDaLatina, pedacosDaNota, type LatinaDaNota, type NotaMontada, ty
 import { posicionarEnfase } from "../citacoes/enfase";
 import type { CitacoesDoTrabalho } from "../percurso/citacoes";
 import type { FormaDaNota } from "../forma/notas";
+import { semCifroes } from "../equacoes/ler";
 import { ESTILOS, idiomaNoWord } from "./estilos";
 import { entrelinha, meiosPontos } from "./medidas";
 import { marcadorDaNota, type NotasDoWord } from "./notas";
@@ -74,6 +75,8 @@ export interface ReferenciaNoWord {
 /** Um pedaço do corrido antes de virar Word. */
 type Peca =
   | { tipo: "texto"; texto: string; marcas: Marcas; idioma?: string; endereco?: string }
+  /** O código de uma fórmula (R27a-1), até a equação do Word existir (R27b). */
+  | { tipo: "codigo"; codigo: string }
   | ({ tipo: "referencia" } & ReferenciaNoWord)
   | { tipo: "nota"; numero: number; conteudo: Peca[]; latina?: { pecas: Peca[]; latina: LatinaDaNota }; propria?: FormaDaNota }
   | { tipo: "numeroDeNota"; nota: number }
@@ -143,6 +146,11 @@ function notaDoApud(nota: NotaMontada, e: Escrita, pecas: Peca[]): void {
   pecas.push({ tipo: "nota", numero: nota.numero, conteudo, ...(latina ? { latina: { pecas: pecasDaNota(latina), latina: nota.latina! } } : {}) });
 }
 
+/** O código de uma fórmula em texto corrido: numa linha só, sem os cifrões. */
+export const codigoDaFormulaNoWord = (formula: string): string => semCifroes(formula).replace(/\s+/g, " ");
+/** As maiúsculas de um título mudariam o comando, e o corretor sublinharia o código. */
+export const COMO_CODIGO: IRunOptions = { allCaps: false, smallCaps: false, noProof: true };
+
 /** Os pedaços de um texto (parágrafo, título, item), com as citações montadas na norma. */
 export function pecasDosTrechos(trechos: Trecho[], e: Escrita): Peca[] {
   const pecas: Peca[] = [];
@@ -162,6 +170,8 @@ export function pecasDosTrechos(trechos: Trecho[], e: Escrita): Peca[] {
       pecas.push({ tipo: "nota", numero: e.citacoes.numeroDaNota(t.nota), conteudo: pecasDosTrechos(t.nota.trechos, e), ...(propria ? { propria } : {}) });
     } else if (ehReferenciaCruzada(t)) {
       pecas.push({ tipo: "referencia", ...e.referencia(t.referenciaCruzada) });
+    } else if (ehFormula(t)) {
+      pecas.push({ tipo: "codigo", codigo: codigoDaFormulaNoWord(t.formula) });
     } else if (ehTexto(t)) {
       const m = t.marcas ?? [];
       pecas.push({
@@ -197,6 +207,8 @@ export function filhosDoWord(pecas: Peca[], e: Escrita, extra: IRunOptions = {},
   for (const p of pecas) {
     if (p.tipo === "termo") {
       if (e.termos) filhos.push(...e.termos.ocorrencia(p.etiqueta, p.forma, p.sub, p.nome));
+    } else if (p.tipo === "codigo") {
+      if (p.codigo) filhos.push(new TextRun({ text: p.codigo, ...extra, ...COMO_CODIGO }));
     } else if (p.tipo === "nota") {
       filhos.push(notaDoWord(p, e));
     } else if (p.tipo === "numeroDeNota") {

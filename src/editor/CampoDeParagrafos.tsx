@@ -8,8 +8,9 @@ import { lerTextoNaTela } from "../tema/texto-na-tela";
 import { EditorContent, useEditor } from "@tiptap/react";
 import { KitDoApud } from "./kit";
 import Placeholder from "@tiptap/extension-placeholder";
-import type { TrechoDeTexto } from "../documento/modelo";
+import { ehTexto, type TrechoDeTexto, type TrechoDoResumo } from "../documento/modelo";
 import { campoParaParagrafos, paragrafosParaCampo } from "./campo";
+import { formulaNoEditor } from "./equacoes-no-texto";
 import { IdiomaDoTrechoNoEditor } from "./idioma-do-trecho";
 import { MARCAS_DA_ALTURA } from "./marcas-da-altura";
 import { colarDoCampo } from "./colar-no-campo";
@@ -18,13 +19,20 @@ import type { Conferencia } from "../trazer/texto/tradutor";
 /** Quem mostra o aviso do que não veio ao colar num texto da Abertura (16f-2): o editor do trabalho, em volta da Abertura. */
 export const AvisoDoColarNoCampo = createContext<((c: Conferencia) => void) | null>(null);
 
-interface Props {
+/** O texto do campo: só texto ou, no do resumo (`comFormulas`, R27a-1), também as fórmulas na frase. */
+type TextoDoCampo =
+  | {
+      comFormulas?: false;
+      /** O texto de quando o campo abre. Depois, o campo é da pessoa: mudar esta propriedade não troca o que está escrito. */
+      inicial: TrechoDeTexto[][];
+      aoMudar: (paragrafos: TrechoDeTexto[][]) => void;
+    }
+  | { comFormulas: true; inicial: TrechoDoResumo[][]; aoMudar: (paragrafos: TrechoDoResumo[][]) => void };
+
+type Props = TextoDoCampo & {
   id: string;
   /** O nome do campo, para quem usa leitor de tela. */
   rotulo: string;
-  /** O texto de quando o campo abre. Depois, o campo é da pessoa: mudar esta propriedade não troca o que está escrito. */
-  inicial: TrechoDeTexto[][];
-  aoMudar: (paragrafos: TrechoDeTexto[][]) => void;
   /** Um parágrafo só (o resumo da ABNT). Enter não cria outro. */
   unico?: boolean;
   /** O texto cinza do campo vazio. */
@@ -38,13 +46,13 @@ interface Props {
   aoEnter?: () => void;
   /** O idioma do que se escreve aqui, quando não é o do trabalho (o resumo estrangeiro): vale para a hifenização e o corretor. */
   idioma?: string;
-}
+};
 
 /**
  * Só texto com negrito, itálico, sublinhado, sobrescrito, subscrito e o trecho em outro idioma: nada de títulos, listas ou citações. O
  * colar (16f-2) traz só isso, pela porta de entrada; `aoColar` mostra o que não veio.
  */
-export const extensoesDoCampo = (convite: string, colar: { unico?: boolean; aoColar?: () => ((c: Conferencia) => void) | null } = {}) => [
+export const extensoesDoCampo = (convite: string, colar: { unico?: boolean; comFormulas?: boolean; aoColar?: () => ((c: Conferencia) => void) | null } = {}) => [
   KitDoApud.configure({
     blockquote: false,
     bulletList: false,
@@ -62,6 +70,8 @@ export const extensoesDoCampo = (convite: string, colar: { unico?: boolean; aoCo
   ...MARCAS_DA_ALTURA,
   // 3n-3b: o trecho em outro idioma (a epígrafe em inglês, por exemplo).
   IdiomaDoTrechoNoEditor,
+  // R27a-1: a fórmula na frase, só onde o texto a aceita (o resumo). Nos outros, a colada entra como o código dela.
+  ...(colar.comFormulas ? [formulaNoEditor({ soNaFrase: true })] : []),
   Placeholder.configure({ placeholder: convite }),
   colarDoCampo({ jeito: colar.unico ? "unico" : "paragrafos", aoColar: colar.aoColar }),
 ];
@@ -72,7 +82,7 @@ export const extensoesDoCampo = (convite: string, colar: { unico?: boolean; aoCo
  * itálico, sublinhado, sobrescrito e subscrito pelos atalhos (Ctrl+N ou Ctrl+B, Ctrl+I,
  * Ctrl+U, Ctrl+. e Ctrl+Shift+.); o idioma do trecho, por Alt+L (3n-4d).
  */
-export default function CampoDeParagrafos({ id, rotulo, inicial, aoMudar, unico, convite = "", autoFocar, aoEnter, idioma: idiomaDoCampo }: Props) {
+export default function CampoDeParagrafos({ id, rotulo, inicial, aoMudar, unico, comFormulas, convite = "", autoFocar, aoEnter, idioma: idiomaDoCampo }: Props) {
   // O Enter chama sempre a função mais nova (a tabela muda de linha quando alguém é tirado).
   const enter = useRef(aoEnter);
   enter.current = aoEnter;
@@ -86,7 +96,7 @@ export default function CampoDeParagrafos({ id, rotulo, inicial, aoMudar, unico,
   const lang = useRef(idiomaDoCampo);
   lang.current = idiomaDoCampo;
   const campo = useEditor({
-    extensions: extensoesDoCampo(convite, { unico, aoColar: () => avisoDoColar.current }),
+    extensions: extensoesDoCampo(convite, { unico, comFormulas, aoColar: () => avisoDoColar.current }),
     immediatelyRender: false,
     content: paragrafosParaCampo(inicial),
     autofocus: autoFocar ? "end" : false,
@@ -112,7 +122,11 @@ export default function CampoDeParagrafos({ id, rotulo, inicial, aoMudar, unico,
         return false;
       },
     },
-    onUpdate: ({ editor }) => aoMudar(campoParaParagrafos(editor.getJSON(), unico)),
+    onUpdate: ({ editor }) => {
+      const escrito = campoParaParagrafos(editor.getJSON(), unico);
+      if (comFormulas) aoMudar(escrito);
+      else aoMudar(escrito.map((p) => p.filter(ehTexto)));
+    },
   });
 
   editorDoCampo.current = campo;

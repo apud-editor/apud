@@ -6,7 +6,8 @@
 //   igual, no meio das colunas, até caber: as legendas continuam com a largura toda da coluna.
 // - Quanto o título, a fonte, a nota e as legendas ocupam é uma estimativa pelas larguras das letras, com folga.
 
-import { ehCitacao, ehReferenciaCruzada, ehTexto, type FiguraComPartes, type Imagem, type Trecho } from "../documento/modelo";
+import { formulaEmTexto } from "../equacoes/texto";
+import { ehCitacao, ehFormula, ehReferenciaCruzada, ehTexto, type FiguraComPartes, type Imagem, type Trecho } from "../documento/modelo";
 import { letraNaFigura } from "../modelos/partes-da-figura";
 import { larguraDoTexto } from "../word/largura-do-texto";
 import type { FormaResolvida } from "./index";
@@ -59,7 +60,7 @@ function linhasDe(texto: string, fonte: string, tamanho: number, larguraCm: numb
 
 /** O texto de uns trechos, só para medir: uma citação e uma referência contam como uma de tamanho comum. */
 const paraMedir = (trechos: Trecho[] | undefined): string =>
-  (trechos ?? []).map((t) => (ehTexto(t) ? t.texto : ehCitacao(t) ? "(Sobrenome; Sobrenome, 2020, p. 10)" : ehReferenciaCruzada(t) ? "Figura 10.10a" : "")).join("");
+  (trechos ?? []).map((t) => (ehTexto(t) ? t.texto : ehCitacao(t) ? "(Sobrenome; Sobrenome, 2020, p. 10)" : ehReferenciaCruzada(t) ? "Figura 10.10a" : ehFormula(t) ? formulaEmTexto(t.formula) : "")).join("");
 
 /** `imagens`: a imagem de cada parte, na ordem (sem ela, a que falta no arquivo). */
 export function arranjoDasPartes(b: FiguraComPartes, imagens: ReadonlyArray<Pick<Imagem, "largura" | "altura"> | undefined>, forma: Pick<FormaResolvida, "ilustracoes" | "pagina" | "texto">): ArranjoDasPartes {

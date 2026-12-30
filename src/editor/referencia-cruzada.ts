@@ -22,45 +22,50 @@ import Suggestion, { type SuggestionProps } from "@tiptap/suggestion";
 import type { Node as NoPM } from "@tiptap/pm/model";
 import { NodeSelection, Plugin, PluginKey, Selection, type EditorState, type Transaction } from "@tiptap/pm/state";
 import type { EditorView } from "@tiptap/pm/view";
-import { NO_DA_FIGURA, NO_DA_PARTE, NO_DA_PARTE_DA_FIGURA, NO_DA_REFERENCIA_CRUZADA, NO_DA_TABELA } from "../documento/tiptap";
+import { atributosDaEquacao, equacaoDosAtributos, NO_DA_EQUACAO, NO_DA_FIGURA, NO_DA_PARTE, NO_DA_PARTE_DA_FIGURA, NO_DA_REFERENCIA_CRUZADA, NO_DA_TABELA } from "../documento/tiptap";
+import { comOCodigo } from "../documento/equacao";
+import { alvoSeOferece } from "../modelos/alvos";
 import type { ReferenciaCruzada } from "../documento/modelo";
 import { alvosDoEditor, referenciaDoNo } from "./alvos-no-editor";
 import { simplificar } from "./blocos";
-import { novoIdDeIlustracao, novoIdDeSecao } from "./partes";
+import { novoIdDeEquacao, novoIdDeIlustracao, novoIdDeSecao } from "./partes";
 import { lugarNaLegenda } from "./partes-da-figura";
 import type { Posicao } from "./posicao";
 import type { TitulosDoTrabalho } from "./titulos";
 
-/** Uma figura, tabela, seção, apêndice ou anexo do texto, que a referência pode apontar. */
+/** Uma figura, tabela, equação, seção, apêndice ou anexo do texto, que a referência pode apontar. */
 export interface AlvoDaReferencia {
   /** A posição do bloco no documento. */
   pos: number;
-  tipo: "figura" | "parte" | "tabela" | "titulo" | "apendice" | "anexo";
+  tipo: "figura" | "parte" | "tabela" | "equacao" | "titulo" | "apendice" | "anexo";
+  /** Numa equação com um número em cada linha, ou letras (R27a-1): qual linha é, a partir de 0. */
+  linha?: number;
   /** O identificador; null no que ninguém apontou ainda (ganha um quando alguém aponta). */
   id: string | null;
   /** "Figura 1", "seção 2.1": o que a referência escreve (a mesma conta do PDF, modelos/alvos.ts). */
   texto: string;
   /** O número, ou a letra, sozinho; sem ele quando o alvo não tem. */
   numero?: string;
-  /** O título escrito, ou a legenda da parte de uma figura (só o texto). Vazio quando ainda não tem. */
+  /** O título escrito, a legenda da parte de uma figura (só o texto) ou a fórmula em texto. Vazio quando ainda não tem. */
   titulo: string;
   /** O nível de um título, para o recuo dele na lista. */
   nivel?: number;
 }
 
-/** A ordem dos grupos da lista: as figuras primeiro, como sempre foi; depois as seções, os apêndices e os anexos. */
-const GRUPO: Record<AlvoDaReferencia["tipo"], number> = { figura: 0, parte: 0, tabela: 0, titulo: 1, apendice: 2, anexo: 2 };
-export const NOMES_DOS_GRUPOS = ["Figuras e tabelas", "Seções", "Apêndices e anexos"] as const;
+/** A ordem dos grupos da lista: as figuras primeiro, como sempre foi; depois as equações, as seções, os apêndices e os anexos. */
+const GRUPO: Record<AlvoDaReferencia["tipo"], number> = { figura: 0, parte: 0, tabela: 0, equacao: 1, titulo: 2, apendice: 3, anexo: 3 };
+export const NOMES_DOS_GRUPOS = ["Figuras e tabelas", "Equações", "Seções", "Apêndices e anexos"] as const;
 export const grupoDoAlvo = (alvo: AlvoDaReferencia): (typeof NOMES_DOS_GRUPOS)[number] => NOMES_DOS_GRUPOS[GRUPO[alvo.tipo]];
 
 /** O que o texto tem para apontar, por grupo e, em cada grupo, na ordem do texto. */
 export function alvosDaReferencia(doc: NoPM, titulos: TitulosDoTrabalho): AlvoDaReferencia[] {
   return alvosDoEditor(doc, titulos)
-    .filter((a) => !a.doComeco && (a.bloco.tipo !== "titulo" || a.titulo))
-    .map(({ pos, no, bloco, parte, texto, numero, titulo }) => ({
+    .filter((a) => alvoSeOferece(a) && (a.bloco.tipo !== "titulo" || a.titulo))
+    .map(({ pos, bloco, parte, equacao, id, texto, numero, titulo }) => ({
       pos,
       tipo: parte ? "parte" as const : bloco.tipo,
-      id: typeof no.attrs.id === "string" && no.attrs.id ? no.attrs.id : null,
+      ...(equacao?.linha !== undefined ? { linha: equacao.linha } : {}),
+      id: id ?? null,
       texto,
       ...(numero ? { numero } : {}),
       titulo,
@@ -133,7 +138,8 @@ export function referenciaSelecionada(estado: EditorState): { pos: number; alvo:
   return { pos: s.from, alvo: String(s.node.attrs.alvo ?? "") };
 }
 
-const idDoAlvo = (alvo: AlvoDaReferencia) => (alvo.id ? { valor: alvo.id, novo: false } : { valor: GRUPO[alvo.tipo] ? novoIdDeSecao() : novoIdDeIlustracao(), novo: true });
+const CODIGO_NOVO: Record<AlvoDaReferencia["tipo"], () => string> = { figura: novoIdDeIlustracao, parte: novoIdDeIlustracao, tabela: novoIdDeIlustracao, equacao: novoIdDeEquacao, titulo: novoIdDeSecao, apendice: novoIdDeSecao, anexo: novoIdDeSecao };
+const idDoAlvo = (alvo: AlvoDaReferencia) => (alvo.id ? { valor: alvo.id, novo: false } : { valor: CODIGO_NOVO[alvo.tipo](), novo: true });
 
 /**
  * O alvo do texto principal com o identificador (14c): a referência que entra na janela da nota
@@ -156,13 +162,16 @@ export interface AlvosDeFora {
   identificar: (alvo: AlvoDaReferencia) => AlvoDaReferencia | null;
 }
 
-const NO_DO_ALVO: Record<AlvoDaReferencia["tipo"], string> = { figura: NO_DA_FIGURA, parte: NO_DA_PARTE_DA_FIGURA, tabela: NO_DA_TABELA, titulo: "heading", apendice: NO_DA_PARTE, anexo: NO_DA_PARTE };
+const NO_DO_ALVO: Record<AlvoDaReferencia["tipo"], string> = { figura: NO_DA_FIGURA, parte: NO_DA_PARTE_DA_FIGURA, tabela: NO_DA_TABELA, equacao: NO_DA_EQUACAO, titulo: "heading", apendice: NO_DA_PARTE, anexo: NO_DA_PARTE };
 
 /** Dá o identificador novo ao alvo, quando ele ainda não tinha. Falso se o alvo não está mais onde estava. */
 function comIdentificador(estado: EditorState, tr: Transaction, alvo: AlvoDaReferencia, id: { valor: string; novo: boolean }): boolean {
   const no = estado.doc.nodeAt(alvo.pos);
   if (!no || no.type.name !== NO_DO_ALVO[alvo.tipo]) return false;
-  if (id.novo) tr.setNodeMarkup(alvo.pos, undefined, { ...no.attrs, id: id.valor });
+  if (!id.novo) return true;
+  // O código de uma linha da equação fica na linha: a referência a acompanha quando outra entra antes dela.
+  const attrs = alvo.tipo === "equacao" ? atributosDaEquacao(comOCodigo(equacaoDosAtributos(no.attrs), id.valor, alvo.linha)) : { id: id.valor };
+  tr.setNodeMarkup(alvo.pos, undefined, { ...no.attrs, ...attrs });
   return true;
 }
 

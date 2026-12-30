@@ -16,6 +16,7 @@ import { NodeSelection, Plugin, PluginKey, TextSelection, type EditorState, type
 import {
   NO_DA_CITACAO_LONGA,
   NO_DA_EPIGRAFE,
+  NO_DA_EQUACAO,
   NO_DA_FIGURA,
   NO_DA_LISTA_DE_REFERENCIAS,
   NO_DA_PAGINA_EM_BRANCO,
@@ -46,6 +47,7 @@ export const NOS_QUE_DEITAM = [
   NO_DA_CITACAO_LONGA,
   NO_DA_FIGURA,
   NO_DA_TABELA,
+  NO_DA_EQUACAO,
 ];
 
 /** O nome da ação que desfaz a folha: o botão dela e o item do menu Inserir. */

@@ -5,6 +5,7 @@
 // - Procura-se no texto dos parágrafos, títulos, listas, citações longas, legendas e células; e, desde a R8d (linha 59 da lista
 //   final), também no texto que as peças mostram na tela: a citação ("(Silva, 2020, p. 5)"), a referência cruzada ("Tabela 2")
 //   e o texto da nota de rodapé (com as citações de dentro dela). A peça achada fica marcada inteira (a nota, pelo número dela).
+//   A fórmula na frase e a equação em linha própria (R27a-1) se acham pelo código, e também não se trocam.
 //   A lista de referências do fim fica de fora (ela sai das obras), e a Abertura também, por enquanto (pendência da R8d).
 // - A contagem soma tudo, na ordem do trabalho.
 // - "Substituir" só troca no texto corrido e no texto das notas: as citações, as referências cruzadas e as citações de dentro
@@ -21,6 +22,8 @@ import { Decoration, DecorationSet, type EditorView } from "@tiptap/pm/view";
 import type { Node as NoPM } from "@tiptap/pm/model";
 import { textoDoParagrafo } from "./modo-foco";
 import type { NotaDeRodape } from "../documento/modelo";
+import { NO_DA_EQUACAO } from "../documento/tiptap";
+import { codigoDaFormula } from "./equacoes-no-texto";
 import type { PedacoDaNotaNaBusca } from "./notas";
 
 export interface OpcoesDaBusca {
@@ -30,8 +33,8 @@ export interface OpcoesDaBusca {
   ignorarAcentos: boolean;
 }
 
-/** Onde a palavra foi achada: no texto corrido, numa citação, numa referência cruzada ou numa nota de rodapé. */
-export type OndeFoiAchado = "texto" | "citacao" | "referencia" | "nota";
+/** Onde a palavra foi achada: no texto corrido, numa citação, numa referência cruzada, numa fórmula ou numa nota de rodapé. */
+export type OndeFoiAchado = "texto" | "citacao" | "referencia" | "formula" | "nota";
 
 /** Uma palavra achada, em posições do documento (o fim fica de fora). Numa peça (citação, referência, nota), de/ate é a peça
  *  inteira: é ela que fica marcada. */
@@ -41,13 +44,13 @@ export interface Achado {
   /** Sem isto, no texto corrido. */
   onde?: OndeFoiAchado;
   /** Numa nota: o trecho de texto e as letras dentro dele (para a troca); ou a peça de dentro da nota, que não se troca. */
-  naNota?: { trecho: number; de: number; ate: number } | { trecho: null; peca: "citacao" | "referencia" };
+  naNota?: { trecho: number; de: number; ate: number } | { trecho: null; peca: "citacao" | "referencia" | "formula" };
 }
 
 /** O que as peças do texto mostram na tela, para a busca (a tela do trabalho sabe; sem isto, as peças ficam de fora). */
 export interface LeituraDasPecas {
-  /** O texto da citação ou da referência cruzada, como sai na tela; null se o nó não é uma delas. */
-  textoDaPeca: (no: NoPM) => { texto: string; onde: "citacao" | "referencia" } | null;
+  /** O texto da citação ou da referência cruzada, como sai na tela, ou o código da fórmula; null se o nó não é uma delas. */
+  textoDaPeca: (no: NoPM) => { texto: string; onde: "citacao" | "referencia" | "formula" } | null;
   /** O texto da nota de rodapé em pedaços; null se o nó não é uma nota. */
   pedacosDaNota: (no: NoPM) => PedacoDaNotaNaBusca[] | null;
   /** Avisam quando o texto das peças muda (as citações ficam prontas, a norma muda): a busca se refaz. */
@@ -57,26 +60,36 @@ export interface LeituraDasPecas {
 /** A palavra pode ser trocada pelo "Substituir": no texto corrido e no texto da nota (fora das citações de dentro dela). */
 export const podeTrocar = (a: Achado): boolean => !a.onde || a.onde === "texto" || (a.onde === "nota" && a.naNota?.trecho != null);
 
+/** Quantas palavras achadas ficam fora do "Substituir". As das fórmulas só vêm quando há alguma. */
+export interface OsDeFora {
+  citacoes: number;
+  referencias: number;
+  formulas?: number;
+}
+
 /** Quantas palavras achadas o "Substituir" pula, por tipo de peça. */
-export function contarOsDeFora(achados: readonly Achado[]): { citacoes: number; referencias: number } {
+export function contarOsDeFora(achados: readonly Achado[]): OsDeFora {
+  let formulas = 0;
   let citacoes = 0;
   let referencias = 0;
   for (const a of achados) {
     if (podeTrocar(a)) continue;
     const peca = a.onde === "nota" ? (a.naNota && a.naNota.trecho === null ? a.naNota.peca : "citacao") : a.onde;
     if (peca === "referencia") referencias++;
+    else if (peca === "formula") formulas++;
     else citacoes++;
   }
-  return { citacoes, referencias };
+  return { citacoes, referencias, ...(formulas ? { formulas } : {}) };
 }
 
 /** A frase da linha de apoio do cartão: "3 em citações não mudam". Vazia quando nada fica de fora. */
-export function fraseDosDeFora({ citacoes, referencias }: { citacoes: number; referencias: number }): string {
+export function fraseDosDeFora({ citacoes, referencias, formulas = 0 }: OsDeFora): string {
   const partes: string[] = [];
   if (citacoes) partes.push(`${citacoes} em ${citacoes === 1 ? "citação" : "citações"}`);
   if (referencias) partes.push(`${referencias} em ${referencias === 1 ? "referência cruzada" : "referências cruzadas"}`);
+  if (formulas) partes.push(`${formulas} em ${formulas === 1 ? "fórmula" : "fórmulas"}`);
   if (!partes.length) return "";
-  return `${partes.join(" e ")} ${citacoes + referencias === 1 ? "não muda" : "não mudam"}`;
+  return `${partes.join(", ").replace(/, ([^,]*)$/, " e $1")} ${citacoes + referencias + formulas === 1 ? "não muda" : "não mudam"}`;
 }
 
 /** O texto como a busca o lê (sem maiúsculas e sem acentos, conforme as opções) e, para cada letra dele, de onde veio no original. */
@@ -120,6 +133,10 @@ export function acharNoTexto(doc: NoPM, consulta: string, opcoes: OpcoesDaBusca,
   if (!consulta) return [];
   const achados: Achado[] = [];
   doc.descendants((no, pos) => {
+    if (no.type.name === NO_DA_EQUACAO) {
+      for (const _ of acharNaLinha(codigoDaFormula(no), consulta, opcoes)) achados.push({ de: pos, ate: pos + no.nodeSize, onde: "formula" });
+      return false;
+    }
     if (!no.isTextblock) return true;
     const { texto, posicoes, tamanhos } = textoDoParagrafo(no);
     const inicio = pos + 1;
@@ -242,7 +259,7 @@ export function substituirTodos(
   opcoes: OpcoesDaBusca,
   por: string,
   leitura: LeituraDasPecas | null = leituraDoEstado(estado),
-): { tr: Transaction | null; quantas: number; deFora: { citacoes: number; referencias: number } } | null {
+): { tr: Transaction | null; quantas: number; deFora: OsDeFora } | null {
   const achados = acharNoTexto(estado.doc, consulta, opcoes, leitura);
   if (!achados.length) return null;
   const troca = trocaPara(por, opcoes);

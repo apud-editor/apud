@@ -16,6 +16,7 @@ import {
   NO_DO_GLOSSARIO,
   NO_DO_TITULO_DA_ILUSTRACAO,
 } from "../documento/tiptap";
+import { comEquacoesNaFrase } from "./equacoes-no-texto";
 import { figuraDaParte } from "./partes-da-figura";
 
 /** Os blocos feitos de partes: só vão como bloco quando copiados inteiros. */
@@ -95,7 +96,8 @@ const DE_DENTRO = new Set(["paragraph", "heading", "bulletList", "orderedList", 
  * O colar do que foi copiado do programa, quando o do editor não serve para o lugar. Nulo: o do editor serve.
  * `umaLinha`: no cursor só cabe uma linha (a célula, o título da figura). "texto": cole o texto simples.
  */
-export function colarACopia(estado: EditorState, slice: Slice, umaLinha: boolean): Transaction | "texto" | null {
+export function colarACopia(estado: EditorState, colado: Slice, umaLinha: boolean): Transaction | "texto" | null {
+  const slice = umaLinha ? comEquacoesNaFrase(colado) : colado;
   if (!slice.content.childCount) return null;
   const { schema } = estado;
   const deGrade = slice.content.firstChild!.type.name === "table";

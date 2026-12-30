@@ -25,6 +25,7 @@ import type { PecaDaAbertura, PedidoDaAbertura } from "../telas/pecas-da-abertur
 import {
   NO_DA_CITACAO,
   NO_DA_NOTA,
+  NO_DA_FORMULA,
   NO_DA_REFERENCIA_CRUZADA,
   NO_DA_DEFINICAO,
   NO_DA_PALAVRA_DO_TERMO,
@@ -72,6 +73,7 @@ import { estaDeitado, listaNaBeirada, naMesmaFolha, PaginaDeitada } from "./pagi
 import { excecoesAoTrocarDeLista, transformar, TransformarBloco } from "./transformar";
 import { ListaDoApud, ListaEmSequenciaDoApud, ParagrafoDoApud, TipoDoBlocoRapido, TituloDoApud } from "./tipo-do-bloco";
 import { referenciaDoNo } from "./alvos-no-editor";
+import { codigoDaFormula, EquacaoNoEditor, formulaNoEditor } from "./equacoes-no-texto";
 import { parteDoCursor, partesDaFiguraNoTexto, parteSelecionada } from "./partes-da-figura";
 import { nosDasPartes, referenciaCruzadaNoEditor, ReferenciasCruzadasNoTexto } from "./partes";
 import { ControleDaReferenciaCruzada, referenciaCruzadaRapida, type AlvosDeFora } from "./referencia-cruzada";
@@ -968,6 +970,7 @@ function leituraDasPecas(descrever: DescreverCitacao, citacoes: CitacoesNoTexto,
         return { texto: m ? textoQueSai(m) : no.attrs.dados ? descrever(no.attrs.dados) : "", onde: "citacao" };
       }
       if (no.type.name === NO_DA_REFERENCIA_CRUZADA) return { texto: referencia(referenciaDoNo(no)), onde: "referencia" };
+      if (no.type.name === NO_DA_FORMULA) return { texto: codigoDaFormula(no), onde: "formula" };
       return null;
     },
     pedacosDaNota: (no) => (no.type.name === NO_DA_NOTA ? pedacosDaNotaNaBusca(no.attrs.dados as NotaDeRodape | null, citacoes.textosDaNota(no), referencia, descrever) : null),
@@ -1093,6 +1096,9 @@ export function extensoesDoApud(
     ...nosDaEpigrafe(),
     ...nosDaFase3(controles, { citacoes, referencias }),
     partesDaFiguraNoTexto(titulos),
+    // R27a-1: a fórmula na frase e a equação em linha própria.
+    formulaNoEditor(),
+    EquacaoNoEditor,
     ...nosDasPartes(referencias, titulos),
     referenciaCruzadaRapida(listaDaReferencia, titulos),
     CelulaDoCursor,
@@ -1193,6 +1199,7 @@ export function extensoesDaNota(opcoes: {
     CorretorNoPrimeiroClique,
     // Só a peça: o plugin que atualiza os textos das referências é do texto principal (aqui não há figuras nem tabelas).
     referenciaCruzadaNoEditor(opcoes.referencias ?? new ReferenciasCruzadasNoTexto()),
+    formulaNoEditor({ soNaFrase: true }),
     referenciaCruzadaRapida(opcoes.listaDaReferencia ?? new ControleDaReferenciaCruzada(), titulos, opcoes.alvos),
   ];
 }
