@@ -11,8 +11,9 @@ import Icone from "../pecas/Icone";
 import { Menu, type ItemDoMenu } from "../pecas/Menu";
 import type { Retangulo } from "../pecas/posicao";
 import { beiraDeCima, useFlutuar, type AncoraNoTexto } from "../pecas/useFlutuar";
-import { BuscaDeFormulas, DesenhoDaFormula } from "./BuscaDeFormulas";
-import { formulasDaqui, type MenuDaEquacao, type SessaoDaEquacao, type VistaDaFormula } from "./equacao-aberta";
+import { BuscaDeFormulas } from "./BuscaDeFormulas";
+import { DesenhoDaFormula } from "./DesenhoDaFormula";
+import { ALTURA_DE_UM_MENU, formulasDaqui, type MenuDaEquacao, type SessaoDaEquacao, type VistaDaFormula } from "./equacao-aberta";
 import { comoFicaria } from "./numeros-das-equacoes";
 import { cabeEmLinhaPropria, trocarDeLugar } from "./por-equacao";
 
@@ -63,8 +64,9 @@ function Ferramentas({ vista, sessao }: { vista: VistaDaFormula; sessao: SessaoD
   const grupo = e.soPeloCodigo ? null : letras ? "letras" : onde;
   const parado = !e.pronta || e.soPeloCodigo;
 
+  const aFormula = useMemo(() => () => vista.dom, [vista]);
   const ancoraDoCartao = useMemo<AncoraNoTexto>(() => ({ medir: () => vista.dom.getBoundingClientRect(), dentroDe: () => vista.dom }), [vista]);
-  useFlutuar({ aberta: naFrase, ancora: ancoraDoCartao, caixa, folga: 6, parada: !naFrase, abaixoDe: ".md-cabecalho, .md-barra", acimaDe: ".md-estado" });
+  useFlutuar({ aberta: naFrase, ancora: ancoraDoCartao, caixa, folga: 6, parada: !naFrase, seguir: aFormula, abaixoDe: ".md-cabecalho, .md-barra", acimaDe: ".md-estado" });
   useEsconderComAFormula(naFrase, caixa, vista);
 
   const f = (fazer: (campo: CampoDaFormula) => void) => () => sessao.fazer(fazer);
@@ -372,9 +374,6 @@ function GradeDaMatriz({ aoEscolher }: { aoEscolher: (linhas: number, colunas: n
     </div>
   );
 }
-
-/** O menos de altura que faz um menu valer a pena. */
-const ALTURA_DE_UM_MENU = 200;
 
 /**
  * De onde o menu abre: do botão para baixo ou, se não couber, da moldura para cima. Assim ele nunca cobre a fórmula aberta. A busca do

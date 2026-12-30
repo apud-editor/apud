@@ -23,9 +23,9 @@ import type { Node as NoPM } from "@tiptap/pm/model";
 import { NodeSelection, Plugin, PluginKey, Selection, type EditorState, type Transaction } from "@tiptap/pm/state";
 import type { EditorView } from "@tiptap/pm/view";
 import { atributosDaEquacao, equacaoDosAtributos, NO_DA_EQUACAO, NO_DA_FIGURA, NO_DA_PARTE, NO_DA_PARTE_DA_FIGURA, NO_DA_REFERENCIA_CRUZADA, NO_DA_TABELA } from "../documento/tiptap";
-import { comOCodigo } from "../documento/equacao";
+import { comOCodigo, linhasDoCodigo } from "../documento/equacao";
 import { alvoSeOferece } from "../modelos/alvos";
-import type { ReferenciaCruzada } from "../documento/modelo";
+import { ehFormula, type ReferenciaCruzada, type Trecho } from "../documento/modelo";
 import { alvosDoEditor, referenciaDoNo } from "./alvos-no-editor";
 import { simplificar } from "./blocos";
 import { novoIdDeEquacao, novoIdDeIlustracao, novoIdDeSecao } from "./partes";
@@ -48,6 +48,9 @@ export interface AlvoDaReferencia {
   numero?: string;
   /** O título escrito, a legenda da parte de uma figura (só o texto) ou a fórmula em texto. Vazio quando ainda não tem. */
   titulo: string;
+  /** O que o alvo tem escrito, quando há fórmula: a lista a desenha (R27a-2). Da equação, o código; do título, os trechos dele. */
+  formula?: string;
+  trechos?: Trecho[];
   /** O nível de um título, para o recuo dele na lista. */
   nivel?: number;
 }
@@ -70,6 +73,8 @@ export function alvosDaReferencia(doc: NoPM, titulos: TitulosDoTrabalho): AlvoDa
       ...(numero ? { numero } : {}),
       titulo,
       ...(bloco.tipo === "titulo" ? { nivel: bloco.nivel } : {}),
+      ...(bloco.tipo === "equacao" ? { formula: equacao?.linha === undefined ? bloco.formula : linhasDoCodigo(bloco.formula)[equacao.linha] } : {}),
+      ...((bloco.tipo === "titulo" || bloco.tipo === "apendice" || bloco.tipo === "anexo") && bloco.trechos.some(ehFormula) ? { trechos: bloco.trechos } : {}),
     }))
     .sort((a, b) => GRUPO[a.tipo] - GRUPO[b.tipo]);
 }
@@ -86,7 +91,7 @@ export function filtrarAlvos(alvos: AlvoDaReferencia[], busca: string): AlvoDaRe
  * do título, e ele combinaria sempre com ela, apontando para si mesmo.
  */
 export function semOQueSeDigita(doc: NoPM, alvos: AlvoDaReferencia[], cursor: number, digitado: string): AlvoDaReferencia[] {
-  return alvos.map((a) => (cursor > a.pos && cursor < a.pos + (doc.nodeAt(a.pos)?.nodeSize ?? 0) ? { ...a, titulo: a.titulo.replace(digitado, "").trim() } : a));
+  return alvos.map((a) => (cursor > a.pos && cursor < a.pos + (doc.nodeAt(a.pos)?.nodeSize ?? 0) ? { ...a, titulo: a.titulo.replace(digitado, "").trim(), trechos: undefined } : a));
 }
 
 /**

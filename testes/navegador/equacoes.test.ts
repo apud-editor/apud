@@ -151,6 +151,7 @@ describe.skipIf(!CHROME && !process.env.CI)("o campo da fórmula, num Chrome de 
     expect(await saiu("ab", false, "ArrowRight")).toEqual(["sair depois"]);
     expect(await saiu("ab", false, "Home", "ArrowLeft")).toEqual(["sair antes"]);
     expect(await saiu(`\\begin{aligned}a&=b${LINHA}&=c\\end{aligned}`, false, "ArrowRight")).toEqual(["sair depois"]);
+    expect(await saiu(`\\begin{aligned}a&=b${LINHA}&=c\\end{aligned}`, false, "Control+Home", "Control+End")).toEqual([]);
     expect(await saiu("ab", true, "Enter")).toEqual(["sair depois"]);
     expect(await saiu("a", false, "Control+z", "Control+y", "Control+Shift+z", "Escape", "\\")).toEqual(["desfazer", "refazer", "refazer", "sair depois", "busca"]);
   });
@@ -171,6 +172,32 @@ describe.skipIf(!CHROME && !process.env.CI)("o campo da fórmula, num Chrome de 
   });
 
   // As 43 fórmulas de prova e cada item do catálogo: abrir, escrever uma letra em cada lugar, apagá-la. Nada mais muda.
+  it("sem caixa vazia, o Tab anda pelas partes e sai", async () => {
+    const p = paginas[0];
+    const lugares = async (codigo: string, ...teclas: string[]) => {
+      await p.rodar(naPagina("abrir", codigo));
+      await p.tecla("Control+Home", ...teclas);
+      return [await p.rodar<number>("K.campo.position"), await p.rodar<string[]>("saiu")];
+    };
+    // Do numerador para fora da fração, para a ponta e para fora da fórmula.
+    expect(await lugares("\\frac{a}{b}+c", "ArrowRight", "Tab")).toEqual([5, []]);
+    expect(await lugares("\\frac{a}{b}+c", "ArrowRight", "Tab", "Tab")).toEqual([7, []]);
+    expect(await lugares("\\frac{a}{b}+c", "ArrowRight", "Tab", "Tab", "Tab")).toEqual([7, ["sair depois"]]);
+    expect((await lugares(`\\begin{aligned}a&=b${LINHA}&=c\\end{aligned}`, "Tab", "Tab", "Tab", "Tab"))[1]).toEqual(["sair depois"]);
+    expect((await lugares("a+b", "Shift+Tab"))[1]).toEqual(["sair antes"]);
+  });
+
+  it("na ponta da conta, o cursor entra nela, e as ferramentas sabem", async () => {
+    const p = paginas[0];
+    await p.rodar(naPagina("abrir", `\\begin{aligned}a&=b${LINHA}&=\\begin{pmatrix}1&2\\end{pmatrix}\\end{aligned}`));
+    await p.tecla("Control+Home");
+    expect(await p.rodar("onde.onde")).toBe("conta");
+    await p.tecla("Control+End");
+    expect(await p.rodar("onde.onde")).toBe("conta");
+    await p.tecla("ArrowLeft");
+    expect(await p.rodar("onde.onde")).toBe("matriz");
+  });
+
   it("mudar uma letra não muda o resto de nenhuma fórmula", async () => {
     const deProva = readFileSync(join(RAIZ, "src/equacoes/exemplos/formulas-de-prova.txt"), "utf8").trim().split("\n");
     const formulas = [...(await paginas[0].rodar<string[]>("doCatalogo")), ...deProva];
@@ -182,6 +209,16 @@ describe.skipIf(!CHROME && !process.env.CI)("o campo da fórmula, num Chrome de 
     });
     expect(ruins).toEqual([]);
   }, 120_000);
+
+  it("toda fórmula que o leitor entende se desenha, também fechada", async () => {
+    const deProva = readFileSync(join(RAIZ, "src/equacoes/exemplos/formulas-de-prova.txt"), "utf8").trim().split("\n");
+    expect(await paginas[0].rodar<string[]>(`malDesenhadas([...doCatalogo, ...daBusca, ...${JSON.stringify(deProva)}])`)).toEqual([]);
+  });
+
+  it("o texto dentro da fórmula nunca vira HTML", async () => {
+    const mau = String.raw`\text{<img src=x onerror=alert(1)>}+\operatorname{<b>x</b>}`;
+    expect(await paginas[0].rodar<string>(`(() => { const d = document.createElement("div"); d.innerHTML = desenho(${JSON.stringify(mau)}) ?? ""; return [...d.querySelectorAll("img, b, script")].length; })()`)).toBe(0);
+  });
 
   it("nenhum erro na página", () => expect(paginas.flatMap((p) => p.erros)).toEqual([]));
 });

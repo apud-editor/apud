@@ -1,0 +1,86 @@
+import { describe, expect, it } from "vitest";
+import { CATALOGO } from "./catalogo";
+import { lerFormula } from "./ler";
+import { comandoCompleto, gruposDaBusca, procurar, usados } from "./procurar";
+
+const comandos = (q: string, n = 5) => procurar(q).slice(0, n).map((a) => a.comando);
+
+describe("a busca das fórmulas", () => {
+  it.each([
+    ["vetor", "\\vec"],
+    ["infinito", "\\infty"],
+    ["raiz", "\\sqrt"],
+    ["fracao", "\\frac"],
+    ["Fração", "\\frac"],
+    ["soma", "\\sum"],
+    ["alfa", "\\alpha"],
+    ["media", "\\bar"],
+    ["\\al", "\\alpha"],
+    ["\\in", "\\in"],
+    ["\\inf", "\\inf"],
+    ["seno", "\\operatorname{sen}"],
+    ["pertence", "\\in"],
+    ["\\Delta", "\\Delta"],
+    ["\\delta", "\\delta"],
+    ["\\bm", "\\bm"],
+  ])("%s acha primeiro %s", (q, esperado) => {
+    expect(comandos(q, 1)).toEqual([esperado]);
+  });
+
+  it("acha todo comando do catálogo pelo que se digita", () => {
+    // O `\ ` (barra e espaço) já entra ao ser digitado.
+    const faltam = CATALOGO.filter((i) => i.comando !== "\\ " && !procurar(i.comando, 500).some((a) => a.comando === i.comando)).map((i) => i.comando);
+    expect(faltam).toEqual([]);
+  });
+
+  it("junta os muitos nomes da mesma peça numa linha", () => {
+    const contas = procurar("conta em várias linhas");
+    expect(contas.filter((a) => a.nome === contas[0].nome)).toHaveLength(1);
+  });
+
+  it("não acha o que não existe", () => {
+    expect(procurar("zzzz")).toEqual([]);
+    expect(procurar("   ")).toEqual([]);
+  });
+
+  it("mostra os grupos na ordem combinada, sem espaços nem ajustes", () => {
+    const grupos = gruposDaBusca();
+    expect(grupos.map((g) => g.nome)).toEqual(["Estruturas", "Funções", "Grego", "Acentos e letras", "Sinais", "Setas", "Conjuntos"]);
+    const todos = grupos.flatMap((g) => g.itens.map((i) => i.comando));
+    expect(todos).not.toContain("\\quad");
+    expect(todos).not.toContain("\\hline");
+    // Uma peça pode estar em dois grupos (a chave embaixo é estrutura e é acento), mas não duas vezes no mesmo.
+    for (const g of grupos) expect(new Set(g.itens.map((i) => i.amostra)).size).toBe(g.itens.length);
+  });
+
+  it("todo desenho da busca é uma fórmula que o leitor entende", () => {
+    const ruins = [...gruposDaBusca().flatMap((g) => g.itens), ...CATALOGO.flatMap((i) => procurar(i.comando, 500))].filter((a) => a.amostra && lerFormula(a.amostra).erro).map((a) => a.amostra);
+    expect([...new Set(ruins)]).toEqual([]);
+  });
+
+  it("os usados vêm das fórmulas do trabalho, os mais usados primeiro", () => {
+    expect(usados(["\\alpha+\\beta", "\\beta\\cdot\\frac{1}{2}", "\\begin{pmatrix}\\beta\\end{pmatrix}"]).map((a) => a.comando)).toEqual(["\\beta", "\\alpha", "\\cdot"]);
+  });
+});
+
+describe("o comando escrito inteiro", () => {
+  it.each([
+    ["\\", null],
+    ["\\alp", null],
+    ["\\alpha", null],
+    ["\\alpha ", { faz: "comando", comando: "\\alpha", modelo: "\\alpha", depois: " " }],
+    ["\\frac{", { faz: "comando", comando: "\\frac", modelo: "\\frac{#?}{#?}", depois: "{" }],
+    ["\\naoexiste ", null],
+    ["\\\\", { faz: "linhaNova" }],
+    ["\\left(", { faz: "comando", comando: "\\left", modelo: "\\left", depois: "(" }],
+    ["\\left\\langle ", { faz: "inserir", modelo: "\\left\\langle #?\\right\\rangle" }],
+    ["\\right)", { faz: "sairDoPar" }],
+    ["\\begin{pma", null],
+    ["\\end{pmatrix}", { faz: "sairDoAmbiente" }],
+    ["\\begin{array}", null],
+    ["\\begin{array}{c|c}", { faz: "inserir", modelo: "\\begin{array}{c|c}#?&#?\\\\#?&#?\\end{array}" }],
+    ["\\frac{1}{2}", { faz: "colar", codigo: "\\frac{1}{2}" }],
+  ])("%s", (escrito, esperado) => {
+    expect(comandoCompleto(escrito)).toEqual(esperado);
+  });
+});

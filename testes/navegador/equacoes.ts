@@ -3,7 +3,8 @@ import * as campo from "../../src/equacoes/campo";
 import * as catalogo from "../../src/equacoes/catalogo";
 import * as idaEVolta from "../../src/equacoes/ida-e-volta";
 import * as ler from "../../src/equacoes/ler";
-import { carregarAPeca } from "../../src/equacoes/peca";
+import { carregarAPeca, desenhoDaFormula } from "../../src/equacoes/peca";
+import { gruposDaBusca } from "../../src/equacoes/procurar";
 
 const w = window as unknown as Record<string, unknown>;
 const A = { ...campo, ...catalogo, ...idaEVolta, ...ler };
@@ -45,6 +46,15 @@ w.doCatalogo = A.CATALOGO.map((i) => {
   if (faz === "filete") return "\\begin{array}{c}a\\\\\\hline b\\end{array}";
   return m;
 });
+
+/** As fórmulas que o desenho (o da fórmula fechada, o da busca) não sabe fazer. */
+w.malDesenhadas = (codigos: string[]): string[] =>
+  codigos.filter((c) => {
+    const html = desenhoDaFormula(c);
+    return !html || /ML__error/.test(html);
+  });
+w.desenho = desenhoDaFormula;
+w.daBusca = gruposDaBusca().flatMap((g) => g.itens.map((i) => i.amostra));
 
 /**
  * Abre a fórmula, escreve uma letra em cada lugar do cursor, apaga-a e compara a árvore do nosso leitor com a de antes. As teclas

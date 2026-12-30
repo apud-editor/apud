@@ -146,9 +146,9 @@ export class SessaoDaEquacao {
         aoPassarPeloTab: (passo) => this.andarPeloTab(passo),
         aoDesfazer: () => this.andar("desfazer"),
         aoRefazer: () => this.andar("refazer"),
-        aoPedirABusca: () => this.mudar({ menu: "busca", buscaComBarra: true, aviso: null }),
+        aoPedirABusca: () => (this.darLugarAoMenu(), this.mudar({ menu: "busca", buscaComBarra: true, aviso: null })),
         aoMover: (lugar) => this.moveu(lugar),
-        aoRecusar: (motivo) => this.mudar({ aviso: motivo }),
+        aoRecusar: (motivo) => this.mudar({ aviso: oQueFalta(motivo) }),
       });
     } catch {
       // Sem a peça, a fórmula se muda pelo código.
@@ -186,7 +186,7 @@ export class SessaoDaEquacao {
     });
   }
 
-  private verOCodigo = (codigo: string) => ({ codigoAVista: true, escrito: comLinhasEmbaixo(codigo), erro: codigo.trim() ? (lerFormula(codigo).erro?.motivo ?? null) : null });
+  private verOCodigo = (codigo: string) => ({ codigoAVista: true, escrito: comLinhasEmbaixo(codigo), erro: erroDoCodigo(codigo) });
 
   /** Põe o cursor na fórmula. Sem o campo (ou com a fórmula que só se muda pelo código), no painel do código. */
   focar(onde?: OndeAbrir) {
@@ -230,7 +230,20 @@ export class SessaoDaEquacao {
   }
 
   abrirMenu(menu: MenuDaEquacao) {
+    if (menu) this.darLugarAoMenu();
     this.mudar({ menu, buscaComBarra: false });
+  }
+
+  /** Sem lugar para o menu embaixo da equação nem em cima, o texto sobe um pouco: o menu nunca cobre a fórmula. */
+  private darLugarAoMenu() {
+    const { dom, view } = this.vista;
+    const r = (this.vista.naFrase ? (document.querySelector(".eq-cartao") ?? dom) : dom).getBoundingClientRect();
+    const falta = ALTURA_DE_UM_MENU - (window.innerHeight - r.bottom);
+    if (falta <= 0 || dom.getBoundingClientRect().top >= ALTURA_DE_UM_MENU) return;
+    const rola = (e: HTMLElement) => e.scrollHeight > e.clientHeight && /auto|scroll/.test(getComputedStyle(e).overflowY);
+    let e = view.dom.parentElement;
+    while (e && !rola(e)) e = e.parentElement;
+    if (e) e.scrollTop += falta;
   }
 
   private moveu(lugar: LugarNaFormula) {
@@ -242,6 +255,10 @@ export class SessaoDaEquacao {
   /** Numa fórmula larga, que rola, o cursor fica à vista. */
   private cursorAVista() {
     const rola = this.vista.lugar;
+    if (this.vista.naFrase) {
+      this.vista.dom.removeAttribute("data-larga");
+      this.vista.dom.toggleAttribute("data-larga", rola.scrollWidth > rola.clientWidth + 1);
+    }
     if (rola.scrollWidth <= rola.clientWidth + 1) return;
     const c = this.campo?.lugarDoCursor();
     if (!c) return;
@@ -292,7 +309,7 @@ export class SessaoDaEquacao {
   /** O painel do código mudou. Pela metade, a fórmula fica como estava, e o aviso diz o que falta; o que se escreveu está guardado. */
   escreverOCodigo(escrito: string) {
     const codigo = semCifroes(escrito);
-    const erro = codigo.trim() ? (lerFormula(codigo).erro?.motivo ?? null) : null;
+    const erro = erroDoCodigo(codigo);
     this.gravar(codigo, false);
     this.mudar({ escrito, erro });
     if (!erro) this.campoComOCodigo(codigo);
@@ -321,7 +338,7 @@ export class SessaoDaEquacao {
     if (this.campo && !this.estado.soPeloCodigo && codigo === this.campo.codigo()) return;
     const lida = !codigo.trim() || !lerFormula(codigo).erro;
     if (semCifroes(this.estado.escrito) === codigo && this.estado.soPeloCodigo) return;
-    if (semCifroes(this.estado.escrito).replace(/\s+/g, "") !== codigo.replace(/\s+/g, "")) this.mudar({ escrito: comLinhasEmbaixo(codigo), erro: lida ? null : (lerFormula(codigo).erro?.motivo ?? null) });
+    if (semCifroes(this.estado.escrito).replace(/\s+/g, "") !== codigo.replace(/\s+/g, "")) this.mudar({ escrito: comLinhasEmbaixo(codigo), erro: lida ? null : erroDoCodigo(codigo) });
     if (lida) this.campoComOCodigo(codigo);
   }
 
@@ -498,6 +515,20 @@ export class SessaoDaEquacao {
     ev.stopPropagation();
   };
 }
+
+/** O motivo do nosso leitor, como um aviso: diz o que falta escrever. */
+const oQueFalta = (motivo: string): string => {
+  const aberto = /^(uma chave|um colchete|um cifrão) (.) não fecha$/.exec(motivo);
+  if (!aberto) return motivo.charAt(0).toUpperCase() + motivo.slice(1);
+  return `Falta fechar ${aberto[1]} ${{ "{": "}", "[": "]" }[aberto[2]] ?? aberto[2]}`;
+};
+const erroDoCodigo = (codigo: string): string | null => {
+  const motivo = codigo.trim() ? lerFormula(codigo).erro?.motivo : undefined;
+  return motivo ? oQueFalta(motivo) : null;
+};
+
+/** O menos de altura que faz um menu valer a pena. */
+export const ALTURA_DE_UM_MENU = 200;
 
 let doTrabalho: (() => string[]) | null = null;
 /** Quem sabe todas as fórmulas do trabalho (a tela dele), para "Usados neste trabalho". Devolve como deixar de saber. */

@@ -17,6 +17,22 @@ const ouvintes = new Set<() => void>();
 /** Os comandos que ela não conhece, no jeito dela. `expand: false`: ela os devolve como foram escritos. */
 export const macrosDaPeca = () => Object.fromEntries(Object.entries(COMANDOS_DA_PECA).map(([nome, m]) => [nome, { ...m, captureSelection: true, expand: false }]));
 
+/**
+ * O que ela mesma define por outros comandos (`\iff`, `\Alpha`, `\pmod`), com os nossos. No desenho, dar os nossos tira os dela, e
+ * só um campo na página os diz: ele entra escondido e sai na mesma hora.
+ */
+let macrosDoDesenho: object = {};
+function lerAsMacros({ MathfieldElement }: Peca) {
+  const campo = new MathfieldElement();
+  campo.hidden = true;
+  document.body.append(campo);
+  try {
+    macrosDoDesenho = { ...campo.macros, ...macrosDaPeca() };
+  } finally {
+    campo.remove();
+  }
+}
+
 /** Nos testes (o jsdom) não há letras nem medidas: ali a fórmula continua em texto. */
 const daParaDesenhar = (): boolean => typeof document !== "undefined" && "fonts" in document && typeof customElements !== "undefined";
 
@@ -31,6 +47,7 @@ export function carregarAPeca(): Promise<Peca | null> {
       MathfieldElement.soundsDirectory = null;
       MathfieldElement.keypressSound = null;
       MathfieldElement.plonkSound = null;
+      lerAsMacros(m);
       peca = m;
       desenhos.clear();
       ouvintes.forEach((f) => f());
@@ -67,7 +84,7 @@ export function desenhoDaFormula(codigo: string, naFrase = false): string | null
   let html: string | null = null;
   if (codigo.trim() && lerFormula(codigo).formula) {
     try {
-      html = peca.convertLatexToMarkup(paraAPeca(codigo), { defaultMode: naFrase ? "inline-math" : "math", letterShapeStyle: "tex", macros: macrosDaPeca() } as never) || null;
+      html = peca.convertLatexToMarkup(paraAPeca(codigo), { defaultMode: naFrase ? "inline-math" : "math", letterShapeStyle: "tex", macros: macrosDoDesenho } as never) || null;
     } catch {
       html = null;
     }

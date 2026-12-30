@@ -91,6 +91,7 @@ import type { ObraDaBiblioteca } from "../biblioteca/biblioteca";
 import type { Conferencia } from "../trazer/texto/tradutor";
 import type { NomeDeIcone } from "../pecas/funcoes";
 import { referenciaDoNo } from "./alvos-no-editor";
+import { EquacaoNumaLinha, TextoComFormulas } from "./DesenhoDaFormula";
 import { codigoDaFormula } from "./equacoes-no-texto";
 import { porEquacao } from "./por-equacao";
 import { abrirReferenciaNoCursor, alvoComIdentificador, ControleDaReferenciaCruzada, grupoDoAlvo, SINAL_DA_REFERENCIA, type AlvoDaReferencia, type AlvosDeFora, type ItemDaReferencia } from "./referencia-cruzada";
@@ -962,7 +963,7 @@ export default function Editor({
       else if (o === "tabela" || o === "quadro") {
         editor.view.dispatch(o === "quadro" ? inserirQuadro(editor.state) : inserirTabela(editor.state));
         editor.commands.focus();
-      } else if (o === "equacao") porEquacao(editor.view);
+      } else if (o === "equacao") porEquacao((campoDaNota.current?.editor ?? editor).view);
       else if (o === "referencia") abrirReferenciaNoCursor(editor.view, listaDaReferencia, titulos);
       else if (o === "referencia-da-obra") pedirReferenciaDaObra();
       else escolherImagem();
@@ -1682,7 +1683,7 @@ function itensDaBarra(tipos: TipoDeBloco[], naSeta: string | null, atual: string
 // ---------------------------------------------------------------------------
 // A lista da referência cruzada: o que o texto tem para apontar, embaixo do cursor.
 
-const ICONE_DO_ALVO: Record<AlvoDaReferencia["tipo"], NomeDeIcone> = { figura: "figura", parte: "figura", tabela: "tabela", equacao: "referencia-cruzada", titulo: "titulos", apendice: "apendice", anexo: "anexo" };
+const ICONE_DO_ALVO: Record<AlvoDaReferencia["tipo"], NomeDeIcone> = { figura: "figura", parte: "figura", tabela: "tabela", equacao: "equacao", titulo: "titulos", apendice: "apendice", anexo: "anexo" };
 
 function MenuDaReferenciaCruzada({ controle }: { controle: ControleDaReferenciaCruzada }) {
   const estado = useSyncExternalStore(controle.ouvir, controle.ler);
@@ -1721,6 +1722,8 @@ function MenuDaReferenciaCruzada({ controle }: { controle: ControleDaReferenciaC
           alvo.tipo === "parte"
           ? { rotulo: alvo.texto, ...(alvo.titulo ? { detalhe: alvo.titulo } : {}), recuo: 1 }
           : { rotulo: alvo.texto, detalhe: alvo.titulo || "(sem título ainda)" }),
+      ...(alvo.formula ? { desenho: { detalhe: <EquacaoNumaLinha codigo={alvo.formula} /> } } : {}),
+      ...(alvo.trechos ? { desenho: { [alvo.tipo === "titulo" ? "rotulo" : "detalhe"]: <>{alvo.tipo === "titulo" && alvo.numero ? `${alvo.numero} ` : null}<TextoComFormulas trechos={alvo.trechos} /></> } } : {}),
       icone: ICONE_DO_ALVO[alvo.tipo],
       ...(item.atual ? { marca: "marcado" as const, marcaDica: "É o alvo de agora" } : {}),
       ...naSeta,

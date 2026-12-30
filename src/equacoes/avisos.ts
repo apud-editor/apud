@@ -1,5 +1,5 @@
 import { pecasDe, textoDe } from "../documento/lista";
-import { ehFormula, ehNota, textoSimples, textosDosBlocos, type Bloco, type Documento, type Trecho } from "../documento/modelo";
+import { ehFormula, ehNota, textoSimples, textosDosBlocos, type Bloco, type BlocoDaAbertura, type Documento, type Trecho } from "../documento/modelo";
 import { lerFormula } from "./ler";
 import { formulaEmTexto } from "./texto";
 
@@ -61,9 +61,9 @@ export function avisoDasFormulas(doc: Documento): string | null {
 }
 
 /** Todas as fórmulas do trabalho, na ordem: dos resumos e do texto. */
-export const formulasDoTrabalho = (doc: Documento): string[] => [
-  ...pecasDe(doc).flatMap((p) => (p.tipo === "resumo" ? formulasDe(p.trechos) : [])),
-  ...textoDe(doc).flatMap((b) => (b.tipo === "equacao" ? [b.formula] : textosDosBlocos([b]).flatMap(formulasDe))),
+export const formulasDoTrabalho = (abertura: readonly BlocoDaAbertura[], texto: readonly Bloco[]): string[] => [
+  ...abertura.flatMap((p) => (p.tipo === "resumo" ? formulasDe(p.trechos) : [])),
+  ...texto.flatMap((b) => (b.tipo === "equacao" ? [b.formula] : textosDosBlocos([b]).flatMap(formulasDe))),
 ];
 
 /** O trabalho tem alguma fórmula (no texto, numa nota ou num resumo). */

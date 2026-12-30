@@ -28,6 +28,8 @@ export type ItemDoMenu =
       atalho?: string;
       /** Uma linha embaixo do nome, em `texto-2` (o título da obra na lista do "@"; R6i). A linha passa a ter duas linhas de altura. */
       detalhe?: string;
+      /** O nome ou o detalhe como a linha os mostra, quando não são só texto (a fórmula desenhada, R27a-2). O texto continua valendo para a busca. */
+      desenho?: { rotulo?: ReactNode; detalhe?: ReactNode };
       /** O nome comprido, que termina em "…", aparece inteiro na dica; o que coube não ganha dica (R20a: a lista dos modelos). */
       dicaSeCortado?: boolean;
       /** Quantos passos a linha entra: a seção dentro do capítulo (R23). */
@@ -444,17 +446,17 @@ export function Menu({ rotulo, id, itens, ancora, aoFechar, largura, alturaMaxim
             <span className="ap-menu__rotulo">
               {it.forte ? <b className="ap-menu__forte">{it.forte}</b> : null}
               {it.forte ? " " : null}
-              {it.rotulo}
+              {it.desenho?.rotulo ?? it.rotulo}
             </span>
             {it.detalhe ? (
               <span className="ap-menu__detalhe" data-em-linhas={it.detalheEmLinhas ? "" : undefined}>
-                {it.detalhe}
+                {it.desenho?.detalhe ?? it.detalhe}
               </span>
             ) : null}
           </span>
         ) : (
           <span className="ap-menu__rotulo" data-dica={it.dicaSeCortado ? it.rotulo : undefined}>
-            {it.rotulo}
+            {it.desenho?.rotulo ?? it.rotulo}
           </span>
         )}
         {it.selo ? <Etiqueta tom="cinza">{it.selo}</Etiqueta> : null}

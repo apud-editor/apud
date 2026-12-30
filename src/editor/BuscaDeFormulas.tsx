@@ -1,19 +1,14 @@
 import { useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { createPortal } from "react-dom";
-import { desenhoDaFormula } from "../equacoes/peca";
 import { comandoCompleto, gruposDaBusca, procurar, usados, type Achado, type GrupoDaBusca, type OQueFazer } from "../equacoes/procurar";
-import { formulaEmTexto } from "../equacoes/texto";
 import { CampoDeTexto } from "../pecas/Campo";
 import { useCamadaLeve } from "../pecas/useCamadaLeve";
 import { useFlutuar, type AncoraNoTexto } from "../pecas/useFlutuar";
 import { useEntrarESairDoMenu } from "../pecas/movimento-das-pecas";
+import { DesenhoDaFormula } from "./DesenhoDaFormula";
 
-/** O desenho pequeno de uma fórmula: num botão, na busca, na lista do "#". Sem a peça que desenha, a fórmula em texto. */
-export function DesenhoDaFormula({ codigo }: { codigo: string }) {
-  const html = desenhoDaFormula(codigo, true);
-  // O HTML vem da MathLive, e só do que o nosso leitor entende (peca.ts).
-  return html ? <span className="eq-amostra" aria-hidden="true" dangerouslySetInnerHTML={{ __html: html }} /> : <span className="eq-amostra" aria-hidden="true">{formulaEmTexto(codigo)}</span>;
-}
+/** Na grade, o que não cabe na largura de um símbolo ocupa a de dois. */
+const LARGAS = new Set(["\\limsup", "\\liminf", "\\begin{aligned}", "\\begin{gathered}", "\\begin{cases}", "\\begin{dcases}", "\\begin{rcases}", "\\begin{pmatrix}", "\\begin{bmatrix}", "\\begin{Bmatrix}", "\\begin{vmatrix}", "\\begin{Vmatrix}", "\\begin{matrix}", "\\begin{array}", "\\pmod", "\\mod", "\\bmod"]);
 
 type Props = {
   /** Aberta pelo `\` que a pessoa digitou: começa com ele. */
@@ -127,6 +122,7 @@ export function BuscaDeFormulas({ comBarra, ancora, formulas, aoFazer, aoFechar,
       data-achado
       data-na-seta={i === na ? "" : undefined}
       className={naLista ? "eq-busca__linha" : "eq-busca__peca"}
+      data-larga={!naLista && LARGAS.has(a.comando) ? "" : undefined}
       data-dica={naLista ? undefined : `${a.nome}  ${a.comando}`}
       tabIndex={-1}
       onMouseDown={(e) => e.preventDefault()}
@@ -136,7 +132,7 @@ export function BuscaDeFormulas({ comBarra, ancora, formulas, aoFazer, aoFechar,
       <DesenhoDaFormula codigo={a.amostra} />
       {naLista ? (
         <>
-          <span className="eq-busca__nome">{a.nome}</span>
+          <span className="eq-busca__nome">{a.nome.split(", ")[0]}</span>
           <span className="eq-busca__comando">{a.comando}</span>
         </>
       ) : null}

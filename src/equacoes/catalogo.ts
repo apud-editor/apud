@@ -313,7 +313,7 @@ por(L, [
 const A = "Acentos, barras e setas";
 const acento = (sinal: string, largo?: true): Efeito => ({ faz: "acento", sinal, ...(largo ? { largo } : {}) });
 por(A, [
-  ["\\vec", "seta em cima", "vetor", acento("\u20d7"), "\\vec{#?}"],
+  ["\\vec", "vetor, seta em cima", "seta", acento("\u20d7"), "\\vec{#?}"],
   ["\\bar", "barra em cima", "média, conjugado", acento("\u0304"), "\\bar{#?}"],
   ["\\hat", "chapéu", "circunflexo, operador, estimador, versor", acento("\u0302"), "\\hat{#?}"],
   ["\\dot", "ponto em cima", "derivada no tempo, velocidade", acento("\u0307"), "\\dot{#?}"],

@@ -90,10 +90,10 @@ export const alternarVerElementos = () => mudar({ verElementos: !lerExibicao().v
 export const alternarModoFoco = () => mudar({ modoFoco: !lerExibicao().modoFoco, estruturaPorCima: false });
 export const sairDoModoFoco = () => mudar({ modoFoco: false });
 
-/** Há uma janela, janelinha, menu, lista ou citação aberta na frente? Então o Esc é dela, não do modo foco. O editor (ProseMirror)
+/** Há uma janela, janelinha, menu, lista, citação ou fórmula aberta na frente? Então o Esc é dela, não do modo foco. O editor (ProseMirror)
  *  marca todo Esc como "usado" (`defaultPrevented`), então esse sinal não serve para saber; olha-se o que está aberto. */
 export const haAlgoAbertoNaFrente = (doc: Document = document): boolean =>
-  doc.querySelector('[aria-modal="true"], [role="dialog"], [role="alertdialog"], [role="listbox"], [role="menu"]') !== null || haAvisoDaCitacao(doc);
+  doc.querySelector('[aria-modal="true"], [role="dialog"], [role="alertdialog"], [role="listbox"], [role="menu"], :is(.equacao, .formula).aberta') !== null || haAvisoDaCitacao(doc);
 
 /** Ao fechar o trabalho: o "Ver elementos" e o modo foco voltam a desligados. A Estrutura escondida fica como a pessoa deixou. */
 export const restaurarExibicao = () => mudar({ verElementos: false, modoFoco: false, estruturaPorCima: false });

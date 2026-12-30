@@ -133,7 +133,7 @@ const TERMINA = /^[+\-=<>,;:*/!]$/;
 
 /** O estilo dentro do campo: as cores do tema e o disfarce do negrito inclinado (ida-e-volta.ts). */
 const ESTILO = `
-.ML__text{font-family:inherit}
+.ML__text{font-family:inherit;background:none!important}
 .apud-negrito-inclinado,.apud-negrito-inclinado *,.apud-negrito-inclinado-bm,.apud-negrito-inclinado-bm *{font-weight:700}
 [part=menu-toggle],[part=virtual-keyboard-toggle]{display:none!important}
 [part=container]{overflow:visible;padding:0}
@@ -451,8 +451,9 @@ export class CampoDaFormula {
     if (conta && this.aqui.parent === this.m.root && this.m.selectionIsCollapsed) {
       // Ao lado da conta não há onde escrever: a seta sai dela, e o clique vai para a ponta mais perto.
       const noFim = this.m.position > 0;
-      if (seta) return this.o.aoSair(noFim ? "depois" : "antes");
-      return this.dentroDaConta(conta, noFim);
+      // Depois que ela acabar de tratar a tecla: sair desmonta o campo, e ela ainda mexe nele.
+      if (seta) return queueMicrotask(() => !this.destruido && this.o.aoSair(noFim ? "depois" : "antes"));
+      this.dentroDaConta(conta, noFim);
     }
     this.moveu();
   };
@@ -505,7 +506,8 @@ export class CampoDaFormula {
   private aoPassarDaPonta = (ev: Event) => {
     ev.preventDefault();
     const { direction } = (ev as CustomEvent<{ direction: string }>).detail;
-    this.o.aoSair(direction === "backward" || direction === "upward" ? "antes" : "depois");
+    // Depois que ela acabar de tratar a tecla: sair desmonta o campo, e ela ainda mexe nele.
+    queueMicrotask(() => !this.destruido && this.o.aoSair(direction === "backward" || direction === "upward" ? "antes" : "depois"));
   };
 
   /** Uma mudança que a própria MathLive fez (apagar). */
@@ -536,7 +538,7 @@ export class CampoDaFormula {
     if ([...ev.key].length === 1 && !ctrl && !alt) return void ev.stopPropagation();
     if (/^(Arrow|Home|End|Page)/.test(ev.key)) {
       this.limparEscrita();
-      this.porSeta = ev.shiftKey ? null : ev.key;
+      this.porSeta = !ev.shiftKey && ev.key.startsWith("Arrow") ? ev.key : null;
       // Com um pedaço selecionado, o Home e o End dela começavam da seleção, e a letra seguinte a apagava.
       if (!ev.shiftKey && (ev.key === "Home" || ev.key === "End") && !this.m.selectionIsCollapsed) this.m.position = this.campo.selection.ranges[0][ev.key === "Home" ? 0 : 1];
     }
@@ -1020,7 +1022,14 @@ export class CampoDaFormula {
     const amb = this.ambiente();
     if (!this.fiel || !amb || (oQue === "tirar" && amb.a.colCount < 2)) return;
     this.limparEscrita();
-    this.mudar(() => void this.campo.executeCommand(oQue === "nova" ? "addColumnAfter" : "removeColumn"));
+    const { a, linha, coluna } = amb;
+    this.mudar(() => {
+      this.campo.executeCommand(oQue === "nova" ? "addColumnAfter" : "removeColumn");
+      if (oQue === "tirar") return;
+      // A coluna nova nasce com as caixas, como a linha.
+      for (let i = 0; i < a.rowCount; i++) if (a.getCell(i, coluna + 1)?.every((x) => x.type === "first")) this.trocarACelula(a, i, coluna + 1, "\\placeholder{}");
+      this.naCelula(a, linha, coluna + 1);
+    });
   }
 
   /** A borda da matriz do cursor, e só a dela. */
@@ -1055,10 +1064,25 @@ export class CampoDaFormula {
         return this.moveu();
       }
     }
-    const a = this.aqui;
-    if (a.parent?.parent || (passo > 0 ? m.position < m.lastOffset : m.position > 0)) this.campo.executeCommand(passo > 0 ? "moveToNextGroup" : "moveToPreviousGroup");
-    else if (this.o.aoPassarPeloTab) this.o.aoPassarPeloTab(passo);
+    if (this.paraForaDaParte(passo)) return this.moveu();
+    if (this.o.aoPassarPeloTab) this.o.aoPassarPeloTab(passo);
     else this.o.aoSair(passo > 0 ? "depois" : "antes");
+  }
+
+  /** Sem caixa vazia, o Tab passa para a célula seguinte, para fora da parte em que está ou para a ponta. Falso: já estava nela. */
+  private paraForaDaParte(passo: 1 | -1): boolean {
+    const { m } = this;
+    const { parent, parentBranch } = this.aqui;
+    if (parent?.type === "array" && Array.isArray(parentBranch)) {
+      const n = parentBranch[0] * parent.colCount + parentBranch[1] + passo;
+      const celula = n >= 0 ? parent.getCell(Math.floor(n / parent.colCount), n % parent.colCount) : undefined;
+      if (celula) return this.porCursor(celula[celula.length - 1]), true;
+      if (parent === this.contaDeFora()) return false;
+    }
+    if (parent?.parent) return this.porCursor(passo > 0 ? parent : parent.leftSibling), true;
+    if (passo > 0 ? m.position >= m.lastOffset : m.position <= 0) return false;
+    m.position = passo > 0 ? m.lastOffset : 0;
+    return true;
   }
 
   private apagar(para: -1 | 1, palavra: boolean) {

@@ -175,14 +175,17 @@ let prontos: GrupoDaBusca[] | null = null;
 export function gruposDaBusca(): GrupoDaBusca[] {
   prontos ??= GRUPOS.map(({ nome, de, primeiro = [], largo }) => ({
     nome,
-    itens: semRepetir([...primeiro, ...CATALOGO.filter((i) => de.includes(i.grupo) && i.comando !== "\\operatorname" && !primeiro.some((p) => p.comando === i.comando)).map(doCatalogo)]),
+    itens: semRepetir([...primeiro, ...CATALOGO.filter((i) => de.includes(i.grupo) && !SO_NA_BUSCA.has(i.comando) && !primeiro.some((p) => p.comando === i.comando)).map(doCatalogo)]),
     ...(largo ? { largo } : {}),
   }));
   return prontos;
 }
 
+/** As mesmas peças em tamanho forçado: só na busca escrita. */
+const SO_NA_BUSCA = new Set(["\\operatorname", "\\dfrac", "\\tfrac", "\\dbinom", "\\tbinom", "\\limits", "\\nolimits", "\\hline"]);
+
 /** O que já está à vista nos botões, ou que não é símbolo, não conta como "usado neste trabalho". */
-const FORA_DOS_USADOS = new Set([...PRIMEIRAS.map((p) => p.comando), "\\left", "\\right", "\\operatorname", "\\dfrac", "\\tfrac", "\\begin{aligned}", "\\begin{gathered}"]);
+const FORA_DOS_USADOS = new Set([...PRIMEIRAS.map((p) => p.comando), "\\left", "\\right", ...SO_NA_BUSCA]);
 
 /** Os símbolos das fórmulas do trabalho, os mais usados primeiro. */
 export function usados(formulas: readonly string[], quantos = 16): Achado[] {
@@ -190,7 +193,7 @@ export function usados(formulas: readonly string[], quantos = 16): Achado[] {
   for (const f of formulas)
     for (const c of comandosDoCodigo(f)) {
       const i = porComando.get(c);
-      if (i && !SEM_DESENHO.has(i.grupo) && !FORA_DOS_USADOS.has(c)) vezes.set(c, (vezes.get(c) ?? 0) + 1);
+      if (i && !SEM_DESENHO.has(i.grupo) && !FORA_DOS_USADOS.has(c) && !c.startsWith("\\begin")) vezes.set(c, (vezes.get(c) ?? 0) + 1);
     }
   // `sort` é estável: no empate, o que apareceu primeiro.
   return semRepetir([...vezes].sort((a, b) => b[1] - a[1]).map(([c]) => achado(c))).slice(0, quantos);
@@ -204,10 +207,12 @@ interface Linha {
 let linhas: Linha[] | null = null;
 const todas = (): Linha[] =>
   (linhas ??= [
-    ...[...brasileiras.map((a, i) => ({ a, busca: [FUNCOES_BRASILEIRAS[i].nome] })), { a: DERIVADA, busca: ["derivar", "taxa"] }, { a: DERIVADA_PARCIAL, busca: ["derivar"] }, { a: RAIZ_N, busca: ["raiz cúbica", "raiz enésima", "radical"] }, { a: INTEGRAL_DEFINIDA, busca: ["área", "limites"] }, { a: ANGULOS, busca: ["média", "bra", "ket", "produto interno"] }].map(({ a, busca }) => ({ achado: a, nome: semAcento(a.nome), palavras: busca.map(semAcento) })),
+    ...brasileiras.map((a, i) => ({ achado: a, nome: semAcento(a.nome), palavras: [semAcento(FUNCOES_BRASILEIRAS[i].nome)] })),
     ...CATALOGO.map((i) => ({ achado: doCatalogo(i), nome: semAcento(i.nome), palavras: i.busca.map(semAcento) })),
+    ...[{ a: DERIVADA, busca: ["derivar", "taxa"] }, { a: DERIVADA_PARCIAL, busca: ["derivar"] }, { a: RAIZ_N, busca: ["raiz cúbica", "raiz enésima", "radical"] }, { a: INTEGRAL_DEFINIDA, busca: ["área", "limites"] }, { a: ANGULOS, busca: ["média", "bra", "ket", "produto interno"] }].map(({ a, busca }) => ({ achado: a, nome: semAcento(a.nome), palavras: busca.map(semAcento) })),
   ]);
 
+const efeitoAntigo = (comando: string) => porComando.get(comando)?.efeito.faz === "alfabetoAteOFim";
 const comecaUmaPalavra = (texto: string, q: string) => texto.split(/[\s,.()-]+/).some((p) => p.startsWith(q)) || texto.startsWith(q);
 
 /** O que a busca acha, do mais parecido para o menos. Com `\` na frente, o comando; sem, o nome, as palavras e o comando. */
@@ -223,19 +228,29 @@ export function procurar(escrito: string, quantos = 60): Achado[] {
     const baixo = comando.toLowerCase();
     let nota = Infinity;
     const menor = (n: number) => void (nota = Math.min(nota, n));
+    // A forma antiga, sem desenho ("\\bf"), só se acha pelo comando.
+    if (!a.amostra && !porBarra && efeitoAntigo(a.comando)) return;
     if (a.comando === q || comando === q) menor(porBarra ? 0 : 2);
     if (porBarra && a.comando.startsWith(q)) menor(1 + comando.length / 100);
     if (baixo === palavra) menor(porBarra ? 2 : 3);
     if (baixo.startsWith(palavra)) menor(porBarra ? 3 : 6);
     if (nome === palavra) menor(porBarra ? 5 : 0);
     else if (nome.startsWith(palavra)) menor(porBarra ? 6 : 1 + (nome.startsWith(`${palavra},`) || nome.startsWith(`${palavra} `) ? 0 : 0.5));
-    if (palavras.includes(palavra)) menor(porBarra ? 6 : 3);
+    // A primeira palavra de cada um é a que mais diz o que ele é.
+    if (palavras.includes(palavra)) menor(porBarra ? 6 : palavras[0] === palavra ? 2.5 : 3);
     else if (palavras.some((p) => comecaUmaPalavra(p, palavra))) menor(porBarra ? 7 : 5);
     if (comecaUmaPalavra(nome, palavra)) menor(porBarra ? 7 : 4);
     if (nota < Infinity) notas.push({ a, nota, ordem });
   });
+  // Os muitos nomes da mesma peça ("align", "alignat"…) são uma linha só: a primeira, ou a que se escreveu.
+  const vistos = new Set<string>();
   return notas
     .sort((x, y) => x.nota - y.nota || x.ordem - y.ordem)
+    .filter(({ a }) => {
+      if (a.comando !== q && vistos.has(a.nome)) return false;
+      vistos.add(a.nome);
+      return true;
+    })
     .slice(0, quantos)
     .map((n) => n.a);
 }

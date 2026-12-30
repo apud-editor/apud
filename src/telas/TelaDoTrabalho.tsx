@@ -4,6 +4,8 @@ import { textoDe } from "../documento/lista";
 import { aberturaNaTela, documentoDaTela } from "../forma/abertura-na-lista";
 import { tituloPorExtenso } from "../documento/titulo-do-comeco";
 import { modeloComAjustes } from "../modelos/ajustes";
+import { formulasDoTrabalho } from "../equacoes/avisos";
+import { ligarAsFormulasDoTrabalho } from "../editor/equacao-aberta";
 import { mudarIdiomaDoTexto } from "../editor/idioma-do-texto";
 import Editor from "../editor/Editor";
 import type { PalavrasEscolhidas } from "../editor/Editor";
@@ -501,6 +503,9 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAb
   useFocoNaTela(emFoco, raizDaTela);
   // Ao fechar o trabalho, o modo foco e o "Ver elementos" voltam a desligados.
   useEffect(() => restaurarExibicao, []);
+
+  // Os símbolos usados neste trabalho, na busca das equações (R27a-2).
+  useEffect(() => ligarAsFormulasDoTrabalho(() => formulasDoTrabalho(abertura.current.blocos, lerTexto.current ? lerTexto.current() : ultimoTexto.current)), []);
 
   // A contagem de palavras (17c): o número da barra de status e a janela por parte. Refeita 300 ms depois de uma mudança
   // no texto, na Abertura, nas citações ou nas listas montadas.

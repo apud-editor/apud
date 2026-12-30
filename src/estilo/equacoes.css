@@ -144,6 +144,11 @@ button.eq-numero[data-sem-numero] {
 .texto > .equacao.aberta {
   box-shadow: none;
 }
+/* No modo foco, a fórmula em que se escreve é a frase do cursor. */
+.texto.modo-foco :is(.equacao, .formula).aberta {
+  color: var(--texto);
+  scroll-margin-block: 20vh;
+}
 .formula.aberta {
   box-sizing: border-box;
   margin: 0 var(--esp-2);
@@ -298,6 +303,15 @@ button.eq-numero[data-sem-numero] {
   pointer-events: none;
 }
 
+/* Na lista do "#" e na Estrutura: na linha do texto, sem alargar a linha. */
+:is(.ap-menu__texto, .ap-menu__rotulo, .md-estrutura__item) .eq-amostra {
+  display: inline-block;
+  max-width: 100%;
+  overflow: hidden;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+
 /* O que não entrou e o que falta no código: em lavanda, como o que falta numa obra. */
 .eq-aviso {
   margin: 0 var(--esp-8) var(--esp-8);
@@ -379,6 +393,9 @@ button.eq-numero[data-sem-numero] {
 .eq-busca__nome {
   flex: 1 1 auto;
   min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .eq-busca__comando {
   flex: none;
@@ -402,7 +419,7 @@ button.eq-numero[data-sem-numero] {
   align-items: center;
   justify-content: center;
   min-width: 0;
-  height: var(--altura-32);
+  min-height: var(--altura-32);
   padding: 0;
   border: 0;
   border-radius: var(--canto-6);
@@ -411,6 +428,9 @@ button.eq-numero[data-sem-numero] {
   font: inherit;
   overflow: hidden;
   cursor: pointer;
+}
+.eq-busca__grade:not([data-largo]) > .eq-busca__peca[data-larga] {
+  grid-column: span 2;
 }
 .eq-busca__peca:hover {
   background: var(--hover);
