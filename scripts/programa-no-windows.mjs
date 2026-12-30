@@ -1,7 +1,8 @@
 // O programa montado, aberto num Windows de provas e visto por dentro: o que as provas do check "Instalador Windows" têm em comum
-// (prova-do-pop-up.mjs, da R15h, e prova-das-anotacoes.mjs, da R15f).
+// (prova-do-pop-up.mjs, da R15h, prova-das-anotacoes.mjs, da R15f, prova-do-zoom.mjs, da R20b, e prova-das-equacoes.mjs, da R27a-2).
 import { execFileSync, spawn } from "node:child_process";
-import { basename, resolve } from "node:path";
+import { basename, join, resolve } from "node:path";
+import { createInterface } from "node:readline";
 
 const PORTA = 9333;
 export const espera = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -70,4 +71,22 @@ export function abrirOPrograma(exe) {
       }
     },
   };
+}
+
+/** As mãos de uma prova: um .ps1 que lê uma ordem por linha e responde com uma linha. `processo` diz qual é o programa aberto agora. */
+export function maos(script, processo) {
+  const ajudante = spawn("pwsh", ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", join(import.meta.dirname, script)], { stdio: ["pipe", "pipe", "inherit"] });
+  const esperando = [];
+  const pronto = new Promise((r) => esperando.push(r));
+  createInterface({ input: ajudante.stdout }).on("line", (l) => esperando.shift()?.(l));
+  const pedir = (ordem, dados = {}) =>
+    new Promise((certo, errado) => {
+      esperando.push((l) => {
+        const v = JSON.parse(l);
+        if (v?.erro) errado(new Error(`${ordem}: ${v.erro}`));
+        else certo(v);
+      });
+      ajudante.stdin.write(`${JSON.stringify({ ordem, processo: processo(), ...dados })}\n`);
+    });
+  return Object.assign(pedir, { pronto, acabar: () => ajudante.kill() });
 }

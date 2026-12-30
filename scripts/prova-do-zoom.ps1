@@ -1,4 +1,5 @@
-# As mãos da prova do zoom do texto (R20b), no Windows: quem a conduz é scripts/prova-do-zoom.mjs.
+# As mãos da prova do zoom do texto (R20b) e da prova das equações (R27a-2), no Windows: quem as conduz são scripts/prova-do-zoom.mjs e
+# scripts/prova-das-equacoes.mjs.
 # Mexe no mouse, na roda e no teclado de verdade, e põe dedos de mentira na tela pelo próprio Windows (InjectTouchInput): para o
 # programa, eles são uma tela de toque. O touchpad também é do Windows (CreateSyntheticPointerDevice2, só no Windows 11 e no Server
 # 2025): a pinça passa por tudo o que passaria a dos dedos, inclusive pelo que o WebView2 deixa ou não chegar ao programa.
@@ -72,6 +73,39 @@ public static class Maos {
     foreach (var c in codigos) Tecla(c, true);
     for (var i = codigos.Length - 1; i >= 0; i--) Tecla(codigos[i], false);
     comVarredura = true;
+  }
+
+  // R27a-2: escrever com outro teclado, como o ABNT2, tecla por tecla: o acento que espera a letra (^, ~) chega como num teclado de verdade.
+  [StructLayout(LayoutKind.Sequential)] struct QuemTemOFoco { public int tamanho, sinais; public IntPtr ativa, foco, captura, menu, move, cursor; public Lados onde; }
+  [DllImport("user32.dll")] static extern bool GetGUIThreadInfo(uint linha, ref QuemTemOFoco q);
+  [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern IntPtr LoadKeyboardLayout(string nome, uint sinais);
+  [DllImport("user32.dll")] static extern IntPtr GetKeyboardLayout(uint linha);
+  [DllImport("user32.dll")] static extern bool PostMessage(IntPtr h, uint m, IntPtr a, IntPtr b);
+  [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern short VkKeyScanEx(char c, IntPtr teclado);
+  [DllImport("user32.dll")] static extern uint MapVirtualKeyEx(uint codigo, uint para, IntPtr teclado);
+  static IntPtr teclado = IntPtr.Zero;
+  /// Troca o teclado do programa, na janela que tem o foco (a do navegador de dentro). Devolve o que ficou nela.
+  public static string Teclado(string nome) {
+    teclado = LoadKeyboardLayout(nome, 1);
+    var q = new QuemTemOFoco(); q.tamanho = Marshal.SizeOf(typeof(QuemTemOFoco)); GetGUIThreadInfo(0, ref q);
+    foreach (var h in new[] { GetForegroundWindow(), q.foco }) PostMessage(h, 0x0050, IntPtr.Zero, teclado);
+    Thread.Sleep(800);
+    uint p = 0;
+    return "o pedido " + teclado.ToString("x") + ", na frente " + GetKeyboardLayout(GetWindowThreadProcessId(GetForegroundWindow(), ref p)).ToString("x") + ", no foco " + GetKeyboardLayout(GetWindowThreadProcessId(q.foco, ref p)).ToString("x");
+  }
+  /// Escreve no teclado escolhido, sem parar: depois de um acento que espera (^ ou ~), vem direto a tecla seguinte.
+  public static void Escrever(string texto) {
+    for (var i = 0; i < texto.Length; i++) {
+      var r = VkKeyScanEx(texto[i], teclado);
+      if (r == -1) throw new Exception("este teclado não tem " + texto[i]);
+      var mais = new[] { 1, 2, 4 }; var teclas = new[] { 0x10, 0x11, 0x12 };
+      Func<int, uint> varredura = c => MapVirtualKeyEx((uint)c, 0, teclado);
+      for (var k = 0; k < 3; k++) if ((r >> 8 & mais[k]) != 0) keybd_event((byte)teclas[k], (byte)varredura(teclas[k]), 0, UIntPtr.Zero);
+      keybd_event((byte)(r & 0xff), (byte)varredura(r & 0xff), 0, UIntPtr.Zero); Thread.Sleep(15);
+      keybd_event((byte)(r & 0xff), (byte)varredura(r & 0xff), 2, UIntPtr.Zero);
+      for (var k = 2; k >= 0; k--) if ((r >> 8 & mais[k]) != 0) keybd_event((byte)teclas[k], (byte)varredura(teclas[k]), 2, UIntPtr.Zero);
+      Thread.Sleep(25);
+    }
   }
   public static void Roda(int x, int y, int passos, bool ctrl) {
     Levar(x, y);
@@ -178,7 +212,7 @@ function Livrar($o) {
   throw "há algo por cima do programa há 30 s: $porCima"
 }
 function Fazer($o) {
-  if ($o.ordem -in "clicar", "teclar", "roda", "tocar", "touchpad") { Livrar $o }
+  if ($o.ordem -in "clicar", "teclar", "teclado", "escrever", "roda", "tocar", "touchpad") { Livrar $o }
   switch ($o.ordem) {
     "documentos" { return [Environment]::GetFolderPath("MyDocuments") }
     "janela" { return [Maos]::Janela((Get-Process -Id $o.processo).MainWindowHandle) }
@@ -198,6 +232,8 @@ function Fazer($o) {
     }
     "clicar" { [Maos]::Clicar($o.x, $o.y); return $true }
     "teclar" { [Maos]::Teclar([int[]]$o.codigos, -not $o.semVarredura); return $true }
+    "teclado" { return [Maos]::Teclado($o.nome) }
+    "escrever" { [Maos]::Escrever($o.texto); return $true }
     "roda" { [Maos]::Roda($o.x, $o.y, $o.passos, $o.ctrl); return $true }
     "tocar" { return [Maos]::Tocar($o.x, $o.y, $o.de, $o.ate, $o.descer, $o.passos) }
     "touchpad" { return [Maos]::NoTouchpad($o.x, $o.y, $o.de, $o.ate, $o.descer, $o.passos) }

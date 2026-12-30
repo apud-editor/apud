@@ -1382,7 +1382,7 @@ O pedido de origem foi do Francisco: perfis de norma configuráveis, com heranç
         | Parte | O que leva | Modelo | Depende |
         | --- | --- | --- | --- |
         | R27a-1, equações, o motor: **feita em 30/12/2026** (`documentos/estado/R27a-1.md`) | A fórmula na frase e a equação em linha própria no arquivo, no PDF, na numeração, nas referências e no Markdown, com um leitor de LaTeX nosso. Sem tela. Os trabalhos de antes não mudam. O .apud e o arquivo de modelo sobem de versão, sem conversão | Opus | R26b |
-        | R27a-2, equações, a tela: **feita em 30/12/2026** (`documentos/estado/R27a-2.md`) | Escrever a fórmula vendo o resultado, na frase ou em linha própria, com botões, uma busca de símbolos ou LaTeX digitado; o número, o painel "Equações" e a opção "Parágrafo depois da equação". O .apud e o arquivo de modelo sobem de versão, sem conversão | Opus | R27a-1 |
+        | R27a-2, equações, a tela: **feita em 30/12/2026** (`documentos/estado/R27a-2.md`) | Escrever a fórmula vendo o resultado, na frase ou em linha própria, com botões, uma busca de símbolos ou LaTeX digitado; o número, o painel "Equações" e a opção "Parágrafo depois da equação". O .apud e o arquivo de modelo sobem de versão, e a conversão só acrescenta essa opção ao modelo | Opus | R27a-1 |
         | R27b, equações no Word | A equação no Word e a importação das do Word e do Markdown | A definir | R27a-1 |
         | R27c | Teorema, lema, corolário, definição, exemplo e demonstração | A definir | R27a-2 |
         | R27d | Código de programação e algoritmos | A definir | |

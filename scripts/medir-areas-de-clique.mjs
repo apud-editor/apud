@@ -211,7 +211,7 @@ export const TELAS = {
   "Escrita › equação, a matriz e os tamanhos": naEquacao("a", (page) => clicar(page, /^Matriz/)),
   "Escrita › equação, uma matriz": naEquacao("A=", async (page) => { await clicar(page, /^Matriz/); await page.locator('[data-casa="3x3"]').click(); }),
   "Escrita › equação, o número": naEquacao("a", (page) => clicar(page, /^Número da equação/)),
-  "Escrita › equação, sem número e com o código": naEquacao("a", async (page) => { await clicar(page, /^Número da equação/); await page.getByRole("menuitemradio", { name: "Sem número" }).click(); await clicar(page, /^Mais opções da equação/); await page.getByRole("menuitem", { name: /^Ver o código/ }).click(); }),
+  "Escrita › equação, sem número e com o código": naEquacao("a", async (page) => { await clicar(page, /^Número da equação/); await page.getByRole("menuitemradio", { name: "Sem número" }).click(); await page.locator(".eq-ferramentas [data-menu=mais]").click(); await page.getByRole("menuitem", { name: /^Ver o código/ }).click(); }),
   "Editor de modelo": async (page) => { await clicar(page, "Modelos"); await page.waitForTimeout(800); await page.getByText("ABNT", { exact: true }).first().click(); },
   "Anotações › primeira vez": nasAnotacoes(false),
   "Anotações › Nova página": nasAnotacoes(false, (page) => clicar(page, "Nova página")),
