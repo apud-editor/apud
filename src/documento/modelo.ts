@@ -207,6 +207,10 @@
 //      em todo texto do trabalho e no resumo) e o bloco "equacao". Sem
 //      conversão do documento. Detalhes em src/arquivos/formato.ts.
 //  61. Parte R27a-2. O documento não muda (muda a cópia do modelo no arquivo).
+//  62. Parte R27c. Os enunciados (teorema, definição, demonstração): o bloco
+//      "enunciado", que é o rótulo com o nome, e a marca `noEnunciado` nos
+//      blocos dele; o `id` de um item de lista. Sem conversão do documento.
+//      Detalhes em src/arquivos/formato.ts.
 
 import { formulaEmTexto } from "../equacoes/texto";
 import type { Citacao, Data, Referencia } from "./referencias";
@@ -214,7 +218,7 @@ import type { Citacao, Data, Referencia } from "./referencias";
 export * from "./referencias";
 
 /** Versão do formato. Sobe quando o formato mudar, para os arquivos antigos serem convertidos. */
-export const VERSAO_DO_FORMATO = 61;
+export const VERSAO_DO_FORMATO = 62;
 
 /** A versão mais antiga do documento que este Apud lê (a primeira da versão 2). */
 export const PRIMEIRA_VERSAO_DO_FORMATO = 5;
@@ -382,6 +386,8 @@ export interface Paragrafo {
 }
 
 export interface ItemDeLista {
+  /** O código que uma referência cruzada aponta (R27c); só existe quando alguém aponta para o item. */
+  id?: string;
   trechos: Trecho[];
   /**
    * Etapa 3m-1 (versão 18): os parágrafos seguintes do mesmo item (Shift+Enter),
@@ -777,6 +783,28 @@ export interface LinhaDaEquacao {
   semNumero?: true;
 }
 
+/** Os tipos de um enunciado (R27c), na ordem em que a tela os mostra. "outro": o nome que a pessoa escreve (Conjectura, Axioma). */
+export const ESPECIES_DE_ENUNCIADO = ["teorema", "lema", "corolario", "proposicao", "definicao", "exemplo", "observacao", "demonstracao", "outro"] as const;
+export type EspecieDeEnunciado = (typeof ESPECIES_DE_ENUNCIADO)[number];
+
+/**
+ * O rótulo de um enunciado (R27c, versão 62): "Teorema 2.1 (Banach)". O tipo e o nome são daqui; o número é do programa. O texto do
+ * enunciado são os blocos seguintes com a marca `noEnunciado`. Um rótulo começa sempre um enunciado novo: dois teoremas seguidos
+ * continuam dois.
+ */
+export interface Enunciado {
+  tipo: "enunciado";
+  especie: EspecieDeEnunciado;
+  /** Só com "outro": o nome do tipo, como a pessoa o escreveu. */
+  outro?: string;
+  /** O que a pessoa escolheu em "Com número". Ausente: como o modelo diz para o tipo. */
+  comNumero?: boolean;
+  /** O código que uma referência cruzada aponta; só existe quando alguém aponta para o enunciado. */
+  id?: string;
+  /** O nome, sem os parênteses, que são do programa ("Banach, 1922"); na demonstração, o que vem depois da palavra ("do teorema 2.1"). */
+  trechos: Trecho[];
+}
+
 /** A equação em linha própria (R27a-1, versão 60). O número é do Apud, na ordem do texto (modelos/equacoes.ts). */
 export interface Equacao {
   tipo: "equacao";
@@ -871,12 +899,14 @@ export type Bloco = (
   | Figura
   | Tabela
   | Equacao
+  | Enunciado
   | ParteDepoisDoTexto
   | Glossario
   | Indice
   | Epigrafe
 ) &
-  NaPaginaDeitada;
+  NaPaginaDeitada &
+  NoEnunciado;
 
 /**
  * A página deitada (R26a; versão 58): o bloco sai numa página virada. Os blocos vizinhos com a marca formam uma folha só,
@@ -884,6 +914,14 @@ export type Bloco = (
  */
 export interface NaPaginaDeitada {
   deitada?: true;
+}
+
+/**
+ * O bloco é de um enunciado (R27c, versão 62): o do rótulo mais próximo acima dele. Nem o rótulo nem o que encerra um enunciado
+ * leva a marca. As contas estão em documento/enunciados.ts.
+ */
+export interface NoEnunciado {
+  noEnunciado?: true;
 }
 
 /** Os tipos de bloco que começam uma parte depois do texto e terminam a de antes. */
@@ -1488,6 +1526,8 @@ export function textosDosBlocos(blocos: Bloco[]): Trecho[][] {
     switch (b.tipo) {
       case "paragrafo":
       case "titulo":
+      // O nome do enunciado (R27c), que vem antes do texto dele.
+      case "enunciado":
         saida.push(b.trechos);
         break;
       case "citacaoLonga":

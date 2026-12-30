@@ -13,15 +13,20 @@
 // - A equação em linha própria com número (R27a-1): "equação 3" ou "equação (3)", como o modelo diz; com um número em cada
 //   linha, ou letras, cada linha também ("equação 3b"). A que ficou sem número continua sendo achada, para a referência dizer
 //   isso em vez de dizer que ela foi apagada.
+// - O enunciado com número (R27c): "teorema 2.1", com a palavra do tipo no idioma do trabalho. O que ficou sem número diz isso.
+// - O item de uma lista em sequência dentro de um enunciado (R27c): "item (iii) do teorema 2.1".
 // - "Só o número" (`soNumero`): o número ou a letra, quando o alvo tem; sem número, o texto de sempre.
 
 import { CODIGO_DA_EQUACAO, linhasDoCodigo } from "../documento/equacao";
-import { ehReferenciaCruzada, textosDosBlocos, textoSimples, trechosNaOrdemDeLeitura, type Bloco, type Documento, type Equacao, type Figura, type ParteDepoisDoTexto, type ReferenciaCruzada, type Tabela, type TipoDeTrabalho, type Titulo, type Trecho } from "../documento/modelo";
+import { ehReferenciaCruzada, textosDosBlocos, textoSimples, trechosNaOrdemDeLeitura, type Bloco, type Documento, type Enunciado, type Equacao, type Figura, type ItemDeLista, type Lista, type ParteDepoisDoTexto, type ReferenciaCruzada, type Tabela, type TipoDeTrabalho, type Titulo, type Trecho } from "../documento/modelo";
 import { textoDe } from "../documento/lista";
+import { CODIGO_DO_ENUNCIADO, CODIGO_DO_ITEM } from "../documento/enunciados";
 import { letrasDasPartes, parteDeCadaBloco } from "../documento/partes";
 import { tituloDoComeco, tituloPorExtenso } from "../documento/titulo-do-comeco";
 import { nomeEntreAspas } from "../percurso/aspas";
 import { formulaEmTexto } from "../equacoes/texto";
+import { formaDaLista, marcadorNoMolde, type MoldeDoMarcador } from "../forma/listas";
+import { idiomaDoModelo, numerarEnunciados, palavraDoEnunciado, type NumeroDoEnunciado } from "./enunciados";
 import { formaDasEquacoes, numerarEquacoes, numeroNaEquacao } from "./equacoes";
 import { valorEfetivo } from "./herdar";
 import { numerarIlustracoes, REFERENCIA_SEM_ALVO } from "./ilustracoes";
@@ -30,7 +35,7 @@ import { formaDosTitulos, numeraSozinho, numeroEscritoNoTitulo } from "./titulos
 import type { ModeloResolvido } from "./tipos";
 
 /** Os blocos que uma referência cruzada pode apontar. */
-export type BlocoApontado = Figura | Tabela | Titulo | ParteDepoisDoTexto | Equacao;
+export type BlocoApontado = Figura | Tabela | Titulo | ParteDepoisDoTexto | Equacao | Enunciado | Lista;
 
 export interface Alvo {
   /** O bloco apontado. Uma parte de figura (R26b) diz a figura dela, e qual parte é em `parte`. */
@@ -41,6 +46,13 @@ export interface Alvo {
   parte?: { posicao: number; letra: string };
   /** Uma equação (R27a-1): qual linha é o alvo (a partir de 0; sem ela, o conjunto) e se ela ficou sem número. */
   equacao?: { linha?: number; semNumero?: true };
+  /** Um enunciado (R27c) que ficou sem número: a referência diz isso. */
+  enunciado?: { semNumero?: true };
+  /** O item de uma lista (R27c); o bloco é a lista. `ordem` é a posição dele na lista (a partir de 0). */
+  item?: ItemDeLista;
+  ordem?: number;
+  /** O alvo existe, mas não se oferece: o item de uma lista que não é de um enunciado com número. */
+  soPeloCodigo?: true;
   /** A posição do bloco no texto. */
   indice: number;
   /** "Tabela 2", "seção 2.1", "“Método”", "Apêndice A". */
@@ -71,6 +83,10 @@ const SECAO: Record<string, string> = { "pt-BR": "seção", en: "Section", es: "
 const EQUACAO: Record<string, string> = { "pt-BR": "equação", en: "Equation", es: "ecuación", fr: "équation", it: "equazione", de: "Gleichung" };
 const EQUACAO_APAGADA = "[equação apagada]";
 const EQUACAO_SEM_NUMERO = "[equação sem número]";
+
+const ENUNCIADO_APAGADO = "[enunciado apagado]";
+const ITEM_APAGADO = "[item apagado]";
+const ITEM_SEM_NUMERO = "[item sem número]";
 
 /** O começo do código dos títulos, dos apêndices e dos anexos: por ele, a referência sabe dizer o que foi apagado. */
 export const CODIGO_DA_SECAO = "sec-";
@@ -171,6 +187,7 @@ export function alvosDasReferencias(blocos: Bloco[], modelo: ModeloResolvido, tr
     });
   }
   alvos.push(...alvosDasEquacoes(blocos, modelo, EQUACAO[idioma] ?? EQUACAO["pt-BR"]));
+  alvos.push(...alvosDosEnunciados(blocos, modelo));
   return alvos.sort((a, b) => a.indice - b.indice);
 }
 
@@ -211,8 +228,88 @@ function alvosDasEquacoes(blocos: Bloco[], modelo: ModeloResolvido, palavra: str
   return saida;
 }
 
-/** O que se oferece a quem procura um alvo: sem o título do trabalho, sem a equação sem número e sem o que já está na lista por outro código. */
-export const alvoSeOferece = (a: Alvo) => !a.doComeco && !a.equacao?.semNumero && !a.outroCodigo;
+/** A palavra "item" e como ela se liga ao enunciado, em cada idioma. O artigo é do tipo; com o "outro nome" não se sabe qual é. */
+const ITEM: Readonly<Record<string, { palavra: string; de: (e: Enunciado["especie"]) => string }>> = (() => {
+  const conforme = (padrao: string, outros: Partial<Record<Enunciado["especie"], string>>) => (e: Enunciado["especie"]) => outros[e] ?? padrao;
+  return {
+    "pt-BR": { palavra: "item", de: conforme("do ", { proposicao: "da ", definicao: "da ", observacao: "da ", demonstracao: "da " }) },
+    en: { palavra: "item", de: () => "of " },
+    es: { palavra: "ítem", de: conforme("del ", { proposicao: "de la ", definicao: "de la ", observacao: "de la ", demonstracao: "de la " }) },
+    fr: { palavra: "point", de: conforme("du ", { proposicao: "de la ", definicao: "de la ", exemplo: "de l’", observacao: "de la ", demonstracao: "de la " }) },
+    it: { palavra: "punto", de: conforme("del ", { proposicao: "della ", definicao: "della ", exemplo: "dell’", observacao: "dell’", demonstracao: "della " }) },
+    de: { palavra: "Punkt", de: () => "von " },
+  };
+})();
+
+/** Os idiomas em que o nome do tipo leva maiúscula no meio da frase, como a palavra "equação" ("Equation", "Gleichung"). */
+const COM_MAIUSCULA: ReadonlySet<string> = new Set(["en", "de"]);
+
+/** "Teorema" no meio de uma frase é "teorema"; uma sigla ("H1", "TFC") fica como está. */
+const noMeioDaFrase = (palavra: string, idioma: string) =>
+  COM_MAIUSCULA.has(idioma) || /^\p{Lu}[\p{Lu}\p{N}]/u.test(palavra) ? palavra : palavra.charAt(0).toLocaleLowerCase() + palavra.slice(1);
+
+/** O marcador como a referência o escreve: "a)" é "a", "1." é "1", "(iii)" fica. */
+const marcadorNaReferencia = (molde: MoldeDoMarcador, i: number) => {
+  const escrito = marcadorNoMolde(molde, i).trim();
+  return escrito.startsWith("(") ? escrito : escrito.replace(/[.):]+$/u, "");
+};
+
+/** O que se lê do enunciado na lista do "#": o nome dele ou, sem nome, o começo do texto. */
+function comoSeAcha(n: NumeroDoEnunciado): string {
+  if (n.nome.length) return umaLinha(n.nome);
+  return textosDosBlocos(n.blocos).map(umaLinha).find(Boolean) ?? n.blocos.flatMap((b) => (b.tipo === "equacao" ? [formulaEmTexto(b.formula)] : []))[0] ?? "";
+}
+
+/** Os enunciados com número e os itens das listas em sequência deles; e, pelo código, os que perderam o número. */
+function alvosDosEnunciados(blocos: Bloco[], modelo: ModeloResolvido): Alvo[] {
+  const saida: Alvo[] = [];
+  if (!blocos.some((b) => b.tipo === "enunciado" || b.tipo === "lista")) return saida;
+  const idioma = idiomaDoModelo(modelo);
+  const { palavra: item, de } = ITEM[idioma] ?? ITEM["pt-BR"];
+  const numeros = numerarEnunciados(blocos, modelo);
+  const doBloco = new Map(numeros.flatMap((n) => n.blocos.map((b) => [b, n] as const)));
+  const doRotulo = new Map(numeros.map((n) => [n.rotulo as Bloco, n]));
+  blocos.forEach((bloco, indice) => {
+    if (bloco.tipo === "enunciado") {
+      const n = doRotulo.get(bloco);
+      const palavra = noMeioDaFrase(palavraDoEnunciado(bloco, idioma), idioma);
+      if (n?.numero !== undefined) saida.push({ bloco, ...comId(bloco.id), enunciado: {}, indice, texto: `${palavra} ${n.numero}`, numero: n.numero, numeroDoApud: true, titulo: comoSeAcha(n) });
+      else if (bloco.id) saida.push({ bloco, id: bloco.id, enunciado: { semNumero: true }, indice, texto: `[${palavra} sem número]`, titulo: n ? comoSeAcha(n) : "" });
+      return;
+    }
+    if (bloco.tipo !== "lista") return;
+    const n = doBloco.get(bloco);
+    if (!n && !bloco.itens.some((i) => i.id)) return;
+    const { moldes } = formaDaLista(modelo, bloco.excecoes);
+    const molde = bloco.sequencia ? moldes.emSequencia : moldes.semSequencia;
+    // Um item vazio não sai e não conta (a mesma conta do PDF).
+    let ordem = 0;
+    for (const i of bloco.itens) {
+      const temAlgo = [i.trechos, ...(i.maisParagrafos ?? [])].find((p) => p.some((t) => !("texto" in t) || t.texto.trim()));
+      if (!temAlgo) {
+        if (i.id) saida.push({ bloco, id: i.id, item: i, soPeloCodigo: true, indice, texto: ITEM_SEM_NUMERO, titulo: "" });
+        continue;
+      }
+      const daVez = ordem++;
+      const titulo = umaLinha(temAlgo);
+      if (molde.tipo === "sinal") {
+        if (i.id) saida.push({ bloco, id: i.id, item: i, soPeloCodigo: true, indice, texto: ITEM_SEM_NUMERO, titulo });
+        continue;
+      }
+      const seOferece = n?.numero !== undefined;
+      if (!seOferece && !i.id) continue;
+      const numero = marcadorNaReferencia(molde, daVez);
+      const { especie } = n?.rotulo ?? {};
+      const doEnunciado = n && `${noMeioDaFrase(n.palavra, idioma)}${n.numero === undefined ? "" : ` ${n.numero}`}`;
+      const texto = !n || !especie ? `${item} ${numero}` : especie === "outro" ? `${doEnunciado}, ${item} ${numero}` : `${item} ${numero} ${de(especie)}${doEnunciado}`;
+      saida.push({ bloco, ...comId(i.id), item: i, ordem: daVez, ...(seOferece ? {} : { soPeloCodigo: true as const }), indice, texto, numero, titulo });
+    }
+  });
+  return saida;
+}
+
+/** O que se oferece a quem procura um alvo: sem o título do trabalho, sem a equação e o enunciado sem número e sem o que já está na lista por outro código. */
+export const alvoSeOferece = (a: Alvo) => !a.doComeco && !a.equacao?.semNumero && !a.enunciado?.semNumero && !a.soPeloCodigo && !a.outroCodigo;
 
 /** Os alvos que alguém pode apontar pelo código, para a referência achar o dela. */
 export function alvosPeloId(alvos: readonly Alvo[]): Map<string, Alvo> {
@@ -222,7 +319,8 @@ export function alvosPeloId(alvos: readonly Alvo[]): Map<string, Alvo> {
 }
 
 /** O que a referência escreve quando o alvo não está mais no trabalho. */
-export const semOAlvo = (id: string): string => (id.startsWith(CODIGO_DA_SECAO) ? SECAO_APAGADA : id.startsWith(CODIGO_DA_EQUACAO) ? EQUACAO_APAGADA : REFERENCIA_SEM_ALVO);
+export const semOAlvo = (id: string): string => 
+  (id.startsWith(CODIGO_DA_SECAO) ? SECAO_APAGADA : id.startsWith(CODIGO_DA_EQUACAO) ? EQUACAO_APAGADA : id.startsWith(CODIGO_DO_ENUNCIADO) ? ENUNCIADO_APAGADO : id.startsWith(CODIGO_DO_ITEM) ? ITEM_APAGADO : REFERENCIA_SEM_ALVO);
 
 /** O texto de uma referência cruzada. */
 export function textoDaReferenciaCruzada(alvos: ReadonlyMap<string, Pick<Alvo, "texto" | "numero">>, r: ReferenciaCruzada): string {
@@ -237,6 +335,8 @@ export interface AlvosDoTrabalho {
   daReferencia(r: ReferenciaCruzada): { texto: string; alvo?: Alvo };
   /** Os títulos, apêndices e anexos que alguém aponta, também de dentro de uma nota, com a posição de cada um (a partir de 1). */
   secoesApontadas: Map<BlocoApontado, number>;
+  /** Os enunciados e os itens de lista que alguém aponta (R27c), com a posição de cada um (a partir de 1). */
+  enunciadosApontados: Map<Enunciado | ItemDeLista, number>;
   /** As figuras e tabelas de que alguém quer "só o número". */
   soPeloNumero: Set<BlocoApontado>;
   /** Se há alguma referência cruzada no texto. */
@@ -249,11 +349,14 @@ export function alvosDoTrabalho(doc: Documento, modelo: ModeloResolvido): AlvosD
   const alvos = alvosDasReferencias(blocos, modelo, { tipo: doc.dados.tipo, titulo: tituloPorExtenso(doc.dados) });
   const pelosIds = alvosPeloId(alvos);
   const ehIlustracao = (b: BlocoApontado) => b.tipo === "figura" || b.tipo === "tabela";
-  const ehSecao = (b: BlocoApontado) => !ehIlustracao(b) && b.tipo !== "equacao";
+  const ehSecao = (b: BlocoApontado) => !ehIlustracao(b) && b.tipo !== "equacao" && b.tipo !== "enunciado" && b.tipo !== "lista";
   const apontados = new Set(referencias.flatMap((r) => pelosIds.get(r.alvo)?.bloco ?? []));
+  const doEnunciado = (a: Alvo | undefined) => a?.item ?? (a?.bloco.tipo === "enunciado" ? a.bloco : undefined);
+  const enunciados = new Set(referencias.flatMap((r) => doEnunciado(pelosIds.get(r.alvo)) ?? []));
   return {
     daReferencia: (r) => ({ texto: textoDaReferenciaCruzada(pelosIds, r), alvo: pelosIds.get(r.alvo) }),
     secoesApontadas: new Map(alvos.filter((a) => apontados.has(a.bloco) && ehSecao(a.bloco)).map((a, i) => [a.bloco, i + 1])),
+    enunciadosApontados: new Map([...enunciados].map((x, i) => [x, i + 1])),
     soPeloNumero: new Set(referencias.flatMap((r) => (r.soNumero ? (pelosIds.get(r.alvo)?.bloco ?? []) : [])).filter(ehIlustracao)),
     temReferencias: referencias.length > 0,
   };

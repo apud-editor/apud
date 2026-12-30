@@ -624,6 +624,27 @@
 // num com equação, o parágrafo que continua a frase perde o recuo (os exemplos
 // da 60 em src/arquivos/exemplos/).
 //
+// Versão 62 (parte R27c): os teoremas, as definições e as demonstrações. O
+// rótulo é um bloco novo, e os blocos do enunciado, que vêm logo depois dele,
+// levam uma marca:
+//     { "tipo": "enunciado", "especie": "teorema", "id": "enu-ab12cd34",
+//       "trechos": [{ "texto": "Banach, 1922" }] },
+//     { "tipo": "paragrafo", "noEnunciado": true, "trechos": [...] },
+//     { "tipo": "lista", "noEnunciado": true, "itens": [{ "id": "item-…", ... }] }
+// "especie" é "teorema", "lema", "corolario", "proposicao", "definicao",
+// "exemplo", "observacao", "demonstracao" ou "outro"; só com "outro" há o campo
+// "outro", com o nome que a pessoa escreveu ("Conjectura"). "trechos" é o nome,
+// sem os parênteses, e pode estar vazio. "comNumero" só vai quando a pessoa
+// escolheu o contrário do que o modelo diz. O "id" do rótulo e o de um item de
+// lista só existem quando uma referência cruzada os aponta. Um título, um
+// apêndice, um anexo, o glossário, o índice, a lista de referências e outro
+// rótulo encerram o enunciado. A marca sem rótulo acima sai ao abrir, e um
+// rótulo sem nenhum bloco ganha um parágrafo vazio (comOsEnunciadosCertos): o
+// texto nunca se perde por isso. Num arquivo até a 61, o bloco, a marca e o id do
+// item estragam o bloco. Não há conversão do documento. A cópia do modelo ganha
+// as seis opções no valor do Em branco (copiaDaVersao61), sem pergunta, e as
+// saídas são as mesmas (os exemplos da 61 em src/arquivos/exemplos/).
+//
 // Os arquivos das versões 1 a 4 são da versão de testes do Apud (a versão 1 do
 // programa) e não abrem mais (decisão do Francisco, 23/11/2026): são recusados
 // com uma mensagem clara e ficam como estão no disco. Arquivo de uma versão
@@ -656,6 +677,8 @@ import {
   PRIMEIRA_VERSAO_DO_FORMATO,
   VERSAO_DO_FORMATO,
   ORDEM_DAS_MARCAS,
+  ESPECIES_DE_ENUNCIADO,
+  type EspecieDeEnunciado,
   ORDEM_DA_ABERTURA,
   ehBlocoSolto,
   ordenarAbertura,
@@ -720,6 +743,7 @@ import {
   type LinhaDaEquacao,
 } from "../documento/modelo";
 import { semLinhasVazias } from "../documento/equacao";
+import { comOsEnunciadosCertos, outroNomeValido, todosOsItens } from "../documento/enunciados";
 import { lerGradeDoArquivo } from "../documento/tabela";
 import {
   ajustesDaVersao8,
@@ -734,7 +758,7 @@ import {
   copiaDaVersao25,
   copiaDaVersao26,
   copiaDaVersao27,
-  copiaDaVersao29, copiaDaVersao34, copiaDaVersao37, copiaDaVersao38, copiaDaVersao40, copiaDaVersao41, copiaDaVersao42, copiaDaVersao43, copiaDaVersao44, copiaDaVersao45, copiaDaVersao58, copiaDaVersao59, copiaDaVersao60, copiaDaVersao15, comARegraLigadaDa14a,
+  copiaDaVersao29, copiaDaVersao34, copiaDaVersao37, copiaDaVersao38, copiaDaVersao40, copiaDaVersao41, copiaDaVersao42, copiaDaVersao43, copiaDaVersao44, copiaDaVersao45, copiaDaVersao58, copiaDaVersao59, copiaDaVersao60, copiaDaVersao61, copiaDaVersao15, comARegraLigadaDa14a,
   ajustesDaVersao24,
   ajustesDaVersao43,
   separadoresDaVersao43,
@@ -759,7 +783,7 @@ import { fimDaAbertura } from "../documento/lista";
 import type { ModeloResolvido } from "../modelos/tipos";
 import { IDIOMAS_DO_APUD } from "../modelos/palavras-dos-idiomas";
 
-export const VERSAO_DO_ARQUIVO = 61;
+export const VERSAO_DO_ARQUIVO = 62;
 
 /** A primeira versão do arquivo na versão 2 do Apud. As anteriores são da versão de testes. */
 export const PRIMEIRA_VERSAO_DA_V2 = 5;
@@ -972,7 +996,9 @@ export function lerArquivo(texto: string, embutido: (nome: string) => ModeloReso
   const comAR27a = dados.versao < 60 ? copiaDaVersao59(comAR26b, embutido("Em branco")) : comAR26b;
   // Até a 60, sem o recuo do parágrafo depois da equação (R27a-2): também com o valor do Em branco.
   const comAR27a2 = dados.versao < 61 ? copiaDaVersao60(comAR27a, embutido("Em branco")) : comAR27a;
-  const modelo = incompleta ? completarCopia(comAR27a2, referenciaDaCopia(comAR27a2, embutido)) : comAR27a2;
+  // Até a 61, sem as opções dos teoremas e das definições (R27c): também com o valor do Em branco.
+  const comAR27c = dados.versao < 62 ? copiaDaVersao61(comAR27a2, embutido("Em branco")) : comAR27a2;
+  const modelo = incompleta ? completarCopia(comAR27c, referenciaDaCopia(comAR27c, embutido)) : comAR27c;
   const lidos = conferirAjustes(dados.ajustes);
   if (!lidos) return { ok: false, erro: "as escolhas do trabalho estão estragadas" };
   const estilo = modelo.valores.get("citacoes")?.get("estilo csl")?.texto ?? "";
@@ -1090,15 +1116,16 @@ function conferirDocumento(v: unknown, modelo: ModeloResolvido): Documento | str
   for (const [i, b] of naLista.texto.entries()) {
     const lido = conferirBloco(b, v.versao);
     const naFolha = lido && typeof lido === "object" ? deitadaDoArquivo(b as Record<string, unknown>, v.versao) : {};
-    const bloco = lido && naFolha && (typeof lido === "string" ? lido : { ...lido, ...naFolha });
+    const noEnunciado = lido && typeof lido === "object" ? noEnunciadoDoArquivo(b as Record<string, unknown>, v.versao) : {};
+    const bloco = lido && naFolha && noEnunciado && (typeof lido === "string" ? lido : { ...lido, ...naFolha, ...noEnunciado });
     if (!bloco) return `o bloco ${i + 1} do texto está estragado`;
     if (typeof bloco === "string") return `o bloco ${i + 1} do texto está estragado: ${bloco}`;
     // Dois alvos com o mesmo identificador: a referência cruzada não saberia a qual apontar (desde a 57, também um título).
-    // As partes de uma figura (R26b) e as linhas de uma equação (R27a-1) também são alvos.
-    const deDentro = (bloco.tipo === "figura" && bloco.partes) || (bloco.tipo === "equacao" && bloco.linhas) || [];
+    // As partes de uma figura (R26b), as linhas de uma equação (R27a-1) e os itens de uma lista (R27c) também são alvos.
+    const deDentro = (bloco.tipo === "figura" && bloco.partes) || (bloco.tipo === "equacao" && bloco.linhas) || (bloco.tipo === "lista" && todosOsItens(bloco.itens)) || [];
     for (const id of ["id" in bloco ? bloco.id : undefined, ...deDentro.map((p) => p.id)]) {
       if (!id) continue;
-      if (idsDosAlvos.has(id)) return `o bloco ${i + 1} do texto usa o mesmo código de outra figura, tabela, equação ou seção (${id})`;
+      if (idsDosAlvos.has(id)) return `o bloco ${i + 1} do texto usa o mesmo código de outra figura, tabela, equação, seção, teorema ou item (${id})`;
       idsDosAlvos.add(id);
     }
     blocos.push(bloco);
@@ -1160,7 +1187,7 @@ function conferirDocumento(v: unknown, modelo: ModeloResolvido): Documento | str
   const documento: Documento = {
     versao: VERSAO_DO_FORMATO,
     dados,
-    blocos: [...abertura.blocos, ...blocos],
+    blocos: [...abertura.blocos, ...comOsEnunciadosCertos(blocos)],
     ...(abertura.guardados.length ? { guardados: abertura.guardados } : {}),
     ...(abertura.semIdentificacao ? { semIdentificacao: true as const } : {}),
     referencias,
@@ -1423,6 +1450,22 @@ function conferirBloco(b: unknown, versao: number): Bloco | string | null {
         ...(linhas.length ? { linhas } : {}),
       };
     }
+    // Versão 62 (R27c): o rótulo de um teorema, de uma definição, de uma demonstração.
+    case "enunciado": {
+      const nome = trechos(b.trechos);
+      if (versao < 62 || !nome || !opcional(b.id, idDaIlustracao) || !opcional(b.comNumero, simOuNao)) return null;
+      if (!(ESPECIES_DE_ENUNCIADO as readonly unknown[]).includes(b.especie)) return null;
+      const outro = texto(b.outro) ? outroNomeValido(b.outro) : "";
+      if (b.especie === "outro" ? !outro : b.outro !== undefined) return null;
+      return {
+        tipo: "enunciado",
+        especie: b.especie as EspecieDeEnunciado,
+        ...(outro ? { outro } : {}),
+        ...(b.comNumero !== undefined ? { comNumero: b.comNumero as boolean } : {}),
+        ...(b.id ? { id: b.id as string } : {}),
+        trechos: nome,
+      };
+    }
     default:
       return null;
   }
@@ -1467,6 +1510,12 @@ function imagensDaFiguraDoArquivo(b: Record<string, unknown>, versao: number): P
 function deitadaDoArquivo(b: Record<string, unknown>, versao: number): { deitada?: true } | null {
   if (b.deitada === undefined) return {};
   return versao >= 58 && b.deitada === true ? { deitada: true } : null;
+}
+
+/** A marca de que o bloco é de um enunciado (R27c): só `true`, e só a partir da versão 62; antes, estraga o bloco (null). */
+function noEnunciadoDoArquivo(b: Record<string, unknown>, versao: number): { noEnunciado?: true } | null {
+  if (b.noEnunciado === undefined) return {};
+  return versao >= 62 && b.noEnunciado === true ? { noEnunciado: true } : null;
 }
 
 /** O identificador de uma figura ou tabela (etapa 3g): letras, números, - e _. */
@@ -1522,7 +1571,9 @@ function conferirItens(v: unknown, versao: number): ItemDeLista[] | null {
     if (!objeto(it)) return null;
     const trechos = conferirTrechos(it.trechos, versao);
     if (!trechos) return null;
-    const item: ItemDeLista = { trechos };
+    // R27c (versão 62): o código do item, quando uma referência cruzada o aponta.
+    if (it.id !== undefined && (versao < 62 || !idDaIlustracao(it.id))) return null;
+    const item: ItemDeLista = { ...(it.id ? { id: it.id as string } : {}), trechos };
     // Etapa 3m-1 (versão 18): os parágrafos seguintes do item. Uma lista vazia é estragada (o item sem eles não tem o campo).
     if (it.maisParagrafos !== undefined) {
       if (versao < 18) return null;

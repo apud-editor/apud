@@ -22,13 +22,13 @@ import Suggestion, { type SuggestionProps } from "@tiptap/suggestion";
 import type { Node as NoPM } from "@tiptap/pm/model";
 import { NodeSelection, Plugin, PluginKey, Selection, type EditorState, type Transaction } from "@tiptap/pm/state";
 import type { EditorView } from "@tiptap/pm/view";
-import { atributosDaEquacao, equacaoDosAtributos, NO_DA_EQUACAO, NO_DA_FIGURA, NO_DA_PARTE, NO_DA_PARTE_DA_FIGURA, NO_DA_REFERENCIA_CRUZADA, NO_DA_TABELA } from "../documento/tiptap";
+import { atributosDaEquacao, equacaoDosAtributos, NO_DA_EQUACAO, NO_DO_ENUNCIADO, NO_DA_FIGURA, NO_DA_PARTE, NO_DA_PARTE_DA_FIGURA, NO_DA_REFERENCIA_CRUZADA, NO_DA_TABELA } from "../documento/tiptap";
 import { comOCodigo, linhasDoCodigo } from "../documento/equacao";
 import { alvoSeOferece } from "../modelos/alvos";
 import { ehFormula, type ReferenciaCruzada, type Trecho } from "../documento/modelo";
 import { alvosDoEditor, referenciaDoNo } from "./alvos-no-editor";
 import { simplificar } from "./blocos";
-import { novoIdDeEquacao, novoIdDeIlustracao, novoIdDeSecao } from "./partes";
+import { novoIdDeEnunciado, novoIdDeEquacao, novoIdDeIlustracao, novoIdDeItem, novoIdDeSecao } from "./partes";
 import { lugarNaLegenda } from "./partes-da-figura";
 import type { Posicao } from "./posicao";
 import type { TitulosDoTrabalho } from "./titulos";
@@ -37,7 +37,7 @@ import type { TitulosDoTrabalho } from "./titulos";
 export interface AlvoDaReferencia {
   /** A posição do bloco no documento. */
   pos: number;
-  tipo: "figura" | "parte" | "tabela" | "equacao" | "titulo" | "apendice" | "anexo";
+  tipo: "figura" | "parte" | "tabela" | "equacao" | "titulo" | "apendice" | "anexo" | "enunciado" | "item";
   /** Numa equação com um número em cada linha, ou letras (R27a-1): qual linha é, a partir de 0. */
   linha?: number;
   /** O identificador; null no que ninguém apontou ainda (ganha um quando alguém aponta). */
@@ -55,9 +55,9 @@ export interface AlvoDaReferencia {
   nivel?: number;
 }
 
-/** A ordem dos grupos da lista: as figuras primeiro, como sempre foi; depois as equações, as seções, os apêndices e os anexos. */
-const GRUPO: Record<AlvoDaReferencia["tipo"], number> = { figura: 0, parte: 0, tabela: 0, equacao: 1, titulo: 2, apendice: 3, anexo: 3 };
-export const NOMES_DOS_GRUPOS = ["Figuras e tabelas", "Equações", "Seções", "Apêndices e anexos"] as const;
+/** A ordem dos grupos da lista: as figuras primeiro, como sempre foi; depois as equações, os enunciados (R27c), as seções, os apêndices e os anexos. */
+const GRUPO: Record<AlvoDaReferencia["tipo"], number> = { figura: 0, parte: 0, tabela: 0, equacao: 1, enunciado: 2, item: 2, titulo: 3, apendice: 4, anexo: 4 };
+export const NOMES_DOS_GRUPOS = ["Figuras e tabelas", "Equações", "Teoremas e definições", "Seções", "Apêndices e anexos"] as const;
 export const grupoDoAlvo = (alvo: AlvoDaReferencia): (typeof NOMES_DOS_GRUPOS)[number] => NOMES_DOS_GRUPOS[GRUPO[alvo.tipo]];
 
 /** O que o texto tem para apontar, por grupo e, em cada grupo, na ordem do texto. */
@@ -66,7 +66,7 @@ export function alvosDaReferencia(doc: NoPM, titulos: TitulosDoTrabalho): AlvoDa
     .filter((a) => alvoSeOferece(a) && (a.bloco.tipo !== "titulo" || a.titulo))
     .map(({ pos, bloco, parte, equacao, id, texto, numero, titulo }) => ({
       pos,
-      tipo: parte ? "parte" as const : bloco.tipo,
+      tipo: parte ? ("parte" as const) : bloco.tipo === "lista" ? ("item" as const) : bloco.tipo,
       ...(equacao?.linha !== undefined ? { linha: equacao.linha } : {}),
       id: id ?? null,
       texto,
@@ -143,7 +143,7 @@ export function referenciaSelecionada(estado: EditorState): { pos: number; alvo:
   return { pos: s.from, alvo: String(s.node.attrs.alvo ?? "") };
 }
 
-const CODIGO_NOVO: Record<AlvoDaReferencia["tipo"], () => string> = { figura: novoIdDeIlustracao, parte: novoIdDeIlustracao, tabela: novoIdDeIlustracao, equacao: novoIdDeEquacao, titulo: novoIdDeSecao, apendice: novoIdDeSecao, anexo: novoIdDeSecao };
+const CODIGO_NOVO: Record<AlvoDaReferencia["tipo"], () => string> = { figura: novoIdDeIlustracao, parte: novoIdDeIlustracao, tabela: novoIdDeIlustracao, equacao: novoIdDeEquacao, enunciado: novoIdDeEnunciado, item: novoIdDeItem, titulo: novoIdDeSecao, apendice: novoIdDeSecao, anexo: novoIdDeSecao };
 const idDoAlvo = (alvo: AlvoDaReferencia) => (alvo.id ? { valor: alvo.id, novo: false } : { valor: CODIGO_NOVO[alvo.tipo](), novo: true });
 
 /**
@@ -167,7 +167,7 @@ export interface AlvosDeFora {
   identificar: (alvo: AlvoDaReferencia) => AlvoDaReferencia | null;
 }
 
-const NO_DO_ALVO: Record<AlvoDaReferencia["tipo"], string> = { figura: NO_DA_FIGURA, parte: NO_DA_PARTE_DA_FIGURA, tabela: NO_DA_TABELA, equacao: NO_DA_EQUACAO, titulo: "heading", apendice: NO_DA_PARTE, anexo: NO_DA_PARTE };
+const NO_DO_ALVO: Record<AlvoDaReferencia["tipo"], string> = { figura: NO_DA_FIGURA, parte: NO_DA_PARTE_DA_FIGURA, tabela: NO_DA_TABELA, equacao: NO_DA_EQUACAO, enunciado: NO_DO_ENUNCIADO, item: "listItem", titulo: "heading", apendice: NO_DA_PARTE, anexo: NO_DA_PARTE };
 
 /** Dá o identificador novo ao alvo, quando ele ainda não tinha. Falso se o alvo não está mais onde estava. */
 function comIdentificador(estado: EditorState, tr: Transaction, alvo: AlvoDaReferencia, id: { valor: string; novo: boolean }): boolean {

@@ -3,6 +3,7 @@
 // cada item, o alinhamento e a entrelinha da lista, com o "só esta" de uma lista.
 
 import type { Excecoes } from "../documento/modelo";
+import { numeroRomano } from "../modelos/algarismos";
 import type { ModeloResolvido } from "../modelos/tipos";
 import { SOB_O_TEXTO_DA_ALINEA } from "../modelos/valores";
 import { LeitorDoBloco } from "./leitor";
@@ -34,18 +35,29 @@ export interface FormaDaLista {
 
 /**
  * O molde de um marcador (6a-2): com letra ("a)": a, b, c…), com número ("1.":
- * 1, 2, 3…) ou um sinal fixo ("•", "—"). `antes` e `depois` são o que vem em
- * volta da letra ou do número; no sinal, `antes` é o sinal.
+ * 1, 2, 3…), com algarismo romano ("(i)": i, ii, iii…, R27c) ou um sinal fixo
+ * ("•", "—"). `antes` e `depois` são o que vem em volta da letra ou do número;
+ * no sinal, `antes` é o sinal.
  */
 export interface MoldeDoMarcador {
-  tipo: "letra" | "numero" | "sinal";
+  tipo: "letra" | "numero" | "romano" | "sinal";
   antes: string;
   depois: string;
 }
 
-/** O molde de um marcador escrito no modelo ("a)", "1.", "•"): a letra "a" ou o algarismo "1" marcam o lugar da contagem. */
+/** O "i" sozinho, e não o de uma palavra. */
+const I_SOZINHO = /(?<![\p{L}\p{N}])i(?![\p{L}\p{N}])/u;
+
+/** O molde de um marcador escrito no modelo ("a)", "1.", "(i)", "•"): a letra "a", o algarismo "1" ou o "i" sozinho marcam o lugar da contagem. */
 export function moldeDoMarcador(molde: string): MoldeDoMarcador {
-  const lugar = molde.includes("a") ? { tipo: "letra" as const, i: molde.indexOf("a") } : molde.includes("1") ? { tipo: "numero" as const, i: molde.indexOf("1") } : undefined;
+  const romano = molde.search(I_SOZINHO);
+  const lugar = molde.includes("a")
+    ? { tipo: "letra" as const, i: molde.indexOf("a") }
+    : molde.includes("1")
+      ? { tipo: "numero" as const, i: molde.indexOf("1") }
+      : romano >= 0
+        ? { tipo: "romano" as const, i: romano }
+        : undefined;
   if (!lugar) return { tipo: "sinal", antes: molde, depois: "" };
   return { tipo: lugar.tipo, antes: molde.slice(0, lugar.i), depois: molde.slice(lugar.i + 1) };
 }
@@ -53,7 +65,7 @@ export function moldeDoMarcador(molde: string): MoldeDoMarcador {
 /** O marcador do item `i` (a partir de 0) num molde. */
 export function marcadorNoMolde(m: MoldeDoMarcador, i: number): string {
   if (m.tipo === "sinal") return m.antes;
-  return `${m.antes}${m.tipo === "letra" ? letraDaAlinea(i) : String(i + 1)}${m.depois}`;
+  return `${m.antes}${m.tipo === "letra" ? letraDaAlinea(i) : m.tipo === "romano" ? numeroRomano(i + 1).toLowerCase() : String(i + 1)}${m.depois}`;
 }
 
 /** O sinal de cada valor de "marcador da sub-lista" (o "igual ao da lista" usa o molde da lista). */

@@ -85,7 +85,7 @@ describe("o que mudou: a cópia do trabalho contra o modelo de agora", () => {
     expect([recuo.antes?.texto, recuo.depois?.texto, recuo.quem]).toEqual(["1,25 cm", "1,5 cm", "ABNT"]);
     expect(recuo.depois?.situacao).toEqual({ tipo: "ajustavel" });
     expect(m.cadeia).toEqual([
-      { id: "em-branco", nome: "Em branco", antes: 29, agora: 29 },
+      { id: "em-branco", nome: "Em branco", antes: 30, agora: 30 },
       { id: "abnt", nome: "ABNT", antes: REV_ABNT, agora: REV_ABNT + 1, nota: abntNova.identificacao.notaDaRevisao },
     ]);
     // A errata é uma anotação da norma: entra sozinha.
@@ -124,7 +124,7 @@ describe("o que mudou: a cópia do trabalho contra o modelo de agora", () => {
     const m = oQueMudou(abnt, nova)!;
     expect(m.perguntar).toEqual([]);
     expect(m.sozinhas).toBe(0);
-    expect(aplicarMudancas(abnt, nova, []).cadeia.map((c) => c.revisao)).toEqual([29, REV_ABNT + 1]);
+    expect(aplicarMudancas(abnt, nova, []).cadeia.map((c) => c.revisao)).toEqual([30, REV_ABNT + 1]);
   });
 });
 
@@ -133,7 +133,7 @@ describe("aplicar só o que a pessoa aceitar e lembrar o que ela recusou", () =>
     const novo = aplicarMudancas(abnt, abntNova, ["texto › recuo da primeira linha"]);
     expect(texto(novo, "texto", "recuo da primeira linha")).toBe("1,5 cm");
     expect(texto(novo, "referencias", "página nova")).toBe("menos em artigo");
-    expect(novo.cadeia.map((c) => c.revisao)).toEqual([29, REV_ABNT + 1]);
+    expect(novo.cadeia.map((c) => c.revisao)).toEqual([30, REV_ABNT + 1]);
     expect(novo.recusadas).toEqual([{ elemento: "referencias", propriedade: "página nova", valor: "sim", situacao: { tipo: "ajustavel" } }]);
   });
 
@@ -275,7 +275,7 @@ describe("modelos em vários níveis e a peça das citações", () => {
     expect(chaves(m)).toEqual(["texto › entrelinha"]);
     expect(doValor(m, "texto › entrelinha")?.quem).toBe("APA");
     expect(m.cadeia.map((c) => [c.nome, c.antes, c.agora])).toEqual([
-      ["Em branco", 29, 29],
+      ["Em branco", 30, 30],
       ["APA", REV_APA, REV_APA + 1],
       ["Revista X", 1, 1],
       ["Minha cópia", 1, 1],

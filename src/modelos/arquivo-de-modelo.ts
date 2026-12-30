@@ -105,12 +105,12 @@ export const EXTENSAO_DO_MODELO = ".apudmodelo";
  * artigo" na página nova das peças da Abertura (R8f, o artigo em ABNT); 21: a
  * letra das partes de uma figura e o lugar dela e da legenda (R26b); 22: as
  * opções das Equações (R27a-1); 23: o recuo do parágrafo depois da equação
- * (R27a-2).
- * Um arquivo das versões 4 a 22 abre como está (o modelo da pessoa só
+ * (R27a-2); 24: as opções dos Teoremas e definições (R27c).
+ * Um arquivo das versões 4 a 23 abre como está (o modelo da pessoa só
  * guarda as diferenças: as regras novas vêm do modelo de cima); um Apud de
  * antes recusa o mais novo, com o aviso de sempre (os valores novos não valem nele).
  */
-export const VERSAO_DO_ARQUIVO_DE_MODELO = 23;
+export const VERSAO_DO_ARQUIVO_DE_MODELO = 24;
 
 /** O código de um modelo da pessoa: "m-" e 12 letras e números. */
 const CODIGO = /^m-[a-z0-9]{6,32}$/;

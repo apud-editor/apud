@@ -28,6 +28,7 @@ import {
   NO_DO_TERMO,
 } from "../documento/tiptap";
 import { codigoNovo } from "../documento/codigo-novo";
+import { CODIGO_DO_ENUNCIADO, CODIGO_DO_ITEM } from "../documento/enunciados";
 import { CODIGO_DA_EQUACAO, semLinhasVazias } from "../documento/equacao";
 import { CODIGO_DA_SECAO, textoDaReferenciaCruzada } from "../modelos/alvos";
 import { referenciaDoNo, TextosDosAlvos } from "./alvos-no-editor";
@@ -45,6 +46,9 @@ export const novoIdDeIlustracao = (): string => codigoNovo("il-");
 export const novoIdDeSecao = (): string => codigoNovo(CODIGO_DA_SECAO);
 /** Um identificador novo para uma equação ou uma linha dela ("eq-…"). */
 export const novoIdDeEquacao = (): string => codigoNovo(CODIGO_DA_EQUACAO);
+/** R27c: o de um enunciado e o de um item de lista. */
+export const novoIdDeEnunciado = (): string => codigoNovo(CODIGO_DO_ENUNCIADO);
+export const novoIdDeItem = (): string => codigoNovo(CODIGO_DO_ITEM);
 
 const ehIlustracao = (no: NoPM) => no.type.name === NO_DA_FIGURA || no.type.name === NO_DA_TABELA;
 const ehParteDaFigura = (no: NoPM) => no.type.name === NO_DA_PARTE_DA_FIGURA;

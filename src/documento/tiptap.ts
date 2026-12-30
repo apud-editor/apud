@@ -44,6 +44,8 @@ import {
   type FiguraComPartes,
   type FiguraComum,
   ESPECIES_DA_TABELA,
+  ESPECIES_DE_ENUNCIADO,
+  type Enunciado,
   ORDEM_DAS_MARCAS,
   type AlinhamentoDaCelula,
   type Bloco,
@@ -66,6 +68,7 @@ import {
   type Trecho,
   type TrechoDeTexto,
 } from "./modelo";
+import { encerraOEnunciado, outroNomeValido } from "./enunciados";
 import { semLinhasVazias } from "./equacao";
 import { ELEMENTO_DA_NOTA, ELEMENTO_DO_QUADRO, excecoesQueValem } from "../modelos/excecoes";
 import { gradeDoEditor, gradeParaOEditor, type GradeDaTabela, type LinhaDoEditor } from "./tabela";
@@ -112,6 +115,8 @@ export const NO_DA_REFERENCIA_CRUZADA = "referenciaCruzada";
 /** R27a-1: a fórmula na frase e a equação em linha própria (o código em LaTeX no atributo `formula`). */
 export const NO_DA_FORMULA = "formula";
 export const NO_DA_EQUACAO = "equacao";
+/** R27c: o rótulo de um teorema, uma definição ou uma demonstração; o que está dentro do nó é o nome. O texto são os blocos seguintes, com a marca `noEnunciado`. */
+export const NO_DO_ENUNCIADO = "enunciado";
 /** 3n-1b: a epígrafe no começo de um capítulo e a página em branco, no texto. */
 export const NO_DA_EPIGRAFE = "epigrafeNoTexto";
 /** A autoria dentro da epígrafe do texto (3n-4b): a última parte do bloco, depois dos parágrafos da frase. */
@@ -167,7 +172,10 @@ export function blocosDoEditor(json: JSONContent): Bloco[] {
 export function blocosDoNo(no: JSONContent): Bloco[] {
   const blocos = blocosSemAFolha(no);
   // A página deitada (R26a): a marca vale para qualquer bloco, e por isso se lê num lugar só.
-  return no.attrs?.deitada === true ? blocos.map((b) => ({ ...b, deitada: true })) : blocos;
+  // A marca do enunciado (R27c) também; o título e o próprio rótulo não a têm.
+  const doEnunciado = no.attrs?.noEnunciado === true && !blocos.some((b) => encerraOEnunciado(b.tipo));
+  if (no.attrs?.deitada !== true && !doEnunciado) return blocos;
+  return blocos.map((b) => ({ ...b, ...(no.attrs?.deitada === true ? { deitada: true as const } : {}), ...(doEnunciado ? { noEnunciado: true as const } : {}) }));
 }
 
 function blocosSemAFolha(no: JSONContent): Bloco[] {
@@ -202,6 +210,8 @@ function blocosSemAFolha(no: JSONContent): Bloco[] {
     }
     case NO_DA_EQUACAO:
       return [equacaoDosAtributos(no.attrs)];
+    case NO_DO_ENUNCIADO:
+      return [enunciadoDoNo(no)];
     case NO_DA_PARTE:
       return [{ tipo: no.attrs?.tipo === "anexo" ? "anexo" : "apendice", ...idDe(no), trechos: trechosDe(no), ...excecoesDe(no) }];
     case NO_DO_GLOSSARIO:
@@ -331,6 +341,14 @@ export function equacaoDosAtributos(attrs: Record<string, unknown> | undefined):
 
 /** Os atributos do nó de uma equação. */
 export const atributosDaEquacao = (b: Equacao) => ({ id: b.id ?? null, formula: b.formula, numeracao: b.numeracao ?? null, linhas: b.linhas ? structuredClone(b.linhas) : null });
+
+/** O rótulo de um enunciado (R27c). Um "outro nome" sem nome escrito é um teorema: o editor nunca entrega ao arquivo um tipo que não existe. */
+function enunciadoDoNo(no: JSONContent): Enunciado {
+  const outro = outroNomeValido(typeof no.attrs?.outro === "string" ? no.attrs.outro : "");
+  const pedida = ESPECIES_DE_ENUNCIADO.find((e) => e === no.attrs?.especie) ?? "teorema";
+  const especie = pedida === "outro" && !outro ? "teorema" : pedida;
+  return { tipo: "enunciado", especie, ...(especie === "outro" ? { outro } : {}), ...(typeof no.attrs?.comNumero === "boolean" ? { comNumero: no.attrs.comNumero } : {}), ...idDe(no), trechos: trechosDe(no) };
+}
 
 /** Os termos do glossário. Um termo sem nada escrito (nem termo nem definição) não vai para o arquivo. */
 function termosDe(no: JSONContent): TermoDoGlossario[] {
@@ -489,7 +507,7 @@ function nivelValido(n: unknown): NivelDeTitulo {
 function itensDe(lista: JSONContent): ItemDeLista[] {
   const itens: ItemDeLista[] = [];
   for (const filho of lista.content ?? []) {
-    const item: ItemDeLista = { trechos: [] };
+    const item: ItemDeLista = { ...idDe(filho), trechos: [] };
     const partes: Trecho[][] = [];
     for (const parte of filho.content ?? []) {
       if (parte.type === "bulletList" || parte.type === "orderedList") {
@@ -565,7 +583,8 @@ export function editorDosBlocos(blocos: Bloco[]): JSONContent {
 
 function noDoBloco(b: Bloco): JSONContent {
   const no = noSemAFolha(b);
-  return b.deitada ? { ...no, attrs: { ...no.attrs, deitada: true } } : no;
+  if (!b.deitada && !b.noEnunciado) return no;
+  return { ...no, attrs: { ...no.attrs, ...(b.deitada ? { deitada: true } : {}), ...(b.noEnunciado ? { noEnunciado: true } : {}) } };
 }
 
 function noSemAFolha(b: Bloco): JSONContent {
@@ -593,6 +612,8 @@ function noSemAFolha(b: Bloco): JSONContent {
     }
     case "equacao":
       return { type: NO_DA_EQUACAO, attrs: atributosDaEquacao(b) };
+    case "enunciado":
+      return comTexto({ type: NO_DO_ENUNCIADO, attrs: { especie: b.especie, outro: b.outro ?? null, comNumero: b.comNumero ?? null, id: b.id ?? null } }, b.trechos);
     case "referenciaDaObra":
       return { type: NO_DA_REFERENCIA_DA_OBRA, attrs: { obra: b.obra, naLista: !!b.naLista, aMao: b.aMao ? structuredClone(b.aMao) : null } };
     case "apendice":
@@ -683,6 +704,7 @@ function noDaLista(itens: ItemDeLista[], sequencia: boolean): JSONContent {
     // Os subitens seguem o tipo da lista de fora.
     content: itens.map((item) => ({
       type: "listItem",
+      ...(item.id ? { attrs: { id: item.id } } : {}),
       content: [
         comTexto({ type: "paragraph" }, item.trechos),
         ...(item.maisParagrafos ?? []).map((p) => comTexto({ type: "paragraph" }, p)),

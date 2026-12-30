@@ -17,7 +17,7 @@ const compilador = criarCompiladorDeTeste();
 /** O documento de prova com exceções nos blocos dados (pela posição no texto). */
 function prova(excecoes: Record<number, Excecoes> = {}, nota?: Excecoes): DocumentoDeAntes {
   const doc = structuredClone(documentoDeProva().documento);
-  for (const [i, ex] of Object.entries(excecoes)) (doc.blocos[Number(i)] as Exclude<Bloco, { tipo: "quebra" | "paginaEmBranco" | "espaco" | "referencias" | "referenciaDaObra" | "equacao" }>).excecoes = ex;
+  for (const [i, ex] of Object.entries(excecoes)) (doc.blocos[Number(i)] as Exclude<Bloco, { tipo: "quebra" | "paginaEmBranco" | "espaco" | "referencias" | "referenciaDaObra" | "equacao" | "enunciado" }>).excecoes = ex;
   if (nota) {
     const b = doc.blocos[6];
     const t = b.tipo === "paragrafo" ? b.trechos.find((x) => "nota" in x) : undefined;

@@ -1685,7 +1685,7 @@ function itensDaBarra(tipos: TipoDeBloco[], naSeta: string | null, atual: string
 // ---------------------------------------------------------------------------
 // A lista da referência cruzada: o que o texto tem para apontar, embaixo do cursor.
 
-const ICONE_DO_ALVO: Record<AlvoDaReferencia["tipo"], NomeDeIcone> = { figura: "figura", parte: "figura", tabela: "tabela", equacao: "equacao", titulo: "titulos", apendice: "apendice", anexo: "anexo" };
+const ICONE_DO_ALVO: Record<AlvoDaReferencia["tipo"], NomeDeIcone> = { figura: "figura", parte: "figura", tabela: "tabela", equacao: "equacao", enunciado: "enunciado", item: "lista-em-sequencia", titulo: "titulos", apendice: "apendice", anexo: "anexo" };
 
 function MenuDaReferenciaCruzada({ controle }: { controle: ControleDaReferenciaCruzada }) {
   const estado = useSyncExternalStore(controle.ouvir, controle.ler);

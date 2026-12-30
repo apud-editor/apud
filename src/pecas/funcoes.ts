@@ -144,6 +144,8 @@ export const FUNCOES = {
   "recolher-o-pop-up": f("Recolher o pop-up", "iconoir:minus"),
   // R27a-2: as equações (os do desenho da parte)
   equacao: f("Equação", "iconoir:sigma-function"),
+  // R27c: teorema, definição, demonstração
+  enunciado: f("Teorema, definição…", "desenhado:enunciado"),
   "repetir-a-linha": f("Repetir a linha (da equação)", "iconoir:playlist-plus"),
   "codigo-latex": f("Ver o código LaTeX", "iconoir:code"),
   copiar: f("Copiar", "iconoir:copy"),

@@ -546,9 +546,14 @@ export const LINHAS_INTEIRAS = 4;
  * - O número só do conjunto fica no meio da altura. Quando a equação passa de uma página (ou coluna) para a outra, na última linha:
  *   ele é escrito a partir dela e sobe até o meio só quando a primeira está na mesma coluna.
  */
-export function ajudaDaEquacao({ fora, numeroNaEsquerda, aEsquerda }: AjudasDasEquacoes): string {
+export function ajudaDaEquacao({ fora, numeroNaEsquerda, aEsquerda, comFim }: AjudasDasEquacoes & { comFim?: boolean }): string {
   const lado = numeroNaEsquerda ? "left" : "right";
-  return String.raw`#let apud-equacao(marca, linhas, numero: none, alinhada: true, bloco: 0) = block(width: 100%, above: ${fora}, below: ${fora}, breakable: true, {
+  // R27c: o sinal do fim da demonstração (`fim`) entra na última linha, encostado na margem direita. Com os números à direita, eles
+  // recuam a largura dele, e os dois ficam na mesma linha ("(2.1) □"); o do conjunto continua no meio da altura. O que muda na ajuda
+  // só entra no trabalho que tem uma demonstração.
+  const so = (codigo: string) => (comFim ? codigo : "");
+  const ladoDireito = !numeroNaEsquerda;
+  return String.raw`#let apud-equacao(marca, linhas, numero: none, alinhada: true, ${so("fim: none, ")}bloco: 0) = block(width: 100%, above: ${fora}, below: ${fora}, breakable: true, {
   set par(first-line-indent: 0pt, hanging-indent: 0pt, justify: false, leading: 0pt, spacing: 0pt)
   set align(left)
   set text(hyphenate: false)
@@ -556,7 +561,15 @@ export function ajudaDaEquacao({ fora, numeroNaEsquerda, aEsquerda }: AjudasDasE
     let cabe = tamanho.width
     // Numa linha só, o número do conjunto é o dela.
     let (linhas, numero) = if linhas.len() == 1 and numero != none { (((..linhas.first(), numero: numero),), none) } else { (linhas, numero) }
-    let folga = 1em.to-absolute()
+${so(`    let fim-largura = if fim == none { 0pt } else { measure(fim).width + 0.5em.to-absolute() }
+`)}${so(ladoDireito ? `    let com-o-fim(n) = { n; h(0.5em); fim }
+    // Os números das linhas abrem lugar para o sinal; sem número na última linha, ele é o dela.
+    if fim != none and numero == none {
+      linhas = linhas.enumerate().map(((k, l)) => (..l, numero: if k == linhas.len() - 1 { if l.numero == none { fim } else { com-o-fim(l.numero) } } else if l.numero == none { none } else { l.numero + h(fim-largura) }))
+    }
+    let conjunto-no-fim = if numero == none or fim == none { numero } else { com-o-fim(numero) }
+    if fim != none and numero != none { numero = numero + h(fim-largura) }
+` : "")}    let folga = 1em.to-absolute()
     let entre = 0.4em.to-absolute()
     // A largura de cada célula, a de cada coluna e onde cada linha começa e acaba.
     let medidas = linhas.map(l => l.celulas.map(c => measure(c).width))
@@ -601,7 +614,11 @@ ${
       if escala < 1 { formula = box(scale(x: escala * 100%, y: escala * 100%, origin: bottom + left, reflow: true, formula)) }
       let n = l.numero
       let junto = n != none and ao-lado(larguras.at(k), dos-numeros.at(k))
-      let desce = (n != none and not junto) or (ultima and numero != none and not conjunto-ao-lado)
+      let desce = (n != none and not junto) or (ultima and numero != none and not conjunto-ao-lado)${so(ladoDireito ? "" : `
+      // Com os números à esquerda, o sinal fica na outra margem, ou na linha de baixo, se não couber ou se o número desceu.
+      let com-fim = fim != none and ultima
+      let fim-embaixo = com-fim and (desce or recuo + larguras.at(k) * escala + folga + fim-largura > cabe + 0.01pt)
+      if fim-embaixo { desce = true }`)}
       let no-conjunto = ultima and conjunto-ao-lado
       // A haste dá a cada linha a altura de uma linha de texto, como o LaTeX faz.
       let conteudo = { box(width: 0pt, height: 1.06em, baseline: 0.32em); formula }
@@ -613,7 +630,7 @@ ${
         resultado(primeira.page == aqui.page and calc.abs(primeira.x - aqui.x) < 1pt, aqui.y - primeira.y)
       }
       // O número que a linha leva: o dela ou, se a equação se partiu, o do conjunto.
-      let da-linha = if junto { n } else if no-conjunto { juntas((sim, _) => if not sim { sozinho(numero) }) }
+      let da-linha = if junto { n } else if no-conjunto { juntas((sim, _) => if not sim { sozinho(${comFim && ladoDireito ? "conjunto-no-fim" : "numero"}) }${so(ladoDireito ? " else if fim != none { sozinho(box(width: do-conjunto, align(right, fim))) }" : "")}) }
       let espaco-dele = if junto { dos-numeros.at(k) } else if no-conjunto { do-conjunto } else { 0pt }
       block(width: 100%, above: if k == 0 { 0pt } else { entre }, below: 0pt, breakable: false, sticky: desce or presa, {
         place(top + left)[#metadata(k)#label(marca + "-" + str(k))]
@@ -622,10 +639,11 @@ ${
         }
         ${numeroNaEsquerda ? "if da-linha != none { box(width: espaco-dele, da-linha); h(recuo - espaco-dele) } else { h(recuo) }" : "h(recuo)"}
         conteudo
-        ${numeroNaEsquerda ? "" : "if da-linha != none { h(1fr); box(width: espaco-dele, da-linha) }"}
+        ${numeroNaEsquerda ? "" : "if da-linha != none { h(1fr); box(width: espaco-dele, da-linha) }"}${so(ladoDireito ? "" : `
+        if com-fim and not fim-embaixo { h(1fr); sozinho(fim) }`)}
       })
-      if n != none and not junto { embaixo(n, presa) }
-      if ultima and numero != none and not conjunto-ao-lado { embaixo(numero, false) }
+      ${so(ladoDireito ? "" : `if fim-embaixo { embaixo({ if n != none and not junto { n } else if numero != none and not conjunto-ao-lado { numero }; h(1fr); fim }, false) } else {`)}if n != none and not junto { embaixo(n, presa) }
+      if ultima and numero != none and not conjunto-ao-lado { embaixo(${comFim && ladoDireito ? "conjunto-no-fim" : "numero"}, false) }${so(ladoDireito ? "" : " }")}
     }
   })
 })`;

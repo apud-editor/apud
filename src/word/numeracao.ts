@@ -97,7 +97,7 @@ export function recuosDaLista(b: Lista, f: FormaDaLista, tamanhoDaLetra: number)
   for (let n = 0; n < 9; n++) {
     const molde = moldeDoNivel(f, b.sequencia, n);
     const itens = Math.max(1, contagem[n] ?? 1);
-    const maisLargo = Math.max(...Array.from({ length: Math.min(itens, 26) }, (_, i) => larguraDoMarcador(marcadorNoMolde(molde, i))), larguraDoMarcador(marcadorNoMolde(molde, itens - 1)));
+    const maisLargo = Math.max(...Array.from({ length: Math.min(itens, molde.tipo === "romano" ? 100 : 26) }, (_, i) => larguraDoMarcador(marcadorNoMolde(molde, i))), larguraDoMarcador(marcadorNoMolde(molde, itens - 1)));
     const marcador = n === 0 ? twips(f.recuo) : f.sobOTexto ? recuos[n - 1].texto : recuos[n - 1].marcador + twips(f.recuoSub);
     recuos.push({ marcador, texto: marcador + twipsDePontos((maisLargo + ENTRE_O_MARCADOR_E_O_TEXTO) * tamanhoDaLetra) });
   }
@@ -115,7 +115,9 @@ export function numeracaoDaLista(referencia: string, b: Lista, f: FormaDaLista, 
         ? { format: LevelFormat.LOWER_LETTER, text: `${molde.antes}${marca}${molde.depois}` }
         : molde.tipo === "numero"
           ? { format: LevelFormat.DECIMAL, text: `${molde.antes}${marca}${molde.depois}` }
-          : { format: LevelFormat.BULLET, text: molde.antes };
+          : molde.tipo === "romano"
+            ? { format: LevelFormat.LOWER_ROMAN, text: `${molde.antes}${marca}${molde.depois}` }
+            : { format: LevelFormat.BULLET, text: molde.antes };
     return {
       level: n,
       ...tipo,
