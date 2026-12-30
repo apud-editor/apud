@@ -35,8 +35,8 @@ function arquivos(pasta: string): string[] {
   });
 }
 
-/** As teclas que só andam ou confirmam (Enter, Esc, Tab): todo mundo conhece, e a lista não as repete. */
-const BASICAS = new Set(["Enter", "Esc", "Tab", "Backspace", "Space"]);
+/** As teclas que só andam, confirmam ou apagam, sozinhas ou com o Ctrl (a palavra): todo mundo conhece, e a lista não as repete. */
+const BASICAS = new Set(["Enter", "Esc", "Tab", "Backspace", "Space", "Ctrl+Backspace", "Ctrl+Delete"]);
 
 /** Os atalhos que o código tem, de onde cada um veio. */
 function atalhosDoCodigo(): Map<string, string> {

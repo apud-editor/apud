@@ -1029,7 +1029,13 @@
   "equacoes/equacoes/numeração",
   "equacoes/equacoes/lado do número",
   "equacoes/equacoes/alinhamento da equação",
-  "equacoes/equacoes/parágrafo depois da equação"
+  "equacoes/equacoes/parágrafo depois da equação",
+  "enunciados/enunciados/texto do teorema",
+  "enunciados/enunciados/depois do número",
+  "enunciados/enunciados/fim da demonstração",
+  "enunciados/enunciados/contagem",
+  "enunciados/enunciados/numeração",
+  "enunciados/enunciados/tipos sem número"
  ],
  "APA": [
   "a-fundo/pagina/imagem de fundo",
@@ -2061,6 +2067,12 @@
   "equacoes/equacoes/numeração",
   "equacoes/equacoes/lado do número",
   "equacoes/equacoes/alinhamento da equação",
-  "equacoes/equacoes/parágrafo depois da equação"
+  "equacoes/equacoes/parágrafo depois da equação",
+  "enunciados/enunciados/texto do teorema",
+  "enunciados/enunciados/depois do número",
+  "enunciados/enunciados/fim da demonstração",
+  "enunciados/enunciados/contagem",
+  "enunciados/enunciados/numeração",
+  "enunciados/enunciados/tipos sem número"
  ]
 }

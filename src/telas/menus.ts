@@ -5,7 +5,7 @@
 import { ATALHO_DA_ESTRUTURA } from "../editor/estrutura-recolhida";
 import { ATALHOS_DOS_PAINEIS, ATALHOS_DO_COLAR, ATALHOS_DE_COPIAR, ATALHO_DAS_CONFIGURACOES, ATALHO_DAS_PREFERENCIAS, ATALHO_DE_EXPORTAR, ATALHO_DE_NOVO_TRABALHO, ATALHO_DE_VER_ELEMENTOS, ATALHO_DOS_ATALHOS, ATALHO_DO_FOCO, ATALHOS_DO_ZOOM, type Painel } from "./atalhos";
 import type { PedidoDeInsercao } from "../editor/comandos";
-import { ALTURA_DA_LISTA_DE_INSERIR, GRUPOS_DE_INSERIR, ITENS_DE_INSERIR, pecasDaListaDeInserir, rotuloDoItem, ROTULO_DO_GRUPO_DA_ABERTURA, type SituacaoDaLista } from "../editor/lista-de-inserir";
+import { ALTURA_DA_LISTA_DE_INSERIR, GRUPOS_DE_INSERIR, itensAqui, pecasDaListaDeInserir, rotuloDoItem, ROTULO_DO_GRUPO_DA_ABERTURA, type SituacaoDaLista } from "../editor/lista-de-inserir";
 import type { PecaDaAbertura } from "./pecas-da-abertura";
 import type { NomeDeIcone } from "../pecas/funcoes";
 import type { AssuntoDasConfiguracoes } from "./configuracoes-assuntos";
@@ -198,7 +198,7 @@ function itensDoInserir(c: ContextoDosMenus): ItemDeMenu[] {
   const itens: ItemDeMenu[] = [];
   for (const grupo of GRUPOS_DE_INSERIR) {
     itens.push({ tipo: "titulo", id: `grupo-${grupo.id}`, rotulo: grupo.rotulo });
-    for (const i of ITENS_DE_INSERIR.filter((x) => x.grupo === grupo.id && (c.podeCitar || x.opcao !== "citacao"))) {
+    for (const i of itensAqui(existentes).filter((x) => x.grupo === grupo.id && (c.podeCitar || x.opcao !== "citacao"))) {
       const jaTem = !!i.unico && !!existentes?.has(i.unico);
       itens.push({
         tipo: "acao",

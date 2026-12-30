@@ -23,6 +23,7 @@ import {
   NO_DA_PARTE,
   NO_DA_REFERENCIA_DA_OBRA,
   NO_DA_TABELA,
+  NO_DO_ENUNCIADO,
   NO_DO_ESPACO,
   NO_DO_GLOSSARIO,
   NO_DO_INDICE,
@@ -48,6 +49,7 @@ export const NOS_QUE_DEITAM = [
   NO_DA_FIGURA,
   NO_DA_TABELA,
   NO_DA_EQUACAO,
+  NO_DO_ENUNCIADO,
 ];
 
 /** O nome da ação que desfaz a folha: o botão dela e o item do menu Inserir. */
@@ -87,7 +89,7 @@ const vazio = (no: NoPM | null | undefined) => no?.type.name === "paragraph" && 
 export const folhaVazia = (doc: NoPM, f: Folha): boolean => f.primeiro === f.ultimo && vazio(doc.child(f.primeiro));
 
 /** Os blocos do topo que a seleção toca. A que acaba no começo do bloco seguinte não conta com ele. */
-function blocosTocados(estado: Pick<EditorState, "selection">): { primeiro: number; ultimo: number } {
+export function blocosTocados(estado: Pick<EditorState, "selection">): { primeiro: number; ultimo: number } {
   const { $from, $to } = estado.selection;
   if ($from.depth === 0) return { primeiro: $from.index(), ultimo: Math.max($from.index(), $to.index() - ($to.pos > $from.pos && $to.depth === 0 ? 1 : 0)) };
   const primeiro = $from.index(0);
@@ -102,7 +104,7 @@ export function selecaoDeitada(estado: EditorState): boolean {
   return true;
 }
 
-const inicioDoBloco = (doc: NoPM, indice: number): number => {
+export const inicioDoBloco = (doc: NoPM, indice: number): number => {
   let pos = 0;
   for (let i = 0; i < indice; i++) pos += doc.child(i).nodeSize;
   return pos;
@@ -183,11 +185,15 @@ export function escreverNoFimDaFolha(estado: EditorState, f: Folha): Transaction
   return folhaVaziaDepoisDe(estado, f.ultimo);
 }
 
-/** Virar lista aqui poderia juntar um bloco deitado com um em pé: a seleção atravessa a beirada, ou há uma lista do outro lado dela. */
+/**
+ * Virar lista aqui poderia juntar um bloco deitado com um em pé, ou um de um teorema com um de fora (R27c): a seleção atravessa a
+ * beirada, ou há uma lista do outro lado dela.
+ */
 export function listaNaBeirada({ doc, selection }: Pick<EditorState, "doc" | "selection">): boolean {
   const { primeiro, ultimo } = blocosTocados({ selection });
-  for (let i = primeiro; i < ultimo; i++) if (!naMesmaFolha(doc.maybeChild(i), doc.maybeChild(i + 1))) return true;
-  const listaDoOutroLado = (vizinho: NoPM | null, no: NoPM | null) => !!vizinho && /List$/.test(vizinho.type.name) && !naMesmaFolha(vizinho, no);
+  const juntos = (a: NoPM | null, b: NoPM | null) => naMesmaFolha(a, b) && a?.attrs.noEnunciado === b?.attrs.noEnunciado;
+  for (let i = primeiro; i < ultimo; i++) if (!juntos(doc.maybeChild(i), doc.maybeChild(i + 1))) return true;
+  const listaDoOutroLado = (vizinho: NoPM | null, no: NoPM | null) => !!vizinho && /List$/.test(vizinho.type.name) && !juntos(vizinho, no);
   return listaDoOutroLado(doc.maybeChild(primeiro - 1), doc.maybeChild(primeiro)) || listaDoOutroLado(doc.maybeChild(ultimo + 1), doc.maybeChild(ultimo));
 }
 
@@ -216,7 +222,7 @@ export function folhasInteiras(doc: NoPM, primeiro: number, ultimo: number): Set
 // A folha não se parte
 
 /** Os blocos do topo que uma mudança trocou: de `de` até `ateAntes` no texto de antes, até `ateDepois` no de agora. */
-function trocados(antes: NoPM, depois: NoPM) {
+export function trocados(antes: NoPM, depois: NoPM) {
   const menor = Math.min(antes.childCount, depois.childCount);
   let de = 0;
   while (de < menor && antes.child(de) === depois.child(de)) de++;

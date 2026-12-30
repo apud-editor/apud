@@ -59,7 +59,7 @@ export type OrigemNoPainel = "só este" | "este trabalho" | "modelo";
  *   - "destaque": maiúsculas, negrito, itálico e sublinhado, cada um com a sua chave;
  *   - "texto" e "lista": um campo de texto (a lista, com itens separados por vírgula).
  */
-export type ControleDaLinha = "botões" | "opções" | "chave" | "espaçamento" | "medida" | "quantidade" | "destaque" | "texto" | "lista";
+export type ControleDaLinha = "botões" | "opções" | "chave" | "espaçamento" | "medida" | "quantidade" | "destaque" | "texto" | "lista" | "vários";
 
 /** Mais de 4 opções, ou alguma com mais de 14 letras, não cabem lado a lado numa gaveta estreita. */
 const MAXIMO_DE_BOTOES = 4;
@@ -94,6 +94,8 @@ export function controleDoValor(valor: ValorNoModelo["valor"], opcoes: readonly 
     case "destaque":
       return "destaque";
     case "lista":
+      // R27c: um vocabulário fechado de que valem vários.
+      return opcoes?.length ? "vários" : "lista";
     case "meses":
     case "faixa":
       return "lista";
@@ -293,6 +295,8 @@ export const PROPRIEDADES_DO_PAINEL: Record<string, readonly Linha[]> = {
   nota: ["tamanho", "entrelinha", "filete", "linhas seguintes", "numeração das notas", "lugar das notas", "título das notas de fim"],
   // R27a-2: as equações em linha própria.
   equacoes: ["equação nova", "numeração", "forma do número", "lado do número", "alinhamento da equação", "na referência", "parágrafo depois da equação"],
+  // R27c: o teorema, a definição, a demonstração.
+  enunciados: ["contagem", "numeração", "tipos sem número", "texto do teorema", "depois do número", "fim da demonstração"],
   "ilustracoes.figura": ["posição", "espaço antes", "espaço depois", "lugar da identificação", "alinhamento da identificação", "alinhamento da fonte", { p: "largura do título e da fonte", em: "ilustracoes" }, { p: "espécies", em: "ilustracoes" }, { p: "numeração", em: "ilustracoes" }, "letra das partes", "lugar da letra e da legenda"],
   "ilustracoes.tabela": [
     "rótulo",

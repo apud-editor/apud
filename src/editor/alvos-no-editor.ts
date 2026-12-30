@@ -6,6 +6,7 @@
 // num parágrafo não mexe em nenhum deles: enquanto eles são os mesmos, a conta de antes serve.
 
 import type { Node as NoPM } from "@tiptap/pm/model";
+import { blocoTemAlgo, todosOsItens } from "../documento/enunciados";
 import { ARRUMACAO_DE_PARTIDA, especieDaFigura, type Bloco, type ReferenciaCruzada, type Trecho } from "../documento/modelo";
 import {
   blocosDoNo,
@@ -15,6 +16,7 @@ import {
   NO_DA_LISTA_DE_REFERENCIAS,
   NO_DA_PARTE,
   NO_DA_TABELA,
+  NO_DO_ENUNCIADO,
   NO_DO_GLOSSARIO,
   NO_DO_INDICE,
   NO_DO_TITULO_DA_ILUSTRACAO,
@@ -25,16 +27,39 @@ import { partesDaFigura } from "./partes-da-figura";
 import type { TitulosDoTrabalho } from "./titulos";
 
 const QUALQUER: Bloco = { tipo: "quebra" };
+// R27c: o bloco de um enunciado conta pela marca e por ter ou não algo escrito (o enunciado vazio não tem número).
+const QUALQUER_DELE: Bloco = { tipo: "quebra", noEnunciado: true };
+const ESCRITO_DELE: Bloco = { tipo: "paragrafo", noEnunciado: true, trechos: [{ texto: "x" }] };
+const VAZIO_DELE: Bloco = { tipo: "paragrafo", noEnunciado: true, trechos: [] };
 const ESCRITO: Bloco = { tipo: "paragrafo", trechos: [{ texto: "x" }] };
 const VAZIO: Bloco = { tipo: "paragrafo", trechos: [] };
 
 const guardados = new WeakMap<NoPM, Bloco>();
 
+const temItemApontado = (no: NoPM): boolean => {
+  let algum = false;
+  no.descendants((f) => {
+    if (f.type.name === "listItem" && f.attrs.id) algum = true;
+    return !algum && !f.isTextblock;
+  });
+  return algum;
+};
+
 function comoBloco(no: NoPM): Bloco {
+  if (no.type.name === "bulletList" || no.type.name === "orderedList") return no.attrs.noEnunciado || temItemApontado(no) ? blocosDoNo(no.toJSON())[0] : QUALQUER;
+  const b = semAMarca(no);
+  if (!no.attrs.noEnunciado) return b;
+  if (b !== QUALQUER) return b === ESCRITO ? ESCRITO_DELE : b === VAZIO ? VAZIO_DELE : { ...b, noEnunciado: true };
+  const inteiro = blocosDoNo(no.toJSON())[0];
+  return !inteiro || !blocoTemAlgo(inteiro) ? QUALQUER_DELE : ESCRITO_DELE;
+}
+
+function semAMarca(no: NoPM): Bloco {
   const id = no.attrs.id ? { id: String(no.attrs.id) } : {};
   let titulo: Trecho[] = [];
   switch (no.type.name) {
     case "heading":
+    case NO_DO_ENUNCIADO:
     case NO_DA_PARTE:
       return blocosDoNo(no.toJSON())[0];
     case NO_DA_FIGURA:
@@ -69,7 +94,17 @@ export function blocoParaAConta(no: NoPM): Bloco {
   return b;
 }
 
-/** Um alvo com o lugar dele no editor (o da parte de uma figura é o dela, dentro da figura). */
+const inteiros = new WeakMap<NoPM, Bloco>();
+
+/** O mesmo, com o texto dos blocos de um enunciado: a lista do "#" mostra o começo dele. */
+function comOTexto(no: NoPM): Bloco {
+  if (!no.attrs.noEnunciado || !no.isTextblock) return blocoParaAConta(no);
+  let b = inteiros.get(no);
+  if (!b) inteiros.set(no, (b = blocosDoNo(no.toJSON())[0]));
+  return b;
+}
+
+/** Um alvo com o lugar dele no editor (o da parte de uma figura e o do item de uma lista são os deles, lá dentro). */
 export interface AlvoNoEditor extends Alvo {
   pos: number;
   no: NoPM;
@@ -82,16 +117,26 @@ export function alvosDoEditor(doc: NoPM, titulos: TitulosDoTrabalho): AlvoNoEdit
   const blocos: Bloco[] = [];
   doc.forEach((no, pos) => {
     lugares.push(pos);
-    blocos.push(blocoParaAConta(no));
+    blocos.push(comOTexto(no));
   });
   return alvosDasReferencias(blocos, titulos.modelo, titulos).map((a) => {
     const bloco = { pos: lugares[a.indice], no: doc.child(a.indice) };
+    if (a.item && a.bloco.tipo === "lista") {
+      // Os itens na ordem em que se leem, os das sub-listas também: a mesma dos nós.
+      let falta = todosOsItens(a.bloco.itens).indexOf(a.item);
+      let achado = bloco;
+      bloco.no.descendants((no, desloc) => {
+        if (no.type.name === "listItem" && falta-- === 0) achado = { pos: bloco.pos + 1 + desloc, no };
+        return falta >= 0 && !no.isTextblock;
+      });
+      return { ...a, ...achado };
+    }
     const { pos, no } = a.parte ? partesDaFigura(bloco.no, bloco.pos)[a.parte.posicao] : bloco;
     return { ...a, pos, no };
   });
 }
 
-/** O que a referência mostra de um alvo; `semNumero`: a equação que ela aponta ficou sem número (R27a-1). */
+/** O que a referência mostra de um alvo; `semNumero`: a equação (R27a-1), o enunciado ou o item (R27c) que ela aponta ficou sem número. */
 export type TextoDoAlvo = Pick<Alvo, "texto" | "numero"> & { semNumero?: true };
 
 /** O texto e o número de cada alvo que tem código, para as referências do texto. */
@@ -114,8 +159,8 @@ export class TextosDosAlvos {
     this.contados = contam;
     this.com = { modelo, tipo, titulo };
     // Sem ninguém para apontar, não há conta a fazer.
-    const alguem = contam.some((b) => ("id" in b && b.id) || (b.tipo === "figura" && b.partes?.some((p) => p.id)) || (b.tipo === "equacao" && b.linhas?.some((l) => l.id)));
-    this.textos = alguem && modelo ? new Map([...alvosPeloId(alvosDasReferencias(blocos, modelo, titulos))].map(([id, a]) => [id, { texto: a.texto, ...(a.numero ? { numero: a.numero } : {}), ...(a.equacao?.semNumero ? { semNumero: true as const } : {}) }])) : new Map();
+    const alguem = contam.some((b) => ("id" in b && b.id) || (b.tipo === "figura" && b.partes?.some((p) => p.id)) || (b.tipo === "equacao" && b.linhas?.some((l) => l.id)) || (b.tipo === "lista" && todosOsItens(b.itens).some((i) => i.id)));
+    this.textos = alguem && modelo ? new Map([...alvosPeloId(alvosDasReferencias(blocos, modelo, titulos))].map(([id, a]) => [id, { texto: a.texto, ...(a.numero ? { numero: a.numero } : {}), ...(a.equacao?.semNumero || a.enunciado?.semNumero || (a.item && !a.numero) ? { semNumero: true as const } : {}) }])) : new Map();
     return this.textos;
   }
 }

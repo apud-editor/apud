@@ -18,6 +18,7 @@ import { Selection } from "@tiptap/pm/state";
 import type { Node as NoPM } from "@tiptap/pm/model";
 import { destacar } from "./destaque";
 import { deslizar, esconderAteOPouso, levantarCopia, medirAntes, type Copia } from "./copia-do-arrasto";
+import { ehRotulo, lacunaDoGrupo } from "./enunciado";
 import { alturaDaLinha, blocosDoArrasto, grupoFicaNoLugar, lacunaDaSoltura, MEIA_MARGEM, moverGrupo, type Faixa } from "./mover";
 import { zoomDe } from "../pecas/zoom";
 import { medidorDaRolagem, velocidadeDaRolagem } from "./rolagem-ao-arrastar";
@@ -106,7 +107,10 @@ export function useArrastar(editor: EditorTipTap, folha: RefObject<HTMLElement |
       const atualizar = () => {
         const faixas = faixasDosBlocos(editor);
         lacuna = Math.min(lacunaDaSoltura(faixas, y), daTela.current?.ultimaLacuna?.() ?? Infinity);
-        const altura = alturaDaLinha(faixas, lacuna, daTela.current?.meiaMargem ?? MEIA_MARGEM * zoomDe(editor.view.dom));
+        // R27c: nada para entre o rótulo de um enunciado e o texto dele, a não ser um bloco dele, que passa a ser o primeiro.
+        lacuna = lacunaDoGrupo(editor.state.doc, primeiro, ultimo, lacuna);
+        const aoLadoDoRotulo = lacuna > 0 && lacuna < faixas.length && faixas[lacuna].topo < faixas[lacuna - 1].base && ehRotulo(editor.state.doc.child(lacuna - 1));
+        const altura = aoLadoDoRotulo ? faixas[lacuna].topo : alturaDaLinha(faixas, lacuna, daTela.current?.meiaMargem ?? MEIA_MARGEM * zoomDe(editor.view.dom));
         if (grupoFicaNoLugar(primeiro, ultimo, lacuna) || altura === null) return setArrasto({ de, linha: null });
         const folhaR = el.getBoundingClientRect();
         const doTopo = (editor.view.nodeDOM(0) as HTMLElement | null)?.getBoundingClientRect();

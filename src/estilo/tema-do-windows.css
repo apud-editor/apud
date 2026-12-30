@@ -25,6 +25,12 @@
     forced-color-adjust: none;
   }
 
+  /* O traço de onde um teorema começa e acaba só se via pelo fundo dele. */
+  .traco-do-enunciado {
+    forced-color-adjust: none;
+    background: CanvasText !important;
+  }
+
   /* A camada de texto transparente por cima da página da Prévia (para selecionar e copiar): sem isto o navegador põe um fundo
      atrás das letras dela e tapa a página. */
   .previa-paginas foreignObject,

@@ -6,7 +6,7 @@
 //   ├ Página › Número da página, Cabeçalho (o título curto, etapa 3h)
 //   ├ Parágrafo
 //   ├ Títulos › Nível 1 (› Título sem número, › Título repetido), Nível 2 … Nível 5
-//   ├ Listas · Citação longa · Nota de rodapé · Equações
+//   ├ Listas · Citação longa · Nota de rodapé · Equações · Teoremas e definições
 //   ├ Ilustrações › Figura, Tabela (› Quadro), Identificação, Fonte e nota
 //   ├ Lista de referências
 //   ├ Abertura › Capa, Folha de rosto, Peças (› Título, Autor…, Data de
@@ -36,7 +36,7 @@ import { normalizar, sugerir } from "../perfis/texto";
 import { IDIOMAS_DO_APUD, PALAVRAS_DOS_IDIOMAS } from "./palavras-dos-idiomas";
 import { destaque, espacamento, lista, medida, opcao, quantidade, simNao, simNaoOuSoEmArtigo, simNaoOuMenosEmArtigo, texto, type TipoValor } from "../perfis/valores";
 import type { DefinicaoDeAtalho, DefinicaoDeElemento, DefinicaoDePropriedade, Grupo } from "./tipos";
-import { destaqueOuComoNoTitulo, distanciaLateral, espacoEmBranco, listaOuNenhuma, ou, ouComoNoTexto, recuo, recuoDaLista, recuoDaSubLista, textoOuNenhum } from "./valores";
+import { destaqueOuComoNoTitulo, distanciaLateral, espacoEmBranco, listaOuNenhuma, ou, ouComoNoTexto, recuo, recuoDaLista, recuoDaSubLista, textoOuNenhum, varios } from "./valores";
 
 // ---------------------------------------------------------------------------
 // As regras da versão 1 que ficam com o mesmo nome (grupo "norma")
@@ -200,6 +200,15 @@ export const RECUOS_DEPOIS_DA_EQUACAO = ["sem recuo quando começa com letra min
 /** R27a-1: o número da equação entre parênteses ou colchetes, e o que a referência cruzada escreve. */
 export const FORMAS_DO_NUMERO_DA_EQUACAO = ["(1)", "[1]"] as const;
 export const FORMAS_NA_REFERENCIA_DA_EQUACAO = ["equação 3", "equação (3)"] as const;
+
+/** R27c: a contagem dos enunciados (teorema, definição, demonstração), os que não levam número e a forma do rótulo e do texto. */
+export const CONTAGENS_DOS_ENUNCIADOS = ["uma só para todos", "cada tipo com a sua"] as const;
+export const NOME_DO_OUTRO_ENUNCIADO = "Outro nome";
+export const TIPOS_DE_ENUNCIADO = ["Teorema", "Lema", "Corolário", "Proposição", "Definição", "Exemplo", "Observação", "Demonstração", NOME_DO_OUTRO_ENUNCIADO] as const;
+export const TEXTOS_DO_TEOREMA = ["itálico", "normal"] as const;
+export const DEPOIS_DO_NUMERO_DO_ENUNCIADO = ["ponto", "travessão", "nada"] as const;
+export const SINAIS_DO_FIM_DA_DEMONSTRACAO = ["□", "■", "C.Q.D."] as const;
+export const FINS_DA_DEMONSTRACAO = [...SINAIS_DO_FIM_DA_DEMONSTRACAO, "nada"] as const;
 
 /** Como as afiliações saem na folha (etapa 3k-1b): a lista embaixo dos autores, com os números (APA), ou as notas de rodapé, com asterisco (ABNT, NBR 6022). */
 export const FORMAS_DAS_AFILIACOES = ["lista com números", "nota de rodapé"] as const;
@@ -677,6 +686,21 @@ export const ELEMENTOS: readonly DefinicaoDeElemento[] = [
       montagem("na referência", opcao(...FORMAS_NA_REFERENCIA_DA_EQUACAO)),
       opcoes("parágrafo depois da equação", opcao(...RECUOS_DEPOIS_DA_EQUACAO)),
       ...daNorma("equações, numeração"),
+    ],
+  },
+  {
+    // R27c: nenhuma norma do Apud trata disso. Os valores iniciais são os do costume do LaTeX, no Em branco.
+    id: "enunciados",
+    nome: "Teoremas e definições",
+    pai: "texto",
+    descricao: "Teorema, lema, definição, exemplo, demonstração e outros: a contagem, quais não levam número, e a forma do rótulo e do texto.",
+    propriedades: [
+      opcoes("contagem", opcao(...CONTAGENS_DOS_ENUNCIADOS)),
+      opcoes("numeração", opcao(...NUMERACOES_DAS_ILUSTRACOES)),
+      opcoes("tipos sem número", varios(TIPOS_DE_ENUNCIADO)),
+      aparencia("texto do teorema", opcao(...TEXTOS_DO_TEOREMA)),
+      montagem("depois do número", opcao(...DEPOIS_DO_NUMERO_DO_ENUNCIADO)),
+      montagem("fim da demonstração", opcao(...FINS_DA_DEMONSTRACAO)),
     ],
   },
   {

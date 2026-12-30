@@ -62,7 +62,7 @@ describe("os dados da instituição no modelo (decisão 5)", () => {
   const m = daUniversidade();
 
   it("ficam no arquivo do modelo (versão 4), com a logo inteira, e voltam iguais", () => {
-    expect(VERSAO_DO_ARQUIVO_DE_MODELO).toBe(23);
+    expect(VERSAO_DO_ARQUIVO_DE_MODELO).toBe(24);
     const json = JSON.parse(escreverArquivoDeModelo(m));
     expect(json.modelo.dadosDaInstituicao).toEqual({ instituicao: "Universidade Y", curso: "Psicologia", cidade: "Itajaí", logo: LOGO });
     const lido = lerArquivoDeModelo(escreverArquivoDeModelo(m));
@@ -107,7 +107,7 @@ describe("os dados da instituição no modelo (decisão 5)", () => {
     const r = resolvidoDe(m)(m.identificacao.id);
     const t = trabalhoNovo({ dados: { ...documentoVazio().dados, titulo: "Teste", autores: ["Ana"] }, resumo: null }, r);
     const texto = escreverArquivo(t);
-    expect(JSON.parse(texto).versao).toBe(61);
+    expect(JSON.parse(texto).versao).toBe(62);
     expect(JSON.parse(texto).modelo.dadosDaInstituicao.logo.id).toBe(LOGO.id);
     expect(JSON.parse(texto).documento.imagens).toEqual([]);
     const lido = lerArquivo(texto, () => undefined);
@@ -424,6 +424,30 @@ describe("o modelo da turma, da versão 22 do .apudmodelo (R27a-2)", () => {
     const equacoes = resolvidoDe(lido.modelo)(lido.modelo.identificacao.id).valores.get("equacoes");
     expect(["forma do número", "na referência", "parágrafo depois da equação"].map((x) => equacoes?.get(x)?.texto)).toEqual(["[1]", "equação (3)", "sem recuo quando começa com letra minúscula"]);
     expect(JSON.parse(escreverArquivoDeModelo(lido.modelo))).toEqual({ ...JSON.parse(texto), versao: VERSAO_DO_ARQUIVO_DE_MODELO });
+  });
+});
+
+describe("o modelo da turma, da versão 23 do .apudmodelo (R27c)", () => {
+  // O da 22, com o recuo depois da equação em uso, gravado antes de a R27c subir a versão.
+  const texto = readFileSync(join(raiz, "src", "arquivos", "exemplos", "abnt-da-turma-versao-23.apudmodelo"), "utf8");
+
+  it("abre como está, com as opções dos teoremas da ABNT de agora, e volta igual", () => {
+    expect(JSON.parse(texto).versao).toBe(23);
+    const lido = lerArquivoDeModelo(texto);
+    if (!lido.ok) throw new Error(lido.erro);
+    const enunciados = resolvidoDe(lido.modelo)(lido.modelo.identificacao.id).valores.get("enunciados");
+    expect(["contagem", "numeração", "texto do teorema", "depois do número", "fim da demonstração"].map((x) => enunciados?.get(x)?.texto)).toEqual(["uma só para todos", "sequência", "itálico", "ponto", "□"]);
+    expect(JSON.parse(escreverArquivoDeModelo(lido.modelo))).toEqual({ ...JSON.parse(texto), versao: VERSAO_DO_ARQUIVO_DE_MODELO });
+  });
+
+  it("um modelo com as opções dos teoremas volta igual, também sem nenhum tipo sem número", () => {
+    for (const semNumero of ["Exemplo, Observação", "nenhuma"]) {
+      const m = modeloAPartirDe(abnt, "Teoremas", { codigo: "m-222222222222", data: "30/12/2026", diferencas: new Map([["enunciados", new Map([["tipos sem número", valor("enunciados", "tipos sem número", semNumero, "Teoremas")], ["fim da demonstração", valor("enunciados", "fim da demonstração", "C.Q.D.", "Teoremas")]])]]) });
+      const lido = lerArquivoDeModelo(escreverArquivoDeModelo(m));
+      if (!lido.ok) throw new Error(lido.erro);
+      const enunciados = lido.modelo.diferencas.get("enunciados");
+      expect([enunciados?.get("tipos sem número")?.texto, enunciados?.get("fim da demonstração")?.texto]).toEqual([semNumero, "C.Q.D."]);
+    }
   });
 });
 

@@ -23,6 +23,7 @@ export type AssuntoDasConfiguracoes =
   | "citacoes"
   | "ilustracoes"
   | "equacoes"
+  | "enunciados"
   | "notas"
   | "referencias"
   | "fora-da-norma"
@@ -41,6 +42,8 @@ export const elementoDaFolha = (a: FolhaDaLista) => a.slice("folha:".length);
 export interface Assunto {
   id: AssuntoDasConfiguracoes;
   nome: string;
+  /** O nome na lista da esquerda, quando o inteiro não cabe nela numa linha, em negrito e com o número do que mudou. */
+  naLista?: string;
   /** Embaixo da lista, separado dos outros: o que o trabalho mudou. */
   embaixo?: true;
 }
@@ -56,6 +59,7 @@ export const ASSUNTOS: readonly Assunto[] = [
   { id: "citacoes", nome: "Citações" },
   { id: "ilustracoes", nome: "Ilustrações" },
   { id: "equacoes", nome: "Equações" },
+  { id: "enunciados", nome: "Teoremas e definições", naLista: "Teoremas" },
   { id: "notas", nome: "Notas" },
   { id: "referencias", nome: "Referências" },
   { id: "fora-da-norma", nome: "O que mudou", embaixo: true },
@@ -73,14 +77,15 @@ export function assuntoDoElemento(elemento: string): AssuntoComLinhas {
   if (elemento.startsWith("citacao")) return "citacoes";
   if (elemento.startsWith("ilustracoes")) return "ilustracoes";
   if (elemento === "equacoes") return "equacoes";
+  if (elemento === "enunciados") return "enunciados";
   if (elemento === "nota" || elemento.startsWith("nota.")) return "notas";
   if (elemento.startsWith("referencias")) return "referencias";
   return "pagina-e-texto";
 }
 
 /** Os assuntos que têm linhas do painel (os outros têm um conteúdo só deles). */
-export type AssuntoComLinhas = "pagina-e-texto" | "titulos" | "abertura" | "citacoes" | "ilustracoes" | "equacoes" | "notas" | "referencias";
-export const ASSUNTOS_COM_LINHAS: readonly AssuntoComLinhas[] = ["pagina-e-texto", "titulos", "abertura", "citacoes", "ilustracoes", "equacoes", "notas", "referencias"];
+export type AssuntoComLinhas = "pagina-e-texto" | "titulos" | "abertura" | "citacoes" | "ilustracoes" | "equacoes" | "enunciados" | "notas" | "referencias";
+export const ASSUNTOS_COM_LINHAS: readonly AssuntoComLinhas[] = ["pagina-e-texto", "titulos", "abertura", "citacoes", "ilustracoes", "equacoes", "enunciados", "notas", "referencias"];
 
 /** Uma parte do assunto: as linhas de um elemento do painel, com um título pequeno quando o assunto tem mais de uma. */
 interface GrupoComum {
@@ -114,6 +119,8 @@ export const LINHAS_COMUNS: Record<AssuntoComLinhas, readonly GrupoComum[]> = {
   ],
   // R27a-2: são poucas, e nenhuma fica escondida.
   equacoes: [{ elemento: "equacoes", linhas: ["equação nova", "numeração", "forma do número", "lado do número", "alinhamento da equação", "na referência", "parágrafo depois da equação"] }],
+  // R27c: o mesmo.
+  enunciados: [{ elemento: "enunciados", linhas: ["contagem", "numeração", "tipos sem número", "texto do teorema", "depois do número", "fim da demonstração"] }],
   notas: [{ elemento: "nota", linhas: ["tamanho", "lugar das notas", "numeração das notas"] }],
   referencias: [{ elemento: "referencias", linhas: ["título", "listas"] }],
 };
@@ -210,6 +217,7 @@ const ELEMENTOS_DO_RESTO: Record<Exclude<AssuntoComLinhas, "abertura">, readonly
     { elemento: "ilustracoes.tabela.quadro", titulo: "Quadro" },
   ],
   equacoes: [{ elemento: "equacoes", titulo: "Equações" }],
+  enunciados: [{ elemento: "enunciados", titulo: "Teoremas e definições" }],
   notas: [{ elemento: "nota", titulo: "Nota de rodapé" }],
   referencias: [{ elemento: "referencias", titulo: "Lista de referências" }],
 };

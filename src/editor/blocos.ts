@@ -6,7 +6,7 @@ import { inserirEpigrafe } from "./epigrafe";
 import { NO_DA_CITACAO_LONGA, NO_DA_DEFINICAO, NO_DO_INDICE, NO_DA_LISTA_DE_REFERENCIAS, NO_DA_PAGINA_EM_BRANCO, NO_DA_PALAVRA_DO_TERMO, NO_DA_PARTE, NO_DO_GLOSSARIO, NO_DO_TERMO } from "../documento/tiptap";
 import { ATALHO_DO_TIPO, TIPOS_POR_NUMERO } from "./atalhos-do-tipo";
 import type { TipoDoTransformar } from "./transformar";
-import { ITENS_DE_INSERIR, pecasDaBarra, type OpcaoDeInserir } from "./lista-de-inserir";
+import { especieDaOpcao, ITENS_DE_INSERIR, pecasDaBarra, type OpcaoDeInserir } from "./lista-de-inserir";
 import type { PecaDaAbertura } from "../telas/pecas-da-abertura";
 
 export interface TipoDeBloco {
@@ -193,6 +193,8 @@ const TIPOS_SEM_ORDEM: TipoDeBloco[] = [
     soNaBarra: true,
     pedir: "equacao",
   },
+  // R27c: o teorema e os outros tipos (quem os põe é o editor, como nos outros itens da lista de inserir).
+  ...ITENS_DE_INSERIR.filter((i) => especieDaOpcao(i.opcao)).map((i): TipoDeBloco => ({ id: i.id, rotulo: i.rotulo, buscas: i.buscas, aplicar: (c) => c, ativo: () => false, soNaBarra: true })),
   {
     id: "referencias",
     rotulo: "Lista de referências",
@@ -323,11 +325,15 @@ export function simplificar(s: string): string {
 /** Uma peça da Abertura como linha da "/" (R8c). */
 export const blocoDaPeca = (p: PecaDaAbertura): TipoDeBloco => ({ id: p.id, rotulo: p.rotulo, buscas: p.buscas, aplicar: (c) => c, ativo: () => false, soNaBarra: true, peca: p });
 
+const SO_PELO_NOME = new Set(ITENS_DE_INSERIR.filter((i) => i.soPeloNome).map((i) => i.id));
+
 /** Os blocos que a busca da "/" deixa. As peças da Abertura só entram para quem escreve o nome delas (`pecasDaBarra`). */
 export function buscarBlocos(consulta: string, pecas: readonly PecaDaAbertura[] = []): TipoDeBloco[] {
   const q = simplificar(consulta.trim());
-  if (!q) return TIPOS_DE_BLOCO;
-  const dosBlocos = TIPOS_DE_BLOCO.filter((t) => [t.rotulo, ...t.buscas].some((p) => simplificar(p).includes(q)));
+  if (!q) return TIPOS_DE_BLOCO.filter((t) => !SO_PELO_NOME.has(t.id));
+  const achados = TIPOS_DE_BLOCO.filter((t) => [t.rotulo, ...t.buscas].some((p) => simplificar(p).includes(q)));
+  // R27c: achado o tipo pelo nome ("/lema"), a linha geral ("Teorema, definição…") sobra.
+  const dosBlocos = achados.some((t) => SO_PELO_NOME.has(t.id)) ? achados.filter((t) => t.id !== "enunciado") : achados;
   const dasPecas = pecasDaBarra(pecas, consulta).map(blocoDaPeca);
   if (!dasPecas.length) return dosBlocos;
   // R8h: uma peça da Abertura que tem o nome pedido vem antes do bloco que só o acha por outra palavra ("/folha" traz a Folha de

@@ -37,6 +37,7 @@ import type { CitacoesDoTrabalho } from "../percurso/citacoes";
 import type { FormaDaNota } from "../forma/notas";
 import { formulaVazia, lerFormula, semCifroes, type FormulaLida } from "../equacoes/ler";
 import { semLinhaPropria, type EquacoesDoWord } from "./equacoes";
+import { campoDoWord, chamadaReta, pedacosEmItalico } from "./enunciados";
 import { ESTILOS, idiomaNoWord } from "./estilos";
 import { entrelinha, meiosPontos } from "./medidas";
 import { marcadorDaNota, type NotasDoWord } from "./notas";
@@ -73,6 +74,8 @@ export interface ReferenciaNoWord {
   depois?: string;
   campo?: string;
   link?: string;
+  /** O que vem depois de tudo isso (R27c): o enunciado do item apontado, "do teorema 2.1". */
+  mais?: ReferenciaNoWord;
 }
 
 /** Um pedaço do corrido antes de virar Word. */
@@ -82,13 +85,15 @@ type Peca =
   /** O código de uma fórmula que o Apud não entende (R27a-1): sai como está, com aviso. */
   | { tipo: "codigo"; codigo: string }
   | ({ tipo: "referencia" } & ReferenciaNoWord)
-  | { tipo: "nota"; numero: number; conteudo: Peca[]; latina?: { pecas: Peca[]; latina: LatinaDaNota }; propria?: FormaDaNota }
+  | { tipo: "nota"; /** R27c: a chamada fica reta no meio do itálico. */ reta?: true; numero: number; conteudo: Peca[]; latina?: { pecas: Peca[]; latina: LatinaDaNota }; propria?: FormaDaNota }
   | { tipo: "numeroDeNota"; nota: number }
   | { tipo: "termo"; etiqueta: string; forma: string; sub?: string; nome: boolean };
 
 interface Marcas {
   negrito?: boolean;
   italico?: boolean;
+  /** R27c: reto no meio de um texto em itálico. */
+  reto?: boolean;
   sobrescrito?: boolean;
   subscrito?: boolean;
   versalete?: boolean;
@@ -199,7 +204,7 @@ function marcasDoWord(m: Marcas, extra: IRunOptions): IRunOptions {
   return {
     ...extra,
     ...(m.negrito ? { bold: true } : {}),
-    ...(m.italico ? { italics: true } : {}),
+    ...(m.italico ? { italics: true } : m.reto ? { italics: false } : {}),
     ...(m.sobrescrito ? { superScript: true } : {}),
     ...(m.subscrito ? { subScript: true } : {}),
     ...(m.versalete ? { smallCaps: true } : {}),
@@ -207,8 +212,43 @@ function marcasDoWord(m: Marcas, extra: IRunOptions): IRunOptions {
   };
 }
 
+/** Como um texto sai em itálico (R27c): o estilo do parágrafo já o põe, ou ele vai escrito em cada pedaço. */
+export type ComItalico = "no estilo" | "escrito";
+
+/** O texto de um enunciado em itálico: os números, os parênteses e os colchetes ficam retos, e o itálico da pessoa também. */
+function emItalico(pecas: Peca[], como: ComItalico): Peca[] {
+  return pecas.flatMap((p): Peca[] => {
+    if (p.tipo === "nota") return [{ ...p, reta: true }];
+    if (p.tipo !== "texto") return [p];
+    const { italico, ...marcas } = p.marcas;
+    if (italico) return [{ ...p, marcas: { ...marcas, reto: true } }];
+    return pedacosEmItalico(p.texto, como === "no estilo").map((x) => ({ ...p, texto: x.texto, marcas: { ...marcas, ...(x.italico === undefined ? {} : x.italico ? { italico: true } : { reto: true }) } }));
+  });
+}
+
+/** Um campo e o texto em volta dele. No meio do itálico, o que o campo mostra segue a regra do texto. */
+function referenciaDoWord(p: ReferenciaNoWord, extra: IRunOptions, italico: ComItalico | undefined): ParagraphChild[] {
+  const pedacos = (t: string): IRunOptions[] => (italico ? pedacosEmItalico(t, italico === "no estilo").map((x) => ({ ...extra, text: x.texto, ...(x.italico === undefined ? {} : { italics: x.italico }) })) : [{ text: t, ...extra }]);
+  const texto = (t: string) => pedacos(t).map((r) => new TextRun(r));
+  const filhos: ParagraphChild[] = [];
+  if (p.antes) filhos.push(...texto(p.antes));
+  // Sem itálico em volta, o campo fica como sempre foi: a forma é a do parágrafo.
+  if (p.campo) {
+    const [primeiro] = pedacos(p.texto);
+    const { text: _, ...forma } = primeiro ?? {};
+    filhos.push(...(italico || extra.italics !== undefined ? campoDoWord(p.campo, p.texto, forma, pedacos(p.texto)) : campoDoWord(p.campo, p.texto)));
+  } else {
+    const runs = texto(p.texto);
+    filhos.push(...(p.link ? [new InternalHyperlink({ anchor: p.link, children: runs })] : runs));
+  }
+  if (p.depois) filhos.push(...texto(p.depois));
+  if (p.mais) filhos.push(...referenciaDoWord(p.mais, extra, italico));
+  return filhos;
+}
+
 /** Os pedaços como filhos de um parágrafo do Word. */
-export function filhosDoWord(pecas: Peca[], e: Escrita, extra: IRunOptions = {}, aspas = new TrocaDeAspas()): ParagraphChild[] {
+export function filhosDoWord(daPessoa: Peca[], e: Escrita, extra: IRunOptions = {}, aspas = new TrocaDeAspas(), italico?: ComItalico): ParagraphChild[] {
+  const pecas = italico ? emItalico(daPessoa, italico) : daPessoa;
   const filhos: ParagraphChild[] = [];
   // R27b: sozinha no parágrafo, a equação do Word iria para o centro da linha; e duas coladas virariam uma só.
   const soFormulas = pecas.some((p) => p.tipo === "formula") && pecas.every((p) => p.tipo === "formula" || p.tipo === "termo" || (p.tipo === "texto" && !p.texto.trim()));
@@ -219,20 +259,14 @@ export function filhosDoWord(pecas: Peca[], e: Escrita, extra: IRunOptions = {},
     } else if (p.tipo === "termo") {
       if (e.termos) filhos.push(...e.termos.ocorrencia(p.etiqueta, p.forma, p.sub, p.nome));
     } else if (p.tipo === "codigo") {
-      if (p.codigo) filhos.push(new TextRun({ text: p.codigo, ...extra, ...COMO_CODIGO }));
+      if (p.codigo) filhos.push(new TextRun({ text: p.codigo, ...extra, ...COMO_CODIGO, ...(italico ? { italics: false } : {}) }));
     } else if (p.tipo === "nota") {
       filhos.push(notaDoWord(p, e));
     } else if (p.tipo === "numeroDeNota") {
       const mostrado = String(e.notas.mostrado(p.nota));
       filhos.push(e.notas.comCampo ? new SimpleField(`NOTEREF ${marcadorDaNota(p.nota)} \\h`, mostrado) : new TextRun({ text: mostrado, ...extra }));
     } else if (p.tipo === "referencia") {
-      if (p.antes) filhos.push(new TextRun({ text: p.antes, ...extra }));
-      if (p.campo) filhos.push(new SimpleField(p.campo, p.texto));
-      else {
-        const run = new TextRun({ text: p.texto, ...extra });
-        filhos.push(p.link ? new InternalHyperlink({ anchor: p.link, children: [run] }) : run);
-      }
-      if (p.depois) filhos.push(new TextRun({ text: p.depois, ...extra }));
+      filhos.push(...referenciaDoWord(p, extra, italico));
     } else {
       if (!p.texto) continue;
       const idioma = p.idioma && idiomaNoWord(p.idioma) !== idiomaNoWord(e.idioma) ? { language: { value: idiomaNoWord(p.idioma) } } : {};
@@ -260,9 +294,10 @@ function notaDoWord(p: Extract<Peca, { tipo: "nota" }>, e: Escrita): ParagraphCh
     ...(p.propria ? { spacing: entrelinha(p.propria.entrelinha), run: propria } : {}),
     children: [new TextRun({ ...propria, children: [notas.forma.sobAPrimeiraLetra ? new Tab() : " "] }), ...filhosDoWord(conteudo, e, propria)],
   });
-  const chamada = notas.fim ? new EndnoteReferenceRun({ children: [paragrafo] }) : new FootnoteReferenceRun({ children: [paragrafo] });
+  const chamadaDela = notas.fim ? new EndnoteReferenceRun({ children: [paragrafo] }) : new FootnoteReferenceRun({ children: [paragrafo] });
+  const chamada = p.reta ? chamadaReta(chamadaDela) : chamadaDela;
   return notas.comCampo ? new Bookmark({ id: marcadorDaNota(p.numero), children: [chamada] }) : chamada;
 }
 
 /** Os trechos de um texto como filhos de um parágrafo do Word. */
-export const corrido = (trechos: Trecho[], e: Escrita, extra: IRunOptions = {}, aspas?: TrocaDeAspas): ParagraphChild[] => filhosDoWord(pecasDosTrechos(trechos, e), e, extra, aspas);
+export const corrido = (trechos: Trecho[], e: Escrita, extra: IRunOptions = {}, aspas?: TrocaDeAspas, italico?: ComItalico): ParagraphChild[] => filhosDoWord(pecasDosTrechos(trechos, e), e, extra, aspas, italico);

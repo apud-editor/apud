@@ -1,0 +1,200 @@
+/* O teorema, a definição e a demonstração no texto (R27c). Regra da peça: documentos/consulta/sistema-de-design.md, "O enunciado".
+   O rótulo flutua à esquerda, e o primeiro parágrafo corre ao lado dele: na mesma linha, como na página. */
+
+.texto > .enunciado {
+  /* Por cima do parágrafo que corre ao lado, para o clique chegar ao rótulo. */
+  z-index: 1;
+  anchor-name: var(--ancora-do-enunciado, --sem-ancora);
+}
+.texto > .enunciado--com-texto {
+  float: left;
+  clear: both;
+  max-width: 100%;
+  margin: 0 0.35em 0 0;
+}
+/* Um nome comprido ocupa mais linhas que um texto curto: o bloco de baixo não sobe para o lado dele. */
+.texto > .no-enunciado--primeiro + * {
+  clear: left;
+}
+/* Antes de uma figura, de uma equação ou de uma lista, o rótulo fica na linha dele. */
+.texto > .enunciado--sozinho {
+  margin-bottom: var(--esp-6);
+}
+.texto > .enunciado::after,
+.texto > .enunciado.is-empty::before {
+  content: none;
+}
+/* "Ver elementos": a etiqueta da linha é a do enunciado ("Teorema"). A do parágrafo ao lado só vem se ele está diferente do modelo. */
+.texto.ver-elementos > .enunciado::after {
+  content: attr(data-tipo-do-enunciado);
+  /* O rótulo não tem os 8 px de folga dos outros blocos. */
+  right: calc(100% + 62px + var(--esp-8));
+}
+.texto.ver-elementos > .enunciado--com-texto + .no-enunciado--primeiro:not([data-diferente])::after,
+.texto.ver-elementos > .enunciado--com-texto:has(+ .no-enunciado--primeiro[data-diferente])::after {
+  opacity: 0;
+}
+/* Sem lugar na margem, a etiqueta sobe (moldura.css): o vão dela é o mesmo no rótulo e no parágrafo ao lado, para a linha ser uma só. */
+.md-colunas > .folha[data-sem-etiqueta] .texto.ver-elementos {
+  --vao-da-etiqueta: calc((var(--esp-2) + var(--esp-20)) / var(--md-zoom, 1));
+}
+.md-colunas > .folha[data-sem-etiqueta] .texto.ver-elementos > .enunciado--com-texto {
+  margin-top: var(--vao-da-etiqueta, 0);
+}
+.md-colunas > .folha[data-sem-etiqueta] .texto.ver-elementos > .enunciado::after {
+  right: auto;
+  left: calc(var(--esp-8) * -1);
+}
+.md-colunas > .folha[data-sem-etiqueta] .texto.ver-elementos > .enunciado--com-texto + .no-enunciado--primeiro {
+  margin-top: 0;
+  padding-top: var(--vao-da-etiqueta, 0);
+}
+.md-colunas > .folha[data-sem-etiqueta] .texto.ver-elementos > .traco-do-enunciado {
+  margin-top: 0;
+}
+.md-colunas > .folha[data-sem-etiqueta] .texto.ver-elementos > .fim-da-demonstracao--sozinho {
+  margin-top: calc(var(--esp-12) * -1);
+}
+.texto > .enunciado.is-empty {
+  display: block;
+}
+.enunciado__rotulo {
+  margin-inline: calc(var(--esp-2) * -1);
+  padding-inline: var(--esp-2);
+  border-radius: var(--canto-4);
+  font-weight: 700;
+  cursor: pointer;
+  user-select: none;
+}
+.enunciado[data-italico] .enunciado__rotulo {
+  font-style: italic;
+  font-weight: 400;
+}
+.enunciado__rotulo:hover,
+.enunciado__rotulo[aria-expanded="true"] {
+  background: var(--hover);
+}
+.enunciado__rotulo:focus-visible {
+  outline: var(--contorno-foco);
+  outline-offset: 0;
+}
+.enunciado__fecho {
+  user-select: none;
+}
+/* O nome vazio não aparece, a não ser com o cursor nele. */
+.enunciado__parenteses {
+  margin-left: 0.3em;
+}
+.enunciado[data-sem-nome]:not([data-no-nome]) .enunciado__parenteses {
+  display: none;
+}
+.enunciado__parenteses[data-postos]::before {
+  content: "(";
+}
+.enunciado__parenteses[data-postos]::after {
+  content: ")";
+}
+.enunciado[data-sem-nome] .enunciado__nome {
+  display: inline-block;
+  min-width: 1px;
+}
+.enunciado[data-sem-nome] .enunciado__nome::after {
+  content: "nome";
+  color: var(--texto-2);
+  pointer-events: none;
+}
+/* A quebra que o editor põe depois de uma citação ou de uma fórmula no fim: aqui, o fecho vem na mesma linha. */
+.enunciado__nome > br {
+  display: none;
+}
+
+/* O texto do teorema, em itálico; os algarismos e os parênteses, retos, e o destaque da pessoa também. */
+.texto > .no-enunciado--italico {
+  font-style: italic;
+}
+.texto > .no-enunciado--italico :is(em, .letra-reta) {
+  font-style: normal;
+}
+.texto > .no-enunciado--italico em .letra-reta {
+  font-style: normal;
+}
+/* A dica do primeiro parágrafo vazio fica ao lado do rótulo, e o parágrafo não muda de largura quando a primeira letra entra. */
+.texto > .no-enunciado--primeiro.is-empty {
+  display: block;
+}
+.texto > .no-enunciado.is-empty::before {
+  font-style: normal;
+}
+
+/* O marcador que sai na página ("(iii)"), reto também no meio do itálico. */
+.texto li[data-marcador]::marker {
+  content: attr(data-marcador);
+  font-style: normal;
+}
+
+/* O □ na margem direita da última linha. O vão que ele deixa no fim do texto passa para a linha de baixo quando a última está
+   cheia, e ele vai junto. */
+.fim-da-demonstracao {
+  display: inline-block;
+  width: 1.4em;
+  height: 1em;
+  vertical-align: text-bottom;
+  user-select: none;
+}
+.fim-da-demonstracao__sinal {
+  position: absolute;
+  right: var(--esp-8);
+  bottom: 0;
+  font-style: normal;
+}
+.texto > .fim-da-demonstracao--sozinho {
+  display: block;
+  width: auto;
+  height: auto;
+  margin: calc(var(--esp-12) * -1) 0 var(--esp-16);
+  text-align: right;
+}
+.fim-da-demonstracao--sozinho .fim-da-demonstracao__sinal {
+  position: static;
+}
+.texto > .fim-da-demonstracao--sozinho::after {
+  content: none;
+}
+.texto > .equacao[data-fim]::before {
+  content: attr(data-fim);
+  position: absolute;
+  right: var(--esp-10);
+  bottom: var(--esp-16);
+}
+/* O número, quando há, fica ao lado do □. */
+.texto > .equacao[data-fim] .eq-linha {
+  padding-right: calc(var(--esp-10) + 1.4em);
+}
+
+/* Onde ele começa e acaba: um traço fino, só com o cursor ou o mouse nele. */
+.texto > .no-enunciado--ultimo {
+  anchor-name: var(--ancora-do-fim, --sem-ancora);
+}
+.texto > .no-enunciado--ultimo.folha-ultima {
+  anchor-name: var(--ancora-do-fim, --sem-ancora), var(--ancora-da-folha, --sem-ancora);
+}
+.texto > .traco-do-enunciado {
+  position: absolute;
+  width: 1px;
+  margin: 0;
+  background: var(--linha);
+  opacity: 0;
+  pointer-events: none;
+}
+.texto > .traco-do-enunciado::after {
+  content: none;
+}
+.texto > .traco-do-enunciado:is([data-cursor], [data-mouse]) {
+  opacity: 1;
+}
+:where(html:not([data-movimento="reduzido"])) .traco-do-enunciado {
+  transition: opacity 0.16s var(--curva);
+}
+.tela.em-foco .traco-do-enunciado {
+  opacity: 0;
+}

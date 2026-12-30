@@ -100,6 +100,19 @@ export function opcoesDaLinha(l: LinhaDoPainel): readonly string[] {
   return l.opcoes ?? [];
 }
 
+/** Das opções de que valem várias (R27c), as que o valor escrito diz ("Observação, Demonstração"), na ordem das opções. */
+export function marcadosDaLinha(opcoes: readonly string[], valor: string): string[] {
+  const escritos = new Set(valor.split(",").map((v) => v.trim().toLocaleLowerCase("pt-BR")));
+  return opcoes.filter((o) => escritos.has(o.toLocaleLowerCase("pt-BR")));
+}
+
+/** O valor escrito depois de marcar ou desmarcar uma delas. */
+export function comOuSemUm(opcoes: readonly string[], valor: string, qual: string): string {
+  const valem = marcadosDaLinha(opcoes, valor);
+  const novos = opcoes.filter((o) => (o === qual ? !valem.includes(o) : valem.includes(o)));
+  return novos.length ? novos.join(", ") : "nenhuma";
+}
+
 /** A linha como a tela mostra. */
 export interface LinhaNaTela {
   linha: LinhaDoPainel;

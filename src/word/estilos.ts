@@ -213,7 +213,7 @@ function estilosDoIndice(forma: FormaResolvida): IParagraphStyleOptions[] {
 }
 
 /** Os estilos do trabalho, com a forma resolvida do modelo e o idioma dele; os do glossário e do índice, só quando o trabalho os tem (a forma do índice só é lida então). */
-export function estilosDoWord(forma: FormaResolvida, idioma: string | undefined, partes: { glossario?: boolean; indice?: boolean } = {}): IStylesOptions {
+export function estilosDoWord(forma: FormaResolvida, idioma: string | undefined, partes: { glossario?: boolean; indice?: boolean; enunciados?: readonly IParagraphStyleOptions[] } = {}): IStylesOptions {
   const texto = forma.texto;
   const runDoTexto = { font: nomeNoWord(texto.fonte), size: meiosPontos(texto.tamanho), language: { value: idiomaNoWord(idioma) } };
   const t = forma.titulos;
@@ -309,6 +309,8 @@ export function estilosDoWord(forma: FormaResolvida, idioma: string | undefined,
         next: "Normal",
         paragraph: { alignment: texto.alinhamento === "justificado" ? AlignmentType.JUSTIFIED : AlignmentType.LEFT, indent: { firstLine: 0 } },
       },
+      // Os tipos de enunciado que o trabalho usa (R27c; enunciados.ts).
+      ...(partes.enunciados ?? []),
       // As notas (6a-2b): a letra e a entrelinha delas, justificadas como o texto; na ABNT, as linhas seguintes
       // sob a primeira letra (o recuo deslocado e a tabulação depois do número); na APA, a nota corre.
       {

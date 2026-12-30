@@ -12,9 +12,14 @@ import type { EditorState } from "@tiptap/pm/state";
 import type { ItemDoMenu } from "../pecas/Menu";
 import type { NomeDeIcone } from "../pecas/funcoes";
 import type { PecaDaAbertura } from "../telas/pecas-da-abertura";
+import { cabeEnunciado } from "./enunciado";
 import { NOME_DE_POR_EM_PE, selecaoDeitada } from "./pagina-deitada";
+import { NOMES_DOS_ENUNCIADOS } from "../documento/enunciados";
+import type { EspecieDeEnunciado } from "../documento/modelo";
 import { NO_DA_LISTA_DE_REFERENCIAS, NO_DO_GLOSSARIO } from "../documento/tiptap";
 import { ATALHO_DA_EQUACAO, ATALHO_DA_NOTA, ATALHO_DA_TABELA, ATALHO_DO_IDIOMA, ATALHO_DO_TERMO } from "../telas/atalhos";
+
+type TipoComNome = Exclude<EspecieDeEnunciado, "outro">;
 
 /** O que o editor sabe inserir: o que o controle remoto (`comandos.inserir`) entende. */
 export type OpcaoDeInserir =
@@ -24,6 +29,9 @@ export type OpcaoDeInserir =
   | "cronograma"
   | "nota"
   | "equacao"
+  /** R27c: um teorema (a linha do menu) ou um dos outros tipos (só na "/", pelo nome). */
+  | "enunciado"
+  | `enunciado-${TipoComNome}`
   | "quebra"
   | "espaco"
   | "citacao"
@@ -73,7 +81,32 @@ export interface ItemDeInserir {
   unico?: "lista-de-referencias" | "glossario";
   /** O nome que o item ganha com o cursor já numa página deitada (R26a): ali, ele a desfaz. */
   naPaginaDeitada?: string;
+  /** Não aparece na lista, só para quem escreve o nome dele na "/" (cada tipo de enunciado, R27c). */
+  soPeloNome?: true;
 }
+
+/** R27c: cada tipo de enunciado, para quem escreve o nome dele na "/". No menu há uma linha só. */
+const TIPOS_DE_ENUNCIADO: ItemDeInserir[] = (
+  [
+    ["teorema", ["teoremas"]],
+    ["lema", ["lemas"]],
+    ["corolario", ["corolários"]],
+    ["proposicao", ["proposições"]],
+    ["definicao", ["definições"]],
+    ["exemplo", ["exemplos"]],
+    ["observacao", ["observações"]],
+    ["demonstracao", ["demonstrações", "prova"]],
+  ] as [TipoComNome, string[]][]
+).map(([especie, buscas]) => ({ id: `enunciado-${especie}`, rotulo: NOMES_DOS_ENUNCIADOS[especie], grupo: "texto", icone: "enunciado", opcao: `enunciado-${especie}`, buscas, soPeloNome: true }));
+
+/** O tipo de enunciado que a opção põe; null nas outras. A linha do menu põe um teorema. */
+export const especieDaOpcao = (o: string): EspecieDeEnunciado | null => (o === "enunciado" ? "teorema" : ehTipoDeEnunciado(o) ? (o.slice("enunciado-".length) as TipoComNome) : null);
+const ehTipoDeEnunciado = (o: string): o is `enunciado-${TipoComNome}` => TIPOS_DE_ENUNCIADO.some((i) => i.opcao === o);
+/** A opção põe um enunciado: a linha do menu ou um dos tipos. */
+export const poeEnunciado = (o: OpcaoDeInserir | ""): o is "enunciado" | `enunciado-${TipoComNome}` => especieDaOpcao(o) !== null;
+
+/** Os itens que a lista mostra aqui: num título, numa nota ou numa célula, sem o teorema (R27c). `nomes`: também os que só se acham pelo nome. */
+export const itensAqui = (situacao: SituacaoDaLista | undefined, nomes = false): ItemDeInserir[] => ITENS_DE_INSERIR.filter((i) => (nomes || !i.soPeloNome) && !(especieDaOpcao(i.opcao) && situacao?.has("sem-enunciado")));
 
 /** O nome do item agora, conforme o que há no trabalho e onde está o cursor (`jaExistem`). */
 export const rotuloDoItem = (i: ItemDeInserir, situacao: SituacaoDaLista | undefined): string => (i.naPaginaDeitada && situacao?.has("na-pagina-deitada") ? i.naPaginaDeitada : i.rotulo);
@@ -86,6 +119,9 @@ export const ITENS_DE_INSERIR: ItemDeInserir[] = [
   { id: "citacao-longa", rotulo: "Citação longa", grupo: "texto", icone: "citacao-longa", opcao: "citacao-longa", buscas: ["citacao", "recuada", "bloco", "transcricao", "mais de 3 linhas", "40 palavras"] },
   { id: "citacao-no-texto", rotulo: "Citação (@)", grupo: "texto", icone: "citar", opcao: "citacao", buscas: ["citar", "citacao", "obra", "autor", "arroba"] },
   { id: "equacao", rotulo: "Equação", grupo: "texto", icone: "equacao", atalho: ATALHO_DA_EQUACAO.texto, opcao: "equacao", buscas: ["fórmula", "matemática", "conta", "latex", "símbolo", "fração", "integral"] },
+  // R27c: na "/", quem escreve o nome de um tipo acha o tipo (as linhas de baixo), e não esta.
+  { id: "enunciado", rotulo: "Teorema, definição…", grupo: "texto", icone: "enunciado", opcao: "enunciado", buscas: ["destaque", "enunciado", "axioma", "conjectura"] },
+  ...TIPOS_DE_ENUNCIADO,
   { id: "tabela", rotulo: "Tabela", grupo: "figuras", icone: "tabela", atalho: ATALHO_DA_TABELA.texto, opcao: "tabela", buscas: ["grade", "planilha", "excel", "dados"] },
   { id: "quadro", rotulo: "Quadro", grupo: "figuras", icone: "quadro", opcao: "quadro", buscas: ["quadro de texto", "tabela de texto", "categorias", "sintese", "síntese"] },
   { id: "figura", rotulo: "Figura", grupo: "figuras", icone: "figura", opcao: "imagem", buscas: ["imagem", "foto", "grafico", "gráfico", "ilustracao", "ilustração", "desenho"] },
@@ -109,12 +145,14 @@ export const ITENS_DE_INSERIR: ItemDeInserir[] = [
   { id: "indice-remissivo", rotulo: "Índice remissivo", grupo: "partes", icone: "indice-remissivo", opcao: "indice-remissivo", buscas: ["indice", "índice", "remissivo", "onomastico", "onomástico", "assuntos", "nomes", "remissiva"] },
 ];
 
-/** O que a lista precisa saber do trabalho: os itens de um só que já existem e se o cursor está numa página deitada. */
-export type SituacaoDaLista = ReadonlySet<NonNullable<ItemDeInserir["unico"]> | "na-pagina-deitada">;
+type NaSituacao = NonNullable<ItemDeInserir["unico"]> | "na-pagina-deitada" | "sem-enunciado";
+/** O que a lista precisa saber do trabalho: os itens de um só que já existem, se o cursor está numa página deitada e se ali não cabe um teorema. */
+export type SituacaoDaLista = ReadonlySet<NaSituacao>;
 
-/** O que, entre os itens de um só, já existe no trabalho; e "na-pagina-deitada", quando o cursor está numa (R26a). */
+/** O que, entre os itens de um só, já existe no trabalho; "na-pagina-deitada", quando o cursor está numa (R26a); "sem-enunciado", num título ou numa célula (R27c). */
 export function jaExistem(estado: EditorState): SituacaoDaLista {
-  const achados = new Set<NonNullable<ItemDeInserir["unico"]> | "na-pagina-deitada">();
+  const achados = new Set<NaSituacao>();
+  if (!cabeEnunciado(estado)) achados.add("sem-enunciado");
   if (selecaoDeitada(estado)) achados.add("na-pagina-deitada");
   estado.doc.forEach((no) => {
     if (no.type.name === NO_DA_LISTA_DE_REFERENCIAS) achados.add("lista-de-referencias");
@@ -153,7 +191,7 @@ export interface ComoMontar {
 export function itensDoMenuDeInserir({ existentes, podeCitar = true, somente, naSeta, marcado, aoEscolher, abertura }: ComoMontar): ItemDoMenu[] {
   const saida: ItemDoMenu[] = [];
   for (const grupo of GRUPOS_DE_INSERIR) {
-    const doGrupo = ITENS_DE_INSERIR.filter((i) => i.grupo === grupo.id && (podeCitar || i.opcao !== "citacao") && (!somente || somente.includes(i.id)));
+    const doGrupo = itensAqui(existentes, !!somente).filter((i) => i.grupo === grupo.id && (podeCitar || i.opcao !== "citacao") && (!somente || somente.includes(i.id)));
     if (!doGrupo.length) continue;
     saida.push({ tipo: "grupo", id: `grupo-${grupo.id}`, rotulo: grupo.rotulo });
     for (const i of doGrupo) {

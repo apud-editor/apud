@@ -5,7 +5,7 @@ import { escreverArquivo, escreverConferido, lerArquivo, TextoQueNaoAbre, VERSAO
 import { oQueMudou } from "../modelos/mudou";
 import { adicionarAAbertura, documentoVazio, FIM_DA_ABERTURA, VERSAO_DO_FORMATO, type Bloco, type Figura, type Imagem, type Referencia, type TrechoDaReferencia } from "../documento/modelo";
 import { estilosEmbutidos, modeloEmbutido } from "../modelos/embutidos";
-import { ajustesDaVersao24, modeloDoArquivo, modeloParaArquivo, REGRAS_NOVAS_DA_5C, REGRAS_NOVAS_DA_5D, PROPRIEDADES_NOVAS_DA_5D_1B, PROPRIEDADES_NOVAS_DA_5D_3, PROPRIEDADES_NOVAS_DA_R26B, PROPRIEDADES_NOVAS_DA_R27A, PROPRIEDADES_NOVAS_DA_R27A_2, PROPRIEDADES_NOVAS_DA_14A, PROPRIEDADES_NOVAS_DA_14D_1, PROPRIEDADES_NOVAS_DA_14D_2, PROPRIEDADES_NOVAS_DA_3N_1A, PROPRIEDADES_NOVAS_DA_3N_1B, PROPRIEDADES_NOVAS_DA_3N_2A, PROPRIEDADES_NOVAS_DA_3N_2B, PROPRIEDADES_NOVAS_DA_3N_3A, ESPACOS_QUE_VINHAM_DO_TEXTO, REGRAS_DE_SEPARADOR, REGRAS_LATINAS_DA_14D_2, separadoresDaVersao43, REGRA_LIGADA_NA_14A, REGRAS_QUE_VIRARAM_UMA } from "../modelos/arquivo";
+import { ajustesDaVersao24, modeloDoArquivo, modeloParaArquivo, REGRAS_NOVAS_DA_5C, REGRAS_NOVAS_DA_5D, PROPRIEDADES_NOVAS_DA_5D_1B, PROPRIEDADES_NOVAS_DA_5D_3, PROPRIEDADES_NOVAS_DA_R26B, PROPRIEDADES_NOVAS_DA_R27A, PROPRIEDADES_NOVAS_DA_R27A_2, PROPRIEDADES_NOVAS_DA_R27C, PROPRIEDADES_NOVAS_DA_14A, PROPRIEDADES_NOVAS_DA_14D_1, PROPRIEDADES_NOVAS_DA_14D_2, PROPRIEDADES_NOVAS_DA_3N_1A, PROPRIEDADES_NOVAS_DA_3N_1B, PROPRIEDADES_NOVAS_DA_3N_2A, PROPRIEDADES_NOVAS_DA_3N_2B, PROPRIEDADES_NOVAS_DA_3N_3A, ESPACOS_QUE_VINHAM_DO_TEXTO, REGRAS_DE_SEPARADOR, REGRAS_LATINAS_DA_14D_2, separadoresDaVersao43, REGRA_LIGADA_NA_14A, REGRAS_QUE_VIRARAM_UMA } from "../modelos/arquivo";
 import { regraDeCitacao } from "../modelos/citacoes";
 import { modeloComAjustes } from "../modelos/ajustes";
 import { aberturaDoTrabalho, comAberturaDoTrabalho, naListaDoTrabalho, type DocumentoDeAntes } from "../forma/abertura-na-lista";
@@ -128,8 +128,8 @@ const DA_3N_2B = new Set(PROPRIEDADES_NOVAS_DA_3N_2B.map(([e, n]) => `${e} › $
 const DA_3N_2C = new Set(ESPACOS_QUE_VINHAM_DO_TEXTO.map(([e, n]) => `${e} › ${n}`));
 /** As tabelas de Idiomas (3n-3a, versão 46), no valor do Em branco. */
 const DA_3N_3A = new Set(PROPRIEDADES_NOVAS_DA_3N_3A.map(([e, n]) => `${e} › ${n}`));
-/** As opções da figura com partes (R26b, versão 59) e as das equações (R27a-1, versão 60; R27a-2, versão 61), no valor do Em branco. */
-const DA_R26B = new Set([...PROPRIEDADES_NOVAS_DA_R26B, ...PROPRIEDADES_NOVAS_DA_R27A, ...PROPRIEDADES_NOVAS_DA_R27A_2].map(([e, n]) => `${e} › ${n}`));
+/** As opções da figura com partes (R26b, versão 59) e as das equações (R27a-1, versão 60; R27a-2, versão 61) e dos teoremas (R27c, versão 62), no valor do Em branco. */
+const DA_R26B = new Set([...PROPRIEDADES_NOVAS_DA_R26B, ...PROPRIEDADES_NOVAS_DA_R27A, ...PROPRIEDADES_NOVAS_DA_R27A_2, ...PROPRIEDADES_NOVAS_DA_R27C].map(([e, n]) => `${e} › ${n}`));
 /** O modelo regravado sem as opções da figura com partes e das equações, que nenhum arquivo até a 58 tinha. */
 function semAR26b<M extends { valores: Record<string, Record<string, unknown>> }>(m: M): M {
   const valores: Record<string, Record<string, unknown>> = {};
@@ -1041,7 +1041,7 @@ describe("formato do arquivo .apud", () => {
     expect(comPartes((a) => (a.documento.blocos[1].id = "com espaço")).ok).toBe(false);
     expect(comPartes((a) => a.documento.blocos.push({ tipo: "tabela", id: "il-1", linhas: [[[]]], cabecalho: 0, titulo: [], fonte: [] }))).toEqual({
       ok: false,
-      erro: "o bloco 7 do texto usa o mesmo código de outra figura, tabela, equação ou seção (il-1)",
+      erro: "o bloco 7 do texto usa o mesmo código de outra figura, tabela, equação, seção, teorema ou item (il-1)",
     });
     expect(comPartes((a) => (a.documento.blocos[2].excecoes = { alinhamento: "centralizado" })).ok).toBe(false);
     expect(comPartes((a) => (a.documento.blocos[3].termos = [{ termo: [{ citacao: {} }], definicao: [] }])).ok).toBe(false);
@@ -3585,6 +3585,8 @@ describe("os exemplos da versão 60 (R27a-2): os trabalhos de antes do editor de
       const depois = JSON.parse(regravado);
       expect(depois.modelo.valores.equacoes["parágrafo depois da equação"].valor).toBe("sem recuo quando começa com letra minúscula");
       delete depois.modelo.valores.equacoes["parágrafo depois da equação"];
+      expect(Object.keys(depois.modelo.valores.enunciados).sort()).toEqual(PROPRIEDADES_NOVAS_DA_R27C.map(([, nome]) => nome).sort());
+      delete depois.modelo.valores.enunciados;
       const antes = JSON.parse(texto);
       expect(depois.modelo).toEqual(antes.modelo);
       expect({ ...depois.documento, versao: 60 }).toEqual(antes.documento);
@@ -3593,5 +3595,76 @@ describe("os exemplos da versão 60 (R27a-2): os trabalhos de antes do editor de
 
   it("abrir não pergunta nada", () => {
     for (const [nome, modelo] of [["trabalho-de-teste-versao-60", "abnt.txt"], ["titulo-capitulos-apa-versao-60", "apa.txt"]]) expect(oQueMudou(abrir(nome).t.modelo, carregarModelo(modelo))?.perguntar ?? [], nome).toEqual([]);
+  });
+});
+
+describe("os exemplos da versão 61 (R27c): os trabalhos de antes dos teoremas abrem como estão, com o mesmo PDF, Word e Markdown", () => {
+  // Gravados pelo Apud da R27b (main em efc118c, 30/12/2026): os três da 60, regravados, com o recuo depois da equação em uso.
+  const pasta = join(import.meta.dirname, "exemplos");
+  const nomes = ["trabalho-de-teste-versao-61", "titulo-capitulos-apa-versao-61", "duas-colunas-versao-61"];
+  const abrir = (nome: string) => {
+    const texto = readFileSync(join(pasta, `${nome}.apud`), "utf8");
+    const r = lerArquivo(texto);
+    if (!r.ok) throw new Error(r.erro);
+    const t = r.trabalho;
+    const n = normaDoTrabalho(t.modelo, estilosEmbutidos(), t.ajustes[t.modelo.identificacao.nome] ?? {}, t.documento.dados.idioma);
+    return { texto, r, t, n, opcoes: { titulo: t.nome, csl: n.csl } };
+  };
+  const deAntes = (nome: string, extensao: string) => readFileSync(join(pasta, `${nome}.${extensao}`), "utf8");
+
+  for (const nome of nomes) {
+    it(`${nome}: as três saídas`, async () => {
+      const { r, t, n, opcoes } = abrir(nome);
+      expect(r.versaoDoArquivo).toBe(61);
+      expect(documentoParaTypstComLista(t.documento, n.modelo, opcoes)).toBe(deAntes(nome, "typ"));
+      expect(await gabaritoDo({ doc: t.documento, modelo: n.modelo, opcoes })).toBe(deAntes(nome, "word.xml"));
+      expect(documentoParaMarkdownComLista(t.documento, n.modelo, { csl: n.csl }).texto).toBe(deAntes(nome, "md"));
+    }, 60_000);
+
+    it(`${nome}: regravado abre igual, e a cópia do modelo só ganha as opções dos teoremas`, () => {
+      const { texto, r, t } = abrir(nome);
+      const regravado = escreverArquivo(t);
+      expect(JSON.parse(regravado).versao).toBe(VERSAO_DO_ARQUIVO);
+      expect(lerArquivo(regravado)).toEqual({ ...r, versaoDoArquivo: VERSAO_DO_ARQUIVO });
+      const depois = JSON.parse(regravado);
+      expect(Object.keys(depois.modelo.valores.enunciados).sort()).toEqual(PROPRIEDADES_NOVAS_DA_R27C.map(([, nome]) => nome).sort());
+      delete depois.modelo.valores.enunciados;
+      const antes = JSON.parse(texto);
+      expect(depois.modelo).toEqual(antes.modelo);
+      expect({ ...depois.documento, versao: 61 }).toEqual(antes.documento);
+    });
+  }
+
+  it("abrir não pergunta nada", () => {
+    for (const [nome, modelo] of [["trabalho-de-teste-versao-61", "abnt.txt"], ["titulo-capitulos-apa-versao-61", "apa.txt"]]) expect(oQueMudou(abrir(nome).t.modelo, carregarModelo(modelo))?.perguntar ?? [], nome).toEqual([]);
+  });
+
+  /** O arquivo da 61 com estes blocos no fim, dito da versão que se quer. */
+  const com = (versao: number, blocos: unknown[]) => {
+    const j = JSON.parse(readFileSync(join(pasta, "trabalho-de-teste-versao-61.apud"), "utf8"));
+    j.versao = versao;
+    j.documento.versao = versao;
+    j.documento.blocos = [...j.documento.blocos.filter((b: { tipo: string }) => b.tipo !== "indice"), ...blocos];
+    return lerArquivo(JSON.stringify(j));
+  };
+  const rotulo = { tipo: "enunciado", especie: "teorema", id: "enu-a1", trechos: [{ texto: "Banach, " }, { formula: "x" }] };
+  const texto = { tipo: "paragrafo", noEnunciado: true, trechos: [{ texto: "Vale." }] };
+  const itens = { tipo: "lista", noEnunciado: true, sequencia: true, itens: [{ id: "item-a1", trechos: [{ texto: "um" }] }, { trechos: [{ texto: "dois" }] }] };
+
+  it("salvar e abrir guarda o tipo, o nome, o número, os códigos e quem é dele; dito da 61, o arquivo está estragado", () => {
+    expect(com(61, [rotulo, texto]).ok).toBe(false);
+    const blocos = [rotulo, texto, itens, { tipo: "enunciado", especie: "outro", outro: "Conjectura", comNumero: false, trechos: [] }, texto];
+    const r = com(62, blocos);
+    if (!r.ok) throw new Error(r.erro);
+    expect(r.trabalho.documento.blocos.slice(-5)).toEqual(blocos);
+    expect(lerArquivo(escreverArquivo(r.trabalho))).toEqual({ ...r, versaoDoArquivo: VERSAO_DO_ARQUIVO });
+  });
+
+  it("um enunciado que não faz sentido no arquivo está estragado", () => {
+    for (const mal of [{ especie: "axioma" }, { especie: "outro" }, { especie: "outro", outro: 3 }, { comNumero: "sim" }, { trechos: "Banach" }, { trechos: undefined }, { id: "" }]) expect(com(62, [{ ...rotulo, ...mal }, texto]).ok, JSON.stringify(mal)).toBe(false);
+    expect(com(62, [rotulo, { ...texto, noEnunciado: false }]).ok).toBe(false);
+    // O mesmo código em dois itens, ou num item e no rótulo: a referência não saberia para onde ir.
+    expect(com(62, [rotulo, { ...itens, itens: [itens.itens[0], itens.itens[0]] }]).ok).toBe(false);
+    expect(com(62, [rotulo, { ...itens, itens: [{ ...itens.itens[0], id: "enu-a1" }] }]).ok).toBe(false);
   });
 });

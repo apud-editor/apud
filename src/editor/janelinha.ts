@@ -407,10 +407,10 @@ export function linhasDaJanelinha(modelo: ModeloResolvido, tipoDeTrabalho: TipoD
       const x = v(propriedade)?.valor;
       return x?.tipo === "medida" ? x.numero : undefined;
     };
-    // O marcador é um molde: "a)" (letras), "1." (números) ou um sinal fixo ("•").
+    // O marcador é um molde: "a)" (letras), "1." (números), "(i)" (romanos, R27c) ou um sinal fixo ("•").
     const propriedadeDoMarcador = bloco.sequencia ? "marcador em sequência" : "marcador sem sequência";
     const marcador = v(propriedadeDoMarcador)?.texto;
-    const marcadores = bloco.sequencia ? ["1.", "1)", "a)"] : ["•", "–", "a)"];
+    const marcadores = bloco.sequencia ? ["1.", "1)", "a)", "(i)"] : ["•", "–", "a)"];
     linhas.push(opcoes("Marcador", propriedadeDoMarcador, marcadores.map((m) => ({ rotulo: m, escrito: m, ativa: marcador === m }))));
     linhas.push(linhaDeEntrelinha(v("entrelinha")?.valor));
     const recuo = medida("recuo à esquerda");

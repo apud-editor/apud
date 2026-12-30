@@ -7,7 +7,7 @@
 //                 Os dois "/sem-haste" são o mesmo desenho sem a haste do "+" (Tirar a linha, Tirar a coluna).
 //  - "desenhado:*" os do Apud (Destravado, Preferências, Juntar células, Separar células; na R6h-2, a Paleta, que é o contorno
 //                 da `palette` da Iconoir com cinco pontos cheios, porque os pontinhos de traço da original quase somem a 20 px; na R6n-1, a Alça, seis pontos cheios como o ⠿ de antes, que a Iconoir não tem; na R6a, o Sobrescrito e o
-//                 Negrito, que é o `bold` da Iconoir com o traço de 2,5; na R8g, o Modo foco, a barra de destaque, e o Mais (⋯), três pontos cheios de 3 px no lugar dos de 2 px da Iconoir; na R14g, a Nota de rodapé e a Quebra de página; na R26a, a Página deitada, que é a `empty-page` da Iconoir virada; na R27a-2, a Matriz, Pôr na frase e Pôr em linha própria), no mesmo traço.
+//                 Negrito, que é o `bold` da Iconoir com o traço de 2,5; na R8g, o Modo foco, a barra de destaque, e o Mais (⋯), três pontos cheios de 3 px no lugar dos de 2 px da Iconoir; na R14g, a Nota de rodapé e a Quebra de página; na R26a, a Página deitada, que é a `empty-page` da Iconoir virada; na R27a-2, a Matriz, Pôr na frase e Pôr em linha própria; na R27c, o Enunciado: o rótulo em negrito, o texto e o quadrado do fim), no mesmo traço.
 // O texto das duas licenças está em LICENCAS-DOS-ICONES.txt, ao lado deste arquivo.
 // Quem desenha: o componente Icone (Icone.tsx), com stroke="currentColor", pontas e cantos redondos, sem preenchimento.
 
@@ -143,6 +143,7 @@ export const TRACOS: Record<string, readonly Traco[]> = {
   "iconoir:sigma-function": [{ t: "path", d: "M4 4L12 4L20 4V7" },{ t: "path", d: "M4 20H12H20V17" },{ t: "path", d: "M4 20L12 12L4 4" }],
   "iconoir:code": [{ t: "path", d: "M13.5 6L10 18.5" },{ t: "path", d: "M6.5 8.5L3 12L6.5 15.5" },{ t: "path", d: "M17.5 8.5L21 12L17.5 15.5" }],
   "iconoir:playlist-plus": [{ t: "path", d: "M18 18H20M22 18H20M20 18V16M20 18V20" },{ t: "path", d: "M2 11L20 11" },{ t: "path", d: "M2 17L14 17" },{ t: "path", d: "M2 5L20 5" }],
+  "desenhado:enunciado": [{ t: "path", d: "M3 6H10", strokeWidth: "3" },{ t: "path", d: "M14 6H21M3 12H21M3 18H13" },{ t: "rect", x: "16.75", y: "15.75", width: "4.25", height: "4.25", rx: "0.6" }],
   "desenhado:matriz": [{ t: "rect", x: "3", y: "3", width: "18", height: "18", rx: "1.2" },{ t: "path", d: "M9 3V21M15 3V21M3 9H21M3 15H21" }],
   "desenhado:por-na-frase": [{ t: "path", d: "M3 6H21M3 18H15" },{ t: "path", d: "M3 12H7M17 12H21" },{ t: "path", d: "M10 12H14", strokeWidth: "3" }],
   "desenhado:por-em-linha-propria": [{ t: "path", d: "M3 5H21M3 19H21" },{ t: "path", d: "M8.5 12H15.5", strokeWidth: "3" }],

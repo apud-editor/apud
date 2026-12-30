@@ -128,7 +128,7 @@ import type { FormaDasNotas } from "../forma/notas";
 import type { FormaDaBanca, FormaDaNotaDoAutor } from "../forma/folhas";
 import { avisoDoBlocoQueNaoSai, BLOCOS_DO_TYPST, type AvisoDoConversor } from "../forma/blocos";
 import { elementosQueSaem, paginasDaAbertura } from "../forma/folhas-da-abertura";
-import { textoDe } from "../documento/lista";
+import { comTexto, textoDe } from "../documento/lista";
 import { ehCapitulo, tituloDoComecoDe } from "../documento/titulo-do-comeco";
 import { folhaArrumada, tituloESubtitulo, type PecaVisivel, type TrechoDaFolha } from "../forma/folha-em-faixas";
 import { paginaImpressa, paginaNaoContadaSai, type LugarDoNumero, type ParteDaNumeracao } from "../forma/pagina";
@@ -144,7 +144,9 @@ import {
   type ListaDaIlustracao,
   type NumeroDaIlustracao,
 } from "../modelos/ilustracoes";
-import { alvosDoTrabalho, semOAlvo } from "../modelos/alvos";
+import { alvosDoTrabalho, semOAlvo, type BlocoApontado } from "../modelos/alvos";
+import { fechoDoRotulo, nomePedeParenteses, type NumeroDoEnunciado } from "../modelos/enunciados";
+import { prepararEnunciados, ultimoTextoDaLista, ultimoTextoDoBloco, type PapelNoEnunciado } from "../percurso/enunciados";
 import { formaDasEquacoes, numerarEquacoes, numeroNaEquacao, semRecuoDepoisDaEquacao, type FormaDasEquacoes, type NumeroDaEquacao } from "../modelos/equacoes";
 import { formulaVazia, lerFormula, semCifroes } from "../equacoes/ler";
 import { formulaEmTexto } from "../equacoes/texto";
@@ -346,6 +348,9 @@ interface Medidas {
   notasComExcecao: Map<NotaDeRodape, string>;
   /** O número de cada figura e tabela, na ordem do texto (modelos/ilustracoes.ts, a mesma conta do editor). */
   numeros: Map<Bloco, NumeroDaIlustracao>;
+  /** R27c: o que cada bloco é no enunciado dele, e a marca do rótulo ou do item que alguém aponta. */
+  enunciados: Map<Bloco, PapelNoEnunciado>;
+  etiquetasDosEnunciados: Map<BlocoApontado | ItemDeLista, string>;
   /** O número de cada equação em linha própria e a marca dela (R27a-1). */
   equacoes: Map<Bloco, NumeroDaEquacao & { marca: string }>;
   formaDasEquacoes: FormaDasEquacoes;
@@ -432,11 +437,14 @@ function legendaTypst(l: FormaDaLegenda): Pick<Ilustracoes, "identificacaoEmbaix
 }
 
 /** Escreve o código Typst do trabalho. */
-export function documentoParaTypst(doc: Documento, modeloDoTrabalho: ModeloResolvido, opcoes: OpcoesDoConversor = {}): string {
+export function documentoParaTypst(original: Documento, modeloDoTrabalho: ModeloResolvido, opcoes: OpcoesDoConversor = {}): string {
   // 3n-3a: o texto todo no idioma do trabalho (as palavras do modelo pela tabela do idioma; em português, o próprio modelo).
   // 6a-1: a forma resolvida do modelo, já no idioma do trabalho (3n-3a; em português, o próprio modelo).
-  const forma = formaResolvida(modeloDoTrabalho, doc.dados.idioma);
+  const forma = formaResolvida(modeloDoTrabalho, original.dados.idioma);
   const modelo = forma.modelo;
+  // R27c: o rótulo de cada enunciado é, daqui em diante, um parágrafo; quem segue a ordem das citações lê o original.
+  const enunciados = prepararEnunciados(textoDe(original), modelo);
+  const doc = enunciados.numeros.length || original.blocos.some((b) => b.tipo === "enunciado") ? comTexto(original, enunciados.blocos) : original;
   const idioma = idiomaDoApud(doc.dados.idioma);
   const k = forma.texto.entrelinha;
   const entre = `${numero((k - 1) * LINHA_SIMPLES)}em`;
@@ -457,7 +465,7 @@ export function documentoParaTypst(doc: Documento, modeloDoTrabalho: ModeloResol
   // Figuras e tabelas: o número de cada uma, na ordem do texto (etapa 3g). Uma lista sem nada não sai.
   const numeros = numerarIlustracoes(doTexto, modelo);
   // As equações em linha própria (R27a-1): o número e a marca de cada uma.
-  const equacoes = new Map(numerarEquacoes(doTexto, modelo).map((n, k) => [n.bloco as Bloco, { ...n, marca: `apud-equacao-${k + 1}` }]));
+  const equacoes = new Map(numerarEquacoes(textoDe(original), modelo).map((n, k) => [n.bloco as Bloco, { ...n, marca: `apud-equacao-${k + 1}` }]));
   const elementos = elementosQueSaem(doc, modelo);
   // ABNT: o número só aparece a partir da primeira folha do texto. APA: desde a página de título.
   const esconderAteOTexto = elementos.length > 0 && forma.pagina.numeroSoNoTexto;
@@ -544,7 +552,7 @@ export function documentoParaTypst(doc: Documento, modeloDoTrabalho: ModeloResol
   // A etiqueta de cada figura e tabela, quando alguém precisa dela (etapa 3g).
   const comListas = elementos.some((el) => el.tipo === "listaDeIlustracoes" || el.tipo === "listaDeTabelas");
   // Também a referência que só existe numa nota de rodapé (14c): sem a etiqueta, o Typst não acharia o alvo.
-  const alvos = alvosDoTrabalho(doc, modelo);
+  const alvos = alvosDoTrabalho(original, modelo);
   const etiquetas = new Map<Bloco, string>(comListas || alvos.temReferencias ? numeros.map((n, k) => [n.bloco, `apud-ilustracao-${k + 1}`]) : []);
   const dentroDeParte = blocosDentroDeParte(doc);
   const doComeco = tituloDoComecoDe(doc);
@@ -577,7 +585,9 @@ export function documentoParaTypst(doc: Documento, modeloDoTrabalho: ModeloResol
     numeros: new Map(numeros.map((n) => [n.bloco, n])),
     equacoes,
     formaDasEquacoes: formaDasEquacoes(modelo),
-    semRecuo: semRecuoDepoisDaEquacao(doTexto, modelo),
+    semRecuo: semRecuoDepoisDaEquacao(textoDe(original), modelo),
+    enunciados: enunciados.papeis,
+    etiquetasDosEnunciados: new Map([...alvos.enunciadosApontados].map(([alvo, k]) => [alvo, `apud-enunciado-${k}`])),
     marcasDasTabelas: marcasDasTabelas(numeros),
     etiquetas,
     letras: letrasDasPartes(doTexto),
@@ -598,7 +608,7 @@ export function documentoParaTypst(doc: Documento, modeloDoTrabalho: ModeloResol
 
   // As citações são montadas na ordem do texto (algumas regras dependem da primeira citação).
   // Num estilo importado (4a-3b), elas chegam prontas do processador, e cada uma é achada pela própria citação.
-  const motor = comAsCitacoesProntas(criarMotor(doc, perfilDeCitacoes(modelo)), doc, opcoes.citacoes);
+  const motor = comAsCitacoesProntas(criarMotor(original, perfilDeCitacoes(modelo)), original, opcoes.citacoes);
   // As imagens do trabalho e a logo que o modelo traz (4a-4).
   const imagens = imagensDoTrabalho(doc, modelo);
   const caminhos = caminhosDasImagens(doc, modelo);
@@ -628,13 +638,14 @@ export function documentoParaTypst(doc: Documento, modeloDoTrabalho: ModeloResol
     formaDasNotas,
     notasDeFim: { contagem: 0, numeros: new Map(), entradas: [] },
     formulasDosTitulos: [],
-    ...(doTexto.some((b) => b.tipo === "indice") ? { termos: etiquetasDoIndice(doTexto) } : {}),
+    ...(doTexto.some((b) => b.tipo === "indice") ? { termos: etiquetasDoIndice(textoDe(original)) } : {}),
     referencia: (r) => {
       const { texto: escrito, alvo } = alvos.daReferencia(r);
       const t = escaparTexto(escrito);
       // A equação sem fórmula não sai e não tem marca. Cada linha da equação tem a sua.
       const daEquacao = alvo && equacoes.get(alvo.bloco)?.marca;
-      const etiqueta = daEquacao ? `${daEquacao}-${alvo.equacao?.linha ?? 0}` : alvo && (medidas.etiquetasDasSecoes.get(alvo.bloco) ?? etiquetas.get(alvo.bloco));
+      const doEnunciado = alvo && medidas.etiquetasDosEnunciados.get(alvo.item ?? alvo.bloco);
+      const etiqueta = doEnunciado ? doEnunciado : daEquacao ? `${daEquacao}-${alvo.equacao?.linha ?? 0}` : alvo && (medidas.etiquetasDasSecoes.get(alvo.bloco) ?? etiquetas.get(alvo.bloco));
       // Um link para a figura, a tabela ou o título (a etiqueta pode se repetir na tabela que passa de página: vale a primeira).
       return etiqueta ? `#context link(query(<${etiqueta}>).first().location())[${t}]` : t;
     },
@@ -688,7 +699,7 @@ export function documentoParaTypst(doc: Documento, modeloDoTrabalho: ModeloResol
   // Etapa 3k-1a: em frente e verso, a seção primária (e as partes depois do texto) começa numa página ímpar.
   const paginaNovaDaSecaoPrimaria = impressa.secaoPrimariaEmPaginaImpar ? PAGINA_NOVA_IMPAR : PAGINA_NOVA;
   const marcar = (i: number) => {
-    if (opcoes.marcarBlocos) l(`#metadata(${i}) <${MARCA_DO_BLOCO}>`);
+    if (opcoes.marcarBlocos) l(`#metadata(${enunciados.indices[i]}) <${MARCA_DO_BLOCO}>`);
   };
   // R23: com a hifenização, só o texto justificado se parte (`auto` é isto no Typst). Ela começa aqui, depois da
   // Abertura; os títulos, as figuras, as tabelas e a epígrafe voltam a ficar inteiros (`semPartir`), e o resumo e as
@@ -741,7 +752,7 @@ export function documentoParaTypst(doc: Documento, modeloDoTrabalho: ModeloResol
     // 6a-1 (decisão 33): um tipo de bloco que este conversor não sabe escrever (as equações, depois da V2)
     // não sai, e a exportação continua; quem exporta recebe o aviso.
     if (!BLOCOS_DO_TYPST.has(b.tipo)) {
-      opcoes.avisar?.(avisoDoBlocoQueNaoSai(i, b.tipo, "PDF"));
+      opcoes.avisar?.(avisoDoBlocoQueNaoSai(enunciados.indices[i], b.tipo, "PDF"));
       l(`// O bloco ${i + 1} (${String(b.tipo).replace(/[^\p{L}\p{N}]/gu, "")}): este conversor ainda não o escreve.`);
       continue;
     }
@@ -785,7 +796,7 @@ export function documentoParaTypst(doc: Documento, modeloDoTrabalho: ModeloResol
       i++;
       continue;
     }
-    const s = blocoParaTypst(b, b.deitada ? medidasDeitadas : medidas, escrita);
+    const s = comOFimEmbaixo(blocoParaTypst(b, b.deitada ? medidasDeitadas : medidas, escrita), b, medidas);
     // No começo da folha, a quebra é a que ela já faz, e a página em branco já é uma página inteira: dentro da folha, as duas
     // deixariam outra página em branco antes delas.
     const jaMudaDePagina = !folhaAberta && (b.tipo === "quebra" || b.tipo === "paginaEmBranco");
@@ -799,6 +810,9 @@ export function documentoParaTypst(doc: Documento, modeloDoTrabalho: ModeloResol
       // Logo depois da folha, a quebra é a que já houve: a página continua por começar.
       const porComecar: boolean = depoisDaFolha && b.tipo === "quebra";
       escreverNaFolha(jaMudaDePagina ? undefined : b.deitada, () => {
+        // O rótulo que sai no começo do parágrafo está na mesma página que ele.
+        const papel = enunciados.papeis.get(b);
+        if (papel?.rotulo === "no começo") marcar(enunciados.indices.indexOf(papel.e.indice));
         marcar(i);
         l(s);
       });
@@ -817,6 +831,7 @@ export function documentoParaTypst(doc: Documento, modeloDoTrabalho: ModeloResol
   if (usa(SUBLINHADO)) {
     linhas.splice(depoisDasRegrasDoTexto, 0, ...REGRAS_DO_SUBLINHADO, ...(usa(SUBLINHADO_BAIXO) ? [REGRA_DO_SUBLINHADO_BAIXO] : []));
   }
+  if (enunciados.numeros.length) linhas.splice(depoisDasRegrasDoTexto, 0, ...ajudasDosEnunciados(enunciados.numeros));
   if (usa(SUBSCRITO)) linhas.splice(depoisDasRegrasDoTexto, 0, REGRA_DO_SUBSCRITO);
   // R27a-1: as letras de matemática e as ajudas só entram no trabalho que tem fórmula (o motor carrega as letras por elas).
   if (equacoes.size || linhas.some((x) => x.includes("apud-formula"))) {
@@ -826,7 +841,9 @@ export function documentoParaTypst(doc: Documento, modeloDoTrabalho: ModeloResol
       fora: `${entre} + ${FOLGA_DA_EQUACAO}`,
       ...medidas.formaDasEquacoes,
     };
-    linhas.splice(depoisDasRegrasDoTexto, 0, ...ajudasDaFormula(ajudas), ...(equacoes.size ? [ajudaDaEquacao(ajudas)] : []), ...escrita.formulasDosTitulos);
+    // R27c: o sinal do fim da demonstração na linha da equação. Sem ele, a ajuda é a de antes.
+    const comFim = enunciados.numeros.some((e) => e.fim);
+    linhas.splice(depoisDasRegrasDoTexto, 0, ...ajudasDaFormula(ajudas), ...(equacoes.size ? [ajudaDaEquacao({ ...ajudas, comFim })] : []), ...escrita.formulasDosTitulos);
   }
   return linhas.join("\n") + "\n";
 }
@@ -2269,7 +2286,11 @@ function blocoParaTypst(b: Bloco, m: Medidas, e: Escrita): string {
       if (!temConteudo(b.trechos)) return "";
       const doModelo = formaDoParagrafo(m.modelo, "paragrafo", b.excecoes);
       const forma = m.semRecuo.has(b) ? { ...doModelo, recuo: SEM_RECUO } : doModelo;
-      return noBlocoDoParagrafo(b, forma, paragrafoComForma(trechosParaTypst(b.trechos, e), forma, m), m);
+      const papel = m.enunciados.get(b);
+      const rotulo = papel?.rotulo ? rotuloParaTypst(papel.e, m, e) : "";
+      // O rótulo sozinho na linha fica preso ao que vem embaixo.
+      if (papel?.rotulo === "sozinho") return noBlocoDoParagrafo(b, forma, `#block(above: ${m.entre}, below: ${m.entre}, sticky: true)[\n${paragrafoComForma(`#par[${rotulo}]`, forma, m)}]\n`, m);
+      return noBlocoDoParagrafo(b, forma, paragrafoComForma(`${rotulo && `${rotulo} `}${noEnunciado(trechosParaTypst(b.trechos, e), b, m, b.trechos)}`, forma, m), m);
     }
     case "titulo": {
       if (!temConteudo(b.trechos)) return "";
@@ -2316,6 +2337,9 @@ function blocoParaTypst(b: Bloco, m: Medidas, e: Escrita): string {
       return nasDuasColunas(b, semPartir(figuraParaTypst(b, m, e), m), m);
     case "equacao":
       return equacaoParaTypst(b, m);
+    // R27c: o rótulo já virou um parágrafo (percurso/enunciados.ts).
+    case "enunciado":
+      return "";
     case "tabela":
       return nasDuasColunas(b, semPartir(tabelaParaTypst(b, m, e), m), m);
     case "apendice":
@@ -2337,19 +2361,73 @@ function equacaoParaTypst(b: Equacao, m: Medidas): string {
   if (!n) return "";
   const comParenteses = (numero: string | undefined) => (numero === undefined ? "none" : `[${escaparTexto(numeroNaEquacao(numero, m.formaDasEquacoes))}]`);
   const { formula } = n.leitura;
+  const papel = m.enunciados.get(b);
+  const fim = papel?.ultimo && papel.e.fim ? `[${FIM_DA_DEMONSTRACAO}]` : "";
   if (!formula) {
     // O código, como a pessoa o escreveu, com o número que a equação já tinha.
     const codigo = `[${codigoComoTexto(b.formula)}]`;
     const naEsquerda = m.formaDasEquacoes.numeroNaEsquerda;
     const celulas = n.numero === undefined ? [codigo] : naEsquerda ? [comParenteses(n.numero), codigo] : [codigo, comParenteses(n.numero)];
-    const colunas = n.numero === undefined ? "1" : naEsquerda ? "(auto, 1fr)" : "(1fr, auto)";
+    if (fim) celulas.push(fim);
+    const colunas = n.numero === undefined ? (fim ? "(1fr, auto)" : "1") : `${naEsquerda ? "(auto, 1fr" : "(1fr, auto"}${fim ? ", auto" : ""})`;
     const fora = `${m.entre} + ${FOLGA_DA_EQUACAO}`;
     return `#block(width: 100%, above: ${fora}, below: ${fora})[#metadata(none)#label("${n.marca}-0")#set par(justify: false, first-line-indent: 0pt); #grid(columns: ${colunas}, column-gutter: 1em, ${celulas.join(", ")})]\n`;
   }
   const { alinhada } = formula;
   const linhas = formula.linhas.map((l, i) => `(codigo: ${texto(l.codigo)}, numero: ${comParenteses(n.linhas?.[i]?.numero)}, celulas: (${l.celulas.map((c, k) => `$${celulaDaEquacao(c, k, alinhada)}$, `).join("")}))`);
   const doConjunto = n.linhas || n.numero === undefined ? "" : `, numero: ${comParenteses(n.numero)}`;
-  return `#apud-equacao(${texto(n.marca)}, (${linhas.map((l) => `${l}, `).join("")})${doConjunto}${alinhada ? "" : ", alinhada: false"}, bloco: ${n.indice})\n`;
+  return `#apud-equacao(${texto(n.marca)}, (${linhas.map((l) => `${l}, `).join("")})${doConjunto}${alinhada ? "" : ", alinhada: false"}${fim && `, fim: ${fim}`}, bloco: ${n.indice})\n`;
+}
+
+// ---------------------------------------------------------------------------
+// Os enunciados (R27c)
+
+/** O sinal do fim da demonstração, encostado na margem: a definição dele está nas ajudas do documento. */
+const FIM_DA_DEMONSTRACAO = "#apud-fim";
+
+/**
+ * As ajudas dos enunciados, no começo do documento. O quadrado do fim é desenhado, e não uma letra: nem toda letra do trabalho tem
+ * "□", e a de matemática só entra com fórmula. No texto em itálico, os números, os parênteses e os colchetes ficam retos.
+ */
+function ajudasDosEnunciados(numeros: readonly NumeroDoEnunciado[]): string[] {
+  const fim = numeros.find((e) => e.fim)?.fim;
+  const quadrado = (como: string) => `box(width: 0.62em, height: 0.62em, ${como})`;
+  return [
+    `#let apud-italico(corpo) = { set text(style: "italic"); show regex("[0-9()\\[\\]]+"): set text(style: "normal"); corpo }`,
+    ...(fim ? [`#let apud-fim = { set text(style: "normal", weight: "regular"); ${fim === "□" ? quadrado("stroke: (thickness: 0.045em, join: \"miter\")") : fim === "■" ? quadrado("fill: black") : `box[${escaparTexto(fim)}]`} }`] : []),
+  ];
+}
+
+/** O texto de um bloco como ele sai no enunciado: em itálico, quando o tipo pede, e com o sinal do fim no último texto. */
+function noEnunciado(corpo: string, b: Bloco, m: Medidas, ultimo: Trecho[] | undefined): string {
+  const papel = m.enunciados.get(b);
+  if (!papel) return corpo;
+  const texto = papel.e.textoEmItalico ? `#apud-italico[${corpo}]` : corpo;
+  // O espaço mínimo não deixa o sinal colar no ponto; quando a linha está cheia, a última palavra desce com ele.
+  return papel.ultimo && papel.e.fim && ultimo ? `${texto}#h(0.7em)#h(1fr)${FIM_DA_DEMONSTRACAO}` : texto;
+}
+
+/** "Teorema 2.1 (Banach)." com a marca que as referências acham. */
+function rotuloParaTypst(n: NumeroDoEnunciado, m: Medidas, e: Escrita): string {
+  const etiqueta = m.etiquetasDosEnunciados.get(n.rotulo);
+  const nome = n.nome.length ? trechosParaTypst(n.nome, e) : "";
+  const parenteses = nomePedeParenteses(n, nome.split(MARCA_DA_OBRA).join("").replace(/^#h\(0pt, weak: true\)#.*$/su, "").replace(/\\/g, ""));
+  const cabeca = escaparTexto(`${n.palavra}${n.numero ? ` ${n.numero}` : ""}`);
+  const comODestaque = (s: string) => (n.rotuloEmItalico ? `#apud-italico[${s}]` : `#strong[${s}]`);
+  const fecho = escaparTexto(fechoDoRotulo(n));
+  const rotulo = !nome
+    ? comODestaque(cabeca + fecho)
+    : n.nomeEntreParenteses
+      ? `${comODestaque(cabeca)} ${parenteses ? `(${nome})` : nome}${fecho}`
+      : comODestaque(`${cabeca} ${nome}${fecho}`);
+  return `${etiqueta ? `#metadata(none)<${etiqueta}>` : ""}${m.forma.texto.hifenizacao ? `#text(hyphenate: false)[${rotulo}]` : rotulo}`;
+}
+
+/** A demonstração que acaba numa figura, numa tabela ou em outra coisa sem linha de texto: o sinal vai na linha de baixo, preso a ela. */
+function comOFimEmbaixo(s: string, b: Bloco, m: Medidas): string {
+  const papel = m.enunciados.get(b);
+  if (!s || !papel?.ultimo || !papel.e.fim || b.tipo === "equacao" || ultimoTextoDoBloco(b)) return s;
+  return `${s.replace("#block(above: ", "#block(sticky: true, above: ")}#block(width: 100%, above: ${m.entre}, below: ${m.entre}, align(right)[${FIM_DA_DEMONSTRACAO}])\n`;
 }
 
 /** A fórmula na frase (R27a-1): desenhada, ou o código dela quando o Apud não a entende. */
@@ -2506,7 +2584,12 @@ function citacaoLongaParaTypst(b: CitacaoLonga, m: Medidas, e: Escrita): string 
   // O destaque seu (APA) olha a citação inteira: o trecho em itálico pode estar num parágrafo antes do da chamada (5g-1).
   const paragrafos = enfaseNosParagrafos(b.paragrafos.filter(temConteudo), e.enfase);
   const semEnfase: Escrita = { ...e, enfase: undefined };
-  const corpo = paragrafos.map((p, i) => trechosParaTypst(i === paragrafos.length - 1 ? pontoDaCitacaoLonga(p, c.ponto) : p, semEnfase)).join("\n\n");
+  const corpo = paragrafos
+    .map((p, i) => {
+      const ultimo = i === paragrafos.length - 1;
+      return noEnunciado(trechosParaTypst(ultimo ? pontoDaCitacaoLonga(p, c.ponto) : p, semEnfase), b, m, ultimo ? p : undefined);
+    })
+    .join("\n\n");
   const alinhar = c.alinhamento
     ? [`#set par(justify: ${c.alinhamento === "justificado"})`, ...(c.alinhamento === "justificado" ? [] : [`#set align(${ALINHAMENTO_TYPST[c.alinhamento] ?? "left"})`])]
     : [];
@@ -2950,7 +3033,12 @@ function comLinhasEmVolta(b: Bloco, forma: { tamanho: Medida }, corpo: string, m
 function listaDoBlocoParaTypst(b: Lista, m: Medidas, e: Escrita): string {
   const f = b.excecoes ? m.forma.listas.daLista(b.excecoes) : m.forma.listas;
   const ls = b.excecoes ? listasTypst(f) : m.listas;
-  const corpo = listaParaTypst(b.itens, b.sequencia, 0, ls, e);
+  const ultimo = ultimoTextoDaLista(b.itens);
+  const corpo = listaParaTypst(b.itens, b.sequencia, 0, ls, e, (p, item) => {
+    // R27c: o item que uma referência aponta deixa a marca no começo dele.
+    const etiqueta = p === [item.trechos, ...(item.maisParagrafos ?? [])].find(temConteudo) ? m.etiquetasDosEnunciados.get(item) : undefined;
+    return `${etiqueta ? `#metadata(none)<${etiqueta}>` : ""}${noEnunciado(trechosParaTypst(p, e), b, m, p === ultimo ? ultimo : undefined)}`;
+  });
   const { alinhamento, entrelinha, tamanho } = f;
   const mesmaLetra = mesmaMedida(tamanho, m.formaDoTexto.tamanho);
   if (alinhamento === m.formaDoTexto.alinhamento && entrelinha === m.formaDoTexto.entrelinha && mesmaLetra) return corpo;
@@ -2969,7 +3057,7 @@ function listaDoBlocoParaTypst(b: Lista, m: Medidas, e: Escrita): string {
   return comLinhasEmVolta(b, f, `#[\n${regras.join("\n")}\n${corpo}\n]`, m).replace(/\n$/, "");
 }
 
-function listaParaTypst(itens: ItemDeLista[], sequencia: boolean, nivel: number, ls: Medidas["listas"], e: Escrita, dentroDaAlinea = false): string {
+function listaParaTypst(itens: ItemDeLista[], sequencia: boolean, nivel: number, ls: Medidas["listas"], e: Escrita, doTexto: (p: Trecho[], item: ItemDeLista) => string, dentroDaAlinea = false): string {
   // Dentro do texto da alínea de cima ("sob o texto da alínea", 3n-2c), a coluna do texto já dá o recuo.
   const recuo = dentroDaAlinea ? "0pt" : nivel === 0 ? ls.recuo : `${ls.recuo} + ${nivel} * ${ls.recuoSub}`;
   const partes: string[] = [];
@@ -2979,14 +3067,14 @@ function listaParaTypst(itens: ItemDeLista[], sequencia: boolean, nivel: number,
     // alinhados com o texto dele. Os vazios não saem; um item com um parágrafo só sai como antes.
     const paragrafos = [item.trechos, ...(item.maisParagrafos ?? [])].filter(temConteudo);
     if (paragrafos.length) {
-      const corpo = paragrafos.map((p) => trechosParaTypst(p, e)).join("\n\n");
+      const corpo = paragrafos.map((p) => doTexto(p, item)).join("\n\n");
       // 3n-2c (decisão 38, item 7): "sob o texto da alínea" põe a sub-lista dentro do texto do item.
-      const sub = ls.sobOTexto && item.subitens?.length ? `\n${listaParaTypst(item.subitens, sequencia, nivel + 1, ls, e, true)}` : "";
+      const sub = ls.sobOTexto && item.subitens?.length ? `\n${listaParaTypst(item.subitens, sequencia, nivel + 1, ls, e, doTexto, true)}` : "";
       partes.push(`#alinea(${recuo}, [${escaparTexto(ls.marcador(sequencia, nivel, i++))}], [${corpo}${sub}])`);
       if (sub) continue;
     }
     // Sem texto no item (ou com a medida), a sub-lista sai embaixo, com o recuo a mais.
-    if (item.subitens?.length) partes.push(listaParaTypst(item.subitens, sequencia, nivel + 1, ls, e, dentroDaAlinea));
+    if (item.subitens?.length) partes.push(listaParaTypst(item.subitens, sequencia, nivel + 1, ls, e, doTexto, dentroDaAlinea));
   }
   return partes.join("\n");
 }

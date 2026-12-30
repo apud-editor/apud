@@ -17,17 +17,20 @@
 // - **a quebra de linha dentro do bloco** (Shift+Enter no Word, <br>) vira um parágrafo novo, como no
 //   colar só o texto; no título, na célula e na nota, vira um espaço.
 
-import { ehFormula, ORDEM_DAS_MARCAS, textosDosBlocos, textoSimples, type Bloco, type BlocoDaAbertura, type Citacao, type Equacao, type Imagem, type ItemDeLista, type JuncaoDeCelulas, type Marca, type ObraCitada, type Referencia, type Trecho, type TrechoDaNota, type TrechoDeTexto, type TrechoDoResumo } from "../../documento/modelo";
+import { ehFormula, ORDEM_DAS_MARCAS, textosDosBlocos, textoSimples, type Bloco, type BlocoDaAbertura, type Citacao, type Enunciado, type Equacao, type Imagem, type ItemDeLista, type JuncaoDeCelulas, type Marca, type ObraCitada, type Referencia, type Trecho, type TrechoDaNota, type TrechoDeTexto, type TrechoDoResumo } from "../../documento/modelo";
 import { codigoNovo } from "../../documento/codigo-novo";
+import { CODIGO_DO_ENUNCIADO, CODIGO_DO_ITEM, comOsEnunciadosCertos, outroNomeValido } from "../../documento/enunciados";
 import { CODIGO_DA_EQUACAO, semLinhasVazias } from "../../documento/equacao";
 import { normalizar } from "../../documento/tiptap";
 import { semControles } from "../../documento/texto-limpo";
 import { imagemDosBytes } from "../../editor/imagens";
 import { numeracaoDeFora } from "../../equacoes/de-fora";
 import { formulaEmTexto } from "../../equacoes/texto";
+import { LIGACOES_DO_ITEM, noMeioDaFrase, PALAVRAS_DO_ITEM } from "../../modelos/alvos";
+import { COM_MAIUSCULA_NA_FRASE, SEM_NUMERO_NO_INICIO } from "../../modelos/enunciados";
 import { separarEquacoes, type EquacaoAchada } from "./equacoes";
 import type { SugestaoDaConferencia } from "./reconhecer";
-import { comecoDoTexto, textoCorrido, type AvisoDeFora, type BlocoDeFora, type CelulaDeFora, type CitacaoDeFora, type DadosDeFora, type DocumentoDeFora, type FormulaDeFora, type ImagemDeFora, type ItemDeFora, type PedacoDeFora, type ReferenciaDeFora, type TextoDeFora, type TextoDaAberturaDeFora } from "./forma";
+import { comecoDoTexto, textoCorrido, type AvisoDeFora, type BlocoDeFora, type CelulaDeFora, type CitacaoDeFora, type DadosDeFora, type DocumentoDeFora, type EnunciadoDeFora, type FormulaDeFora, type ImagemDeFora, type ItemDeFora, type PedacoDeFora, type ReferenciaDeFora, type TextoDeFora, type TextoDaAberturaDeFora } from "./forma";
 
 /** O que foi reconhecido, em números (a primeira parte da conferência). */
 export interface Reconhecido {
@@ -40,6 +43,8 @@ export interface Reconhecido {
   figuras: number;
   /** As fórmulas na frase e as equações em linha própria (R27b). */
   equacoes?: number;
+  /** Os teoremas, as definições e as demonstrações (R27c). */
+  enunciados?: number;
   /** As citações que ficaram ligadas a uma obra (as do Pandoc com o .bib; 16c). */
   citacoes?: number;
   /** As listas de referências que o Apud monta das citações (o `{#refs}` do Pandoc; 16c). */
@@ -114,17 +119,23 @@ export async function traduzir(doc: DocumentoDeFora, opcoes: OpcoesDoTradutor = 
   const t = new Traducao(opcoes.prepararImagem ?? prepararComoVeio, new Map((doc.obras ?? []).map((o) => [o.chave, o.referencia])), opcoes.lerCaminho);
   for (const aviso of doc.avisos) t.avisar(aviso);
   t.acharAsEquacoes(doc.blocos);
-  for (const b of doc.blocos) await t.bloco(b);
+  t.acharOsEnunciados(doc.blocos);
+  for (const b of doc.blocos) {
+    const antes = t.blocos.length;
+    await t.bloco(b);
+    if (b.noEnunciado) for (const novo of t.blocos.slice(antes)) novo.noEnunciado = true;
+  }
   for (const a of doc.abertura ?? []) t.textoDaAbertura(a);
   t.ligarAsReferencias();
+  const blocos = comOsEnunciadosCertos(t.blocos);
   return {
-    blocos: t.blocos,
+    blocos,
     imagens: t.imagens,
     referencias: t.referencias(),
     abertura: t.abertura,
     ...(doc.dados && Object.keys(doc.dados).length ? { dados: doc.dados } : {}),
     conferencia: t.conferencia(),
-    ...(t.pistas.some(Boolean) ? { pistas: t.pistas } : {}),
+    ...(t.pistas.some(Boolean) && blocos.length === t.blocos.length ? { pistas: t.pistas } : {}),
   };
 }
 
@@ -144,6 +155,11 @@ class Traducao {
   /** Os códigos de quem foi apontado: o da equação e os das linhas. */
   private codigos = new Map<FormulaDeFora, { id?: string; linhas: Map<number, string> }>();
   private equacoes: { de: FormulaDeFora; bloco: Equacao }[] = [];
+  /** Os enunciados e os itens de lista que algum campo aponta, pelo marcador deles (R27c). */
+  private lugares = new Map<string, LugarApontado>();
+  /** O código de cada um que foi mesmo apontado, e o que ele virou no trabalho. */
+  private codigosDosLugares = new Map<EnunciadoDeFora | ItemDeFora, string>();
+  private viraram = new Map<EnunciadoDeFora | ItemDeFora, Enunciado | ItemDeLista>();
   /** O começo do bloco que está sendo traduzido, para os avisos de dentro dele. */
   private perto = "";
 
@@ -211,6 +227,16 @@ class Traducao {
         if (!itens.length) return;
         this.blocos.push({ tipo: "lista", sequencia: b.numerada, itens });
         this.contagem.listas++;
+        return;
+      }
+      case "enunciado": {
+        // O número se guarda só quando ele não é o do costume do tipo (uma Observação com número, um Teorema sem).
+        const comNumero = b.comNumero === !SEM_NUMERO_NO_INICIO.has(b.especie) ? undefined : b.comNumero;
+        const outro = b.outro && outroNomeValido(b.outro);
+        const bloco: Enunciado = { tipo: "enunciado", especie: b.especie, ...(outro ? { outro } : {}), ...(comNumero === undefined ? {} : { comNumero }), trechos: this.trechos(b.nome) };
+        this.blocos.push(bloco);
+        this.viraram.set(b, bloco);
+        this.contagem.enunciados = (this.contagem.enunciados ?? 0) + 1;
         return;
       }
       case "listaDeReferencias":
@@ -291,6 +317,93 @@ class Traducao {
     }
   }
 
+  // -------------------------------------------------------------------------
+  // Os enunciados (R27c)
+
+  /** Antes de traduzir, como nas equações: o que os campos podem apontar. */
+  acharOsEnunciados(blocos: readonly BlocoDeFora[]) {
+    let enunciado: EnunciadoDeFora | undefined;
+    for (const b of blocos) {
+      if (b.tipo === "enunciado") enunciado = b;
+      else if (!b.noEnunciado) enunciado = undefined;
+      if (b.tipo === "enunciado" && b.marcador) this.lugares.set(b.marcador, { de: b });
+      if (b.tipo === "lista") for (const i of b.itens) if (i.marcador) this.lugares.set(i.marcador, { de: i, ...(enunciado ? { enunciado } : {}) });
+    }
+  }
+
+  private codigoDoLugar({ de }: LugarApontado): string {
+    const id = this.codigosDosLugares.get(de) ?? codigoNovo("tipo" in de ? CODIGO_DO_ENUNCIADO : CODIGO_DO_ITEM);
+    this.codigosDosLugares.set(de, id);
+    return id;
+  }
+
+  /**
+   * O campo que mostra o número de um enunciado, ou o de um item, com as palavras que o programa escreve em volta: "teorema 2.1" e
+   * "item (iii) do teorema 2.1" voltam inteiros; com outra palavra antes, é a referência "só o número", e a palavra é da pessoa.
+   * Devolve quantos pedaços depois deste ela levou, ou -1 quando não é uma referência que se conheça.
+   */
+  private referenciaALugar(pedacos: PedacoDeFora[], i: number, saida: Trecho[]): number {
+    const p = pedacos[i] as ReferenciaDeFora;
+    const lugar = this.lugares.get(p.marcador);
+    if (!lugar) return -1;
+    const [escrito, depois] = partirNoNumero(textoCorrido(p.escrito));
+    if (!escrito) return -1;
+    const por = (alvo: LugarApontado, soNumero: boolean) => {
+      saida.push({ referenciaCruzada: { alvo: this.codigoDoLugar(alvo), ...(soNumero ? { soNumero: true as const } : {}) } });
+      if (depois) saida.push({ texto: depois });
+    };
+    if (lugar.de.tipo === "enunciado") {
+      const palavra = nomesNaFrase(lugar.de.palavra).find((n) => terminaCom(saida, `${n} `));
+      // "conjectura 2.1, item (i)": o enunciado vem antes do item dele.
+      const doItem = palavra && this.lugarAdiante(pedacos, i, PALAVRAS_DO_ITEM.map((x) => `, ${x} `));
+      if (palavra) tirarDoFim(saida, palavra.length + 1);
+      if (!doItem || doItem.lugar.enunciado !== lugar.de) {
+        por(lugar, !palavra);
+        return 0;
+      }
+      por(doItem.lugar, false);
+      return doItem.quantos;
+    }
+    const palavra = PALAVRAS_DO_ITEM.find((n) => terminaCom(saida, `${n} `));
+    const { enunciado } = lugar;
+    if (!enunciado) {
+      if (palavra) tirarDoFim(saida, palavra.length + 1);
+      por(lugar, !palavra);
+      return 0;
+    }
+    const emVolta = nomesNaFrase(enunciado.palavra).flatMap((n) => LIGACOES_DO_ITEM.map((l) => ` ${l}${n}`));
+    if (palavra && enunciado.comNumero) {
+      const adiante = this.lugarAdiante(pedacos, i, emVolta.map((x) => `${x} `));
+      if (adiante?.lugar.de === enunciado) {
+        tirarDoFim(saida, palavra.length + 1);
+        por(lugar, false);
+        return adiante.quantos;
+      }
+    } else if (palavra) {
+      // O enunciado sem número não tem campo: "item (i) da demonstração" acaba em texto.
+      const proximo = pedacos[i + 1];
+      const achado = proximo?.tipo === "texto" ? emVolta.find((x) => proximo.texto.startsWith(x)) : undefined;
+      if (achado && proximo?.tipo === "texto") {
+        tirarDoFim(saida, palavra.length + 1);
+        por(lugar, false);
+        proximo.texto = proximo.texto.slice(achado.length);
+        return 0;
+      }
+    }
+    por(lugar, true);
+    return 0;
+  }
+
+  /** O próximo campo, se entre ele e o pedaço `i` só há um destes textos, e quantos pedaços vão até ele. */
+  private lugarAdiante(pedacos: PedacoDeFora[], i: number, entre: readonly string[]): { lugar: LugarApontado; quantos: number } | undefined {
+    let j = i + 1;
+    let texto = "";
+    for (; pedacos[j]?.tipo === "texto"; j++) texto += (pedacos[j] as TextoDeFora).texto;
+    const p = pedacos[j];
+    const lugar = p?.tipo === "referencia" && entre.includes(texto) ? this.lugares.get(p.marcador) : undefined;
+    return lugar && { lugar, quantos: j - i };
+  }
+
   private equacao({ de, ...lida }: EquacaoAchada) {
     const bloco: Equacao = { tipo: "equacao", formula: lida.codigo, ...numeracaoDeFora(lida) };
     this.blocos.push(bloco);
@@ -313,8 +426,12 @@ class Traducao {
     return id;
   }
 
-  /** Depois de traduzir: cada equação apontada ganha o código que a referência usa. */
+  /** Depois de traduzir: o que foi apontado (a equação, o enunciado, o item) ganha o código que a referência usa. */
   ligarAsReferencias() {
+    for (const [de, id] of this.codigosDosLugares) {
+      const virou = this.viraram.get(de);
+      if (virou) virou.id = id;
+    }
     for (const { de, bloco } of this.equacoes) {
       const c = this.codigos.get(de);
       if (!c) continue;
@@ -360,7 +477,9 @@ class Traducao {
       const subitens = item.subitens?.length ? this.itens(item.subitens) : [];
       if (!paragrafos.length && !subitens.length) continue;
       const [primeiro = [], ...resto] = paragrafos;
-      saida.push({ trechos: primeiro, ...(resto.length ? { maisParagrafos: resto } : {}), ...(subitens.length ? { subitens } : {}) });
+      const virou: ItemDeLista = { trechos: primeiro, ...(resto.length ? { maisParagrafos: resto } : {}), ...(subitens.length ? { subitens } : {}) };
+      saida.push(virou);
+      this.viraram.set(item, virou);
     }
     return saida;
   }
@@ -413,7 +532,8 @@ class Traducao {
   private trechos(conteudo: PedacoDeFora[], modo: "texto" | "nota" | "corrido" = "corrido"): Trecho[] {
     const saida: Trecho[] = [];
     const pedacos = conteudo.map((p) => (p.tipo === "texto" ? { ...p } : p));
-    for (const [i, p] of pedacos.entries()) {
+    for (let i = 0; i < pedacos.length; i++) {
+      const p = pedacos[i];
       if (p.tipo === "quebra") saida.push({ texto: " " });
       else if (p.tipo === "formula") {
         saida.push({ formula: p.codigo });
@@ -421,6 +541,11 @@ class Traducao {
         if (numero) saida.push({ texto: ` (${numero})` });
         this.contarEquacao(p);
       } else if (p.tipo === "referencia") {
+        const levou = modo === "texto" ? -1 : this.referenciaALugar(pedacos, i, saida);
+        if (levou >= 0) {
+          i += levou;
+          continue;
+        }
         const proximo = pedacos[i + 1];
         if (modo === "texto" || !this.referencia(p, saida, proximo?.tipo === "texto" ? proximo : undefined)) saida.push(...this.comMarcas(p.escrito));
       }
@@ -486,6 +611,42 @@ class Traducao {
   }
 }
 
+/** O que um campo pode apontar (R27c): um enunciado ou um item de lista, com o enunciado em que ele está. */
+type LugarApontado = { de: EnunciadoDeFora & { marcador: string }; enunciado?: undefined } | { de: ItemDeFora & { tipo?: undefined }; enunciado?: EnunciadoDeFora };
+
+/** O nome do tipo como o programa o escreve no meio da frase: "teorema" e, nos idiomas em que ele leva maiúscula, "Theorem". */
+const nomesNaFrase = (palavra: string): string[] => [...new Set([noMeioDaFrase(palavra, "pt-BR"), ...(COM_MAIUSCULA_NA_FRASE.has(palavra) ? [palavra] : [])])];
+
+/** "(iii)" ou "2.1", e o que a pessoa escreveu colado nele no Word. */
+function partirNoNumero(texto: string): [string, string] {
+  const m = /^(\([^()\s]+\)|[\p{L}\d]+(?:[.\-–][\p{L}\d]+)*[).]?)(.*)$/u.exec(texto);
+  return m ? [m[1], m[2]] : ["", ""];
+}
+
+/** Os textos do fim da saída, juntos, acabam neste texto? */
+function terminaCom(saida: readonly Trecho[], fim: string): boolean {
+  let texto = "";
+  for (let i = saida.length - 1; i >= 0 && texto.length <= fim.length; i--) {
+    const t = saida[i];
+    if (!("texto" in t)) break;
+    texto = t.texto + texto;
+  }
+  // "subitem " não é "item ".
+  return texto.endsWith(fim) && !/[\p{L}\p{N}]$/u.test(texto.slice(0, -fim.length));
+}
+
+function tirarDoFim(saida: Trecho[], n: number) {
+  while (n > 0) {
+    const t = saida[saida.length - 1] as TrechoDeTexto;
+    if (t.texto.length > n) {
+      saida[saida.length - 1] = { ...t, texto: t.texto.slice(0, -n) };
+      return;
+    }
+    n -= t.texto.length;
+    saida.pop();
+  }
+}
+
 /** O conteúdo partido nas quebras de linha. */
 function linhasDe(conteudo: readonly PedacoDeFora[]): PedacoDeFora[][] {
   const linhas: PedacoDeFora[][] = [[]];
@@ -544,6 +705,8 @@ function textoDoBloco(b: BlocoDeFora): string {
       return b.titulo ? textoCorrido(b.titulo) : "";
     case "listaDeReferencias":
       return "";
+    case "enunciado":
+      return textoCorrido(b.nome);
   }
 }
 

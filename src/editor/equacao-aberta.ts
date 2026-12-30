@@ -17,6 +17,7 @@ import { comLinhasEmbaixo } from "../equacoes/ida-e-volta";
 import { lerFormula, semCifroes } from "../equacoes/ler";
 import { carregarAPeca, pecaPronta, type Peca } from "../equacoes/peca";
 import { avisar } from "../pecas/Aviso";
+import { marcasDaCaixa } from "./enunciado";
 import { desfazer, desfazerOPasso, refazer } from "./historico-unico";
 
 /** O que a sessão precisa da fórmula no texto (equacoes-no-texto.ts). */
@@ -452,7 +453,7 @@ export class SessaoDaEquacao {
     if (!no) return null;
     const { tr } = view.state;
     if (no.type.name !== NO_DA_EQUACAO) return tr.delete(pos, pos + no.nodeSize);
-    tr.replaceWith(pos, pos + no.nodeSize, view.state.schema.nodes.paragraph.create(no.attrs.deitada ? { deitada: true } : null));
+    tr.replaceWith(pos, pos + no.nodeSize, view.state.schema.nodes.paragraph.create(marcasDaCaixa(no)));
     return tr.setSelection(TextSelection.create(tr.doc, pos + 1));
   }
 

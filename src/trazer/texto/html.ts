@@ -862,6 +862,7 @@ function textoDeBlocoDeFora(b: BlocoDeFora): string {
     case "figura":
       return b.titulo ? textoCorrido(b.titulo) : "";
     case "listaDeReferencias":
+    case "enunciado":
       return "";
   }
 }

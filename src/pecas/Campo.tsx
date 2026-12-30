@@ -78,9 +78,9 @@ export type PropsDoCampoComLista = EntradaBase & {
   /** O lugar da lista: recebe o id que o campo aponta com aria-controls e o campo, de onde a lista abre; só é desenhado
    * com a lista aberta. É o Menu (`papel="lista"`, `id`, `ancora`): ver Menu.tsx. */
   lista?: (idDaLista: string, ancora: RefObject<HTMLElement | null>) => ReactNode;
-  /** O que abre: a lista (o padrão) ou um painel (R6k-4: o menu de um campo da barra, com o alcance, os valores e o pé).
+  /** O que abre: a lista (o padrão) , um menu que se marca (R27c) ou um painel (R6k-4: o menu de um campo da barra, com o alcance, os valores e o pé).
    * Com o painel aberto, o Tab e a ↓ entram nele. */
-  tipoDaLista?: "listbox" | "dialog";
+  tipoDaLista?: "listbox" | "dialog" | "menu";
   /** Só para a galeria das peças: força um estado parado ("hover" ou "foco"). */
   "data-forcar"?: string;
 };
