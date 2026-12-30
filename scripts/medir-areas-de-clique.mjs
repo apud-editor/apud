@@ -155,6 +155,23 @@ const naColuna = (e = () => {}) => async (page) => {
   return page.locator(".an-coluna .an-citacao__trecho").count().then((n) => (n ? pontoDe(page, ".an-coluna .an-citacao__trecho", 0) : undefined));
 };
 
+// Uma equação nova (R27a-2), numa linha depois do segundo parágrafo, com o que se escreve nela.
+const naEquacao = (escrito, e = async () => {}) => async (page) => {
+  await entrar(page);
+  await page.evaluate(() => {
+    const dom = document.querySelector(".ProseMirror.texto");
+    const alvo = dom.querySelectorAll(":scope > p")[1];
+    dom.editor.commands.focus(dom.editor.view.posAtDOM(alvo, alvo.childNodes.length));
+  });
+  await page.waitForTimeout(200);
+  await page.keyboard.press("Enter");
+  await page.keyboard.press("Alt+=");
+  await page.locator("math-field").waitFor();
+  await page.keyboard.type(escrito);
+  await page.waitForTimeout(300);
+  await e(page);
+};
+
 export const TELAS = {
   "Trabalhos": async () => {},
   "Trabalhos › Novo trabalho": async (page) => clicar(page, "Novo trabalho"),
@@ -188,6 +205,13 @@ export const TELAS = {
   "Escrita › coluna Anotações, + Anotar": naColuna((page) => clicar(page, "Anotar neste trabalho")),
   "Escrita › coluna Anotações, as páginas": naColuna((page) => clicar(page, /^Página: /)),
   "Escrita › trechos do “@”": async (page) => { await naColuna()(page); await page.keyboard.press("Escape"); await page.locator(".ProseMirror p").last().click(); await page.keyboard.type(" @ieu"); },
+  "Escrita › equação": naEquacao("a=b"),
+  "Escrita › equação na frase": async (page) => { await entrar(page); await page.locator(".texto > p").nth(2).click(); await page.keyboard.press("Alt+="); await page.locator("math-field").waitFor(); await page.keyboard.type("a=b"); },
+  "Escrita › equação, a busca": naEquacao("a", (page) => clicar(page, /^Símbolos/)),
+  "Escrita › equação, a matriz e os tamanhos": naEquacao("a", (page) => clicar(page, /^Matriz/)),
+  "Escrita › equação, uma matriz": naEquacao("A=", async (page) => { await clicar(page, /^Matriz/); await page.locator('[data-casa="3x3"]').click(); }),
+  "Escrita › equação, o número": naEquacao("a", (page) => clicar(page, /^Número da equação/)),
+  "Escrita › equação, sem número e com o código": naEquacao("a", async (page) => { await clicar(page, /^Número da equação/); await page.getByRole("menuitemradio", { name: "Sem número" }).click(); await page.locator(".eq-ferramentas [data-menu=mais]").click(); await page.getByRole("menuitem", { name: /^Ver o código/ }).click(); }),
   "Editor de modelo": async (page) => { await clicar(page, "Modelos"); await page.waitForTimeout(800); await page.getByText("ABNT", { exact: true }).first().click(); },
   "Anotações › primeira vez": nasAnotacoes(false),
   "Anotações › Nova página": nasAnotacoes(false, (page) => clicar(page, "Nova página")),

@@ -211,3 +211,8 @@
 :where(html:not([data-movimento="reduzido"])) .foco-sair {
   transition: opacity var(--tempo-gaveta) var(--curva);
 }
+/* No modo foco, a fórmula em que se escreve é a frase do cursor. */
+.texto.modo-foco :is(.equacao, .formula).aberta {
+  color: var(--texto);
+  scroll-margin-block: 20vh;
+}

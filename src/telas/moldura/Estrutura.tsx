@@ -11,6 +11,7 @@ import type { Bloco } from "../../documento/modelo";
 import type { AparenciaDaNorma } from "../../editor/extensoes";
 import type { TitulosDoTrabalho } from "../../editor/titulos";
 import { numeraSozinho } from "../../modelos/titulos";
+import { TextoComFormulas } from "../../editor/DesenhoDaFormula";
 import { textoNoModelo } from "../../modelos/embutidos";
 import { TITULOS_DO_INDICE } from "../../modelos/elementos";
 import { rotuloDaParte } from "../../editor/partes-na-tela";
@@ -121,6 +122,8 @@ export default function Estrutura({ blocos, editor, aparencia, titulos: doTrabal
             const degrau = Math.min(4, t.nivel - 1 + (t.dentroDeParte ? 1 : 0));
             const parte = t.parte && modelo ? rotuloDaParte(modelo, t.parte.tipo, t.parte.letra, t.parte.quantas, !!t.texto) : null;
             const marcado = t.indice === atual;
+            const bloco = blocos[t.indice];
+            const texto = t.texto && bloco && "trechos" in bloco ? <TextoComFormulas trechos={bloco.trechos} /> : null;
             return (
               <button
                 key={t.indice}
@@ -141,12 +144,12 @@ export default function Estrutura({ blocos, editor, aparencia, titulos: doTrabal
                 ) : t.parte ? (
                   <>
                     {parte?.texto ?? (t.parte.tipo === "anexo" ? `Anexo ${t.parte.letra}` : `Apêndice ${t.parte.letra}`)}
-                    {t.texto && (parte?.linhaDeBaixo ? <span className="md-estrutura__linha">{t.texto}</span> : <> {t.texto}</>)}
+                    {t.texto && (parte?.linhaDeBaixo ? <span className="md-estrutura__linha">{texto}</span> : <> {texto}</>)}
                   </>
                 ) : (
                   <>
                     {formas.get(t.indice)?.numero && <span className="md-estrutura__numero">{formas.get(t.indice)!.numero} </span>}
-                    {t.texto || <span className="md-estrutura__apoio md-estrutura__apoio--junto">(título vazio)</span>}
+                    {texto || <span className="md-estrutura__apoio md-estrutura__apoio--junto">(título vazio)</span>}
                     {avisos.has(t.indice) && (
                       <span className="md-estrutura__apoio md-estrutura__aviso" role="note">
                         {avisos.get(t.indice)}

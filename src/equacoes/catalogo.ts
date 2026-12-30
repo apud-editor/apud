@@ -106,7 +106,7 @@ por(F, [
   ["\\dfrac", "fração grande", "dividir, divisão", { faz: "fracao", tamanho: "grande" }, "\\dfrac{#?}{#?}"],
   ["\\tfrac", "fração pequena", "dividir, divisão", { faz: "fracao", tamanho: "pequeno" }, "\\tfrac{#?}{#?}"],
   ["\\cfrac", "fração contínua", "dividir, divisão", { faz: "fracao", tamanho: "grande" }, "\\cfrac{#?}{#?}"],
-  ["\\sqrt", "raiz", "raiz quadrada, raiz cúbica, radical, raiz enésima", { faz: "raiz" }, "\\sqrt{#?}"],
+  ["\\sqrt", "raiz quadrada", "raiz, raiz cúbica, radical, raiz enésima", { faz: "raiz" }, "\\sqrt{#?}"],
   ["\\binom", "combinação", "binomial, número binomial, coeficiente", { faz: "fracao", combinacao: true }, "\\binom{#?}{#?}"],
   ["\\dbinom", "combinação grande", "binomial", { faz: "fracao", combinacao: true, tamanho: "grande" }, "\\dbinom{#?}{#?}"],
   ["\\tbinom", "combinação pequena", "binomial", { faz: "fracao", combinacao: true, tamanho: "pequeno" }, "\\tbinom{#?}{#?}"],
@@ -313,7 +313,7 @@ por(L, [
 const A = "Acentos, barras e setas";
 const acento = (sinal: string, largo?: true): Efeito => ({ faz: "acento", sinal, ...(largo ? { largo } : {}) });
 por(A, [
-  ["\\vec", "seta em cima", "vetor", acento("\u20d7"), "\\vec{#?}"],
+  ["\\vec", "vetor, seta em cima", "seta", acento("\u20d7"), "\\vec{#?}"],
   ["\\bar", "barra em cima", "média, conjugado", acento("\u0304"), "\\bar{#?}"],
   ["\\hat", "chapéu", "circunflexo, operador, estimador, versor", acento("\u0302"), "\\hat{#?}"],
   ["\\dot", "ponto em cima", "derivada no tempo, velocidade", acento("\u0307"), "\\dot{#?}"],

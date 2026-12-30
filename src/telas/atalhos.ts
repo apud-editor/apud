@@ -72,6 +72,16 @@ export function ehAtalhoDaTabela(t: Tecla): boolean {
 }
 
 /**
+ * Alt+= põe uma equação (R27a-2), o atalho do Word. Vale em qualquer lugar onde se escreve texto com fórmula: o texto, a nota e o
+ * resumo. No teclado brasileiro o "=" tem tecla própria; onde ele fica noutra tecla, vale o sinal.
+ */
+export const ATALHO_DA_EQUACAO = { codigo: "Equal", texto: "Alt+=" };
+
+export function ehAtalhoDaEquacao(t: Tecla & { key: string }): boolean {
+  return t.altKey && !t.ctrlKey && !t.metaKey && !t.repeat && (t.key === "=" || (!t.shiftKey && t.code === ATALHO_DA_EQUACAO.codigo));
+}
+
+/**
  * Alt+X abre a janela Exportar (6e). X de "eXportar". O Alt+E é da Estrutura (src/editor/estrutura-recolhida.ts):
  * a 6e usou o mesmo E e os dois atalhos disparavam juntos (corrigido na 17c). Ctrl+X recorta no Word; Alt+X não briga com ele.
  */

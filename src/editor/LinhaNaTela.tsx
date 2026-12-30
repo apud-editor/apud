@@ -238,7 +238,8 @@ function Controle({
           <ListaDeValores id={id} l={linha} valores={opcoes.map(nomeDoAlinhamento)} valor={nomeDoAlinhamento(valor)} desligado={desligado} diferente={diferente} quebra={quebra} aoEscrever={(t) => aoEscrever(opcoes.find((o) => nomeDoAlinhamento(o) === t) ?? t)} />
         );
       }
-      return <ListaDeValores id={id} l={l} valores={opcoes} valor={valor} desligado={desligado} diferente={diferente} quebra={quebra} aoEscrever={aoEscrever} />;
+      // Uma escolha que é uma frase ("sem recuo quando começa com letra minúscula") se lê inteira, no campo e na lista (R27a-2).
+      return <ListaDeValores id={id} l={l} valores={opcoes} valor={valor} desligado={desligado} diferente={diferente} quebra={quebra || opcoes.some((o) => o.length > 28)} aoEscrever={aoEscrever} />;
     }
     case "destaque": {
       const partes = partesDoDestaqueNaLinha(l);

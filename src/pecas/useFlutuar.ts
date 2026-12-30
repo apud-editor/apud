@@ -38,6 +38,8 @@ type Opcoes = {
   ladoFixo?: boolean;
   /** Só para a galeria: a peça fica onde o CSS a põe (dentro do palco), sem calcular a posição. */
   parada?: boolean;
+  /** O que cresce ou anda enquanto a peça está aberta (a fórmula em que se escreve): a peça o segue. Tem de ser a mesma função em cada desenho. */
+  seguir?: () => Element | null;
 };
 
 /** A beira de baixo do que fica no alto da tela (o cabeçalho, a barra), contando só o que está à vista. */
@@ -58,7 +60,7 @@ export function beiraDeCima(seletor: string): number {
  * tamanho ou algo rola. A peça tem `position: fixed` no CSS; aqui só entram `left`, `top` e `max-height`, que dependem
  * do lugar onde ela abriu e por isso não podem estar no CSS.
  */
-export function useFlutuar({ aberta, ancora, caixa, folga, margem = 8, largura, igualarAoAncora, alturaMaxima, acimaDe, abaixoDe, ladoFixo, parada }: Opcoes) {
+export function useFlutuar({ aberta, ancora, caixa, folga, margem = 8, largura, igualarAoAncora, alturaMaxima, acimaDe, abaixoDe, ladoFixo, parada, seguir }: Opcoes) {
   const lado = useRef<"cima" | "baixo" | null>(null);
   useLayoutEffect(() => {
     const el = caixa.current;
@@ -126,11 +128,16 @@ export function useFlutuar({ aberta, ancora, caixa, folga, margem = 8, largura, 
             alturaPosta = el.getBoundingClientRect().height;
           });
     for (const filho of Array.from(el.querySelectorAll(":scope > *, :scope > * > *"))) observador?.observe(filho);
+    // O âncora que cresce enquanto se escreve nele (a fórmula na frase pode passar para a linha de baixo): a peça o segue.
+    const seguido = seguir?.();
+    const doAncoraQueCresce = seguido && typeof ResizeObserver !== "undefined" ? new ResizeObserver(colocar) : null;
+    if (seguido) doAncoraQueCresce?.observe(seguido);
     return () => {
       window.removeEventListener("resize", colocar);
       window.removeEventListener("scroll", aoRolar, true);
       pararDeOuvir();
       observador?.disconnect();
+      doAncoraQueCresce?.disconnect();
     };
-  }, [aberta, ancora, caixa, folga, margem, largura, igualarAoAncora, alturaMaxima, acimaDe, abaixoDe, ladoFixo, parada]);
+  }, [aberta, ancora, caixa, folga, margem, largura, igualarAoAncora, alturaMaxima, acimaDe, abaixoDe, ladoFixo, parada, seguir]);
 }

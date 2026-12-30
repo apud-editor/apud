@@ -24,7 +24,7 @@ import {
   textoSimples,
   textosSemNota,
 } from "../documento/modelo";
-import { avisoDasFormulasDoTexto } from "../equacoes/avisos";
+import { avisosDasFormulasDoTexto } from "../equacoes/avisos";
 import { avisoDeLimite, limiteDoPerfil } from "./limite";
 import { blocosDaObra, citacoesDoTexto, criarMotor, pedacosComoTexto, type CitacaoMontada } from "./motor";
 
@@ -135,8 +135,7 @@ export function avisosDoTexto(blocos: Bloco[], opcoes: { porCapitulo?: boolean; 
       mensagem: "No sistema numérico, a norma não usa notas de rodapé: o número da nota se confunde com o da citação. Passe o conteúdo das notas para o texto ou troque o sistema de chamada.",
     });
   }
-  const dasFormulas = avisoDasFormulasDoTexto(blocos);
-  if (dasFormulas) avisos.push({ tipo: "formula-com-erro", mensagem: dasFormulas });
+  avisos.push(...avisosDasFormulasDoTexto(blocos).map((mensagem) => ({ tipo: "formula-com-erro" as const, mensagem })));
   return avisos;
 }
 

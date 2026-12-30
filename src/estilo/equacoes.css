@@ -1,0 +1,485 @@
+/* As equações (R27a-2): a fórmula no texto, a equação aberta com a linha de ferramentas, a busca e o código.
+   Regra da peça: documentos/consulta/sistema-de-design.md, "A equação". */
+
+/* ---- A fórmula fechada: só o desenho ---- */
+
+/* O negrito inclinado (`\boldsymbol`, `\bm`), que a MathLive não tem: ele vai com uma classe nossa (src/equacoes/ida-e-volta.ts). */
+:is(.apud-negrito-inclinado, .apud-negrito-inclinado-bm),
+:is(.apud-negrito-inclinado, .apud-negrito-inclinado-bm) * {
+  font-weight: 700;
+}
+/* O `\text{…}` leva a letra do texto em volta, e o que se seleciona passando o mouse mostra que está selecionado. */
+:is(.eq-desenho, .eq-amostra) .ML__text {
+  font-family: inherit;
+}
+.eq-desenho .ML__latex {
+  user-select: text;
+}
+.formula {
+  display: inline-block;
+  max-width: 100%;
+  text-indent: 0;
+  white-space: nowrap;
+  cursor: text;
+}
+/* Mais larga que a coluna: rola de lado, em vez de sair da folha. */
+.formula[data-larga] {
+  overflow-x: auto;
+  overflow-y: hidden;
+  vertical-align: middle;
+}
+/* Sem o desenho (a peça se carregando, ou um código que não se entende), a fórmula em texto quebra como o resto da frase. */
+.formula:has(> .eq-desenho[data-em-texto]) {
+  display: inline;
+  white-space: normal;
+}
+.eq-desenho[data-em-texto] {
+  overflow-wrap: anywhere;
+}
+.formula.ProseMirror-selectednode:not(.aberta) {
+  border-radius: var(--canto-4);
+  background: var(--selecao);
+}
+
+.equacao {
+  position: relative;
+  box-sizing: border-box;
+  margin-inline: calc(-1 * var(--esp-10));
+  border: 1px solid transparent;
+  border-radius: var(--canto-10);
+  text-align: left;
+  text-indent: 0;
+  cursor: text;
+}
+.texto > .equacao.ProseMirror-selectednode:not(.aberta) {
+  border-color: var(--moldura-do-bloco);
+  background: var(--marcado);
+}
+/* Achada pelo Localizar: a marca fica na fórmula, e não na faixa inteira. */
+.texto > .equacao.achado,
+.texto > .equacao.achado.achado-atual {
+  outline: none;
+  background: none;
+}
+.texto > .equacao.achado .eq-desenho {
+  border-radius: var(--canto-4);
+  background: var(--achado);
+}
+.texto > .equacao.achado-atual .eq-desenho {
+  outline: 1px solid var(--achado-contorno);
+  background: var(--achado-atual);
+}
+/* A fórmula no centro da linha e o número na ponta: os dois lados têm a mesma largura enquanto a fórmula deixa. */
+.eq-linha {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, auto) minmax(max-content, 1fr);
+  align-items: center;
+  min-height: 1.6em;
+  padding: var(--esp-12) var(--esp-10);
+}
+.eq-formula {
+  grid-column: 2;
+  min-width: 0;
+  padding: var(--esp-4) var(--esp-2);
+  overflow-x: auto;
+  overflow-y: hidden;
+  white-space: nowrap;
+}
+.eq-numeros {
+  grid-column: 3;
+  grid-row: 1;
+  justify-self: end;
+  padding-left: var(--esp-16);
+  font-variant-numeric: lining-nums;
+}
+.equacao[data-numero-na-esquerda] .eq-linha {
+  grid-template-columns: minmax(max-content, 1fr) minmax(0, auto) minmax(0, 1fr);
+}
+.equacao[data-numero-na-esquerda] .eq-numeros {
+  grid-column: 1;
+  justify-self: start;
+  padding: 0 var(--esp-16) 0 0;
+}
+/* A equação na margem: o que sobra fica todo do lado de lá. */
+.equacao[data-na-margem] .eq-linha {
+  grid-template-columns: 0 minmax(0, auto) minmax(max-content, 1fr);
+}
+.equacao[data-na-margem][data-numero-na-esquerda] .eq-linha {
+  grid-template-columns: max-content minmax(0, auto) 1fr;
+}
+/* Um número em cada linha: cada um na altura da linha dele (equacoes-no-texto.ts mede a linha de base). */
+.eq-numeros[data-nas-linhas] {
+  display: grid;
+  gap: var(--esp-6);
+}
+.eq-numeros[data-medidos] {
+  align-self: stretch;
+  gap: 0;
+}
+.eq-numeros[data-medidos] > .eq-numero {
+  position: relative;
+  grid-area: 1 / 1;
+  align-self: start;
+  translate: 0 calc(-50% - 0.35em);
+}
+.eq-numero {
+  display: block;
+  justify-self: end;
+  margin: 0 calc(-1 * var(--esp-6));
+  padding: var(--esp-2) var(--esp-6);
+  border: 0;
+  border-radius: var(--canto-6);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+button.eq-numero {
+  cursor: pointer;
+}
+button.eq-numero:is(:hover, [aria-expanded="true"]) {
+  background: var(--marcado);
+}
+button.eq-numero[data-sem-numero] {
+  color: var(--texto-2);
+  font-family: var(--fonte-interface);
+  font-size: var(--letra-apoio);
+}
+
+/* ---- Aberta ---- */
+
+.equacao.aberta {
+  border-color: var(--moldura-do-bloco);
+  background: var(--superficie);
+}
+/* Aberta, ela é a peça que se vê: a moldura do bloco não aparece por cima. */
+.texto.ProseMirror-focused > .equacao.bloco-selecionado:not(.quebra),
+.texto > .equacao.aberta {
+  box-shadow: none;
+}
+.formula.aberta {
+  box-sizing: border-box;
+  margin: 0 var(--esp-2);
+  padding: var(--esp-4) var(--esp-8);
+  border: 1px solid var(--moldura-do-bloco);
+  border-radius: var(--canto-8);
+  background: var(--superficie);
+}
+:is(.equacao, .formula)[data-com-campo] .eq-desenho {
+  display: none;
+}
+:is(.eq-formula, .formula) > math-field {
+  display: inline-block;
+  min-width: 2px;
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: inherit;
+  font-size: inherit;
+  --caret-color: var(--texto);
+  --selection-background-color: var(--selecao);
+  --selection-background-color-focused: var(--selecao);
+  --selection-color: var(--texto);
+  --selection-color-focused: var(--texto);
+  --contains-highlight-background-color: transparent;
+  --placeholder-color: var(--texto-2);
+  --placeholder-opacity: 1;
+  --primary-color: var(--texto);
+}
+/* Vazia: o cursor e, ao lado, o que fazer. */
+.equacao[data-vazia] .eq-formula::after,
+.formula[data-vazia]::after {
+  content: "Digite a fórmula";
+  color: var(--texto-2);
+}
+.formula[data-vazia]:not(.aberta)::after {
+  font-size: var(--letra-apoio);
+}
+
+/* A linha de ferramentas: dentro da moldura, depois de um fio. Numa equação mais alta que a tela, ela fica à vista, no pé. */
+.equacao > .eq-ferramentas-lugar {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  min-height: calc(var(--altura-32) + 2 * var(--esp-4) + 1px);
+  border-top: 1px solid var(--linha);
+  border-radius: 0 0 var(--canto-10) var(--canto-10);
+  background: var(--superficie);
+}
+.eq-pe,
+.eq-cartao {
+  color: var(--texto);
+  font-family: var(--fonte-interface);
+  font-size: var(--letra-base);
+  line-height: var(--letra-base-linha);
+  text-align: left;
+}
+/* Na frase: a mesma linha, num cartão embaixo da fórmula. */
+.eq-cartao {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: var(--camada-flutua);
+  box-sizing: border-box;
+  width: max-content;
+  max-width: calc(100vw - 2 * var(--esp-8));
+  border: 1px solid var(--linha);
+  border-radius: var(--canto-10);
+  background: var(--superficie);
+  box-shadow: var(--sombra-flutua);
+}
+.eq-cartao[data-fora] {
+  visibility: hidden;
+}
+.eq-ferramentas {
+  display: flex;
+  align-items: center;
+  padding: var(--esp-4);
+}
+.eq-ferramentas[data-parado] > button:not([data-sempre]) {
+  opacity: 0.4;
+  pointer-events: none;
+}
+.eq-ferramenta {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: var(--esp-4);
+  box-sizing: border-box;
+  height: var(--altura-32);
+  min-width: var(--altura-32);
+  padding: 0 var(--esp-4);
+  border: 0;
+  border-radius: var(--canto-8);
+  background: transparent;
+  color: var(--texto);
+  font: inherit;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.eq-ferramenta > .ap-icone {
+  color: var(--icone);
+}
+.eq-ferramenta:is(:hover, :focus-visible) {
+  background: var(--hover);
+}
+.eq-ferramenta[data-aceso] {
+  background: var(--marcado);
+}
+.eq-ferramenta[aria-disabled] {
+  opacity: 0.4;
+  cursor: default;
+}
+.eq-ferramenta[data-com-seta] {
+  gap: 0;
+}
+/* O nome ao lado da lupa: em `texto-2`, para os desenhos virem antes. */
+.eq-ferramenta[data-menu="busca"] {
+  padding-inline: var(--esp-6);
+  color: var(--texto-2);
+}
+.eq-ferramenta .eq-amostra {
+  font-size: var(--letra-base);
+}
+/* A soma e a integral são altas: menores, para pesarem como os outros. */
+.eq-ferramenta[data-menor] .eq-amostra {
+  font-size: var(--letra-etiqueta);
+}
+.eq-sinais {
+  min-width: 14px;
+  color: var(--icone);
+  text-align: center;
+  white-space: pre;
+}
+.eq-divisoria {
+  flex: none;
+  width: 1px;
+  height: 20px;
+  margin: 0 var(--esp-6);
+  background: var(--linha);
+}
+.eq-fim {
+  display: inline-flex;
+  margin-left: auto;
+}
+.eq-amostra {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+/* Na lista do "#" e na Estrutura: na linha do texto, sem alargar a linha. */
+:is(.ap-menu__texto, .ap-menu__rotulo, .md-estrutura__item) .eq-amostra {
+  display: inline-block;
+  max-width: 100%;
+  overflow: hidden;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+
+/* O que não entrou e o que falta no código: em lavanda, como o que falta numa obra. */
+.eq-aviso {
+  margin: 0 var(--esp-8) var(--esp-8);
+  padding: var(--esp-6) var(--esp-10);
+  border-radius: var(--canto-6);
+  background: var(--falta-fundo);
+  color: var(--falta-letra);
+  font-size: var(--letra-apoio);
+  line-height: var(--letra-apoio-linha);
+}
+.eq-codigo {
+  border-top: 1px solid var(--linha);
+}
+.eq-codigo textarea {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  padding: var(--esp-10) var(--esp-12);
+  border: 0;
+  border-radius: 0 0 var(--canto-10) var(--canto-10);
+  outline: none;
+  background: transparent;
+  color: var(--texto);
+  font-family: var(--fonte-maquina);
+  font-size: var(--letra-apoio);
+  line-height: 1.6;
+  resize: none;
+}
+.eq-cartao .eq-codigo {
+  /* O código não alarga o cartão: ele rola por dentro. */
+  width: 0;
+  min-width: 100%;
+}
+
+/* ---- A busca ---- */
+
+.eq-busca {
+  padding: 0;
+}
+.eq-busca__campo {
+  flex: none;
+  padding: var(--esp-6);
+}
+.eq-busca__campo .ap-campo {
+  width: 100%;
+}
+.eq-busca__achados {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 0 var(--esp-6) var(--esp-6);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.eq-busca__linha {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-10);
+  box-sizing: border-box;
+  width: 100%;
+  min-height: var(--altura-32);
+  padding: var(--esp-2) var(--esp-10);
+  border: 0;
+  border-radius: var(--canto-8);
+  background: transparent;
+  color: var(--texto);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+:is(.eq-busca__linha, .eq-busca__peca)[data-na-seta] {
+  background: var(--marcado);
+}
+.eq-busca__linha .eq-amostra {
+  flex: none;
+  width: 44px;
+  max-height: 44px;
+  overflow: hidden;
+}
+.eq-busca__nome {
+  flex: 1 1 auto;
+  min-width: 0;
+  /* O nome inteiro, em duas linhas se preciso: “Matriz entre parênteses” e “entre colchetes” se confundiam cortados. */
+  text-wrap: balance;
+}
+.eq-busca__comando {
+  flex: none;
+  max-width: 45%;
+  overflow: hidden;
+  color: var(--texto-2);
+  font-family: var(--fonte-maquina);
+  font-size: var(--letra-etiqueta);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.eq-busca__grade {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+}
+.eq-busca__grade[data-largo] {
+  grid-template-columns: repeat(4, 1fr);
+}
+.eq-busca__peca {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  min-height: var(--altura-32);
+  padding: 0;
+  border: 0;
+  border-radius: var(--canto-6);
+  background: transparent;
+  color: var(--texto);
+  font: inherit;
+  overflow: hidden;
+  cursor: pointer;
+}
+.eq-busca__grade:not([data-largo]) > .eq-busca__peca[data-larga] {
+  grid-column: span 2;
+}
+.eq-busca__peca:hover {
+  background: var(--hover);
+}
+
+/* ---- A grade da matriz ---- */
+
+/* Na janela baixa o menu rola inteiro: as três contas ficam à vista, e a grade aparece cortada, dizendo que há mais. */
+.ap-menu:has(.eq-grade) {
+  overflow-y: auto;
+}
+.ap-menu:has(.eq-grade) > :is(.ap-menu__lista, .ap-menu__rodape) {
+  flex: none;
+}
+.eq-grade {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-8);
+  padding: var(--esp-6) var(--esp-10) var(--esp-8);
+  border-radius: var(--canto-8);
+  outline: none;
+}
+.eq-grade:focus-visible {
+  background: var(--hover);
+}
+.eq-grade__nome b {
+  font-weight: 600;
+}
+.eq-grade__casas {
+  display: grid;
+  grid-template-columns: repeat(6, var(--esp-24));
+}
+.eq-grade__casa {
+  box-sizing: border-box;
+  width: var(--esp-24);
+  height: var(--esp-24);
+  padding: var(--esp-2);
+  background-clip: content-box;
+  background-color: var(--marcado);
+  cursor: pointer;
+}
+.eq-grade__casa[data-cheia] {
+  background-color: var(--principal);
+}

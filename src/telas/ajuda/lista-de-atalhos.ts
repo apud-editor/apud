@@ -11,6 +11,7 @@ import { ATALHO_DO_SUBSCRITO } from "../../editor/marcas-da-altura";
 import { ATALHO_DO_PARAGRAFO_NO_WORD, ATALHO_DO_TIPO } from "../../editor/atalhos-do-tipo";
 import {
   ATALHO_DA_NOTA,
+  ATALHO_DA_EQUACAO,
   ATALHO_DA_TABELA,
   ATALHO_DAS_CONFIGURACOES,
   ATALHO_DAS_PREFERENCIAS,
@@ -91,6 +92,7 @@ export const GRUPOS_DE_ATALHOS: readonly GrupoDeAtalhos[] = [
       { acao: "A lista do que inserir", teclas: ["/"], comoSeMostra: "/ no começo da linha", buscas: ["barra"] },
       { acao: "Nota de rodapé", teclas: [ATALHO_DA_NOTA.texto] },
       { acao: "Tabela", teclas: [ATALHO_DA_TABELA.texto] },
+      { acao: "Equação", teclas: [ATALHO_DA_EQUACAO.texto] },
       { acao: "Quebra de página", teclas: [doInserir("quebra")], buscas: ["página nova"] },
       { acao: "Espaço entre blocos", teclas: [doInserir("espaco")], buscas: ["linha em branco"] },
       { acao: "Marcar no índice", teclas: [ATALHO_DO_TERMO.texto], buscas: ["índice remissivo", "termo"] },

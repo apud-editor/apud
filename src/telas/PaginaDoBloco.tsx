@@ -65,8 +65,9 @@ interface Props {
   icone?: NomeDeIcone;
 }
 
-export default function PaginaDoBloco({ alvo, modoInicial, base, modelo, aoMudarTodos, icone }: Props) {
+export default function PaginaDoBloco({ alvo, modoInicial, base, modelo: doTrabalho, aoMudarTodos, icone }: Props) {
   const [modo, setModo] = useState<ModoDoPainel>(modoInicial);
+  const modelo = useMemo(() => (modo === "este" && alvo.modeloNeste?.(doTrabalho)) || doTrabalho, [modo, alvo, doTrabalho]);
   // As exceções do bloco mudam enquanto a página está aberta: a página guarda as de agora.
   const [excecoes, setExcecoes] = useState<Excecoes | undefined>(alvo.excecoes);
   const [mensagem, setMensagem] = useState<({ chave: string } & DepoisDeEscrever) | null>(null);
@@ -129,7 +130,7 @@ export default function PaginaDoBloco({ alvo, modoInicial, base, modelo, aoMudar
             {quantosMudam(alvo, modoQueVale)}
           </p>
         </div>
-        {alvo.amostra && <Amostra amostra={alvo.amostra} modo={modoQueVale} todos={jeitoDaAmostra(modelo, alvo.elemento)} este={jeitoDaAmostra(modelo, alvo.elemento, modoQueVale === "este" ? excecoes : undefined)} />}
+        {alvo.amostra && <Amostra amostra={alvo.amostra} modo={modoQueVale} todos={jeitoDaAmostra(doTrabalho, alvo.elemento)} este={jeitoDaAmostra(modelo, alvo.elemento, modoQueVale === "este" ? excecoes : undefined)} />}
       </section>
 
       {cartoes.map((c) => (

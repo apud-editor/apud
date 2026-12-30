@@ -28,7 +28,7 @@ export interface TipoDeBloco {
    * uma pergunta (qual imagem, qual o texto da nota) ou das duas. A barra só
    * apaga o "/..." e pede à tela (Editor.tsx); `aplicar` não faz nada.
    */
-  pedir?: "imagem" | "tabela" | "quadro" | "cronograma" | "nota" | "referencia" | "referencia-da-obra";
+  pedir?: "imagem" | "tabela" | "quadro" | "cronograma" | "nota" | "equacao" | "referencia" | "referencia-da-obra";
   /**
    * R6b: o que o editor faz quando a pessoa escolhe este item na "/" (o mesmo que no menu Inserir do cabeçalho e no
    * "Inserir ▾": `comandos.inserir`, em Editor.tsx). Só os itens da lista de inserir (`lista-de-inserir.ts`) têm.
@@ -182,6 +182,16 @@ const TIPOS_SEM_ORDEM: TipoDeBloco[] = [
     ativo: () => false,
     soNaBarra: true,
     pedir: "nota",
+  },
+  {
+    // R27a-2: a equação em linha própria, ou na frase.
+    id: "equacao",
+    rotulo: "Equação",
+    buscas: ["equacao", "equação", "formula", "fórmula", "matematica", "matemática", "conta", "latex"],
+    aplicar: (c) => c,
+    ativo: () => false,
+    soNaBarra: true,
+    pedir: "equacao",
   },
   {
     id: "referencias",

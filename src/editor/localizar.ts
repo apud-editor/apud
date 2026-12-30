@@ -411,7 +411,9 @@ export const localizarNoTexto = Extension.create<{ leitura: LeituraDasPecas | nu
               estado.doc,
               [...marcas].map(([chave, atual]) => {
                 const [de, ate] = chave.split(":").map(Number) as [number, number];
-                return Decoration.inline(de, ate, { class: atual ? "achado achado-atual" : "achado" });
+                const classe = { class: atual ? "achado achado-atual" : "achado" };
+                // A equação em linha própria é um bloco inteiro: a marca de texto não aparece nela.
+                return estado.doc.nodeAt(de)?.isBlock ? Decoration.node(de, ate, classe) : Decoration.inline(de, ate, classe);
               }),
             );
           },

@@ -5,7 +5,7 @@ import { escreverArquivo, escreverConferido, lerArquivo, TextoQueNaoAbre, VERSAO
 import { oQueMudou } from "../modelos/mudou";
 import { adicionarAAbertura, documentoVazio, FIM_DA_ABERTURA, VERSAO_DO_FORMATO, type Bloco, type Figura, type Imagem, type Referencia, type TrechoDaReferencia } from "../documento/modelo";
 import { estilosEmbutidos, modeloEmbutido } from "../modelos/embutidos";
-import { ajustesDaVersao24, modeloDoArquivo, modeloParaArquivo, REGRAS_NOVAS_DA_5C, REGRAS_NOVAS_DA_5D, PROPRIEDADES_NOVAS_DA_5D_1B, PROPRIEDADES_NOVAS_DA_5D_3, PROPRIEDADES_NOVAS_DA_R26B, PROPRIEDADES_NOVAS_DA_R27A, PROPRIEDADES_NOVAS_DA_14A, PROPRIEDADES_NOVAS_DA_14D_1, PROPRIEDADES_NOVAS_DA_14D_2, PROPRIEDADES_NOVAS_DA_3N_1A, PROPRIEDADES_NOVAS_DA_3N_1B, PROPRIEDADES_NOVAS_DA_3N_2A, PROPRIEDADES_NOVAS_DA_3N_2B, PROPRIEDADES_NOVAS_DA_3N_3A, ESPACOS_QUE_VINHAM_DO_TEXTO, REGRAS_DE_SEPARADOR, REGRAS_LATINAS_DA_14D_2, separadoresDaVersao43, REGRA_LIGADA_NA_14A, REGRAS_QUE_VIRARAM_UMA } from "../modelos/arquivo";
+import { ajustesDaVersao24, modeloDoArquivo, modeloParaArquivo, REGRAS_NOVAS_DA_5C, REGRAS_NOVAS_DA_5D, PROPRIEDADES_NOVAS_DA_5D_1B, PROPRIEDADES_NOVAS_DA_5D_3, PROPRIEDADES_NOVAS_DA_R26B, PROPRIEDADES_NOVAS_DA_R27A, PROPRIEDADES_NOVAS_DA_R27A_2, PROPRIEDADES_NOVAS_DA_14A, PROPRIEDADES_NOVAS_DA_14D_1, PROPRIEDADES_NOVAS_DA_14D_2, PROPRIEDADES_NOVAS_DA_3N_1A, PROPRIEDADES_NOVAS_DA_3N_1B, PROPRIEDADES_NOVAS_DA_3N_2A, PROPRIEDADES_NOVAS_DA_3N_2B, PROPRIEDADES_NOVAS_DA_3N_3A, ESPACOS_QUE_VINHAM_DO_TEXTO, REGRAS_DE_SEPARADOR, REGRAS_LATINAS_DA_14D_2, separadoresDaVersao43, REGRA_LIGADA_NA_14A, REGRAS_QUE_VIRARAM_UMA } from "../modelos/arquivo";
 import { regraDeCitacao } from "../modelos/citacoes";
 import { modeloComAjustes } from "../modelos/ajustes";
 import { aberturaDoTrabalho, comAberturaDoTrabalho, naListaDoTrabalho, type DocumentoDeAntes } from "../forma/abertura-na-lista";
@@ -128,8 +128,8 @@ const DA_3N_2B = new Set(PROPRIEDADES_NOVAS_DA_3N_2B.map(([e, n]) => `${e} › $
 const DA_3N_2C = new Set(ESPACOS_QUE_VINHAM_DO_TEXTO.map(([e, n]) => `${e} › ${n}`));
 /** As tabelas de Idiomas (3n-3a, versão 46), no valor do Em branco. */
 const DA_3N_3A = new Set(PROPRIEDADES_NOVAS_DA_3N_3A.map(([e, n]) => `${e} › ${n}`));
-/** As opções da figura com partes (R26b, versão 59) e as das equações (R27a-1, versão 60), no valor do Em branco. */
-const DA_R26B = new Set([...PROPRIEDADES_NOVAS_DA_R26B, ...PROPRIEDADES_NOVAS_DA_R27A].map(([e, n]) => `${e} › ${n}`));
+/** As opções da figura com partes (R26b, versão 59) e as das equações (R27a-1, versão 60; R27a-2, versão 61), no valor do Em branco. */
+const DA_R26B = new Set([...PROPRIEDADES_NOVAS_DA_R26B, ...PROPRIEDADES_NOVAS_DA_R27A, ...PROPRIEDADES_NOVAS_DA_R27A_2].map(([e, n]) => `${e} › ${n}`));
 /** O modelo regravado sem as opções da figura com partes e das equações, que nenhum arquivo até a 58 tinha. */
 function semAR26b<M extends { valores: Record<string, Record<string, unknown>> }>(m: M): M {
   const valores: Record<string, Record<string, unknown>> = {};
@@ -3467,6 +3467,7 @@ describe("os exemplos da versão 59 (R27a-1): os trabalhos de antes das equaçõ
         "lado do número": "direito",
         "alinhamento da equação": "centralizada",
         "na referência": "equação 3",
+        "parágrafo depois da equação": "sem recuo quando começa com letra minúscula",
       });
       expect(semAR26b(depois)).toEqual(semAR26b(antes));
     });
@@ -3505,5 +3506,77 @@ describe("os exemplos da versão 59 (R27a-1): os trabalhos de antes das equaçõ
     expect(com(60, [{ tipo: "paragrafo", trechos: [{ formula: ["x"] }] }]).ok).toBe(false);
     // O mesmo código em duas linhas: a referência não saberia para onde ir.
     expect(com(60, [{ ...equacao, linhas: [{ id: "eq-a1" }] }]).ok).toBe(false);
+  });
+});
+
+describe("os exemplos da versão 60 (R27a-2): os trabalhos de antes do editor de equações", () => {
+  // Gravados pelo Apud da R27a-1 (main em 0c3f318, 30/12/2026): os três da 59, regravados; o trabalho de teste, com equações em
+  // linha própria, na frase e na nota, citadas no texto. Ao lado, o código Typst, o Word e o Markdown daquele Apud.
+  const pasta = join(import.meta.dirname, "exemplos");
+  const abrir = (nome: string) => {
+    const texto = readFileSync(join(pasta, `${nome}.apud`), "utf8");
+    const r = lerArquivo(texto);
+    if (!r.ok) throw new Error(r.erro);
+    const t = r.trabalho;
+    const n = normaDoTrabalho(t.modelo, estilosEmbutidos(), t.ajustes[t.modelo.identificacao.nome] ?? {}, t.documento.dados.idioma);
+    return { texto, r, t, n, opcoes: { titulo: t.nome, csl: n.csl } };
+  };
+  const deAntes = (nome: string, extensao: string) => readFileSync(join(pasta, `${nome}.${extensao}`), "utf8");
+
+  for (const nome of ["titulo-capitulos-apa-versao-60", "duas-colunas-versao-60"]) {
+    it(`${nome}, sem equação: o mesmo PDF, o mesmo Word e o mesmo Markdown`, async () => {
+      const { r, t, n, opcoes } = abrir(nome);
+      expect(r.versaoDoArquivo).toBe(60);
+      expect(documentoParaTypstComLista(t.documento, n.modelo, opcoes)).toBe(deAntes(nome, "typ"));
+      expect(await gabaritoDo({ doc: t.documento, modelo: n.modelo, opcoes })).toBe(deAntes(nome, "word.xml"));
+      expect(documentoParaMarkdownComLista(t.documento, n.modelo, { csl: n.csl }).texto).toBe(deAntes(nome, "md"));
+    }, 60_000);
+  }
+
+  /** As linhas que um dos dois tem a mais que o outro, na ordem dele. */
+  const soNo = (um: string, outro: string) => {
+    const la = outro.split("\n");
+    return um.split("\n").filter((l) => {
+      const i = la.indexOf(l);
+      if (i >= 0) la.splice(i, 1);
+      return i < 0;
+    });
+  };
+  /** O código sem a ajuda que desenha a equação: é nela que mora a quebra de página nova. */
+  const semAAjuda = (typst: string) => typst.replace(/#let apud-equacao\([\s\S]*?\n\}\)\n/, "");
+
+  it("trabalho-de-teste-versao-60, com equações: só muda o recuo do parágrafo que continua a frase", async () => {
+    const nome = "trabalho-de-teste-versao-60";
+    const { r, t, n, opcoes } = abrir(nome);
+    expect(r.versaoDoArquivo).toBe(60);
+    expect(t.documento.blocos.filter((b) => b.tipo === "equacao")).toHaveLength(3);
+    const [antes, agora] = [deAntes(nome, "typ"), documentoParaTypstComLista(t.documento, n.modelo, opcoes)].map(semAAjuda);
+    expect(soNo(antes, agora)).toEqual([]);
+    expect(soNo(agora, antes).sort()).toEqual(["#[", expect.stringMatching(/^#set par\(.*first-line-indent: \(amount: 0pt, all: true\)\)$/), "]"]);
+    expect(agora).toMatch(/amount: 0pt, all: true\)\)\nonde #apud-formula/);
+    const word = await gabaritoDo({ doc: t.documento, modelo: n.modelo, opcoes });
+    // A formatação só deste parágrafo diz também a entrelinha, que antes vinha do estilo.
+    expect(soNo(deAntes(nome, "word.xml"), word)).toEqual([expect.stringMatching(/^ *<w:spacing w:after="120"\/>$/)]);
+    expect(word.split('w:firstLine="0"')).toHaveLength(deAntes(nome, "word.xml").split('w:firstLine="0"').length + 1);
+    expect(documentoParaMarkdownComLista(t.documento, n.modelo, { csl: n.csl }).texto).toBe(deAntes(nome, "md"));
+  }, 60_000);
+
+  for (const nome of ["trabalho-de-teste-versao-60", "titulo-capitulos-apa-versao-60", "duas-colunas-versao-60"]) {
+    it(`${nome}: regravado abre igual, e a cópia do modelo só ganha a opção nova`, () => {
+      const { texto, r, t } = abrir(nome);
+      const regravado = escreverArquivo(t);
+      expect(JSON.parse(regravado).versao).toBe(VERSAO_DO_ARQUIVO);
+      expect(lerArquivo(regravado)).toEqual({ ...r, versaoDoArquivo: VERSAO_DO_ARQUIVO });
+      const depois = JSON.parse(regravado);
+      expect(depois.modelo.valores.equacoes["parágrafo depois da equação"].valor).toBe("sem recuo quando começa com letra minúscula");
+      delete depois.modelo.valores.equacoes["parágrafo depois da equação"];
+      const antes = JSON.parse(texto);
+      expect(depois.modelo).toEqual(antes.modelo);
+      expect({ ...depois.documento, versao: 60 }).toEqual(antes.documento);
+    });
+  }
+
+  it("abrir não pergunta nada", () => {
+    for (const [nome, modelo] of [["trabalho-de-teste-versao-60", "abnt.txt"], ["titulo-capitulos-apa-versao-60", "apa.txt"]]) expect(oQueMudou(abrir(nome).t.modelo, carregarModelo(modelo))?.perguntar ?? [], nome).toEqual([]);
   });
 });

@@ -1,0 +1,261 @@
+// A equação dentro do texto, num Chrome de verdade (R27a-2). São dois editores num só, e é na passagem de um para o outro que se
+// perde o que a pessoa escreveu: abrir, escrever, sair de cada jeito e desfazer.
+
+import { build } from "esbuild";
+import { join } from "node:path";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import type { Bloco } from "../../src/documento/modelo";
+import { abrirOChrome, CHROME, type Pagina } from "./chrome";
+
+const RAIZ = join(import.meta.dirname, "..", "..");
+let p: Pagina;
+let fechar: () => Promise<void> = async () => {};
+
+const f = (formula: string) => ({ formula });
+const par = (...t: Array<string | { formula: string }>) => ({ tipo: "paragrafo", trechos: t.map((x) => (typeof x === "string" ? { texto: x } : x)) }) as Bloco;
+const eq = (formula: string, mais = {}) => ({ tipo: "equacao", formula, ...mais }) as Bloco;
+const folego = () => p.rodar("folego()");
+const por = async (...b: Bloco[]) => (await p.rodar(`void por(${JSON.stringify(b)})`), await folego());
+const blocos = async () => (await folego(), p.rodar<Bloco[]>("blocos()"));
+const aberta = async () => (await folego(), p.rodar<boolean>("aberta()"));
+/** Abre a fórmula com um clique, com o cursor no fim dela. */
+const abrir = async (seletor: string) => {
+  await p.clicar(`${seletor} .eq-desenho`);
+  await folego();
+  expect(await aberta()).toBe(true);
+  await p.tecla("Control+End");
+};
+const cursorEm = async (onde: number | "end") => (await p.rodar(`void editor.commands.focus(${JSON.stringify(onde)})`), await folego());
+const cursorNoFim = () => cursorEm("end");
+
+describe.skipIf(!CHROME && !process.env.CI)("a equação no texto, num Chrome de verdade", () => {
+  beforeAll(async () => {
+    if (!CHROME) throw new Error("Não achei o Chrome. Diga onde ele está em CHROME_PATH.");
+    const { outputFiles } = await build({ entryPoints: [join(RAIZ, "testes/navegador/equacao-no-texto.ts")], bundle: true, format: "esm", outdir: "/", write: false, jsx: "automatic", loader: { ".woff2": "dataurl", ".svg": "dataurl", ".png": "dataurl", ".txt": "text" }, conditions: ["browser"], define: { "process.env.NODE_ENV": '"production"', "import.meta.env.DEV": "false" }, logLevel: "error" });
+    const saida = (fim: string) => outputFiles.find((a) => a.path.endsWith(fim))?.text ?? "";
+    const chrome = await abrirOChrome({ "index.html": `<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="p.css"><body style="margin:60px"><button id="fora">Fora</button><div id="a"></div><script type="module" src="p.js"></script>`, "p.js": saida(".js"), "p.css": saida(".css") });
+    ({ fechar } = chrome);
+    [p] = chrome.paginas;
+    await p.rodar(`new Promise((f) => { const v = () => (window.pronto ? f(1) : setTimeout(v, 20)); v(); })`);
+  }, 60_000);
+  afterAll(() => fechar());
+
+  it("o que se digita antes de a peça chegar não se perde ao sair", async () => {
+    await por(par("Texto."), par());
+    await cursorNoFim();
+    await p.rodar("(() => { porUmaEquacao(); document.activeElement.value = 'x^2'; sessao().sair('depois'); })()");
+    expect(await blocos()).toEqual([par("Texto."), eq("x^2")]);
+    await p.rodar("carregarAPeca()");
+  });
+
+  it("abrir e fechar sem mudar nada não toca no código", async () => {
+    const antes = [par("Com ", f("\\frac12  mv^2"), " vale."), eq("E = m c^2")];
+    await por(...antes);
+    await abrir(".formula");
+    await p.tecla("Escape");
+    await abrir(".equacao");
+    await p.tecla("Escape");
+    expect(await blocos()).toEqual(antes);
+    expect(await p.rodar("editor.can().undo?.() ?? false")).toBe(false);
+  });
+
+  it("um clique fora, noutro lugar do texto ou noutra fórmula guarda o que se escreveu", async () => {
+    // O cartão das ferramentas fica embaixo da frase: a equação vem mais longe, onde dá para clicar.
+    const meio = [par("Um."), par("Dois."), par("Três.")];
+    await por(par("Com ", f("a"), " vale."), ...meio, eq("b"), par("Fim."));
+    await abrir(".formula");
+    await p.digitar("+1");
+    await p.clicar("#fora");
+    expect(await aberta()).toBe(false);
+    await abrir(".formula");
+    await p.digitar("+2");
+    await abrir(".equacao");
+    await p.digitar("+3");
+    await p.clicar(".ProseMirror > p:last-of-type", "fim");
+    await folego();
+    expect(await aberta()).toBe(false);
+    expect(await blocos()).toEqual([par("Com ", f("a+1+2"), " vale."), ...meio, eq("b+3"), par("Fim.")]);
+  });
+
+  it("com ela aberta, o que o trabalho guarda já tem a última letra", async () => {
+    await por(eq("a"));
+    await abrir(".equacao");
+    await p.digitar("+b");
+    expect(await blocos()).toEqual([eq("a+b")]);
+    expect(await aberta()).toBe(true);
+  });
+
+  it("o Ctrl+Z desfaz o que se escreveu depois dela, depois a fórmula, e por fim o texto de antes", async () => {
+    await por(par("Com ", f("a"), " vale."));
+    await cursorNoFim();
+    await p.digitar("Sim");
+    await abrir(".formula");
+    await p.digitar("+b");
+    await p.tecla("Escape");
+    await p.digitar("Z");
+    const comTudo = par("Com ", f("a+b"), "Z vale.Sim");
+    expect(await blocos()).toEqual([comTudo]);
+    await p.tecla("Control+z");
+    expect(await blocos()).toEqual([par("Com ", f("a+b"), " vale.Sim")]);
+    await p.tecla("Control+z");
+    expect(await blocos()).toEqual([par("Com ", f("a"), " vale.Sim")]);
+    await p.tecla("Control+z");
+    expect(await blocos()).toEqual([par("Com ", f("a"), " vale.")]);
+    await p.tecla("Control+y", "Control+y", "Control+y");
+    expect(await blocos()).toEqual([comTudo]);
+  });
+
+  it("dentro dela, o Ctrl+Z desfaz a fórmula aos poucos, sem a apagar, e segue no texto", async () => {
+    await por(par("Texto."));
+    await cursorNoFim();
+    await p.digitar("X");
+    await p.rodar("void porUmaEquacao()");
+    await folego();
+    await p.digitar("ab");
+    await p.rodar("new Promise((f) => setTimeout(f, 600))");
+    await p.digitar("cd");
+    await p.tecla("Control+z");
+    expect(await blocos()).toEqual([par("Texto.X", f("ab"))]);
+    expect(await aberta()).toBe(true);
+    await p.tecla("Control+z", "Control+z", "Control+z", "Control+z");
+    expect(await blocos()).toEqual([par("Texto.")]);
+  });
+
+  it("a que ficou vazia some, e o cursor volta para onde estava", async () => {
+    await por(par("Texto."));
+    await cursorNoFim();
+    await p.rodar("void porUmaEquacao()");
+    await folego();
+    expect(await aberta()).toBe(true);
+    await p.tecla("Escape");
+    await p.digitar("Fim");
+    expect(await blocos()).toEqual([par("Texto.Fim")]);
+  });
+
+  it("as teclas do texto não agem nele com o cursor na fórmula", async () => {
+    await por(par("Texto ", f("a"), "."), par("Outro."));
+    await abrir(".formula");
+    await p.digitar("@#/");
+    await p.tecla("Alt+ArrowUp", "Alt+ArrowDown", "Alt+n", "Control+b", "Backspace", "Escape");
+    const [um, outro, ...mais] = await blocos();
+    expect([outro, ...mais]).toEqual([par("Outro.")]);
+    expect((um as { trechos: unknown[] }).trechos).toHaveLength(3);
+    expect((um as { trechos: unknown[] }).trechos[2]).toEqual({ texto: "." });
+  });
+
+  it("as setas entram nela e saem pela ponta, com o cursor do lado certo", async () => {
+    await por(par("Ab", f("x"), "cd"));
+    await cursorEm(3);
+    await p.tecla("ArrowRight");
+    await folego();
+    expect(await aberta()).toBe(true);
+    await p.tecla("ArrowRight", "ArrowRight");
+    await folego();
+    expect(await aberta()).toBe(false);
+    await p.digitar("Z");
+    await p.tecla("ArrowLeft", "ArrowLeft");
+    await folego();
+    expect(await aberta()).toBe(true);
+    await p.tecla("ArrowLeft", "ArrowLeft");
+    await folego();
+    await p.digitar("Y");
+    expect(await blocos()).toEqual([par("AbY", f("x"), "Zcd")]);
+  });
+
+  it("o Enter no meio da conta põe a linha ali, e a referência acompanha a linha dela", async () => {
+    await por(eq("\\begin{aligned}a&=1\\\\b&=2\\end{aligned}", { numeracao: "cada linha", linhas: [{}, { id: "eq-b" }] }));
+    await abrir(".equacao");
+    await p.tecla("Control+Home", "End", "Enter");
+    await p.digitar("9");
+    const [b] = (await blocos()) as Array<{ formula: string; linhas: Array<{ id?: string }> }>;
+    expect(b.formula.replace(/\s/g, "")).toBe("\\begin{aligned}a&=1\\\\&=9\\\\b&=2\\end{aligned}");
+    expect(b.linhas.map((l) => l.id)).toEqual([undefined, undefined, "eq-b"]);
+  });
+
+  it("fechar o editor com a fórmula aberta não perde a última letra nem dá erro", async () => {
+    await por(eq("a"));
+    await abrir(".equacao");
+    await p.digitar("+7");
+    expect(await p.rodar("(() => { const b = blocos(); editor.destroy(); return b; })()")).toEqual([eq("a+7")]);
+    expect(await aberta()).toBe(false);
+  });
+
+  // Os achados da revisão de fora.
+  it("desfazer a equação que acabou de nascer não apaga o que vem depois dela", async () => {
+    for (const depois of [par("Seguinte."), eq("b=2"), { tipo: "titulo", nivel: 1, trechos: [{ texto: "Título" }] } as Bloco]) {
+      for (const letra of ["", "x"]) {
+        await por(par("Um."), par(), depois, par("Fim."));
+        await cursorEm(5);
+        await p.rodar("void porUmaEquacao()");
+        await folego();
+        if (letra) await p.digitar(letra);
+        await p.tecla("Control+z", ...(letra ? ["Control+z"] : []));
+        expect(await blocos()).toEqual([par("Um."), par(), depois, par("Fim.")]);
+        expect(await aberta()).toBe(false);
+      }
+    }
+    await por(par("Com ", f("abc"), " vale."));
+    await cursorEm(5);
+    await p.rodar("void porUmaEquacao()");
+    await folego();
+    await p.tecla("Control+z");
+    expect(await blocos()).toEqual([par("Com ", f("abc"), " vale.")]);
+  });
+
+  it("apagar pelo ⋯ a que está vazia só tira ela, e pôr na frase não dá erro", async () => {
+    await por(eq("a"), par("Seguinte."));
+    await abrir(".equacao");
+    await p.tecla("Control+a", "Backspace");
+    await p.rodar("void sessao().apagar()");
+    expect(await blocos()).toEqual([par(), par("Seguinte.")]);
+    await por(par("Com ", f("a"), f("d"), "."));
+    await abrir(".formula");
+    await p.tecla("Backspace");
+    await p.rodar("void sessao().apagar()");
+    expect(await blocos()).toEqual([par("Com ", f("d"), ".")]);
+  });
+
+  it("o LaTeX pela metade se guarda ao sair", async () => {
+    for (const sair of [() => p.tecla("Escape"), () => p.clicar("#fora")]) {
+      await por(eq("a"), par("Fim."));
+      await abrir(".equacao");
+      await p.rodar(`void (sessao().campo.comando("\\\\hspace", "\\\\hspace{#?}", "{"), sessao().campo.digitar("2"))`);
+      await sair();
+      expect(await blocos()).toEqual([eq("a\\hspace{2}"), par("Fim.")]);
+    }
+  });
+
+  it("o Ctrl+Z dentro de um texto da fórmula não a fecha para quem escreve", async () => {
+    await por(eq("a+\\text{se }x+b"));
+    await abrir(".equacao");
+    await p.tecla("Control+Home", "ArrowRight", "ArrowRight", "ArrowRight", "ArrowRight");
+    await p.digitar("k");
+    const [b] = (await blocos()) as Array<{ formula: string }>;
+    expect(b.formula).toContain("k");
+    await p.tecla("Control+z");
+    expect(await blocos()).toEqual([eq("a+\\text{se }x+b")]);
+    expect(await p.rodar("[sessao().campo.fiel, sessao().ler().soPeloCodigo]")).toEqual([true, false]);
+  });
+
+  it("o Ctrl+Z no código também desfaz o que o painel mostra", async () => {
+    await por(eq("E=mc^2"));
+    await abrir(".equacao");
+    await p.rodar("void sessao().mostrarOCodigo(true)");
+    await p.rodar("void sessao().escreverOCodigo('E=mc^2{')");
+    expect(await p.rodar("sessao().ler().erro")).toBe("Falta fechar uma chave }");
+    await p.rodar("void sessao().andar('desfazer')");
+    expect(await p.rodar("[sessao().ler().escrito, sessao().ler().erro]")).toEqual(["E=mc^2", null]);
+  });
+
+  it("o número de uma linha devolvido pelo Ctrl+Z não some de novo", async () => {
+    const conta = eq("\\begin{aligned}a&=1\\\\b&=2\\end{aligned}", { numeracao: "cada linha" });
+    await por(conta);
+    await abrir(".equacao");
+    await p.rodar("void sessao().numeroNaLinha(0, false)");
+    await p.rodar("void sessao().andar('desfazer')");
+    await p.rodar(String.raw`void (sessao().escreverOCodigo("\\begin{aligned}a&=1\\\\b&=2{\\end{aligned}"), sessao().escreverOCodigo("\\begin{aligned}a&=1\\\\b&=2{}\\end{aligned}"))`);
+    expect(((await blocos())[0] as { linhas?: unknown }).linhas).toBeUndefined();
+  });
+
+  it("nenhum erro na página", () => expect(p.erros).toEqual([]));
+});

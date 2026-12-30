@@ -73,6 +73,8 @@ import { estaDeitado, listaNaBeirada, naMesmaFolha, PaginaDeitada } from "./pagi
 import { excecoesAoTrocarDeLista, transformar, TransformarBloco } from "./transformar";
 import { ListaDoApud, ListaEmSequenciaDoApud, ParagrafoDoApud, TipoDoBlocoRapido, TituloDoApud } from "./tipo-do-bloco";
 import { referenciaDoNo } from "./alvos-no-editor";
+import { TeclasDaEquacao } from "./teclas-da-equacao";
+import { numerosDasEquacoes } from "./numeros-das-equacoes";
 import { codigoDaFormula, EquacaoNoEditor, formulaNoEditor } from "./equacoes-no-texto";
 import { parteDoCursor, partesDaFiguraNoTexto, parteSelecionada } from "./partes-da-figura";
 import { nosDasPartes, referenciaCruzadaNoEditor, ReferenciasCruzadasNoTexto } from "./partes";
@@ -1099,6 +1101,8 @@ export function extensoesDoApud(
     // R27a-1: a fórmula na frase e a equação em linha própria.
     formulaNoEditor(),
     EquacaoNoEditor,
+    TeclasDaEquacao,
+    numerosDasEquacoes(titulos),
     ...nosDasPartes(referencias, titulos),
     referenciaCruzadaRapida(listaDaReferencia, titulos),
     CelulaDoCursor,
@@ -1200,6 +1204,7 @@ export function extensoesDaNota(opcoes: {
     // Só a peça: o plugin que atualiza os textos das referências é do texto principal (aqui não há figuras nem tabelas).
     referenciaCruzadaNoEditor(opcoes.referencias ?? new ReferenciasCruzadasNoTexto()),
     formulaNoEditor({ soNaFrase: true }),
+    TeclasDaEquacao,
     referenciaCruzadaRapida(opcoes.listaDaReferencia ?? new ControleDaReferenciaCruzada(), titulos, opcoes.alvos),
   ];
 }

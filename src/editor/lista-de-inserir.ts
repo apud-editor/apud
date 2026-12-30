@@ -14,7 +14,7 @@ import type { NomeDeIcone } from "../pecas/funcoes";
 import type { PecaDaAbertura } from "../telas/pecas-da-abertura";
 import { NOME_DE_POR_EM_PE, selecaoDeitada } from "./pagina-deitada";
 import { NO_DA_LISTA_DE_REFERENCIAS, NO_DO_GLOSSARIO } from "../documento/tiptap";
-import { ATALHO_DA_NOTA, ATALHO_DA_TABELA, ATALHO_DO_IDIOMA, ATALHO_DO_TERMO } from "../telas/atalhos";
+import { ATALHO_DA_EQUACAO, ATALHO_DA_NOTA, ATALHO_DA_TABELA, ATALHO_DO_IDIOMA, ATALHO_DO_TERMO } from "../telas/atalhos";
 
 /** O que o editor sabe inserir: o que o controle remoto (`comandos.inserir`) entende. */
 export type OpcaoDeInserir =
@@ -23,6 +23,7 @@ export type OpcaoDeInserir =
   | "quadro"
   | "cronograma"
   | "nota"
+  | "equacao"
   | "quebra"
   | "espaco"
   | "citacao"
@@ -84,6 +85,7 @@ export const ITENS_DE_INSERIR: ItemDeInserir[] = [
   { id: "lista-sequencia", rotulo: "Lista em sequência", grupo: "texto", icone: "lista-em-sequencia", opcao: "lista-em-sequencia", buscas: ["lista", "numerada", "passos", "sequencia", "ordem"] },
   { id: "citacao-longa", rotulo: "Citação longa", grupo: "texto", icone: "citacao-longa", opcao: "citacao-longa", buscas: ["citacao", "recuada", "bloco", "transcricao", "mais de 3 linhas", "40 palavras"] },
   { id: "citacao-no-texto", rotulo: "Citação (@)", grupo: "texto", icone: "citar", opcao: "citacao", buscas: ["citar", "citacao", "obra", "autor", "arroba"] },
+  { id: "equacao", rotulo: "Equação", grupo: "texto", icone: "equacao", atalho: ATALHO_DA_EQUACAO.texto, opcao: "equacao", buscas: ["fórmula", "matemática", "conta", "latex", "símbolo", "fração", "integral"] },
   { id: "tabela", rotulo: "Tabela", grupo: "figuras", icone: "tabela", atalho: ATALHO_DA_TABELA.texto, opcao: "tabela", buscas: ["grade", "planilha", "excel", "dados"] },
   { id: "quadro", rotulo: "Quadro", grupo: "figuras", icone: "quadro", opcao: "quadro", buscas: ["quadro de texto", "tabela de texto", "categorias", "sintese", "síntese"] },
   { id: "figura", rotulo: "Figura", grupo: "figuras", icone: "figura", opcao: "imagem", buscas: ["imagem", "foto", "grafico", "gráfico", "ilustracao", "ilustração", "desenho"] },

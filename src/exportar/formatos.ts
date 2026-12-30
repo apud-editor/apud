@@ -12,7 +12,7 @@ import { elementosQueSaem } from "../forma/folhas-da-abertura";
 import { tipoNoWord } from "../word/imagens";
 import { imagensDoTrabalho } from "../conversor/elementos";
 import { folhaArrumada } from "../forma/folha-em-faixas";
-import { avisoDasFormulas, temFormula } from "../equacoes/avisos";
+import { avisosDasFormulas, temFormula } from "../equacoes/avisos";
 import { letraDoApud } from "../forma/letras";
 
 export type FormatoDeExportacao = "pdf" | "docx" | "md" | "pdfa";
@@ -104,8 +104,7 @@ export function avisosDoFormato(formato: FormatoDeExportacao, doc: Documento, mo
   // Um bloco que o conversor não conhece (um tipo novo) não sai: a janela diz qual (6a-1a, decisão 33).
   const blocos = blocosQueNaoSaem(doc, BLOCOS_DO_TYPST, formato === "pdfa" ? "PDF/A" : "PDF").map((a) => a.mensagem);
   // O PDF/A (6e) não tinha a imagem em PDF; desde a 6b-1c, ela sai desenhada.
-  const formulas = avisoDasFormulas(doc);
-  return formulas ? [...blocos, formulas] : blocos;
+  return [...blocos, ...avisosDasFormulas(doc)];
 }
 
 /** As folhas da Abertura que o Markdown não tem (os dados delas ficam no alto do arquivo). */

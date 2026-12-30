@@ -3,10 +3,25 @@
 // em modelos/equacoes.ts.
 
 import { lerFormula } from "../equacoes/ler";
-import type { Equacao, LinhaDaEquacao } from "./modelo";
+import { ehFormula, ehTexto, type Equacao, type LinhaDaEquacao, type Trecho } from "./modelo";
 
 /** O começo do código das equações e das linhas delas: por ele, a referência cruzada sabe dizer o que foi apagado. */
 export const CODIGO_DA_EQUACAO = "eq-";
+
+/**
+ * O parágrafo continua a frase da equação de cima ("onde x é…", ", com a > 0"): começa com letra minúscula ou com a pontuação
+ * dela. A fórmula do começo não conta ("$x$ é…"): vale a primeira letra depois dela. O que começa com uma citação, uma
+ * referência ou uma nota é uma frase nova.
+ */
+export function continuaAFrase(trechos: readonly Trecho[]): boolean {
+  for (const t of trechos) {
+    if (ehFormula(t)) continue;
+    if (!ehTexto(t)) return false;
+    const c = [...t.texto.trimStart()][0];
+    if (c !== undefined) return /^[,.;:)!?]$/.test(c) || (c !== c.toUpperCase() && c === c.toLowerCase());
+  }
+  return false;
+}
 
 /** O que se guarda das linhas, sem as do fim que não guardam nada. */
 export function semLinhasVazias(linhas: readonly LinhaDaEquacao[]): LinhaDaEquacao[] {
@@ -101,4 +116,16 @@ export function comOCodigo<E extends Pick<Equacao, "id" | "linhas">>(b: E, id: s
   if (linha === undefined) return { ...b, id };
   const linhas = Array.from({ length: Math.max(b.linhas?.length ?? 0, linha + 1) }, (_, i) => (i === linha ? { ...b.linhas?.[i], id } : (b.linhas?.[i] ?? {})));
   return { ...b, linhas };
+}
+
+/** A equação com o número da linha `linha` tirado, ou de volta. */
+export function comONumeroNaLinha(b: Equacao, linha: number, sim: boolean): Equacao {
+  const { linhas: antes = [], ...resto } = b;
+  const linhas = semLinhasVazias(
+    Array.from({ length: Math.max(antes.length, linha + 1) }, (_, i) => {
+      const { semNumero, ...l } = antes[i] ?? {};
+      return (i === linha ? !sim : semNumero) ? { ...l, semNumero: true as const } : l;
+    }),
+  );
+  return { ...resto, ...(linhas.length ? { linhas } : {}) };
 }

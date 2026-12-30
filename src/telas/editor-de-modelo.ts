@@ -35,7 +35,7 @@ export interface ItemDoIndice {
  * texto" (glossário, apêndice, anexo, índice remissivo) e "Idiomas" são só do Editor de modelo.
  */
 export interface AssuntoDoIndice {
-  id: "pagina-e-texto" | "titulos" | "abertura" | "citacoes" | "ilustracoes" | "notas" | "referencias" | "depois-do-texto" | "idiomas";
+  id: "pagina-e-texto" | "titulos" | "abertura" | "citacoes" | "ilustracoes" | "equacoes" | "notas" | "referencias" | "depois-do-texto" | "idiomas";
   nome: string;
   itens: ItemDoIndice[];
 }
@@ -190,6 +190,7 @@ export const ASSUNTOS: readonly AssuntoDoIndice[] = [
     nome: "Ilustrações",
     itens: [item("ilustracoes.figura", "Figura"), item("ilustracoes.tabela", "Tabela"), item("ilustracoes.tabela.quadro", "Quadro")],
   },
+  { id: "equacoes", nome: "Equações", itens: [item("equacoes")] },
   { id: "notas", nome: "Notas", itens: [item("nota", "Nota de rodapé")] },
   {
     id: "referencias",

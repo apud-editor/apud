@@ -10,12 +10,16 @@
 //     código, e consertá-la não pode mudar os números das outras.
 
 import { formulaVazia, lerFormula, type Leitura } from "../equacoes/ler";
+import { continuaAFrase } from "../documento/equacao";
 import type { Bloco, Equacao } from "../documento/modelo";
+import { temConteudo } from "../percurso/titulos";
 import { numeroEmLetra } from "./algarismos";
 import { valorEfetivo } from "./herdar";
 import { contagemPorCapitulo } from "./ilustracoes";
-import type { FORMAS_DO_NUMERO_DA_EQUACAO, FORMAS_NA_REFERENCIA_DA_EQUACAO } from "./elementos";
+import type { FORMAS_DO_NUMERO_DA_EQUACAO, FORMAS_NA_REFERENCIA_DA_EQUACAO, RECUOS_DEPOIS_DA_EQUACAO } from "./elementos";
 import type { ModeloResolvido } from "./tipos";
+
+const RECUOS: readonly (typeof RECUOS_DEPOIS_DA_EQUACAO)[number][] = ["sem recuo quando começa com letra minúscula", "sempre com recuo", "sempre sem recuo"];
 
 /** As escolhas do modelo para as equações. */
 export interface FormaDasEquacoes {
@@ -29,6 +33,8 @@ export interface FormaDasEquacoes {
   aEsquerda: boolean;
   /** A referência escreve "equação (3)", e não "equação 3". */
   parentesesNaReferencia: boolean;
+  /** O recuo do parágrafo logo depois de uma equação (R27a-2). */
+  recuoDepois: (typeof RECUOS_DEPOIS_DA_EQUACAO)[number];
 }
 
 export function formaDasEquacoes(modelo: ModeloResolvido): FormaDasEquacoes {
@@ -42,6 +48,7 @@ export function formaDasEquacoes(modelo: ModeloResolvido): FormaDasEquacoes {
     numeroNaEsquerda: texto("lado do número") === "esquerdo",
     aEsquerda: texto("alinhamento da equação") === "à esquerda",
     parentesesNaReferencia: texto("na referência") === naReferencia,
+    recuoDepois: RECUOS.find((r) => r === texto("parágrafo depois da equação")) ?? "sem recuo quando começa com letra minúscula",
   };
 }
 
@@ -96,4 +103,32 @@ export function numerarEquacoes(blocos: readonly Bloco[], modelo: ModeloResolvid
     }
   });
   return saida;
+}
+
+/**
+ * Os parágrafos que saem sem o recuo da primeira linha por virem logo depois de uma equação (R27a-2), como o modelo pede. O que
+ * a pessoa escolheu em "só este" vale por cima. O parágrafo vazio e a equação sem fórmula não saem, e por isso não contam.
+ */
+export function semRecuoDepoisDaEquacao(blocos: readonly Bloco[], modelo: ModeloResolvido): Set<Bloco> {
+  const saida = new Set<Bloco>();
+  if (!blocos.some((b) => b.tipo === "equacao")) return saida;
+  const { recuoDepois } = formaDasEquacoes(modelo);
+  if (recuoDepois === "sempre com recuo") return saida;
+  let depoisDaEquacao = false;
+  for (const b of blocos) {
+    if (b.tipo === "paragrafo" ? !temConteudo(b.trechos) : b.tipo === "equacao" && formulaVazia(b.formula)) continue;
+    if (depoisDaEquacao && b.tipo === "paragrafo" && b.excecoes?.[RECUO] === undefined && (recuoDepois === "sempre sem recuo" || continuaAFrase(b.trechos))) saida.add(b);
+    depoisDaEquacao = b.tipo === "equacao";
+  }
+  return saida;
+}
+
+const RECUO = "recuo da primeira linha";
+
+/** O modelo como vale num desses parágrafos: o Parágrafo sem recuo. Com ele, o ⚙ mostra "Não", e o "Sim" da pessoa fica como o "só este". */
+export function modeloSemRecuo(modelo: ModeloResolvido): ModeloResolvido {
+  const antes = valorEfetivo(modelo, "paragrafo", RECUO);
+  if (!antes) return modelo;
+  const doParagrafo = new Map(modelo.valores.get("paragrafo")).set(RECUO, { ...antes, texto: "nenhum", valor: { tipo: "medida", numero: 0, unidade: "cm" } });
+  return { ...modelo, valores: new Map(modelo.valores).set("paragrafo", doParagrafo) };
 }

@@ -46,7 +46,7 @@ import { blocoAjustavel, blocoDaNota, quadroDosValores, type BlocoAjustavel } fr
 import { notaSelecionada } from "../../editor/notas";
 import { NO_DA_FIGURA, NO_DA_TABELA } from "../../documento/tiptap";
 import { ATALHO_DA_ESTRUTURA } from "../../editor/estrutura-recolhida";
-import { ATALHO_DE_VER_ELEMENTOS } from "../atalhos";
+import { ATALHO_DA_EQUACAO, ATALHO_DE_VER_ELEMENTOS } from "../atalhos";
 import { useParadaUnica } from "./paradas";
 import { useLarguraDaJanela } from "./useLarguraDaJanela";
 import { JANELA_ESTREITA } from "./lugar-do-texto";
@@ -64,8 +64,10 @@ export const JANELA_DOS_CAMPOS_APERTADOS = 1024;
 export const JANELA_DA_BARRA_DA_TABELA = 1000;
 
 /** Abaixo desta janela, e até a estreita, os campos do tipo e da entrelinha cedem um pouco (20 e 8 px): com o botão do
- *  subscrito (R23), o "Ver elementos" passava da ponta da janela. */
-export const JANELA_DO_TIPO_MENOR = 1392;
+ *  subscrito (R23), o "Ver elementos" passava da ponta da janela. O botão da equação (R27a-2) pediu mais 40 px. */
+export const JANELA_DO_TIPO_MENOR = 1432;
+/** Abaixo desta janela, a equação fica só no "Inserir ▾" e no Alt+= (R27a-2): o botão dela empurraria o "Ver elementos" para fora. */
+export const JANELA_DO_BOTAO_DA_EQUACAO = 1400;
 
 /** O ícone do alinhamento de uma célula da tabela. */
 const ICONE_DA_CELULA: Record<AlinhamentoDaCelula, NomeDeIcone> = {
@@ -94,7 +96,7 @@ export function rotuloDaTabela(no: { type: { name: string }; attrs: Record<strin
 interface Props {
   editor: EditorTipTap | null;
   janela?: ControleDaJanela;
-  aoInserir: (o: "imagem" | "tabela" | "nota") => void;
+  aoInserir: (o: "imagem" | "tabela" | "nota" | "equacao") => void;
   /** A lista de inserir inteira (o "Inserir ▾", R6b): o mesmo que o menu Inserir do cabeçalho e a "/" fazem. */
   aoInserirDaLista: (o: OpcaoDeInserir) => void;
   /** O grupo "Abertura" do "Inserir ▾" (R8c): as peças de agora e quem as põe. Sem isto (o Editor de modelo), o grupo não aparece. */
@@ -256,6 +258,7 @@ export default function BarraDeFerramentas({ editor, janela, aoInserir, aoInseri
     ...(janela ? [{ id: "citar", icone: "citar" as const, nome: "Citar (ou digite @ no texto)", fazer: () => janela.abrirParaInserir("botao", editor.state.selection.to) }] : []),
     { id: "tabela", icone: "tabela", nome: "Tabela (dá para colar da planilha)", fazer: () => aoInserir("tabela") },
     { id: "figura", icone: "figura", nome: "Figura: escolha a imagem no computador", fazer: () => aoInserir("imagem") },
+    ...(largura >= JANELA_DO_BOTAO_DA_EQUACAO ? [{ id: "equacao", icone: "equacao" as const, nome: `Equação (${ATALHO_DA_EQUACAO.texto})`, fazer: () => aoInserir("equacao") }] : []),
     { id: "nota", icone: "nota-de-rodape", nome: "Nota de rodapé", fazer: () => aoInserir("nota") },
     { id: "quebra", icone: "quebra-de-pagina", nome: "Quebra de página (Ctrl+Enter)", fazer: () => inserirQuebra(editor) },
   ];
@@ -331,7 +334,7 @@ export default function BarraDeFerramentas({ editor, janela, aoInserir, aoInseri
           contexto
         ) : (
           <>
-            {/* Os cinco botões ficam à vista como atalhos (a 1360 px ou mais); o "Inserir ▾" mostra a lista inteira, a mesma do menu Inserir e da "/". */}
+            {/* Os botões ficam à vista como atalhos (a 1360 px ou mais); o "Inserir ▾" mostra a lista inteira, a mesma do menu Inserir e da "/". */}
             {estreita ? null : inserir.map((i) => <BotaoDeIcone key={i.id} nome={i.nome} icone={i.icone} onMouseDown={semTirarOFoco} onClick={i.fazer} />)}
             <BotaoDeMenu
               texto="Inserir"

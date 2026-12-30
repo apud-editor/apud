@@ -74,6 +74,7 @@ export const ICONE_DO_ASSUNTO: Record<string, NomeDeIcone> = {
   abertura: "abertura",
   citacoes: "citacoes",
   ilustracoes: "ilustracoes",
+  equacoes: "equacao",
   notas: "notas",
   referencias: "referencias-assunto",
   "fora-da-norma": "diferente-da-norma",

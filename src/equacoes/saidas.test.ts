@@ -1,10 +1,13 @@
 // As equações nas saídas em texto (R27a-1): o Markdown, o Word até a R27b, e os avisos.
 
 import { describe, expect, it } from "vitest";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { carregarNorma, comoNaNorma, documentoDeProva } from "../../scripts/prova-lib";
 import type { Bloco, Documento, Equacao, Trecho, TrechoDeFormula } from "../documento/modelo";
 import { documentoParaMarkdownComLista } from "../markdown/com-lista";
-import { avisoDasFormulas, avisoDasFormulasDoTexto, avisoDasLargas, temFormula } from "./avisos";
+import { CATALOGO } from "./catalogo";
+import { avisosDasFormulas, avisosDasFormulasDoTexto, comCaixaVazia, avisoDasLargas, temFormula } from "./avisos";
 
 const abnt = carregarNorma("abnt.txt");
 const f = (formula: string): TrechoDeFormula => ({ formula });
@@ -48,18 +51,32 @@ describe("o Markdown", () => {
 describe("os avisos", () => {
   it("uma fórmula que não se entende diz o motivo e o lugar; várias, as três primeiras", () => {
     const ruim = [{ tipo: "titulo", nivel: 1, trechos: [{ texto: "Método" }] } as Bloco, p("a ", f("\\foo{x}"))];
-    expect(avisoDasFormulasDoTexto(ruim)).toBe("Não entendi a fórmula “\\foo{x}”, na seção “Método” (comando desconhecido: \\foo). Ela sai como o código, do jeito que foi escrita.");
-    const cinco = avisoDasFormulasDoTexto(["a", "b", "c", "d", "e"].map((x) => eq(`\\foo${x}{`)))!;
+    expect(avisosDasFormulasDoTexto(ruim)).toEqual(["Não entendi a fórmula “\\foo{x}”, na seção “Método” (comando desconhecido: \\foo). Ela sai como o código, do jeito que foi escrita."]);
+    const cinco = avisosDasFormulasDoTexto(["a", "b", "c", "d", "e"].map((x) => eq(`\\foo${x}{`)))[0];
     expect(cinco).toMatch(/^Não entendi 5 fórmulas.*; e mais 2\.$/);
     expect(cinco).toContain("no começo do texto");
-    expect(avisoDasFormulasDoTexto([p("a ", f("x")), eq("")])).toBeNull();
+    expect(avisosDasFormulasDoTexto([p("a ", f("x")), eq("")])).toEqual([]);
   });
 
   it("alcança a nota de rodapé e o resumo", () => {
     const nota = doc([p("a", { nota: { trechos: [f("\\foo")] } })]);
-    expect(avisoDasFormulas(nota)).toContain("\\foo");
+    expect(avisosDasFormulas(nota)[0]).toContain("\\foo");
     expect(temFormula(nota)).toBe(true);
     expect(temFormula(doc([p("a")]))).toBe(false);
+  });
+
+  it("a caixa que ficou vazia entra nos avisos; o que se escreve vazio de propósito, não (R27a-2)", () => {
+    for (const x of ["\\frac{}{2}", "x^{}", "\\sum_{i=1}^{} x", "\\sqrt{}", "\\sqrt[3]{}", "\\vec{}", "\\left(\\right)", "a &= b \\\\ &= {}", "x = {}", "\\frac{1}{\\sqrt{}}", "\\begin{pmatrix} 1 & {} \\\\ 0 & 1 \\end{pmatrix}", "\\underbrace{}_{n}"])
+      expect(comCaixaVazia(x), x).toBe(true);
+    for (const x of ["{}^{14}C", "{} + b", "\\begin{pmatrix} 1 & \\\\ & 1 \\end{pmatrix}", "a &= b \\\\ &= c", "&= x", "\\xrightarrow{a}", "\\sqrt{2}", "\\left. x \\right|_{0}", "f(x)", "\\phantom{}", ""]) expect(comCaixaVazia(x), x).toBe(false);
+    expect(avisosDasFormulasDoTexto([p("a ", f("\\frac{}{2}"))])).toEqual([expect.stringMatching(/^Ficou uma caixa vazia na fórmula “□.*2”, no começo do texto\. Ela não sai no arquivo: preencha ou apague\.$/)]);
+    expect(avisosDasFormulasDoTexto([eq("x^{}"), eq("y^{}")])[0]).toMatch(/^Ficaram caixas vazias em 2 fórmulas/);
+  });
+
+  it("nenhuma fórmula de prova tem caixa vazia; cada modelo do catálogo com caixas, sem preencher, tem", () => {
+    for (const x of readFileSync(join(import.meta.dirname, "exemplos", "formulas-de-prova.txt"), "utf8").trim().split("\n")) expect(comCaixaVazia(x), x).toBe(false);
+    const semAviso = CATALOGO.filter((i) => i.modelo?.includes("#?") && !i.modelo.includes("phantom") && !comCaixaVazia(i.modelo.replace(/#\?/g, "{}").replace(/\{\{\}\}/g, "{}"))).map((i) => i.modelo);
+    expect(semAviso).toEqual([]);
   });
 
   it("a equação larga demais é dita pelo que se lê dela", () => {

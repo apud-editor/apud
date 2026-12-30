@@ -116,7 +116,7 @@ import { alinhamentosPorCelula, chaveDaCelula, juncoesPorCelula, larguraDaTabela
 import { semEspaco } from "../modelos/valores";
 import { enderecoQueAbre } from "../documento/texto-limpo";
 import { enderecosNoTexto, pontosDeQuebra } from "./enderecos";
-import { emPontos, formaResolvida, LINHA_SIMPLES, mesmaMedida, type FormaResolvida, type Medida } from "../forma";
+import { emPontos, formaResolvida, LINHA_SIMPLES, mesmaMedida, SEM_RECUO, type FormaResolvida, type Medida } from "../forma";
 import { espacosDosParagrafos as espacosDaForma, formaDoParagrafo, linhasEmVolta, type LinhasEmVolta, mesmaFormaDoParagrafo, type FormaDoParagrafo } from "../forma/texto";
 import { NIVEIS, type FormaDoNivel } from "../forma/titulos";
 import type { FormaDaCitacaoLonga } from "../forma/citacoes";
@@ -145,7 +145,7 @@ import {
   type NumeroDaIlustracao,
 } from "../modelos/ilustracoes";
 import { alvosDoTrabalho, semOAlvo } from "../modelos/alvos";
-import { formaDasEquacoes, numerarEquacoes, numeroNaEquacao, type FormaDasEquacoes, type NumeroDaEquacao } from "../modelos/equacoes";
+import { formaDasEquacoes, numerarEquacoes, numeroNaEquacao, semRecuoDepoisDaEquacao, type FormaDasEquacoes, type NumeroDaEquacao } from "../modelos/equacoes";
 import { formulaVazia, lerFormula, semCifroes } from "../equacoes/ler";
 import { formulaEmTexto } from "../equacoes/texto";
 import { ajudaDaEquacao, ajudasDaFormula, celulaDaEquacao, codigoComoTexto, codigoNoTitulo, ajudaDaFormulaNaFrase, formulaNaFrase } from "../equacoes/typst";
@@ -349,6 +349,8 @@ interface Medidas {
   /** O número de cada equação em linha própria e a marca dela (R27a-1). */
   equacoes: Map<Bloco, NumeroDaEquacao & { marca: string }>;
   formaDasEquacoes: FormaDasEquacoes;
+  /** Os parágrafos sem o recuo da primeira linha por virem logo depois de uma equação (R27a-2). */
+  semRecuo: Set<Bloco>;
   /** O nome da marca de cada tabela, sem repetir (`marcasDasTabelas`). */
   marcasDasTabelas: Map<Bloco, string>;
   /**
@@ -575,6 +577,7 @@ export function documentoParaTypst(doc: Documento, modeloDoTrabalho: ModeloResol
     numeros: new Map(numeros.map((n) => [n.bloco, n])),
     equacoes,
     formaDasEquacoes: formaDasEquacoes(modelo),
+    semRecuo: semRecuoDepoisDaEquacao(doTexto, modelo),
     marcasDasTabelas: marcasDasTabelas(numeros),
     etiquetas,
     letras: letrasDasPartes(doTexto),
@@ -2264,7 +2267,8 @@ function blocoParaTypst(b: Bloco, m: Medidas, e: Escrita): string {
     case "paragrafo": {
       // Parágrafos vazios não viram linhas em branco: o espaço é da norma, não da pessoa.
       if (!temConteudo(b.trechos)) return "";
-      const forma = formaDoParagrafo(m.modelo, "paragrafo", b.excecoes);
+      const doModelo = formaDoParagrafo(m.modelo, "paragrafo", b.excecoes);
+      const forma = m.semRecuo.has(b) ? { ...doModelo, recuo: SEM_RECUO } : doModelo;
       return noBlocoDoParagrafo(b, forma, paragrafoComForma(trechosParaTypst(b.trechos, e), forma, m), m);
     }
     case "titulo": {

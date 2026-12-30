@@ -8,7 +8,7 @@ import { documentoParaTypstComLista } from "../conversor/com-lista";
 import { documentoVazio, type Bloco, type Documento, type Equacao, type Trecho } from "../documento/modelo";
 import { documentoParaMarkdownComLista } from "../markdown/com-lista";
 import { alvosDasReferencias, alvoSeOferece, alvosDoTrabalho } from "./alvos";
-import { equacaoNova, formaDasEquacoes, numerarEquacoes } from "./equacoes";
+import { equacaoNova, formaDasEquacoes, numerarEquacoes, semRecuoDepoisDaEquacao } from "./equacoes";
 
 const eq = (formula: string, mais: Partial<Equacao> = {}): Bloco => ({ tipo: "equacao", formula, ...mais });
 const h = (texto: string): Bloco => ({ tipo: "titulo", nivel: 1, trechos: [{ texto }] });
@@ -65,7 +65,63 @@ describe("a contagem", () => {
   });
 
   it("as opções são as mesmas, com os mesmos valores iniciais, em toda norma", () => {
-    for (const norma of ["abnt.txt", "apa.txt", "em-branco.txt"]) expect(formaDasEquacoes(carregarModelo(norma))).toEqual({ novaComNumero: true, porCapitulo: false, colchetes: false, numeroNaEsquerda: false, aEsquerda: false, parentesesNaReferencia: false });
+    for (const norma of ["abnt.txt", "apa.txt", "em-branco.txt"]) expect(formaDasEquacoes(carregarModelo(norma))).toEqual({ novaComNumero: true, porCapitulo: false, colchetes: false, numeroNaEsquerda: false, aEsquerda: false, parentesesNaReferencia: false, recuoDepois: "sem recuo quando começa com letra minúscula" });
+  });
+});
+
+describe("o parágrafo depois da equação (R27a-2)", () => {
+  const onde = p({ texto: "onde " }, { formula: "x" }, { texto: " é a posição." });
+  const nova = p({ texto: "A conta acabou." });
+  const SEMPRE_COM = { "Equações › parágrafo depois da equação": "sempre com recuo" };
+  const SEMPRE_SEM = { "Equações › parágrafo depois da equação": "sempre sem recuo" };
+  /** Quais dos blocos perdem o recuo, pelo lugar. */
+  const perdem = (blocos: Bloco[], ajustes = {}) => {
+    const s = semRecuoDepoisDaEquacao(blocos, abnt(ajustes).modelo);
+    return blocos.flatMap((b, i) => (s.has(b) ? [i] : []));
+  };
+
+  it("sem recuo quando continua a frase; ou sempre com, ou sempre sem", () => {
+    const blocos = [onde, eq("x"), onde, onde, eq("y"), nova].map((b) => ({ ...b }) as Bloco);
+    expect(perdem(blocos)).toEqual([2]);
+    expect(perdem(blocos, SEMPRE_COM)).toEqual([]);
+    expect(perdem(blocos, SEMPRE_SEM)).toEqual([2, 5]);
+  });
+
+  it("continua a frase: a minúscula, a pontuação e a que vem depois de uma fórmula; não a citação nem a referência", () => {
+    const depois = (...trechos: Trecho[]) => perdem([eq("x"), p(...trechos)]).length === 1;
+    expect(depois({ texto: "é" })).toBe(true);
+    expect(depois({ texto: " , com a > 0" })).toBe(true);
+    expect(depois({ formula: "x" }, { texto: " é a posição" })).toBe(true);
+    expect(depois({ texto: "Onde" })).toBe(false);
+    expect(depois({ texto: "Água" })).toBe(false);
+    expect(depois({ texto: "2 é par" })).toBe(false);
+    expect(depois({ formula: "x" })).toBe(false);
+    expect(depois({ citacao: { tipo: "narrativa", obra: { referencia: "a" } } }, { texto: " mostrou" })).toBe(false);
+    expect(depois(ref("eq-x"), { texto: " vale" })).toBe(false);
+  });
+
+  it("o vazio não conta, outro bloco no meio corta, e o “só este” da pessoa vale por cima", () => {
+    expect(perdem([eq("x"), p({ texto: " " }), eq(""), onde])).toEqual([3]);
+    expect(perdem([p({ texto: "Uma." }), eq(""), onde])).toEqual([]);
+    expect(perdem([eq("x"), h("Título"), onde])).toEqual([]);
+    expect(perdem([eq("x"), { ...onde, excecoes: { "recuo da primeira linha": "como no texto" } } as Bloco])).toEqual([]);
+    expect(perdem([eq("x"), { ...onde, excecoes: { alinhamento: "à esquerda" } } as Bloco])).toEqual([1]);
+  });
+
+  it("no PDF e no Word, só esse parágrafo muda, em qualquer norma", async () => {
+    for (const norma of ["abnt.txt", "apa.txt"]) {
+      const n = carregarNorma(norma);
+      const blocos = [eq("x"), onde, eq("y"), nova];
+      const d = doc(blocos);
+      const typst = documentoParaTypstComLista(d, n.modelo, { titulo: "T" });
+      expect(typst, norma).toMatch(/first-line-indent: \(amount: 0pt, all: true\)\)\nonde /);
+      expect(typst.split("amount: 0pt, all: true"), norma).toHaveLength(2);
+      const word = await gabaritoDo({ doc: d, modelo: n.modelo, opcoes: { csl: n.csl } });
+      const doOnde = /<w:p>(?:(?!<w:p>)[\s\S])*?onde /.exec(word)![0];
+      const daNova = /<w:p>(?:(?!<w:p>)[\s\S])*?A conta acabou/.exec(word)![0];
+      expect(doOnde, norma).toContain('w:firstLine="0"');
+      expect(daNova, norma).not.toContain("w:firstLine");
+    }
   });
 });
 

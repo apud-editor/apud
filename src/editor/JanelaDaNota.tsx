@@ -19,6 +19,7 @@ import { EscolhaEntrePoucas } from "../pecas/Escolha";
 import { noPonto } from "../pecas/posicao";
 import type { Ancora } from "../pecas/useFlutuar";
 import { campoParaNota, notaParaCampo, oQueFazOEsc, type EstadoDaJanelaDaNota, type RascunhoDaNota } from "./notas";
+import { equacaoAberta } from "./equacao-aberta";
 import { prenderTab } from "./foco";
 import type { MudarTodos } from "./Ajustes";
 import { LinhasDoEngrenagem, linhasDoEngrenagem } from "./JanelinhaDeAjustes";
@@ -238,11 +239,18 @@ export default function JanelaDaNota({ estado, aoConfirmar, aoRemover, aoFechar,
   const fecharSemGravarRef = useRef(fecharSemGravar);
   fecharSemGravarRef.current = fecharSemGravar;
 
+  const comFormulaAberta = () => {
+    const aberta = equacaoAberta();
+    return !!aberta && aberta.vista.view === campoAgora.current?.view;
+  };
+
   // O Esc fecha a nota sem gravar, a não ser que seja de outra coisa: a lista do "@" ou do "#", o aviso do Tab, a janela
   // da citação por cima. Ouve antes de todos (captura), para ver o que estava aberto antes de a tecla fechar.
   const escDecidido = useRef(false);
   useEffect(() => {
     const aoApertar = (ev: KeyboardEvent) => {
+      // Com uma fórmula aberta na nota (R27a-2), o Esc é dela, ou do menu dela.
+      if (comFormulaAberta()) return;
       // Este Esc é decidido aqui: a janelinha não o trata de novo (nem fecha a nota por baixo da lista do "@").
       if (ev.key === "Escape") {
         escDecidido.current = true;
@@ -263,6 +271,8 @@ export default function JanelaDaNota({ estado, aoConfirmar, aoRemover, aoFechar,
   // o aviso do Tab por cima, o clique é deles e a nota fica.
   const fecharPelaJanelinha = () => {
     if (escDecidido.current) return;
+    // Um menu da fórmula aberta na nota abriu, ou se clicou nele: a nota fica.
+    if (comFormulaAberta() && !equacaoAberta()?.estaSaindo) return;
     const l = abertas();
     if (l.arroba || l.referencia || l.reconhecimento || document.querySelector("#formulario-da-citacao, .janela-citacao")) return;
     fecharSemGravarRef.current();
@@ -274,7 +284,7 @@ export default function JanelaDaNota({ estado, aoConfirmar, aoRemover, aoFechar,
   // o aviso "Tab transforma em citação", ele é do campo, como no texto.
   useEffect(() => {
     const aoApertarTab = (ev: KeyboardEvent) => {
-      if (ev.key !== "Tab" || ev.altKey || ev.ctrlKey || ev.metaKey || !janela.current) return;
+      if (ev.key !== "Tab" || ev.altKey || ev.ctrlKey || ev.metaKey || !janela.current || comFormulaAberta()) return;
       const deQuem = tabDaJanelaDaNota(janela.current.contains(document.activeElement), !!campoAgora.current?.view.hasFocus(), abertas());
       if (deQuem !== "andar") return;
       if (prenderTab(janela.current, ev.shiftKey)) {

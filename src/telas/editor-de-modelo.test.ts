@@ -19,7 +19,7 @@ const revista = () => modeloAPartirDe(apa, "Revista X", { codigo: "m-1a2b3c4d", 
 
 describe("o índice dos 7 módulos", () => {
   it("são os assuntos da R6l (os das Configurações, mais Depois do texto e Idiomas), na ordem, e cada elemento tem painel na ABNT e na APA (menos os idiomas, que são tabelas)", () => {
-    expect(ASSUNTOS.map((m) => m.nome)).toEqual(["Página e texto", "Títulos", "Abertura", "Citações", "Ilustrações", "Notas", "Referências", "Depois do texto", "Idiomas"]);
+    expect(ASSUNTOS.map((m) => m.nome)).toEqual(["Página e texto", "Títulos", "Abertura", "Citações", "Ilustrações", "Equações", "Notas", "Referências", "Depois do texto", "Idiomas"]);
     for (const modelo of [abnt, apa]) {
       for (const m of ASSUNTOS) for (const i of m.itens.filter((x) => !ehTabelaDeIdioma(x.elemento))) expect(() => painelDoElemento(modelo, modelo, i.elemento), `${modelo.identificacao.nome}: ${i.elemento}`).not.toThrow();
     }

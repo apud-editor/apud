@@ -22,6 +22,7 @@ export type AssuntoDasConfiguracoes =
   | "abertura"
   | "citacoes"
   | "ilustracoes"
+  | "equacoes"
   | "notas"
   | "referencias"
   | "fora-da-norma"
@@ -54,6 +55,7 @@ export const ASSUNTOS: readonly Assunto[] = [
   { id: "abertura", nome: "Abertura" },
   { id: "citacoes", nome: "Citações" },
   { id: "ilustracoes", nome: "Ilustrações" },
+  { id: "equacoes", nome: "Equações" },
   { id: "notas", nome: "Notas" },
   { id: "referencias", nome: "Referências" },
   { id: "fora-da-norma", nome: "O que mudou", embaixo: true },
@@ -70,14 +72,15 @@ export function assuntoDoElemento(elemento: string): AssuntoComLinhas {
   if (elemento.startsWith("abertura") || elemento.startsWith("depois.")) return "abertura";
   if (elemento.startsWith("citacao")) return "citacoes";
   if (elemento.startsWith("ilustracoes")) return "ilustracoes";
+  if (elemento === "equacoes") return "equacoes";
   if (elemento === "nota" || elemento.startsWith("nota.")) return "notas";
   if (elemento.startsWith("referencias")) return "referencias";
   return "pagina-e-texto";
 }
 
 /** Os assuntos que têm linhas do painel (os outros têm um conteúdo só deles). */
-export type AssuntoComLinhas = "pagina-e-texto" | "titulos" | "abertura" | "citacoes" | "ilustracoes" | "notas" | "referencias";
-export const ASSUNTOS_COM_LINHAS: readonly AssuntoComLinhas[] = ["pagina-e-texto", "titulos", "abertura", "citacoes", "ilustracoes", "notas", "referencias"];
+export type AssuntoComLinhas = "pagina-e-texto" | "titulos" | "abertura" | "citacoes" | "ilustracoes" | "equacoes" | "notas" | "referencias";
+export const ASSUNTOS_COM_LINHAS: readonly AssuntoComLinhas[] = ["pagina-e-texto", "titulos", "abertura", "citacoes", "ilustracoes", "equacoes", "notas", "referencias"];
 
 /** Uma parte do assunto: as linhas de um elemento do painel, com um título pequeno quando o assunto tem mais de uma. */
 interface GrupoComum {
@@ -109,6 +112,8 @@ export const LINHAS_COMUNS: Record<AssuntoComLinhas, readonly GrupoComum[]> = {
     { elemento: "ilustracoes.figura", titulo: "Figura", linhas: ["numeração", "letra das partes", "lugar da letra e da legenda"] },
     { elemento: "ilustracoes.fonte", titulo: "Fonte e nota", linhas: ["tamanho"] },
   ],
+  // R27a-2: são poucas, e nenhuma fica escondida.
+  equacoes: [{ elemento: "equacoes", linhas: ["equação nova", "numeração", "forma do número", "lado do número", "alinhamento da equação", "na referência", "parágrafo depois da equação"] }],
   notas: [{ elemento: "nota", linhas: ["tamanho", "lugar das notas", "numeração das notas"] }],
   referencias: [{ elemento: "referencias", linhas: ["título", "listas"] }],
 };
@@ -204,6 +209,7 @@ const ELEMENTOS_DO_RESTO: Record<Exclude<AssuntoComLinhas, "abertura">, readonly
     { elemento: "ilustracoes.tabela", titulo: "Tabela" },
     { elemento: "ilustracoes.tabela.quadro", titulo: "Quadro" },
   ],
+  equacoes: [{ elemento: "equacoes", titulo: "Equações" }],
   notas: [{ elemento: "nota", titulo: "Nota de rodapé" }],
   referencias: [{ elemento: "referencias", titulo: "Lista de referências" }],
 };

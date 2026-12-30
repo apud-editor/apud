@@ -388,11 +388,14 @@ A etapa 7 não mudou código: entregou a lista dos problemas, com a prioridade. 
   - **num trabalho em inglês, a tela diz "Figura 1.1" e o PDF e o Word dizem "Figure 1.1".** É de antes desta parte, em qualquer figura, tabela e referência: o editor usa o modelo sem a tradução (`titulos.modelo`, `src/editor/titulos.ts`);
   - **um parágrafo que começa com "(a) " ou "a) " no Markdown** é lido pelo Pandoc como item de lista (`linhaSegura`, `src/markdown/inline.ts`). As letras das partes já saem protegidas; o texto comum ficou como estava, porque mudaria o Markdown dos trabalhos de hoje.
 - **A R27a-1 deixou:**
-  - **para a R27a-2 (a tela):** as equações ainda não têm painel nas Configurações nem ícone próprio na lista do "#"; e o parágrafo depois de uma equação ganha sempre o recuo da primeira linha, mesmo quando continua a frase ("onde x é…"), porque o arquivo não diz se ele continua;
   - **para a R27e (tabelas):** numa linha de tabela, a célula com uma fórmula alta desce em relação às vizinhas: o motor alinha as células pelo alto, e o LaTeX, pela linha do texto;
   - **comandos que o leitor recusa, com aviso:** `\over`, `\choose`, `\smash`, `\varlimsup`, `\textcolor`, `\hskip`, os do pacote physics (`\ket`, `\dv`) e o `@{}` nas colunas de `array`. Cada um entra no catálogo (`src/equacoes/catalogo.ts`) quando fizer falta;
   - **a regra antiga "equações, numeração"** continua na ABNT, sem efeito: o que vale são "forma do número" e "lado do número". Sai quando o esquema da ABNT for revisto (`src/perfis/esquema-abnt.ts`);
   - **se o motor do PDF cair bem na hora em que as letras das equações entram,** a montagem seguinte pode não esperar por elas (`aoTrocarAsLetras`, `src/conversor/motor.ts`). A revisão levantou a dúvida; não aconteceu em nenhum teste.
+- **A R27a-2 deixou:**
+  - **apagar, no texto, com o cursor encostado numa fórmula da frase,** a tira inteira, como já faz com a citação. O Ctrl+Z a devolve;
+  - **a distância escrita entre duas linhas (`\\[1ex]`)** some do código quando a fórmula muda. O programa já não a usava em nenhuma saída; importa para a R28a (.tex);
+  - **escrever à mão ou por foto** não entrou, por decisão do prompt.
 
 ## A conferir no Windows pelo Francisco
 O que só dá para testar no instalador. **Se você já conferiu algum, diga, e ele vai para as resolvidas.**

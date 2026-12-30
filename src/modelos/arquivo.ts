@@ -864,6 +864,14 @@ export const PROPRIEDADES_NOVAS_DA_R27A: ReadonlyArray<readonly [string, string]
   "equação nova", "numeração", "forma do número", "lado do número", "alinhamento da equação", "na referência",
 ].map((p) => ["equacoes", p] as const);
 
+/** O recuo do parágrafo depois de uma equação (R27a-2, versão 61 do .apud). */
+export const PROPRIEDADES_NOVAS_DA_R27A_2: ReadonlyArray<readonly [string, string]> = [["equacoes", "parágrafo depois da equação"]];
+
+/** A cópia de um trabalho até a versão 60, com o recuo do parágrafo depois da equação no valor do Em branco. */
+export function copiaDaVersao60(copia: ModeloResolvido, emBranco: ModeloResolvido | undefined): ModeloResolvido {
+  return comAsDoEmBranco(copia, emBranco, PROPRIEDADES_NOVAS_DA_R27A_2);
+}
+
 /** A cópia de um trabalho até a versão 59, com as opções das equações no valor do Em branco: nada nele as usa, e as saídas são as mesmas. */
 export function copiaDaVersao59(copia: ModeloResolvido, emBranco: ModeloResolvido | undefined): ModeloResolvido {
   return comAsDoEmBranco(copia, emBranco, PROPRIEDADES_NOVAS_DA_R27A);

@@ -371,12 +371,20 @@ async function prova() {
   await clicarEm(`[...document.querySelectorAll("[role=menuitem]")].find((b) => b.textContent.trim().startsWith("Texto na tela"))`);
   const opcao = (nome) => `[...document.querySelectorAll('.ap-janela [role=radio]')].find((b) => b.textContent.trim() === ${JSON.stringify(nome)})`;
   await ate("as Preferências no Texto na tela", () => pagina(`!!(${opcao("Livro")})`));
+  /** No Windows 11 do GitHub, um terminal do WSL às vezes se abre por cima bem na hora do clique e o engole: aí se clica de novo. */
+  const escolher = async (nome) => {
+    for (let i = 0; i < 3; i++) {
+      await clicarEm(opcao(nome));
+      if (await pagina(`(${opcao(nome)})?.getAttribute("aria-checked") === "true"`)) return;
+      console.log(`   o clique em “${nome}” não chegou:`, await pedir("onde"));
+    }
+  };
   /** A letra do texto e a largura de uma frase nela: cada fonte tem a sua. */
   const aLetra = () =>
     pagina(`(async () => { await document.fonts.ready; const e = document.querySelector(".folha .texto > p"); const familia = getComputedStyle(e).fontFamily.split(",")[0].replaceAll('"', ""); const c = document.createElement("canvas").getContext("2d"); c.font = '18px "' + familia + '"'; return { familia, chegou: [...document.fonts].some((f) => f.family.replaceAll('"', "") === familia && f.status === "loaded"), largura: Math.round(c.measureText("Quem escreve um trabalho acadêmico, relendo.").width) }; })()`);
   const larguras = new Set();
   for (const [nome, familia] of [["Padrão", "IBM Plex Sans"], ["Livro", "Literata"], ["Nítida", "Atkinson Hyperlegible Next"], ["Máquina", "IBM Plex Mono"]]) {
-    await clicarEm(opcao(nome));
+    await escolher(nome);
     await espera(800);
     const l = await aLetra();
     larguras.add(l.largura);
@@ -384,7 +392,7 @@ async function prova() {
     await foto(`7-letra-${familia.split(" ").at(-1).toLowerCase()}`);
   }
   conferir("as quatro letras têm larguras diferentes", larguras.size === 4, [...larguras].join(", "));
-  for (const nome of ["Livro", "Folgado", "Justificado", "Papel"]) await clicarEm(opcao(nome));
+  for (const nome of ["Livro", "Folgado", "Justificado", "Papel"]) await escolher(nome);
   await espera(800);
   await teclar(0x1b);
   await espera(800);

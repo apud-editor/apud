@@ -15,6 +15,7 @@ import type { Excecoes } from "../documento/modelo";
 import type { ModeloResolvido } from "../modelos/tipos";
 import type { AlvoDoPainel } from "./PainelCompleto";
 import { gravarExcecoes, nomeDoAlvo, selecaoDoPainel } from "./PainelDoCursor";
+import { modeloNoBloco } from "./por-equacao";
 import { leituraDoEstado, type LeituraDasPecas } from "./localizar";
 
 /** Um bloco vizinho na amostra: o texto e se ele é do mesmo tipo (muda junto em "Todos os iguais"). */
@@ -32,7 +33,11 @@ export interface AmostraDoBloco {
 }
 
 /** O alvo das opções avançadas: o do painel, com a amostra quando o bloco tem texto. */
-export type OpcoesDoBloco = AlvoDoPainel & { amostra?: AmostraDoBloco };
+export type OpcoesDoBloco = AlvoDoPainel & {
+  amostra?: AmostraDoBloco;
+  /** O modelo como vale em "só este": o parágrafo depois de uma equação pode não ter recuo (R27a-2). */
+  modeloNeste?: (modelo: ModeloResolvido) => ModeloResolvido;
+};
 
 /** Quantas letras de cada bloco a amostra leva: o bastante para três ou quatro linhas na folha pequena. */
 export const LETRAS_DA_AMOSTRA = 220;
@@ -90,6 +95,7 @@ export function opcoesDoCursor(editor: EditorTipTap): OpcoesDoBloco | null {
     excecoes: sel.excecoes,
     escreverExcecoes: (ex) => gravarExcecoes(editor, sel, ex),
     ...(amostra ? { amostra } : {}),
+    ...(sel.tipo === "bloco" ? { modeloNeste: (m: ModeloResolvido) => modeloNoBloco(editor.state.doc, sel.onde, m) } : {}),
   };
 }
 

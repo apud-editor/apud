@@ -189,6 +189,44 @@ describe("a equação em linha própria", () => {
     expect(comNumero[0].y).toBeCloseTo(paginas[ultima].at(-1)!.y, 0);
   });
 
+  // A conta desce pela página, um pedacinho por vez, para passar por todos os lugares em que a página pode acabar.
+  const nasPaginas = async (n: number, mais: object, espacos: number[], modelo = ABNT) => {
+    const conta = Array.from({ length: n }, (_, i) => `${i ? "" : "y"} &= q_{${i}} + r`).join(" \\\\ ");
+    const saida = new Set<string>();
+    for (const x of espacos) {
+      const pdf = await ler([p("Antes."), { tipo: "espaco", pontos: x }, p("Vem a conta:"), eq(conta, mais), p("Depois.")], modelo);
+      saida.add(pdf.map((pg) => iguais(pg).length).filter(Boolean).join("+"));
+    }
+    return [...saida].sort();
+  };
+  const DESCENDO = Array.from({ length: 14 }, (_, i) => 480 + i * 14);
+
+  it("até quatro linhas, a conta vai inteira para a página seguinte; com um número só, um por linha ou nenhum", async () => {
+    for (const n of [2, 3, 4]) expect(await nasPaginas(n, {}, DESCENDO), `${n} linhas`).toEqual([String(n)]);
+    expect(await nasPaginas(4, { numeracao: "letras" }, DESCENDO)).toEqual(["4"]);
+    expect(await nasPaginas(3, { numeracao: "nenhuma" }, DESCENDO)).toEqual(["3"]);
+  });
+
+  it("de cinco em diante, ficam pelo menos duas linhas de cada lado", async () => {
+    expect(await nasPaginas(5, {}, DESCENDO)).toEqual(["2+3", "3+2", "5"]);
+    expect(await nasPaginas(6, { numeracao: "linhas" }, DESCENDO)).toEqual(["2+4", "3+3", "4+2", "6"]);
+  });
+
+  it("a conta mais alta que a página continua se dividindo, mesmo com quatro linhas", async () => {
+    const alta = `\\begin{pmatrix} ${Array.from({ length: 20 }, (_, i) => `a_{${i}}`).join(" \\\\ ")} \\end{pmatrix}`;
+    const pdf = await ler([p("Antes."), eq(`y &= ${alta} \\\\ &= ${alta} \\\\ &= ${alta}`), p("Depois.")]);
+    const comConta = pdf.filter((pg) => iguais(pg).length);
+    expect(comConta.length).toBeGreaterThan(1);
+    expect(comConta.reduce((s, pg) => s + iguais(pg).length, 0)).toBe(3);
+  });
+
+  it("e o título de antes dela não fica sozinho na página", async () => {
+    const alta = `\\begin{pmatrix} ${Array.from({ length: 20 }, (_, i) => `a_{${i}}`).join(" \\\\ ")} \\end{pmatrix}`;
+    const pdf = await ler([p("Antes."), h(1, "Conta"), eq(`y &= ${alta} \\\\ &= ${alta} \\\\ &= ${alta}`), p("Depois.")]);
+    const doTitulo = pdf.find((pg) => linhas(pg).some((l) => /conta/i.test(l.texto)))!;
+    expect(iguais(doTitulo).length).toBeGreaterThan(0);
+  });
+
   it("a conta larga: o número desce para baixo dela; se nem sozinha ela cabe, encolhe, com o aviso. Nunca sai da margem", async () => {
     for (const modelo of [ABNT, comRegras(["equacoes", "lado do número", "esquerdo"]), comRegras(["equacoes", "alinhamento da equação", "à esquerda"])]) {
       const pg = (await ler([eq(SOMA(6)), p("Entre."), eq(SOMA(11))], modelo))[0];
@@ -320,7 +358,7 @@ describe("o que a revisão de fora achou no PDF", () => {
 
   it("o número que desce não conta na numeração das linhas", () => {
     const codigo = typst([eq("x")]);
-    const embaixo = /let embaixo\(n\) = .*/.exec(codigo)![0];
+    const embaixo = /let embaixo\(n, presa\) = .*/.exec(codigo)![0];
     expect(embaixo).toContain("sozinho(n)");
   });
 

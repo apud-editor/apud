@@ -66,7 +66,7 @@ Quem tiver a chave e a senha pode assinar um instalador como se fosse nosso.
 
 ## Por dentro
 ### No GitHub
-- `.github/workflows/instalador-windows.yml` tem cinco trabalhos: **montar** (sem a chave), **esperar-os-testes** (só no `main`: espera o sinal "testes" do mesmo ponto; se ele não passar, nada se publica), **provas** (só no PR: três computadores com Windows abrem, ao mesmo tempo, o que foi montado), **publicar** (só no `main`: assina e publica o "teste-N") e **canal** (faz o canal de teste apontar para a versão mais nova e confere, pela internet, o que o programa vai baixar).
+- `.github/workflows/instalador-windows.yml` tem cinco trabalhos: **montar** (sem a chave), **esperar-os-testes** (só no `main`: espera o sinal "testes" do mesmo ponto; se ele não passar, nada se publica), **provas** (só no PR: cada prova abre, no seu computador com Windows e todas ao mesmo tempo, o que foi montado), **publicar** (só no `main`: assina e publica o "teste-N") e **canal** (faz o canal de teste apontar para a versão mais nova e confere, pela internet, o que o programa vai baixar).
 - No PR, o programa montado fica guardado: se só mudou uma prova ou um documento, ele volta pronto, sem montar de novo. No `main` isso nunca acontece: o que se publica é sempre montado na hora. Um teste confere.
 - Cada "teste-N" leva quatro arquivos: o instalador, a assinatura dele (`.sig`), o `latest.json` (diz a versão, o endereço e a assinatura) e o `Apud-Editor-instalador.exe`, o mesmo instalador com um nome que não muda, para o site.
 - Os endereços que o programa consulta:

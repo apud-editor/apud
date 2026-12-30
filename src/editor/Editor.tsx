@@ -91,7 +91,10 @@ import type { ObraDaBiblioteca } from "../biblioteca/biblioteca";
 import type { Conferencia } from "../trazer/texto/tradutor";
 import type { NomeDeIcone } from "../pecas/funcoes";
 import { referenciaDoNo } from "./alvos-no-editor";
+import { EquacaoNumaLinha, TextoComFormulas } from "./DesenhoDaFormula";
+import { useAvisoDasFormulas } from "./aviso-das-formulas";
 import { codigoDaFormula } from "./equacoes-no-texto";
+import { porEquacao } from "./por-equacao";
 import { abrirReferenciaNoCursor, alvoComIdentificador, ControleDaReferenciaCruzada, grupoDoAlvo, SINAL_DA_REFERENCIA, type AlvoDaReferencia, type AlvosDeFora, type ItemDaReferencia } from "./referencia-cruzada";
 import { ReferenciasCruzadasNoTexto } from "./partes";
 import { inserirParteDoTrabalho } from "./partes-na-tela";
@@ -961,7 +964,8 @@ export default function Editor({
       else if (o === "tabela" || o === "quadro") {
         editor.view.dispatch(o === "quadro" ? inserirQuadro(editor.state) : inserirTabela(editor.state));
         editor.commands.focus();
-      } else if (o === "referencia") abrirReferenciaNoCursor(editor.view, listaDaReferencia, titulos);
+      } else if (o === "equacao") porEquacao((campoDaNota.current?.editor ?? editor).view);
+      else if (o === "referencia") abrirReferenciaNoCursor(editor.view, listaDaReferencia, titulos);
       else if (o === "referencia-da-obra") pedirReferenciaDaObra();
       else escolherImagem();
     };
@@ -1608,7 +1612,8 @@ export default function Editor({
  *  (M-55) vão para o aviso do canto de baixo, cada vez que mudam, e não empurram mais o texto. */
 function AvisosDoTexto({ citacoes, editor, titulos }: { citacoes: CitacoesNoTexto; editor: EditorTipTap | null; titulos: TitulosDoTrabalho }) {
   useSyncExternalStore(citacoes.ouvir, citacoes.ler);
-  const mensagens = citacoes.avisosDoTexto.map((a) => a.mensagem).join(" ");
+  const dasFormulas = useAvisoDasFormulas(citacoes);
+  const mensagens = [...citacoes.avisosDoTexto.filter((a) => a.tipo !== "formula-com-erro").map((a) => a.mensagem), dasFormulas].filter(Boolean).join(" ");
   const faltam = citacoes.avisosDoTexto.some((a) => a.tipo === "capitulo-sem-lista");
   const editorAgora = useRef(editor);
   editorAgora.current = editor;
@@ -1625,7 +1630,7 @@ function AvisosDoTexto({ citacoes, editor, titulos }: { citacoes: CitacoesNoText
       e.view.dispatch(tr);
       citacoes.agendar(0);
     };
-    avisar({ texto: mensagens, ...(faltam ? { acoes: [{ rotulo: "Inserir as listas que faltam", aoClicar: inserirAsQueFaltam }] } : {}) });
+    return avisar({ texto: mensagens, ...(faltam ? { acoes: [{ rotulo: "Inserir as listas que faltam", aoClicar: inserirAsQueFaltam }] } : {}) });
   }, [mensagens, faltam, citacoes, titulos]);
   return null;
 }
@@ -1680,7 +1685,7 @@ function itensDaBarra(tipos: TipoDeBloco[], naSeta: string | null, atual: string
 // ---------------------------------------------------------------------------
 // A lista da referência cruzada: o que o texto tem para apontar, embaixo do cursor.
 
-const ICONE_DO_ALVO: Record<AlvoDaReferencia["tipo"], NomeDeIcone> = { figura: "figura", parte: "figura", tabela: "tabela", equacao: "referencia-cruzada", titulo: "titulos", apendice: "apendice", anexo: "anexo" };
+const ICONE_DO_ALVO: Record<AlvoDaReferencia["tipo"], NomeDeIcone> = { figura: "figura", parte: "figura", tabela: "tabela", equacao: "equacao", titulo: "titulos", apendice: "apendice", anexo: "anexo" };
 
 function MenuDaReferenciaCruzada({ controle }: { controle: ControleDaReferenciaCruzada }) {
   const estado = useSyncExternalStore(controle.ouvir, controle.ler);
@@ -1719,6 +1724,8 @@ function MenuDaReferenciaCruzada({ controle }: { controle: ControleDaReferenciaC
           alvo.tipo === "parte"
           ? { rotulo: alvo.texto, ...(alvo.titulo ? { detalhe: alvo.titulo } : {}), recuo: 1 }
           : { rotulo: alvo.texto, detalhe: alvo.titulo || "(sem título ainda)" }),
+      ...(alvo.formula ? { desenho: { detalhe: <EquacaoNumaLinha codigo={alvo.formula} /> } } : {}),
+      ...(alvo.trechos ? { desenho: { [alvo.tipo === "titulo" ? "rotulo" : "detalhe"]: <>{alvo.tipo === "titulo" && alvo.numero ? `${alvo.numero} ` : null}<TextoComFormulas trechos={alvo.trechos} /></> } } : {}),
       icone: ICONE_DO_ALVO[alvo.tipo],
       ...(item.atual ? { marca: "marcado" as const, marcaDica: "É o alvo de agora" } : {}),
       ...naSeta,

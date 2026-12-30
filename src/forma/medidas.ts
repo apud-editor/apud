@@ -16,6 +16,9 @@ export interface Medida {
   unidade: "cm" | "pt";
 }
 
+/** O parágrafo sem recuo na primeira linha. */
+export const SEM_RECUO: Medida = { numero: 0, unidade: "cm" };
+
 /** Negrito, itálico, sublinhado e maiúsculas de um destaque do modelo. */
 export interface Destaque {
   maiusculas: boolean;

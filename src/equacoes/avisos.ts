@@ -1,14 +1,13 @@
 import { pecasDe, textoDe } from "../documento/lista";
-import { ehFormula, ehNota, textoSimples, textosDosBlocos, type Bloco, type Documento, type Trecho } from "../documento/modelo";
-import { lerFormula } from "./ler";
+import { ehFormula, ehNota, textoSimples, textosDosBlocos, type Bloco, type BlocoDaAbertura, type Documento, type Trecho } from "../documento/modelo";
+import { lerFormula, type No } from "./ler";
 import { formulaEmTexto } from "./texto";
 
-// Os avisos das equações (R27a-1): a fórmula que o programa não entende, que sai como o código, e a equação larga demais, que
-// sai menor. Nenhum impede o arquivo.
+// Os avisos das equações (R27a-1): a fórmula que o programa não entende, que sai como o código; a caixa que ficou vazia (R27a-2);
+// e a equação larga demais, que sai menor. Nenhum impede o arquivo.
 
-interface FormulaComErro {
+interface FormulaNoLugar {
   codigo: string;
-  motivo: string;
   /** "na seção “Método”", "no resumo", "no começo do texto". */
   lugar: string;
 }
@@ -24,14 +23,8 @@ const curto = (s: string, letras = 40): string => {
 /** As fórmulas de um texto, também as de dentro das notas de rodapé. */
 const formulasDe = (trechos: readonly Trecho[]): string[] => trechos.flatMap((t) => (ehFormula(t) ? [t.formula] : ehNota(t) ? formulasDe(t.nota.trechos) : []));
 
-const comErro = (codigos: string[], lugar: string): FormulaComErro[] =>
-  codigos.flatMap((codigo) => {
-    const { erro } = lerFormula(codigo);
-    return erro ? [{ codigo, motivo: erro.motivo, lugar }] : [];
-  });
-
-/** As fórmulas do texto que não se entendem, na ordem, cada uma com o lugar. */
-function doTexto(blocos: readonly Bloco[]): FormulaComErro[] {
+/** As fórmulas do texto, na ordem, cada uma com o lugar. */
+function doTexto(blocos: readonly Bloco[]): FormulaNoLugar[] {
   let lugar = "no começo do texto";
   return blocos.flatMap((b) => {
     if (b.tipo === "titulo" || b.tipo === "apendice" || b.tipo === "anexo") {
@@ -39,26 +32,92 @@ function doTexto(blocos: readonly Bloco[]): FormulaComErro[] {
       const nome = b.tipo === "titulo" ? "na seção" : b.tipo === "apendice" ? "no apêndice" : "no anexo";
       if (titulo.trim()) lugar = `${nome} “${curto(titulo)}”`;
     }
-    return comErro(b.tipo === "equacao" ? [b.formula] : textosDosBlocos([b]).flatMap(formulasDe), lugar);
+    return (b.tipo === "equacao" ? [b.formula] : textosDosBlocos([b]).flatMap(formulasDe)).map((codigo) => ({ codigo, lugar }));
   });
 }
 
-function mensagem(erros: FormulaComErro[]): string | null {
-  if (!erros.length) return null;
-  const uma = (f: FormulaComErro) => `“${curto(f.codigo)}”, ${f.lugar} (${f.motivo})`;
-  if (erros.length === 1) return `Não entendi a fórmula ${uma(erros[0])}. Ela sai como o código, do jeito que foi escrita.`;
-  const resto = erros.length - POR_EXTENSO;
-  return `Não entendi ${erros.length} fórmulas, que saem como o código: ${erros.slice(0, POR_EXTENSO).map(uma).join("; ")}${resto > 0 ? `; e mais ${resto}` : ""}.`;
+/** As do trabalho inteiro, com as dos resumos. */
+const doTrabalho = (doc: Documento): FormulaNoLugar[] => [
+  ...pecasDe(doc).flatMap((p) => (p.tipo === "resumo" ? formulasDe(p.trechos).map((codigo) => ({ codigo, lugar: "no resumo" })) : [])),
+  ...doTexto(textoDe(doc)),
+];
+
+const asPrimeiras = (todas: string[]): string => {
+  const resto = todas.length - POR_EXTENSO;
+  return `${todas.slice(0, POR_EXTENSO).join("; ")}${resto > 0 ? `; e mais ${resto}` : ""}`;
+};
+
+function dasQueNaoSeEntendem(formulas: FormulaNoLugar[]): string[] {
+  const erros = formulas.flatMap((f) => {
+    const { erro } = lerFormula(f.codigo);
+    return erro ? [`“${curto(f.codigo)}”, ${f.lugar} (${erro.motivo})`] : [];
+  });
+  if (!erros.length) return [];
+  if (erros.length === 1) return [`Não entendi a fórmula ${erros[0]}. Ela sai como o código, do jeito que foi escrita.`];
+  return [`Não entendi ${erros.length} fórmulas, que saem como o código: ${asPrimeiras(erros)}.`];
 }
 
-/** O aviso das fórmulas do texto que não se entendem, para quem escreve. */
-export const avisoDasFormulasDoTexto = (blocos: readonly Bloco[]): string | null => mensagem(doTexto(blocos));
+/** O que é uma caixa em cada peça da fórmula: sem nada dentro, ela ficou por preencher. */
+const CAIXAS: Partial<Record<No["tipo"], readonly string[]>> = {
+  fracao: ["cima", "baixo"],
+  raiz: ["dentro"],
+  acento: ["dentro"],
+  traco: ["dentro"],
+  chave: ["dentro"],
+  riscar: ["dentro"],
+  caixa: ["dentro"],
+  papel: ["dentro"],
+  modulo: ["dentro"],
+  indices: ["desce", "sobe"],
+  empilhar: ["nota", "base"],
+  funcao: ["nome"],
+  texto: ["pedacos"],
+};
 
-/** O mesmo do trabalho inteiro, com os resumos. */
-export function avisoDasFormulas(doc: Documento): string | null {
-  const dosResumos = pecasDe(doc).flatMap((p) => (p.tipo === "resumo" ? comErro(formulasDe(p.trechos), "no resumo") : []));
-  return mensagem([...dosResumos, ...doTexto(textoDe(doc))]);
+function temCaixaVazia(nos: readonly No[]): boolean {
+  return nos.some((n, i) => {
+    // `{}` é uma caixa, menos no começo de uma conta, onde serve para o sinal ou o índice que vem depois (`{}^{14}C`, `{} + b`).
+    if (n.tipo === "grupo" && !n.nos.length) return i > 0 || nos.length === 1;
+    if (CAIXAS[n.tipo]?.some((c) => (n as unknown as Record<string, No[] | undefined>)[c]?.length === 0)) return true;
+    if (n.tipo === "seta" && !n.cima.length && !n.baixo.length) return true;
+    if (n.tipo === "cerca" && n.partes.every((p) => !p.length)) return true;
+    return Object.entries(n).some(([campo, v]) => (n.tipo === "indices" && campo === "base" ? !!v && !(v.tipo === "grupo" && !v.nos.length) && temCaixaVazia([v]) : listas(v).some(temCaixaVazia)));
+  });
 }
+
+/** As listas de peças que há num campo: a do argumento, as das células. */
+function listas(v: unknown): No[][] {
+  if (!Array.isArray(v) || !v.length) return [];
+  if (v.every((x) => typeof x === "object" && x !== null && "tipo" in x)) return [v as No[]];
+  return v.flatMap(listas);
+}
+
+/** A fórmula tem uma caixa que ficou por preencher. */
+export const comCaixaVazia = (codigo: string): boolean => !!lerFormula(codigo).formula?.linhas.some((l) => l.celulas.some(temCaixaVazia));
+
+/** A caixa vazia aparece no aviso: “A = □/2”. */
+const comACaixaAVista = (codigo: string): string => codigo.replace(/\{\s*\}/g, "{\\square}");
+
+function dasCaixasVazias(formulas: FormulaNoLugar[]): string[] {
+  const vazias = formulas.filter((f) => comCaixaVazia(f.codigo)).map((f) => `“${curto(formulaEmTexto(comACaixaAVista(f.codigo))) || curto(f.codigo)}”, ${f.lugar}`);
+  if (!vazias.length) return [];
+  if (vazias.length === 1) return [`Ficou uma caixa vazia na fórmula ${vazias[0]}. Ela não sai no arquivo: preencha ou apague.`];
+  return [`Ficaram caixas vazias em ${vazias.length} fórmulas: ${asPrimeiras(vazias)}. Elas não saem no arquivo: preencha ou apague.`];
+}
+
+const avisosDas = (formulas: FormulaNoLugar[]): string[] => [...dasQueNaoSeEntendem(formulas), ...dasCaixasVazias(formulas)];
+
+/** Os avisos das fórmulas do texto, para quem escreve: as que não se entendem e as que têm uma caixa vazia. */
+export const avisosDasFormulasDoTexto = (blocos: readonly Bloco[]): string[] => avisosDas(doTexto(blocos));
+
+/** Os mesmos do trabalho inteiro, com os resumos. */
+export const avisosDasFormulas = (doc: Documento): string[] => avisosDas(doTrabalho(doc));
+
+/** Todas as fórmulas do trabalho, na ordem: dos resumos e do texto. */
+export const formulasDoTrabalho = (abertura: readonly BlocoDaAbertura[], texto: readonly Bloco[]): string[] => [
+  ...abertura.flatMap((p) => (p.tipo === "resumo" ? formulasDe(p.trechos) : [])),
+  ...texto.flatMap((b) => (b.tipo === "equacao" ? [b.formula] : textosDosBlocos([b]).flatMap(formulasDe))),
+];
 
 /** O trabalho tem alguma fórmula (no texto, numa nota ou num resumo). */
 export const temFormula = (doc: Documento): boolean =>
@@ -74,6 +133,5 @@ export function avisoDasLargas(doc: Documento, blocos: readonly number[]): strin
   });
   if (!nomes.length) return null;
   if (nomes.length === 1) return `A equação ${nomes[0]} é mais larga que a linha e saiu menor, para caber. Para ela voltar ao tamanho normal, divida-a em duas linhas.`;
-  const resto = nomes.length - POR_EXTENSO;
-  return `${nomes.length} equações são mais largas que a linha e saíram menores, para caber: ${nomes.slice(0, POR_EXTENSO).join("; ")}${resto > 0 ? `; e mais ${resto}` : ""}. Para voltarem ao tamanho normal, divida cada uma em duas linhas.`;
+  return `${nomes.length} equações são mais largas que a linha e saíram menores, para caber: ${asPrimeiras(nomes)}. Para voltarem ao tamanho normal, divida cada uma em duas linhas.`;
 }
