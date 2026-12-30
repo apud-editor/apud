@@ -15,6 +15,7 @@ src-tauri/leitor/Cargo.lock
 src-tauri/atualizacao/target
 src-tauri/atualizacao/Cargo.lock
 testes/artigos/saida/
+testes/equacoes/saida/
 testes/trabalho-de-teste/saida/
 
 # Gerado pelo TypeScript a cada compilação

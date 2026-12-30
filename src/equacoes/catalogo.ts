@@ -221,10 +221,10 @@ por(M, [
   ["\\begin{gathered}", "várias linhas no centro", "centralizar", { faz: "contas", alinhada: false }, "\\begin{gathered}#?\\\\#?\\end{gathered}"],
   // Os nomes que quem vem do LaTeX escreve em volta da equação inteira.
   ...(["align", "align*", "split", "eqnarray", "eqnarray*", "alignat", "alignat*", "alignedat", "flalign", "flalign*"] as const).map(
-    (n) => [`\\begin{${n}}`, "conta em várias linhas", "alinhar", { faz: "contas", alinhada: true }] as const,
+    (n) => [`\\begin{${n}}`, "conta em várias linhas", "alinhar", { faz: "contas", alinhada: true }, `\\begin{${n}}${n.includes("at") ? "{1}" : ""}#?&=#?\\\\&=#?\\end{${n}}`] as const,
   ),
   ...(["gather", "gather*", "equation", "equation*", "displaymath", "multline", "multline*"] as const).map(
-    (n) => [`\\begin{${n}}`, "várias linhas no centro", "centralizar", { faz: "contas", alinhada: false }] as const,
+    (n) => [`\\begin{${n}}`, "várias linhas no centro", "centralizar", { faz: "contas", alinhada: false }, `\\begin{${n}}#?\\\\#?\\end{${n}}`] as const,
   ),
 ]);
 

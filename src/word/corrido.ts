@@ -27,7 +27,7 @@
 
 import { TrocaDeAspas } from "../percurso/aspas";
 import { Bookmark, EndnoteReferenceRun, ExternalHyperlink, FootnoteReferenceRun, InternalHyperlink, Paragraph, SimpleField, Tab, TextRun, UnderlineType, type IRunOptions, type ParagraphChild } from "docx";
-import { ehCitacao, ehFormula, ehNota, ehReferenciaCruzada, ehTexto, type ReferenciaCruzada, type Trecho } from "../documento/modelo";
+import { ehCitacao, ehFormula, ehNota, ehReferenciaCruzada, ehTexto, nenhumOutroTrecho, type ReferenciaCruzada, type Trecho } from "../documento/modelo";
 import { enderecoQueAbre } from "../documento/texto-limpo";
 import type { Pedaco } from "../citacoes/motor";
 import type { PedacoDaLista } from "../citacoes/lista";
@@ -183,7 +183,7 @@ export function pecasDosTrechos(trechos: Trecho[], e: Escrita): Peca[] {
       const o = termos?.get(i);
       const etiqueta = o && etiquetaDaOcorrencia(e.termos!.etiquetas, o);
       if (o && etiqueta) pecas.push({ tipo: "termo", etiqueta, forma: o.forma, ...(o.sub ? { sub: o.sub } : {}), nome: o.nome });
-    }
+    } else nenhumOutroTrecho(t);
   });
   return pecas;
 }

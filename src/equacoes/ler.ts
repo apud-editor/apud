@@ -765,13 +765,19 @@ function semLugar(no: No): No {
   return resto as No;
 }
 
+/** Sem os espaços das pontas. O que vem depois de uma barra é parte dela: "\ " é um espaço do LaTeX. */
+const aparado = (s: string): string => {
+  const t = s.trim();
+  return t.length < s.trimStart().length && (/\\*$/.exec(t) as RegExpExecArray)[0].length % 2 ? `${t} ` : t;
+};
+
 /** O código sem os cifrões (ou `\[ \]`) que a pessoa colou em volta da fórmula inteira. */
 export function semCifroes(codigo: string): string {
-  const s = codigo.trim();
+  const s = aparado(codigo);
   for (const [abre, fecha] of [["$$", "$$"], ["\\[", "\\]"], ["\\(", "\\)"], ["$", "$"]] as const) {
     if (s.length > abre.length + fecha.length && s.startsWith(abre) && s.endsWith(fecha)) {
       const dentro = s.slice(abre.length, -fecha.length);
-      if (!/(^|[^\\])\$/.test(dentro) && !dentro.endsWith("\\")) return dentro.trim();
+      if (!/(^|[^\\])\$/.test(dentro) && !dentro.endsWith("\\")) return aparado(dentro);
     }
   }
   return s;

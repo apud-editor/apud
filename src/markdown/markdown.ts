@@ -37,6 +37,7 @@ import {
   ehNota,
   ehReferenciaCruzada,
   ehTexto,
+  nenhumOutroTrecho,
   paresEmOrdem,
   termosEmOrdem,
   type Bloco,
@@ -291,7 +292,7 @@ export function documentoParaMarkdown(doc: Documento, modeloDoTrabalho: ModeloRe
       } else if (ehTexto(t)) {
         const m = t.marcas ?? [];
         pecas.push(pecaDeTexto(aspas.trocar(t.texto, t.idioma ?? doc.dados.idioma), { ...(m.includes("negrito") ? { negrito: true } : {}), ...(m.includes("italico") ? { italico: true } : {}), ...(m.includes("sublinhado") ? { sublinhado: true } : {}), ...(m.includes("sobrescrito") ? { sobrescrito: true } : {}), ...(m.includes("subscrito") ? { subscrito: true } : {}) }));
-      }
+      } else nenhumOutroTrecho(t);
     }
     return pecas;
   };

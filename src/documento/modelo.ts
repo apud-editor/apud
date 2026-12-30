@@ -342,6 +342,9 @@ export const ehTexto = (t: Trecho): t is TrechoDeTexto => "texto" in t;
 export const ehReferenciaCruzada = (t: Trecho): t is TrechoDeReferenciaCruzada => "referenciaCruzada" in t;
 export const ehFormula = (t: Trecho): t is TrechoDeFormula => "formula" in t;
 
+/** No fim de quem trata cada tipo de trecho: um tipo novo que ninguém tratou ali não compila, em vez de sumir calado. */
+export const nenhumOutroTrecho = (_: never): void => undefined;
+
 export type NivelDeTitulo = 1 | 2 | 3 | 4 | 5;
 
 /**

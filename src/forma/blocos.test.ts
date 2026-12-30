@@ -11,27 +11,27 @@ import type { Bloco } from "../documento/modelo";
 import { documentoParaTypstComLista as documentoParaTypst } from "../conversor/com-lista";
 import { BLOCOS_DO_TYPST, blocosQueNaoSaem, type AvisoDoConversor } from "./blocos";
 
-const equacao = { tipo: "equacao", formula: "x^2" } as unknown as Bloco;
+const deAmanha = { tipo: "bloco-de-amanha", formula: "x^2" } as unknown as Bloco;
 
 describe("um tipo de bloco que o conversor não conhece", () => {
   it("não sai no PDF, a exportação continua e o aviso diz a posição e o tipo", () => {
     const { modelo, csl } = carregarNorma("abnt.txt");
     const doc = naLista(documentoDeProva().documento, modelo);
     const sem = documentoParaTypst(doc, modelo, { csl });
-    const comEquacao = comTexto(doc, [...textoDe(doc).slice(0, 2), equacao, ...textoDe(doc).slice(2)]);
+    const comODeAmanha = comTexto(doc, [...textoDe(doc).slice(0, 2), deAmanha, ...textoDe(doc).slice(2)]);
     const avisos: AvisoDoConversor[] = [];
-    const typst = documentoParaTypst(comEquacao, modelo, { csl, avisar: (a) => avisos.push(a) });
-    expect(avisos).toEqual([{ bloco: 2, tipo: "equacao", mensagem: "Um bloco do tipo “equacao” (o 3º do texto) não sai no PDF: esta versão do programa ainda não sabe escrevê-lo." }]);
+    const typst = documentoParaTypst(comODeAmanha, modelo, { csl, avisar: (a) => avisos.push(a) });
+    expect(avisos).toEqual([{ bloco: 2, tipo: "bloco-de-amanha", mensagem: "Um bloco do tipo “bloco-de-amanha” (o 3º do texto) não sai no PDF: esta versão do programa ainda não sabe escrevê-lo." }]);
     expect(typst).not.toContain("x^2");
     // O resto sai como sem o bloco: só a linha de comentário a mais (os números da prévia contam a posição).
-    expect(typst.replace("// O bloco 3 (equacao): este conversor ainda não o escreve.\n", "")).toBe(sem);
+    expect(typst.replace("// O bloco 3 (blocodeamanha): este conversor ainda não o escreve.\n", "")).toBe(sem);
   });
 
   it("blocosQueNaoSaem lista os blocos de fora da lista de um conversor (o do Word vai declarar a dele)", () => {
     const doc = naLista(documentoDeProva().documento, carregarNorma("abnt.txt").modelo);
     expect(blocosQueNaoSaem(doc, BLOCOS_DO_TYPST, "PDF")).toEqual([]);
-    const avisos = blocosQueNaoSaem(comTexto(doc, [equacao, ...textoDe(doc)]), BLOCOS_DO_TYPST, "Word");
-    expect(avisos.map((a) => [a.bloco, a.tipo])).toEqual([[0, "equacao"]]);
+    const avisos = blocosQueNaoSaem(comTexto(doc, [deAmanha, ...textoDe(doc)]), BLOCOS_DO_TYPST, "Word");
+    expect(avisos.map((a) => [a.bloco, a.tipo])).toEqual([[0, "bloco-de-amanha"]]);
     expect(avisos[0].mensagem).toContain("não sai no Word");
   });
 

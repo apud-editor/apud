@@ -212,11 +212,11 @@ describe("o que sai simplificado", () => {
 
   it("um bloco que o conversor não conhece (um tipo novo) é avisado no PDF e no PDF/A, e some nos dois", () => {
     const doc = structuredClone(trabalhoDeTeste().documento);
-    doc.blocos.push({ tipo: "equacao-de-depois-da-v2" } as unknown as Documento["blocos"][number]);
+    doc.blocos.push({ tipo: "bloco-de-depois-da-v2" } as unknown as Documento["blocos"][number]);
     const n = textoDe(doc).length;
     for (const formato of ["pdf", "pdfa"] as const) {
       const [aviso, ...mais] = avisosDoFormato(formato, doc, abnt.modelo);
-      expect(aviso).toContain("“equacao-de-depois-da-v2”");
+      expect(aviso).toContain("“bloco-de-depois-da-v2”");
       expect(aviso).toContain(`o ${n}º do texto`);
       expect(aviso).toContain(formato === "pdfa" ? "no PDF/A" : "no PDF");
       expect(mais).toEqual([]);
@@ -421,7 +421,7 @@ describe("o que sai simplificado no Markdown (6d)", () => {
 
   it("um bloco que o conversor não conhece é avisado no Markdown, como no PDF e no Word", () => {
     const doc = structuredClone(trabalhoDeTeste().documento);
-    doc.blocos = [...aberturaDe(doc), { tipo: "equacao" } as never];
-    expect(avisosDoFormato("md", doc, abnt.modelo)).toContain("Um bloco do tipo “equacao” (o 1º do texto) não sai no Markdown: esta versão do programa ainda não sabe escrevê-lo.");
+    doc.blocos = [...aberturaDe(doc), { tipo: "bloco-de-amanha" } as never];
+    expect(avisosDoFormato("md", doc, abnt.modelo)).toContain("Um bloco do tipo “bloco-de-amanha” (o 1º do texto) não sai no Markdown: esta versão do programa ainda não sabe escrevê-lo.");
   });
 });

@@ -293,10 +293,10 @@ describe("os blocos que o Word ainda não escreve", () => {
   it("um tipo de bloco novo sai com o aviso, e o resto do trabalho sai; desde a 6b-2b, todos os blocos de hoje saem", async () => {
     const n = carregarNorma("abnt.txt");
     const doc = comoNaNorma(documentoDeProva().documento, n.modelo);
-    doc.blocos.push({ tipo: "glossario", termos: [] }, { tipo: "equacao" } as never);
+    doc.blocos.push({ tipo: "glossario", termos: [] }, { tipo: "bloco-de-amanha" } as never);
     const avisos: string[] = [];
     const { documento } = await partes(doc, n.modelo, n.csl, avisos);
-    expect(avisos).toEqual([`Um bloco do tipo “equacao” (o ${textoDe(doc).length}º do texto) não sai no Word: esta versão do programa ainda não sabe escrevê-lo.`]);
+    expect(avisos).toEqual([`Um bloco do tipo “bloco-de-amanha” (o ${textoDe(doc).length}º do texto) não sai no Word: esta versão do programa ainda não sabe escrevê-lo.`]);
     expect(documento).toContain("GLOSSÁRIO");
     expect(documento).toContain("O estágio mostrou que o acolhimento");
     expect(documento).toContain("Fluxo do acolhimento no serviço");

@@ -239,7 +239,8 @@ function peca(no: No, jeito: Jeito, barras: Map<No, "abre" | "fecha">): Atomo {
       let codigo = papel === "grande" ? sinal(no.sinal) : comClasse(typst, sinal(no.sinal));
       if (no.forcado) codigo = `limits(${codigo})`;
       else if (no.semLimites) codigo = `scripts(${codigo})`;
-      return atomo(codigo, classe, typst);
+      // Para quem vem antes, a barra que abre é uma letra, como no LaTeX: "∫ |x|" tem o espaço que "∫(" não tem.
+      return { ...atomo(codigo, classe, typst), ...(barras.get(no) === "abre" ? { esq: "ord" as const } : {}) };
     }
     case "funcao": {
       const so = no.nome.every((n) => (n.tipo === "letra" && (!n.sinal || n.letra === "-") && n.alfabeto === "reto") || (n.tipo === "numero" && n.alfabeto === "reto"));
@@ -316,8 +317,8 @@ function peca(no: No, jeito: Jeito, barras: Map<No, "abre" | "fecha">): Atomo {
       return matriz(no, jeito);
     case "casos": {
       const tamanho: Tamanho = no.grande ? 0 : 1;
-      const linhas = tabela(no.linhas, { ...jeito, tamanho }, { altura: 1.01, fundo: 0.43 });
-      return composto(`mat(delim: #${no.lado === "abre" ? '("{", none)' : '(none, "}")'}, align: #left, column-gap: #1em, row-gap: #0.05em, ${linhas})`, "inteiro");
+      const linhas = tabela(no.linhas, { ...jeito, tamanho }, { altura: 0.91, fundo: 0.33 });
+      return composto(`mat(delim: #${no.lado === "abre" ? '("{", none)' : '(none, "}")'}, align: #left, column-gap: #1em, row-gap: #0.25em, ${linhas})`, "inteiro");
     }
     case "contas":
       return composto(`mat(delim: #none, column-gap: #0pt, row-gap: #0.3em, ${contas(no.linhas, no.alinhada, jeito)})`);
@@ -508,7 +509,7 @@ export function ajudaDaEquacao({ fora, numeroNaEsquerda, aEsquerda }: AjudasDasE
     // Numa linha só, o número do conjunto é o dela.
     let (linhas, numero) = if linhas.len() == 1 and numero != none { (((..linhas.first(), numero: numero),), none) } else { (linhas, numero) }
     let folga = 1em.to-absolute()
-    let entre = 0.25em.to-absolute()
+    let entre = 0.4em.to-absolute()
     // A largura de cada célula, a de cada coluna e onde cada linha começa e acaba.
     let medidas = linhas.map(l => l.celulas.map(c => measure(c).width))
     let colunas = ()
@@ -551,7 +552,7 @@ ${
       let desce = (n != none and not junto) or (ultima and numero != none and not conjunto-ao-lado)
       let no-conjunto = ultima and conjunto-ao-lado
       // A haste dá a cada linha a altura de uma linha de texto, como o LaTeX faz.
-      let conteudo = { box(width: 0pt, height: 1.2em, baseline: 0.36em); formula }
+      let conteudo = { box(width: 0pt, height: 1.06em, baseline: 0.32em); formula }
       let altura = measure(conteudo).height
       // Se a equação toda está na mesma coluna: a primeira linha dela e esta.
       let juntas(resultado) = context {
