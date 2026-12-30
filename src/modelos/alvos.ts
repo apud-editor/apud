@@ -25,7 +25,7 @@ import { letrasDasPartes, parteDeCadaBloco } from "../documento/partes";
 import { tituloDoComeco, tituloPorExtenso } from "../documento/titulo-do-comeco";
 import { nomeEntreAspas } from "../percurso/aspas";
 import { formulaEmTexto } from "../equacoes/texto";
-import { formaDaLista, marcadorNoMolde, type MoldeDoMarcador } from "../forma/listas";
+import { formaDaLista, marcadorNoMolde } from "../forma/listas";
 import { idiomaDoModelo, numerarEnunciados, palavraDoEnunciado, type NumeroDoEnunciado } from "./enunciados";
 import { formaDasEquacoes, numerarEquacoes, numeroNaEquacao } from "./equacoes";
 import { valorEfetivo } from "./herdar";
@@ -48,9 +48,11 @@ export interface Alvo {
   equacao?: { linha?: number; semNumero?: true };
   /** Um enunciado (R27c) que ficou sem número: a referência diz isso. */
   enunciado?: { semNumero?: true };
-  /** O item de uma lista (R27c); o bloco é a lista. `ordem` é a posição dele na lista (a partir de 0). */
+  /** O item de uma lista (R27c); o bloco é a lista, e `rotulo`, o do enunciado em que ela está. */
   item?: ItemDeLista;
-  ordem?: number;
+  rotulo?: Enunciado;
+  /** O marcador como a lista o escreve ("a)"), quando a referência o encurta. */
+  marcador?: string;
   /** O alvo existe, mas não se oferece: o item de uma lista que não é de um enunciado com número. */
   soPeloCodigo?: true;
   /** A posição do bloco no texto. */
@@ -249,10 +251,7 @@ const noMeioDaFrase = (palavra: string, idioma: string) =>
   COM_MAIUSCULA.has(idioma) || /^\p{Lu}[\p{Lu}\p{N}]/u.test(palavra) ? palavra : palavra.charAt(0).toLocaleLowerCase() + palavra.slice(1);
 
 /** O marcador como a referência o escreve: "a)" é "a", "1." é "1", "(iii)" fica. */
-const marcadorNaReferencia = (molde: MoldeDoMarcador, i: number) => {
-  const escrito = marcadorNoMolde(molde, i).trim();
-  return escrito.startsWith("(") ? escrito : escrito.replace(/[.):]+$/u, "");
-};
+const marcadorNaReferencia = (escrito: string) => (escrito.startsWith("(") ? escrito : escrito.replace(/[.):]+$/u, ""));
 
 /** O que se lê do enunciado na lista do "#": o nome dele ou, sem nome, o começo do texto. */
 function comoSeAcha(n: NumeroDoEnunciado): string {
@@ -298,11 +297,12 @@ function alvosDosEnunciados(blocos: Bloco[], modelo: ModeloResolvido): Alvo[] {
       }
       const seOferece = n?.numero !== undefined;
       if (!seOferece && !i.id) continue;
-      const numero = marcadorNaReferencia(molde, daVez);
+      const marcador = marcadorNoMolde(molde, daVez).trim();
+      const numero = marcadorNaReferencia(marcador);
       const { especie } = n?.rotulo ?? {};
       const doEnunciado = n && `${noMeioDaFrase(n.palavra, idioma)}${n.numero === undefined ? "" : ` ${n.numero}`}`;
       const texto = !n || !especie ? `${item} ${numero}` : especie === "outro" ? `${doEnunciado}, ${item} ${numero}` : `${item} ${numero} ${de(especie)}${doEnunciado}`;
-      saida.push({ bloco, ...comId(i.id), item: i, ordem: daVez, ...(seOferece ? {} : { soPeloCodigo: true as const }), indice, texto, numero, titulo });
+      saida.push({ bloco, ...comId(i.id), item: i, ...(n ? { rotulo: n.rotulo } : {}), ...(marcador === numero ? {} : { marcador }), ...(seOferece ? {} : { soPeloCodigo: true as const }), indice, texto, numero, titulo });
     }
   });
   return saida;

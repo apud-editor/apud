@@ -37,7 +37,7 @@ export function prepararEnunciados(blocos: Bloco[], modelo: ModeloResolvido): Te
   if (!blocos.some((b) => b.tipo === "enunciado")) return { blocos, indices, papeis, numeros: [] };
   const numeros = numerarEnunciados(blocos, modelo);
   const saida = [...blocos];
-  const paragrafo = (deitada: true | undefined, texto: string): Paragrafo & Bloco => ({ tipo: "paragrafo", ...(deitada ? { deitada } : {}), trechos: texto ? [{ texto }] : [] });
+  const paragrafo = (deitada: true | undefined, texto: string): Paragrafo & Bloco => ({ tipo: "paragrafo", noEnunciado: true, ...(deitada ? { deitada } : {}), trechos: texto ? [{ texto }] : [] });
   blocos.forEach((b, i) => {
     if (b.tipo === "enunciado") saida[i] = paragrafo(b.deitada, "");
   });

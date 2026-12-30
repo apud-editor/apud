@@ -35,7 +35,7 @@
 // Um bloco que o conversor não conhece não sai, e a exportação continua
 // (decisão 33): quem exporta recebe o aviso (`BLOCOS_DO_WORD`).
 
-import { textoDe } from "../documento/lista";
+import { comTexto, textoDe } from "../documento/lista";
 import { ehCapitulo, tituloDoComecoDe } from "../documento/titulo-do-comeco";
 import {
   AlignmentType,
@@ -61,6 +61,7 @@ import {
   ehParteDepoisDoTexto,
   ehTexto,
   type Bloco,
+  type Enunciado,
   type Equacao,
   type CitacaoLonga,
   type Documento,
@@ -149,6 +150,7 @@ import {
 import {
   corrido,
   filhosDoWord,
+  pecasDosTrechos,
   marcadorDaIlustracao,
   marcadorDaSecao,
   marcadorDoNumero,
@@ -158,7 +160,10 @@ import {
   codigoDaFormulaNoWord,
   type ReferenciaNoWord,
 } from "./corrido";
-import { equacaoNoWord, EquacoesDoWord, marcadorDaEquacao, sequenciaDasEquacoes } from "./equacoes";
+import { estiloDoEnunciado, estilosDosEnunciados, marcadorDoEnunciado, marcadorDoItem, marcadorDoNumeroDoEnunciado, porOSinalDoFim, rotuloNoWord, sequenciasDosEnunciados } from "./enunciados";
+import { formaDosEnunciados, type NumeroDoEnunciado } from "../modelos/enunciados";
+import { prepararEnunciados, ultimoTextoDaLista, ultimoTextoDoBloco, type PapelNoEnunciado } from "../percurso/enunciados";
+import { campoDoNumero, equacaoNoWord, EquacoesDoWord, marcadorDaEquacao, sequenciaDasEquacoes } from "./equacoes";
 import {
   espacoEmTwips,
   estilosDoWord,
@@ -387,17 +392,20 @@ interface ComoMontar {
 
 /** O Word montado uma vez: o documento e as notas dele. */
 function montar(
-  doc: Documento,
+  original: Documento,
   modeloDoTrabalho: ModeloResolvido,
   opcoes: OpcoesDoWord,
   como: ComoMontar = {},
 ): MontagemDoWord {
-  const doTexto = textoDe(doc);
   const { continua = false } = como;
   const paginas = como.paginas?.notas;
-  const forma = formaResolvida(modeloDoTrabalho, doc.dados.idioma);
+  const forma = formaResolvida(modeloDoTrabalho, original.dados.idioma);
   const modelo = forma.modelo;
-  const citacoes = citacoesDoTrabalho(doc, modelo, opcoes.citacoes);
+  // R27c: o rótulo de cada enunciado é, daqui em diante, um parágrafo; quem segue a ordem das citações lê o original.
+  const enunciados = prepararEnunciados(textoDe(original), modelo);
+  const doc = original.blocos.some((b) => b.tipo === "enunciado") ? comTexto(original, enunciados.blocos) : original;
+  const doTexto = textoDe(doc);
+  const citacoes = citacoesDoTrabalho(original, modelo, opcoes.citacoes);
   const prontas = opcoes.listas;
   if (citacoes.notasPedemReferencias && !prontas)
     throw new Error(
@@ -406,16 +414,17 @@ function montar(
 
   // As figuras e tabelas, numeradas (para a referência cruzada): o marcador de cada uma, pela ordem.
   const numeros = numerarIlustracoes(doTexto, modelo);
-  const equacoes = new Map(numerarEquacoes(doTexto, modelo).map((n, k) => [n.bloco, { ...n, ordem: k + 1 }]));
+  const equacoes = new Map(numerarEquacoes(textoDe(original), modelo).map((n, k) => [n.bloco, { ...n, ordem: k + 1 }]));
   const equacoesDoWord = new EquacoesDoWord(emPontos(forma.texto.tamanho));
   const formaDasEquacoesDoModelo = formaDasEquacoes(modelo);
-  const semRecuo = semRecuoDepoisDaEquacao(doTexto, modelo);
-  const alvos = alvosDoTrabalho(doc, modelo);
+  const semRecuo = semRecuoDepoisDaEquacao(textoDe(original), modelo);
+  const alvos = alvosDoTrabalho(original, modelo);
+  const ordemDoEnunciado = new Map(enunciados.numeros.map((n, k) => [n.rotulo, k + 1]));
   const ordemDaIlustracao = new Map(numeros.map((n, k) => [n.bloco, k + 1]));
   const notas = new NotasDoWord(forma.notas, paginas, continua);
   // 6b-2b: os termos do índice remissivo, só quando o trabalho tem o bloco do índice (como no PDF).
   const termos = doTexto.some((b) => b.tipo === "indice")
-    ? new TermosDoWord(etiquetasDoIndice(doTexto), doc.dados.idioma)
+    ? new TermosDoWord(etiquetasDoIndice(textoDe(original)), doc.dados.idioma)
     : undefined;
   const escrita: Escrita = {
     notas,
@@ -434,6 +443,8 @@ function montar(
         return letra ? { texto: texto.slice(0, -letra.length), campo, depois: letra } : { texto, campo };
       }
       if (alvo.bloco.tipo === "equacao") return referenciaDaEquacao(alvo, texto);
+      if (alvo.bloco.tipo === "enunciado") return referenciaDoEnunciado(alvo.bloco, alvo.numero, texto);
+      if (alvo.item) return referenciaDoItem(alvo, texto);
       const marcador = marcadorDaSecao(alvos.secoesApontadas.get(alvo.bloco)!);
       // O número que o Word põe no título é o que o campo lê (\r); o resto ("seção") fica antes, em texto comum.
       if (alvo.numero && alvo.numeroDoApud)
@@ -488,11 +499,15 @@ function montar(
     ordem: ordemDaIlustracao,
     soPeloNumero: alvos.soPeloNumero,
     capitulos: numeracaoPorCapitulo(modelo)
-      ? capitulosDasIlustracoes(doc, forma, dentroDeParte)
+      ? capitulosDosNumerados(doc, forma, dentroDeParte)
       : new Map(),
   };
   // R27b: as equações têm a contagem delas, e o modelo pode numerá-las por capítulo sem numerar assim as figuras.
-  const capitulosDasEquacoes = formaDasEquacoesDoModelo.porCapitulo ? capitulosDasIlustracoes(doc, forma, dentroDeParte) : new Map<Figura | Tabela | Equacao, CapituloDaIlustracao>();
+  const capitulosDasEquacoes = formaDasEquacoesDoModelo.porCapitulo ? capitulosDosNumerados(doc, forma, dentroDeParte) : new Map<Numerado, CapituloDaIlustracao>();
+  // R27c: e os enunciados, a deles.
+  const capitulosDosEnunciados = enunciados.numeros.length && formaDosEnunciados(modelo).porCapitulo ? capitulosDosNumerados(original, forma, dentroDeParte) : new Map<Numerado, CapituloDaIlustracao>();
+  const sequencias = sequenciasDosEnunciados(enunciados.numeros);
+  const marcadores = new Map(enunciados.numeros.map((n, k) => [n, new Bookmark({ id: marcadorDoEnunciado(k + 1), children: [] })]));
   // R26a: as da página deitada cabem na largura dela.
   const ilustracoesDeitadas: ContextoDasIlustracoes = { ...ilustracoes, forma: formaDeitada(forma) };
   // A seção de cada folha em faixas e a soma das frações dela (para a medição).
@@ -931,7 +946,7 @@ function montar(
       }
       case "paragrafo": {
         if (!temConteudo(b.trechos)) break;
-        por(paragrafoParaWord(b.trechos, b.excecoes, semRecuo.has(b)));
+        por(enunciados.papeis.has(b) ? paragrafoDoEnunciado(b, enunciados.papeis.get(b)!) : paragrafoParaWord(b.trechos, b.excecoes, semRecuo.has(b)));
         break;
       }
       case "lista":
@@ -1015,6 +1030,8 @@ function montar(
         break;
       }
     }
+    const papel = enunciados.papeis.get(b);
+    if (papel?.ultimo) fecharOEnunciado(b, papel.e);
   }
   deitarOuNao(false);
   // O Espaço no fim do texto vira o espaço depois do último parágrafo (3m-1).
@@ -1081,6 +1098,7 @@ function montar(
     const estilos = estilosDoWord(forma, doc.dados.idioma, {
       glossario: doTexto.some((b) => b.tipo === "glossario"),
       indice: !!termos,
+      enunciados: estilosDosEnunciados(enunciados.numeros),
     });
     // R23: com a hifenização, só o texto justificado se parte.
     if (forma.texto.hifenizacao) {
@@ -1321,6 +1339,79 @@ function montar(
     });
   }
 
+  /** Um parágrafo de um enunciado (R27c): o rótulo sozinho na linha, ou o texto, com o rótulo no começo e o sinal no fim, se são dele. */
+  function paragrafoDoEnunciado(b: Paragrafo & NaPaginaDeitada, papel: PapelNoEnunciado): ParagrafoDoWord {
+    const { e, rotulo } = papel;
+    const p = paragrafoParaWord([], b.excecoes, semRecuo.has(b));
+    const letra = letraPropria(formaDoParagrafo(modelo, "paragrafo", b.excecoes).tamanho);
+    p.style = estiloDoEnunciado(e.rotulo.especie);
+    const filhos: ParagraphChild[] = [];
+    if (rotulo) {
+      const k = ordemDoEnunciado.get(e.rotulo)!;
+      const nome = pecasDosTrechos(e.nome, escrita);
+      const capitulo = capitulosDosEnunciados.get(e.rotulo);
+      filhos.push(
+        marcadores.get(e)!.start as unknown as ParagraphChild,
+        ...rotuloNoWord(e, k, {
+          numero: (como) => campoDoNumero(e.numero!, { sequencia: sequencias.get(e.chave)!, ...(capitulo ? { capitulo } : {}) }, false, como),
+          nome: (como, italico) => filhosDoWord(nome, escrita, como, undefined, italico ? "escrito" : undefined),
+          nomeEscrito: nome.map((x) => (x.tipo === "texto" && !x.marcas.sobrescrito ? x.texto : "")).join(""),
+          ...(letra ? { letra } : {}),
+        }),
+      );
+    }
+    if (rotulo === "sozinho") p.keepNext = true;
+    else {
+      if (rotulo) filhos.push(new TextRun({ text: " ", ...letra }));
+      filhos.push(...corrido(b.trechos, escrita, letra ?? {}, undefined, e.textoEmItalico ? "no estilo" : undefined));
+    }
+    p.children = filhos;
+    if (papel.ultimo && e.fim) porOSinalDoFim(p, e.fim, larguraEmTwips(b), letra);
+    return p;
+  }
+
+  /** A largura do texto na página (ou na coluna) do bloco, em twips. */
+  function larguraEmTwips(b: NaPaginaDeitada): number {
+    return twipsDeCm(larguraDaArea({}, (b.deitada ? ilustracoesDeitadas : ilustracoes).forma));
+  }
+
+  /** Depois do último bloco de um enunciado (R27c): o sinal do fim, quando ele não acaba numa linha de texto nem numa equação, e o fim do marcador. */
+  function fecharOEnunciado(b: Bloco, e: NumeroDoEnunciado) {
+    if (e.fim && b.tipo !== "equacao" && !ultimoTextoDoBloco(b)) {
+      const deCima = saida.paragrafos[saida.paragrafos.length - 1];
+      if (deCima && !ehBlocoPronto(deCima)) deCima.keepNext = true;
+      por({ style: estiloDoEnunciado("demonstracao"), alignment: AlignmentType.RIGHT, indent: { firstLine: 0 }, children: [new TextRun(e.fim)] });
+    }
+    let ultimo = saida.paragrafos[saida.paragrafos.length - 1];
+    if (!ultimo || ehBlocoPronto(ultimo)) por((ultimo = espacador(0, 0, false)));
+    ultimo.children = [...(ultimo.children ?? []), marcadores.get(e)!.end as unknown as ParagraphChild];
+  }
+
+  /** A referência a um enunciado (R27c): o campo mostra o número dele, e a palavra vai em texto. A forma do número é a da frase, e não a do rótulo. */
+  function referenciaDoEnunciado(rotulo: Enunciado, numero: string | undefined, texto: string): ReferenciaNoWord {
+    const k = ordemDoEnunciado.get(rotulo);
+    if (!k || !numero || !texto.endsWith(numero)) return { texto };
+    return { antes: texto.slice(0, -numero.length), texto: numero, campo: `REF ${marcadorDoNumeroDoEnunciado(k)} \\h \\* MERGEFORMAT` };
+  }
+
+  /** A referência a um item de lista (R27c): o marcador dele e, quando ele é de um enunciado, a referência ao enunciado. */
+  function referenciaDoItem(alvo: Alvo, texto: string): ReferenciaNoWord {
+    const k = alvo.item && alvos.enunciadosApontados.get(alvo.item);
+    const { numero, rotulo } = alvo;
+    if (!k || !numero) return { texto };
+    // O campo do Word tira só o ponto do marcador: "a)" sairia com o parêntese, e por isso vai num link.
+    const marcador = marcadorDoItem(k);
+    const doItem = (antes: string): ReferenciaNoWord => ({ antes, texto: numero, ...(alvo.marcador?.endsWith(")") ? { link: marcador } : { campo: `REF ${marcador} \\r \\h` }) });
+    if (texto === numero) return doItem("");
+    const doEnunciado = (t: string) => referenciaDoEnunciado(rotulo!, enunciados.numeros.find((n) => n.rotulo === rotulo)?.numero, t);
+    if (rotulo?.especie === "outro") {
+      const cabeca = texto.slice(0, texto.lastIndexOf(","));
+      return { ...doEnunciado(cabeca), mais: doItem(texto.slice(cabeca.length, -numero.length)) };
+    }
+    const depois = texto.indexOf(" ") + 1 + numero.length;
+    return { ...doItem(texto.slice(0, texto.indexOf(" ") + 1)), ...(texto.length > depois ? { mais: doEnunciado(texto.slice(depois)) } : {}) };
+  }
+
   /** R6k-3: o tamanho de um bloco do texto como formatação direta, quando é outro que o do Texto. */
   function letraPropria(tamanho: Medida): IRunOptions | undefined {
     return mesmaMedida(tamanho, forma.texto.tamanho) ? undefined : { size: meiosPontos(tamanho) };
@@ -1332,6 +1423,8 @@ function montar(
     if (!n) return [];
     const daVez = (b.deitada ? ilustracoesDeitadas : ilustracoes).forma;
     const largura = larguraDaArea({}, daVez);
+    const papel = enunciados.papeis.get(b);
+    const fim = papel?.ultimo ? papel.e.fim : "";
     if (n.leitura.formula) {
       const { tamanho, margens } = daVez.pagina.impressa;
       const capitulo = capitulosDasEquacoes.get(b);
@@ -1343,6 +1436,7 @@ function montar(
         largura: largura * PONTOS_POR_CM,
         altura: (tamanho.altura - margens.superior - margens.inferior) * PONTOS_POR_CM,
         ...(capitulo ? { capitulo } : {}),
+        ...(fim ? { fim } : {}),
       });
     }
     const { numeroNaEsquerda, colchetes } = formaDasEquacoesDoModelo;
@@ -1352,12 +1446,13 @@ function montar(
       const formula = new TextRun({ text: codigo, ...COMO_CODIGO });
       const numero = i === linhas.length - 1 ? oNumero : [];
       const tab = numero.length ? [new TextRun({ children: [new Tab()] })] : [];
+      const doFim = !fim || i < linhas.length - 1 ? [] : [new TextRun(numeroNaEsquerda || !numero.length ? { children: [new Tab(), fim] } : `  ${fim}`)];
       return noFluxo(formaDoParagrafo(modelo, "paragrafo", undefined), {
         alignment: AlignmentType.LEFT,
         indent: { firstLine: 0 },
-        tabStops: [numeroNaEsquerda ? { type: TabStopType.LEFT, position: twipsDeCm(1.5) } : { type: TabStopType.RIGHT, position: twipsDeCm(largura) }],
+        tabStops: [...(numeroNaEsquerda ? [{ type: TabStopType.LEFT, position: twipsDeCm(1.5) }] : []), ...(!numeroNaEsquerda || doFim.length ? [{ type: TabStopType.RIGHT, position: twipsDeCm(largura) }] : [])],
         ...(i < linhas.length - 1 ? { keepNext: true } : {}),
-        children: numeroNaEsquerda ? [...numero, ...tab, formula] : [formula, ...tab, ...numero],
+        children: numeroNaEsquerda ? [...numero, ...tab, formula, ...doFim] : [formula, ...tab, ...numero, ...doFim],
       });
     });
   }
@@ -1397,7 +1492,15 @@ function montar(
   }
 
   /** Uma lista: a numeração do Word própria dela, os itens nos níveis, os parágrafos seguintes de um item no recuo do texto dele. */
-  function listaParaWord(b: Lista) {
+  function listaParaWord(b: Lista & NaPaginaDeitada) {
+    // R27c: num enunciado, o estilo continua o da lista, e o itálico vai nos pedaços.
+    const papel = enunciados.papeis.get(b);
+    const italico = papel?.e.textoEmItalico ? ("escrito" as const) : undefined;
+    const ultimo = papel?.ultimo && papel.e.fim ? ultimoTextoDaLista(b.itens) : undefined;
+    const comOFim = (texto: Trecho[], p: ParagrafoDoWord) => {
+      if (texto === ultimo) porOSinalDoFim(p, papel!.e.fim, larguraEmTwips(b), letra);
+      return p;
+    };
     const f = b.excecoes ? forma.listas.daLista(b.excecoes) : forma.listas;
     const referencia = `lista-${numeracoes.length}`;
     const { config, recuos } = numeracaoDaLista(referencia, b, f, forma);
@@ -1428,23 +1531,25 @@ function montar(
           ...(item.maisParagrafos ?? []),
         ].filter(temConteudo);
         if (primeiro) {
+          const apontado = alvos.enunciadosApontados.get(item);
+          const texto = corrido(primeiro, escrita, letra ?? {}, undefined, italico);
           por(
-            noFluxo(f, {
+            noFluxo(f, comOFim(primeiro, {
               style: ESTILOS.alinea,
               numbering: { reference: referencia, level: Math.min(nivel, 8) },
               ...direta,
-              children: corrido(primeiro, escrita, letra ?? {}),
-            }),
+              children: apontado ? [new Bookmark({ id: marcadorDoItem(apontado), children: texto })] : texto,
+            })),
           );
           const r = recuos[Math.min(nivel, 8)];
           for (const p of seguintes)
             por(
-              noFluxo(f, {
+              noFluxo(f, comOFim(p, {
                 style: ESTILOS.alinea,
                 ...direta,
                 indent: { left: r.texto, firstLine: 0 },
-                children: corrido(p, escrita, letra ?? {}),
-              }),
+                children: corrido(p, escrita, letra ?? {}, undefined, italico),
+              })),
             );
         }
         if (item.subitens?.length) itens(item.subitens, nivel + 1);
@@ -1454,7 +1559,8 @@ function montar(
   }
 
   /** A citação longa: um parágrafo do Word por parágrafo dela, com o estilo "Citação longa"; o "só esta" como formatação direta. */
-  function citacaoLongaParaWord(b: CitacaoLonga) {
+  function citacaoLongaParaWord(b: CitacaoLonga & NaPaginaDeitada) {
+    const papel = enunciados.papeis.get(b);
     const doWord = paragrafosDaCitacaoNoWord(b, modelo);
     if (!doWord.length) return;
     const c = b.excecoes
@@ -1486,7 +1592,7 @@ function montar(
             },
           }
         : {};
-      por({
+      const paragrafo: ParagrafoDoWord = {
         style: ESTILOS.citacaoLonga,
         ...direta,
         indent: {
@@ -1498,8 +1604,12 @@ function montar(
           ultimo ? pontoDaCitacaoLonga(p, c.ponto) : p,
           semEnfase,
           extra,
+          undefined,
+          papel?.e.textoEmItalico ? "escrito" : undefined,
         ),
-      });
+      };
+      if (ultimo && papel?.ultimo && papel.e.fim) porOSinalDoFim(paragrafo, papel.e.fim, larguraEmTwips(b), extra);
+      por(paragrafo);
     });
   }
 
@@ -1701,18 +1811,21 @@ function montar(
   }
 }
 
+/** O que o Word numera com um campo. */
+type Numerado = Figura | Tabela | Equacao | Enunciado;
+
 /**
- * De onde vem o número do capítulo de cada figura e tabela, na numeração por
+ * De onde vem o número do capítulo de cada figura e tabela (e equação e enunciado), na numeração por
  * capítulo (6b-2a; a conta é a de `numerarIlustracoes`): do campo STYLEREF,
  * quando o capítulo de cima é numerado pelo Word; escrito, antes do primeiro
  * capítulo, num apêndice ou anexo e num capítulo com o número escrito.
  */
-function capitulosDasIlustracoes(
+function capitulosDosNumerados(
   doc: Documento,
   forma: FormaResolvida,
   dentroDeParte: Set<Bloco>,
-): Map<Figura | Tabela | Equacao, CapituloDaIlustracao> {
-  const saida = new Map<Figura | Tabela | Equacao, CapituloDaIlustracao>();
+): Map<Numerado, CapituloDaIlustracao> {
+  const saida = new Map<Numerado, CapituloDaIlustracao>();
   let parte = false;
   let capitulo = 0;
   let pelaWord = false;
@@ -1728,7 +1841,7 @@ function capitulosDasIlustracoes(
       // Depois deles, e antes do capítulo seguinte, a sequência do Word pode ter recomeçado: o número sai escrito.
       parte = false;
       pelaWord = false;
-    } else if (b.tipo === "figura" || b.tipo === "tabela" || b.tipo === "equacao") {
+    } else if (b.tipo === "figura" || b.tipo === "tabela" || b.tipo === "equacao" || b.tipo === "enunciado") {
       saida.set(b, !parte && capitulo > 0 && pelaWord ? "campo" : "escrito");
     }
   }

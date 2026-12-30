@@ -64,8 +64,8 @@ export function numeroETexto(b: Titulo, automatico: boolean, doApud: string | un
  * parágrafo seguinte têm texto. O PDF e o Word juntam os dois num parágrafo só.
  */
 export function correNoParagrafo(naMesmaLinha: boolean, titulo: Titulo & NaPaginaDeitada, seguinte: Bloco | undefined): seguinte is Extract<Bloco, { tipo: "paragrafo" }> {
-  // Um deitado e o outro em pé ficam em páginas diferentes (R26a).
-  return naMesmaLinha && temConteudo(titulo.trechos) && seguinte?.tipo === "paragrafo" && titulo.deitada === seguinte.deitada && temConteudo(seguinte.trechos);
+  // Um deitado e o outro em pé ficam em páginas diferentes (R26a). O rótulo de um enunciado fica na linha dele (R27c).
+  return naMesmaLinha && temConteudo(titulo.trechos) && seguinte?.tipo === "paragrafo" && titulo.deitada === seguinte.deitada && !seguinte.noEnunciado && temConteudo(seguinte.trechos);
 }
 
 /** O último trecho que se lê no fim do título: um texto ou uma fórmula (a nota e a citação não contam). */
