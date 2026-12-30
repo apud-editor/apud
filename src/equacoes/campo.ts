@@ -1,0 +1,1133 @@
+// O campo da fórmula aberta (R27a-2): a MathLive com o jeito de escrever do Apud. É o único lugar que mexe por dentro dela (o
+// `_mathfield`), que pode mudar numa versão nova: o teste do navegador (testes/navegador/equacoes.test.ts) passa por tudo daqui.
+//
+// Quem manda no código é o trabalho: a cada mudança o campo o entrega (`aoMudar`), e recebe de volta o que o desfazer mudar
+// (`por`). Ele não tem histórico próprio. As teclas são nossas: a MathLive recebe só as setas, o apagar e a seleção.
+
+import { palavraCompleta, semTeclaMorta, SINAL_DA_TECLA, sinalCompleto } from "./escrever";
+import { daPeca, emConta, mesmaFormula, paraAPeca, semConta } from "./ida-e-volta";
+import { lerFormula, semCifroes } from "./ler";
+import { macrosDaPeca, type CampoDaPeca, type Peca } from "./peca";
+import { formulaEmTexto } from "./texto";
+
+/** Um pedaço da fórmula, por dentro da MathLive. Só o que usamos. */
+interface Atomo {
+  type: string;
+  command?: string;
+  value?: string;
+  parent?: Atomo;
+  parentBranch?: string | [number, number];
+  /** Um símbolo feito de outros (`\\dots`): o cursor não para dentro dele. */
+  captureSelection?: boolean;
+  isFirstSibling: boolean;
+  isLastSibling: boolean;
+  leftSibling: Atomo;
+  rightSibling?: Atomo;
+  firstChild: Atomo;
+  lastChild: Atomo;
+  body?: Atomo[];
+  children: Atomo[];
+  isDirty: boolean;
+  verbatimLatex?: string;
+  leftDelim?: string;
+  rightDelim?: string;
+  environmentName?: string;
+  rows?: Atomo[][][];
+  rowCount: number;
+  colCount: number;
+  addRowAfter(linha: number): void;
+  removeRow(linha: number): void;
+  getCell(linha: number, coluna: number): Atomo[] | undefined;
+  branch(ramo: string | [number, number]): Atomo[] | undefined;
+  removeBranch(ramo: string): Atomo[];
+  addChildrenAfter(filhos: Atomo[], depois: Atomo): void;
+  removeChild(filho: Atomo): void;
+}
+
+interface Modelo {
+  at(i: number): Atomo;
+  offsetOf(a: Atomo): number;
+  position: number;
+  lastOffset: number;
+  root: Atomo;
+  selectionIsCollapsed: boolean;
+  parentEnvironment?: Atomo;
+}
+
+/** Onde o cursor está, para a linha de ferramentas saber o que mostrar. */
+export interface LugarNaFormula {
+  /** A peça de várias linhas mais de dentro: a conta, a matriz ou o sistema (a função por partes também). */
+  onde: "conta" | "matriz" | "sistema" | null;
+  /** O ambiente da matriz do cursor ("pmatrix"), que diz a borda dela. */
+  ambiente: string | null;
+  linhas: number;
+  colunas: number;
+  /** Há letras selecionadas: os botões de negrito, seta, barra, chapéu, ponto e til. */
+  letras: boolean;
+}
+
+export const LUGAR_NENHUM: LugarNaFormula = { onde: null, ambiente: null, linhas: 1, colunas: 1, letras: false };
+
+export interface OpcoesDoCampo {
+  codigo: string;
+  naFrase: boolean;
+  /** A fórmula mudou. `passo`: começa um passo novo do desfazer. */
+  aoMudar: (codigo: string, passo: boolean) => void;
+  /** O cursor passou da ponta (as setas) ou a pessoa apertou Esc. */
+  aoSair: (para: "antes" | "depois") => void;
+  aoDesfazer: () => void;
+  aoRefazer: () => void;
+  /** A pessoa digitou `\`: a busca abre com ele. */
+  aoPedirABusca: () => void;
+  /** O cursor mudou de lugar, ou a fórmula mudou. */
+  aoMover: (lugar: LugarNaFormula) => void;
+  /** O código colado não se entende. */
+  aoRecusar: (motivo: string) => void;
+}
+
+const MATRIZES = new Set(["matrix", "pmatrix", "bmatrix", "Bmatrix", "vmatrix", "Vmatrix", "smallmatrix", "array"]);
+const SISTEMAS = new Set(["cases", "dcases", "rcases"]);
+const CONTAS = new Set(["aligned", "gathered"]);
+
+/** Os pares que crescem com o que está dentro. A chave de fechar de cada um, e como ele se escreve. */
+const PARES: Readonly<Record<string, { fecha: string; abreLatex: string; fechaLatex: string }>> = {
+  "(": { fecha: ")", abreLatex: "(", fechaLatex: ")" },
+  "[": { fecha: "]", abreLatex: "[", fechaLatex: "]" },
+  "{": { fecha: "}", abreLatex: "\\{", fechaLatex: "\\}" },
+  "|": { fecha: "|", abreLatex: "|", fechaLatex: "|" },
+};
+/** Como a MathLive guarda cada sinal de abrir e de fechar. */
+const SINAL_DO_LADO: Readonly<Record<string, string>> = { "(": "(", ")": ")", "[": "[", "]": "]", "\\lbrack": "[", "\\rbrack": "]", "\\{": "{", "\\}": "}", "\\lbrace": "{", "\\rbrace": "}", "|": "|", "\\vert": "|", "\\lvert": "|", "\\rvert": "|" };
+
+/** As teclas que ficam com a MathLive: andar e selecionar. O resto é daqui (o apagar dela às vezes não avisa que mudou a fórmula). */
+const TECLAS_DELA = [
+  ["left", "moveToPreviousChar"],
+  ["right", "moveToNextChar"],
+  ["up", "moveUp"],
+  ["down", "moveDown"],
+  ["shift+[ArrowLeft]", "extendSelectionBackward"],
+  ["shift+[ArrowRight]", "extendSelectionForward"],
+  ["shift+[ArrowUp]", "extendSelectionUpward"],
+  ["shift+[ArrowDown]", "extendSelectionDownward"],
+  ["ctrl+[ArrowLeft]", "moveToPreviousWord"],
+  ["ctrl+[ArrowRight]", "moveToNextWord"],
+  ["shift+ctrl+[ArrowLeft]", "extendToPreviousWord"],
+  ["shift+ctrl+[ArrowRight]", "extendToNextWord"],
+  ["[Home]", "moveToGroupStart"],
+  ["[End]", "moveToGroupEnd"],
+  ["ctrl+[Home]", "moveToMathfieldStart"],
+  ["ctrl+[End]", "moveToMathfieldEnd"],
+  ["shift+[Home]", "extendToGroupStart"],
+  ["shift+[End]", "extendToGroupEnd"],
+  ["shift+ctrl+[Home]", "extendToMathFieldStart"],
+  ["shift+ctrl+[End]", "extendToMathFieldEnd"],
+  ["ctrl+a", "selectAll"],
+] as const;
+
+const DIGITO = /^[0-9]$/;
+const LETRA = /^\p{L}$/u;
+/** O que termina um expoente, um índice ou um denominador escritos à mão ("x^2 +" segue fora do expoente). */
+const TERMINA = /^[+\-=<>,;:*/!]$/;
+
+/** O estilo dentro do campo: as cores do tema e o disfarce do negrito inclinado (ida-e-volta.ts). */
+const ESTILO = `
+.apud-negrito-inclinado,.apud-negrito-inclinado *,.apud-negrito-inclinado-bm,.apud-negrito-inclinado-bm *{font-weight:700}
+[part=menu-toggle],[part=virtual-keyboard-toggle]{display:none!important}
+[part=container]{overflow:visible;padding:0}
+[part=content]{padding:0;overflow:visible;justify-content:center}
+`;
+
+/** Uma chave `{` que a pessoa digitou, à espera do `}`: o ramo em que ela está. */
+interface Chave {
+  /** O que a fecha: o `]` do grau da raiz (`\\sqrt[3]{x}`), ou o `}`. */
+  fecha?: "]";
+  pai: Atomo;
+  ramo: string | [number, number];
+}
+
+export class CampoDaFormula {
+  readonly campo: CampoDaPeca;
+  /** Falso: a peça não garante que mudar uma letra não muda o resto. A fórmula se muda pelo código. */
+  fiel = true;
+  private original: string;
+  private entregue: string;
+  private calado = false;
+  private destruido = false;
+  /** Cada letra que se está escrevendo, com o lugar em que ela entrou. */
+  private escrito: { c: string; onde: number }[] = [];
+  private escritoDe: "palavra" | "sinal" | null = null;
+  /** O expoente, o índice ou o denominador que se abriu pela tecla e ainda não acabou. */
+  private fresco: Chave | null = null;
+  private chaves: Chave[] = [];
+  /** O próximo `{` só abre a caixa em que o cursor já está (`\frac{`). */
+  private esperaChave = false;
+  /** Onde o cursor estava em cada estado da fórmula: o desfazer o devolve. */
+  private cursores = new Map<string, number>();
+  private aoVivo: HTMLSpanElement;
+
+  constructor(
+    peca: Peca,
+    private readonly lugar: HTMLElement,
+    private readonly o: OpcoesDoCampo,
+  ) {
+    const { MathfieldElement } = peca;
+    this.original = this.entregue = o.codigo;
+    const f = (this.campo = new MathfieldElement());
+    f.className = "apud-campo-da-formula";
+    lugar.append(f);
+    // As opções só valem com o campo na página.
+    f.mathVirtualKeyboardPolicy = "manual";
+    f.popoverPolicy = "off";
+    f.environmentPopoverPolicy = "off";
+    f.menuItems = [];
+    f.smartFence = false;
+    f.smartMode = false;
+    f.smartSuperscript = false;
+    f.removeExtraneousParentheses = false;
+    f.letterShapeStyle = "tex";
+    f.defaultMode = o.naFrase ? "inline-math" : "math";
+    f.maxMatrixCols = 60;
+    f.inlineShortcuts = {};
+    f.keybindings = TECLAS_DELA.map(([key, command]) => ({ key, command })) as never;
+    f.macros = { ...f.macros, ...macrosDaPeca() } as never;
+    f.placeholderSymbol = "▢";
+    // Depois de um vetor em negrito, a letra seguinte é uma letra comum. No meio de "\\mathrm{SQ}", ela continua reta.
+    f.onInsertStyle = (_, __, { before, after }) => {
+      const de = this.m.at(before) as unknown as { style?: { variant?: string; variantStyle?: string } } | undefined;
+      const ate = this.m.at(after) as unknown as typeof de;
+      const igual = before >= 0 && after > before && de?.style?.variant === ate?.style?.variant && de?.style?.variantStyle === ate?.style?.variantStyle;
+      return (igual ? { ...de?.style } : {}) as never;
+    };
+    const estilo = document.createElement("style");
+    estilo.textContent = ESTILO;
+    f.shadowRoot?.append(estilo);
+    this.aoVivo = document.createElement("span");
+    this.aoVivo.className = "ap-so-leitor";
+    this.aoVivo.setAttribute("role", "status");
+    lugar.append(this.aoVivo);
+    this.escrever(o.codigo);
+    this.conferir(o.codigo);
+    this.nomear();
+    f.addEventListener("input", this.aoEntrar);
+    f.addEventListener("selection-change", this.aoSelecionar);
+    f.addEventListener("move-out", this.aoPassarDaPonta);
+    f.addEventListener("announce", this.aoAnunciar);
+    // Na descida, no elemento de fora: antes de a MathLive ver a tecla.
+    for (const [nome, fazer] of this.ouvidos) lugar.addEventListener(nome, fazer as EventListener, true);
+  }
+
+  private readonly ouvidos: [string, (ev: never) => void][] = [
+    ["keydown", (ev: KeyboardEvent) => this.aoTeclar(ev)],
+    ["beforeinput", (ev: InputEvent) => this.aoEscrever(ev)],
+    ["compositionstart", (ev: CompositionEvent) => ev.stopPropagation()],
+    ["compositionupdate", (ev: CompositionEvent) => ev.stopPropagation()],
+    ["compositionend", (ev: CompositionEvent) => this.aoCompor(ev)],
+    ["paste", (ev: ClipboardEvent) => this.aoColar(ev)],
+    ["copy", (ev: ClipboardEvent) => this.aoCopiar(ev, false)],
+    ["cut", (ev: ClipboardEvent) => this.aoCopiar(ev, true)],
+  ];
+
+  destruir() {
+    if (this.destruido) return;
+    this.destruido = true;
+    for (const [nome, fazer] of this.ouvidos) this.lugar.removeEventListener(nome, fazer as EventListener, true);
+    this.campo.remove();
+    this.aoVivo.remove();
+  }
+
+  // ---- Por dentro da MathLive ----
+
+  private get m(): Modelo {
+    return (this.campo as unknown as { _mathfield: { model: Modelo } })._mathfield.model;
+  }
+
+  private get fosso(): HTMLElement | null {
+    return this.campo.shadowRoot?.querySelector<HTMLElement>("[part=keyboard-sink]") ?? null;
+  }
+
+  private get aqui(): Atomo {
+    return this.m.at(this.m.position);
+  }
+
+  /** O átomo cuja linha tem o cursor (o pai) e o ramo dele. */
+  private noRamo(c: Chave | null): boolean {
+    const a = this.aqui;
+    return !!c && a.parent === c.pai && String(a.parentBranch) === String(c.ramo);
+  }
+
+  /** O ambiente de várias linhas mais de dentro, com a linha e a coluna do cursor. */
+  private ambiente(): { a: Atomo; linha: number; coluna: number } | null {
+    for (let x: Atomo | undefined = this.aqui; x?.parent; x = x.parent) {
+      if (x.parent.type === "array" && Array.isArray(x.parentBranch) && x.parent.environmentName !== "smallmatrix*") return { a: x.parent, linha: x.parentBranch[0], coluna: x.parentBranch[1] };
+    }
+    return null;
+  }
+
+  private porCursor(a: Atomo) {
+    this.m.position = this.m.offsetOf(a);
+  }
+
+  /** O cursor na célula: na caixa vazia, se ela tem uma, ou no fim. */
+  private naCelula(a: Atomo, linha: number, coluna: number) {
+    const celula = a.getCell(linha, coluna);
+    if (!celula) return;
+    const caixa = celula.find((x) => x.type === "placeholder");
+    if (caixa) this.selecionar(this.m.offsetOf(caixa) - 1, this.m.offsetOf(caixa));
+    else this.porCursor(celula[celula.length - 1]);
+  }
+
+  /** Sem o `format`, ela tenta adivinhar se é LaTeX e às vezes escreve o comando em letras. */
+  private insere(latex: string, opcoes: { selectionMode?: "placeholder" | "after"; mode?: "text" } = {}): boolean {
+    return this.campo.insert(latex, { format: "latex", ...opcoes });
+  }
+
+  /** O código do pedaço selecionado. A caixa vazia em que o cursor está não é um pedaço. */
+  private pedaco(): string {
+    const [de, ate] = this.campo.selection.ranges[0];
+    return de === ate || (ate - de === 1 && this.m.at(ate).type === "placeholder") ? "" : this.campo.getValue(de, ate, "latex");
+  }
+
+  private selecionar(de: number, ate: number) {
+    this.campo.selection = { ranges: [[de, ate]], direction: "forward" };
+  }
+
+  // ---- O código ----
+
+  /** O código de agora, como ele se guarda no trabalho. */
+  codigo(): string {
+    return this.entregue;
+  }
+
+  private ler(): string {
+    const latex = daPeca(this.campo.getValue("latex"), this.original);
+    return semConta(latex) ?? latex;
+  }
+
+  /** Põe um código no campo, sem avisar ninguém. */
+  private escrever(codigo: string) {
+    this.calado = true;
+    try {
+      this.campo.setValue(paraAPeca(codigo), { silenceNotifications: true, selectionMode: "after" });
+    } finally {
+      this.calado = false;
+    }
+    this.limparEscrita();
+  }
+
+  /**
+   * A peça devolve esta fórmula igual, mesmo reescrevendo tudo? Apaga-se a lembrança que ela tem do código de cada pedaço, e
+   * compara-se a árvore do nosso leitor. Se não, `fiel` fica falso, e quem abre mostra o código.
+   */
+  private conferir(codigo: string) {
+    this.fiel = true;
+    if (!codigo.trim()) return;
+    try {
+      const sujar = (a: Atomo) => {
+        if (a.type !== "macro" && a.type !== "error") a.verbatimLatex = undefined;
+        a.children?.forEach(sujar);
+      };
+      sujar(this.m.root);
+      this.fiel = mesmaFormula(codigo, daPeca(this.campo.getValue("latex"), codigo));
+    } catch {
+      this.fiel = false;
+    }
+    this.escrever(codigo);
+    this.campo.readOnly = !this.fiel;
+  }
+
+  /** O código mudou por fora (o desfazer, o painel do código): o campo o mostra, com o cursor onde ele estava nesse estado. */
+  por(codigo: string) {
+    if (codigo === this.entregue) return;
+    this.original = this.entregue = codigo;
+    this.escrever(codigo);
+    this.conferir(codigo);
+    const cursor = this.cursores.get(codigo);
+    this.m.position = Math.min(cursor ?? this.m.lastOffset, this.m.lastOffset);
+    this.nomear();
+    this.moveu();
+  }
+
+  /** Entrega o código, se ele mudou. */
+  private entregar(passo = false) {
+    if (this.calado || this.destruido) return;
+    const codigo = this.ler();
+    if (codigo === this.entregue) return;
+    this.cursores.set(this.entregue, this.cursorDeAntes);
+    this.entregue = codigo;
+    this.cursores.set(codigo, this.m.position);
+    this.cursorDeAntes = this.m.position;
+    this.nomear();
+    this.o.aoMudar(codigo, passo);
+    this.moveu();
+  }
+  private cursorDeAntes = 0;
+
+  /** Uma mudança nossa: um passo só, por mais voltas que ela dê por dentro. */
+  private mudar(fazer: () => void, passo = true) {
+    const calado = this.calado;
+    this.cursorDeAntes = this.m.position;
+    this.calado = true;
+    try {
+      fazer();
+    } finally {
+      this.calado = calado;
+    }
+    this.entregar(passo);
+  }
+
+  // ---- O nome para o leitor de tela ----
+
+  private nomear() {
+    const texto = this.entregue.trim() ? formulaEmTexto(this.entregue) || this.entregue : "";
+    this.fosso?.setAttribute("aria-label", texto ? `Fórmula: ${texto}` : "Fórmula vazia. Digite a fórmula.");
+  }
+
+  /** Ela fala inglês: o que se ouve ao andar é o pedaço antes do cursor, no nosso texto. */
+  private aoAnunciar = (ev: Event) => {
+    ev.preventDefault();
+    const { command } = (ev as CustomEvent<{ command: string }>).detail;
+    if (command === "plonk" || command === "line" || this.calado) return;
+    try {
+      const { ranges } = this.campo.selection;
+      const [de, ate] = ranges[0];
+      const trecho = de === ate ? [Math.max(0, de - 1), de] : [de, ate];
+      const texto = trecho[0] === trecho[1] ? "" : formulaEmTexto(daPeca(this.campo.getValue(trecho[0], trecho[1], "latex")));
+      this.aoVivo.textContent = texto || (this.aqui.type === "placeholder" ? "caixa vazia" : "começo");
+    } catch {
+      this.aoVivo.textContent = "";
+    }
+  };
+
+  // ---- O cursor ----
+
+  /** O teclado vai para o campo. Depois de outra caixa ter o cursor, o `focus()` dela não funciona: o de dentro, sim. */
+  focar(onde?: "comeco" | "fim" | { x: number; y: number }) {
+    this.fosso?.focus({ preventScroll: true });
+    if (onde === "comeco") this.m.position = 0;
+    else if (onde === "fim") this.m.position = this.m.lastOffset;
+    else if (onde) {
+      const p = this.campo.getOffsetFromPoint(onde.x, onde.y);
+      if (p >= 0) this.m.position = p;
+    }
+    this.porSeta = null;
+    this.aoSelecionar();
+    this.cursorDeAntes = this.m.position;
+  }
+
+  get temOFoco(): boolean {
+    return this.campo.shadowRoot?.activeElement === this.fosso && !!this.fosso;
+  }
+
+  private limparEscrita() {
+    this.escrito = [];
+    this.escritoDe = null;
+    this.fresco = null;
+    this.chaves = [];
+    this.esperaChave = false;
+  }
+
+  /** A seta que acabou de andar: é por ela que se sai da conta. */
+  private porSeta: string | null = null;
+
+  private aoSelecionar = () => {
+    if (this.calado) return;
+    const seta = this.porSeta;
+    this.porSeta = null;
+    this.foraDoSimbolo(seta);
+    const conta = this.contaDeFora();
+    if (conta && this.aqui.parent === this.m.root && this.m.selectionIsCollapsed) {
+      // Ao lado da conta não há onde escrever: a seta sai dela, e o clique vai para a ponta mais perto.
+      const noFim = this.m.position > 0;
+      if (seta) return this.o.aoSair(noFim ? "depois" : "antes");
+      return this.dentroDaConta(conta, noFim);
+    }
+    this.moveu();
+  };
+
+  /**
+   * Um clique ou uma seta podem pôr o cursor onde a letra apareceria e não entraria no código: dentro de um símbolo feito de outros
+   * e na parte de baixo de um `\stackrel`, que não existe. Ele passa adiante (ou para trás, com a seta para a esquerda).
+   */
+  private foraDoSimbolo(seta: string | null = null) {
+    if (!this.m.selectionIsCollapsed) return;
+    const paraTras = seta === "ArrowLeft";
+    const { aqui } = this;
+    if (aqui.parentBranch === "below" && aqui.parent?.command === "\\stackrel") return void (paraTras ? (this.m.position = this.m.offsetOf(aqui) - 1) : this.porCursor(aqui.parent));
+    let fora: Atomo | undefined;
+    for (let a: Atomo | undefined = this.aqui.parent; a; a = a.parent) if (a.captureSelection || a.type === "macro") fora = a;
+    if (fora) this.porCursor(paraTras ? fora.leftSibling : fora);
+  }
+
+  /** A conta que ocupa a fórmula inteira. */
+  private contaDeFora(): Atomo | null {
+    const dentro = this.m.root.children.filter((a) => a.parent === this.m.root && a.type !== "first");
+    return dentro.length === 1 && dentro[0].type === "array" && CONTAS.has(dentro[0].environmentName ?? "") ? dentro[0] : null;
+  }
+
+  private dentroDaConta(a: Atomo, noFim: boolean) {
+    const celula = noFim ? a.getCell(a.rowCount - 1, a.colCount - 1) : a.getCell(0, 0);
+    if (celula) this.porCursor(noFim ? celula[celula.length - 1] : celula[0]);
+  }
+
+  private moveu() {
+    if (this.destruido) return;
+    this.o.aoMover(this.lerOLugar());
+  }
+
+  lerOLugar(): LugarNaFormula {
+    const amb = this.ambiente();
+    const nome = amb?.a.environmentName ?? null;
+    const onde = nome === null ? null : CONTAS.has(nome) ? "conta" : SISTEMAS.has(nome) ? "sistema" : MATRIZES.has(nome) ? "matriz" : null;
+    let letras = false;
+    if (!this.m.selectionIsCollapsed) {
+      const [de, ate] = this.campo.selection.ranges[0];
+      for (let i = de + 1; i <= ate && !letras; i++) {
+        const a = this.m.at(i);
+        letras = a.type !== "placeholder" && a.type !== "text" && (LETRA.test(a.value ?? "") || (a.type === "group" && !!a.body?.some((b) => LETRA.test(b.value ?? ""))));
+      }
+    }
+    return { onde, ambiente: onde ? nome : null, linhas: amb?.a.rowCount ?? 1, colunas: amb?.a.colCount ?? 1, letras };
+  }
+
+  private aoPassarDaPonta = (ev: Event) => {
+    ev.preventDefault();
+    const { direction } = (ev as CustomEvent<{ direction: string }>).detail;
+    this.o.aoSair(direction === "backward" || direction === "upward" ? "antes" : "depois");
+  };
+
+  /** Uma mudança que a própria MathLive fez (apagar). */
+  private aoEntrar = () => {
+    if (this.calado) return;
+    this.entregar();
+  };
+
+  // ---- As teclas ----
+
+  private aoTeclar(ev: KeyboardEvent) {
+    if (ev.isComposing || ev.key === "Process" || ev.key === "Dead") return void ev.stopPropagation();
+    const ctrl = (ev.ctrlKey || ev.metaKey) && !ev.altKey;
+    const alt = ev.altKey && !ev.ctrlKey && !ev.metaKey;
+    const feito = () => {
+      ev.preventDefault();
+      ev.stopPropagation();
+    };
+    if (ctrl && !ev.shiftKey && ev.code === "KeyZ") return feito(), this.o.aoDesfazer();
+    if (ctrl && ((ev.shiftKey && ev.code === "KeyZ") || (!ev.shiftKey && ev.code === "KeyY"))) return feito(), this.o.aoRefazer();
+    if (ctrl && !ev.shiftKey && ev.code === "KeyD") return feito(), void this.repetirALinha();
+    if (ctrl && !ev.shiftKey && (ev.code === "KeyN" || ev.code === "KeyB")) return feito(), void this.comAEfeito("\\mathbf");
+    if (ctrl && !ev.shiftKey && (ev.code === "KeyI" || ev.code === "KeyU")) return feito();
+    if (ev.key === "Escape") return feito(), this.o.aoSair("depois");
+    if (ev.key === "Enter") return feito(), this.aoDarEnter(ctrl);
+    if (ev.key === "Tab" && !ctrl && !alt) return feito(), this.proximaCaixa(ev.shiftKey ? -1 : 1);
+    // As teclas de letra seguem para o `beforeinput`; a MathLive não as vê (ela as escreveria duas vezes, com os atalhos dela).
+    if ([...ev.key].length === 1 && !ctrl && !alt) return void ev.stopPropagation();
+    if (/^(Arrow|Home|End|Page)/.test(ev.key)) {
+      this.limparEscrita();
+      this.porSeta = ev.shiftKey ? null : ev.key;
+      // Com um pedaço selecionado, o Home e o End dela começavam da seleção, e a letra seguinte a apagava.
+      if (!ev.shiftKey && (ev.key === "Home" || ev.key === "End") && !this.m.selectionIsCollapsed) this.m.position = this.campo.selection.ranges[0][ev.key === "Home" ? 0 : 1];
+    }
+    if (ev.key === "Delete" || ev.key === "Backspace") return feito(), this.apagar(ev.key === "Backspace" ? -1 : 1, ctrl || alt);
+  }
+
+  private aoEscrever(ev: InputEvent) {
+    // Ela também avisa por aqui o que ela mesma vai pôr: só interessa o que veio do teclado.
+    if (ev.composedPath()[0] !== this.fosso) return;
+    if (ev.inputType === "insertCompositionText") return;
+    ev.stopPropagation();
+    ev.preventDefault();
+    if (ev.inputType === "insertText" && ev.data) this.digitar(ev.data);
+  }
+
+  private aoCompor(ev: CompositionEvent) {
+    ev.stopPropagation();
+    if (this.fosso) this.fosso.textContent = "";
+    if (ev.data) this.digitar(ev.data);
+  }
+
+  private aoColar(ev: ClipboardEvent) {
+    ev.preventDefault();
+    ev.stopPropagation();
+    const texto = ev.clipboardData?.getData("text/plain") ?? "";
+    if (texto.trim()) this.colar(texto);
+  }
+
+  /** Cola um código, com ou sem os cifrões. Numa fórmula vazia, ele entra como foi escrito. */
+  colar(texto: string) {
+    const codigo = semCifroes(texto);
+    const leitura = lerFormula(codigo);
+    if (leitura.erro) return this.o.aoRecusar(leitura.erro.motivo);
+    if (!this.entregue.trim()) {
+      this.cursorDeAntes = 0;
+      this.original = codigo;
+      this.escrever(codigo);
+      this.conferir(codigo);
+      this.entregue = codigo;
+      this.nomear();
+      this.o.aoMudar(codigo, true);
+      return this.moveu();
+    }
+    this.mudar(() => this.insere(paraAPeca(codigo), { selectionMode: "after" }));
+  }
+
+  private aoCopiar(ev: ClipboardEvent, recortar: boolean) {
+    ev.preventDefault();
+    ev.stopPropagation();
+    if (this.m.selectionIsCollapsed) return;
+    const [de, ate] = this.campo.selection.ranges[0];
+    ev.clipboardData?.setData("text/plain", daPeca(this.campo.getValue(de, ate, "latex"), this.original));
+    if (recortar && this.fiel) this.mudar(() => this.campo.executeCommand("deleteBackward"));
+  }
+
+  /** Escreve um texto como se a pessoa o digitasse. */
+  digitar(texto: string) {
+    if (!this.fiel) return;
+    this.foraDoSimbolo();
+    for (const c of this.campo.mode === "text" ? texto : semTeclaMorta(texto)) this.tecla(c);
+  }
+
+  private tecla(c: string) {
+    if (c === "\\") return this.o.aoPedirABusca();
+    if (this.campo.mode === "text") return this.teclaNoTexto(c);
+    const esperava = this.esperaChave;
+    this.esperaChave = false;
+    if (c === "{" && esperava) {
+      const a = this.aqui;
+      const pai = a.parent;
+      if (pai && a.parentBranch !== undefined) {
+        this.chaves.push({ pai, ramo: a.parentBranch as string });
+        // Com a chave, o "+" e o "=" ficam dentro do expoente.
+        this.fresco = null;
+      }
+      return;
+    }
+    if (c === " ") {
+      this.escrito = [];
+      this.escritoDe = null;
+      if (!this.sairDoRamo(this.fresco)) this.sairDoFim();
+      return this.moveu();
+    }
+    if (c === "^" || c === "_") return this.abrirIndice(c);
+    if (c === "/") return this.fracao();
+    if (c === "&") return this.proximaColuna();
+    if (c === "'" || c === "’") return this.por1("'", () => void this.insere("^{\\prime}", { selectionMode: "after" }));
+    if ((c === "}" || c === "]") && this.chaves[this.chaves.length - 1]?.fecha === (c === "]" ? "]" : undefined) && this.fecharAChave()) return;
+    if (c in PARES || c === ")" || c === "]" || c === "}") return this.parentese(c);
+    if (this.fresco && this.noRamo(this.fresco) && this.temAlgo(this.fresco)) {
+      // "x^2 y" e "x_1 + 2": o expoente de um número acaba na letra; o de letras, no primeiro sinal.
+      const soNumero = this.irmaos().every((a) => DIGITO.test(a.value ?? ""));
+      if (TERMINA.test(c) || (LETRA.test(c) && soNumero && this.fresco.pai.type !== "genfrac")) this.sairDoRamo(this.fresco);
+    }
+    this.por1(c, () => {
+      if (DIGITO.test(c)) this.virgulaDecimal();
+      this.insere(SINAL_DA_TECLA[c] ?? c, { selectionMode: "after" });
+    });
+    this.completar();
+  }
+
+  /** Um sinal digitado: letras seguidas ficam no mesmo passo do desfazer, como no texto. */
+  private por1(c: string, fazer: () => void) {
+    const de = LETRA.test(c) ? "palavra" : "sinal";
+    if (this.escritoDe !== de || DIGITO.test(c)) this.escrito = [];
+    this.escritoDe = DIGITO.test(c) ? null : de;
+    if (!this.m.selectionIsCollapsed) this.escrito = [];
+    const antes = this.m.selectionIsCollapsed ? this.m.position : this.campo.selection.ranges[0][0];
+    this.mudar(fazer, false);
+    if (!DIGITO.test(c)) this.escrito.push({ c, onde: antes });
+  }
+
+  /** "raiz", "alfa", "<=": o que se acabou de escrever vira o que diz. Um passo à parte: um Ctrl+Z devolve as letras. */
+  private completar() {
+    const texto = this.escrito.map((e) => e.c).join("");
+    const achada = this.escritoDe === "palavra" ? palavraCompleta(texto) : this.escritoDe === "sinal" ? sinalCompleto(texto) : null;
+    if (!achada) return;
+    const i = this.escrito.length - [...achada.palavra].length;
+    const { onde } = this.escrito[i];
+    const guardado = this.escrito.slice();
+    this.mudar(() => {
+      this.selecionar(onde, this.m.position);
+      this.insere(achada.vira, { selectionMode: achada.vira.includes("#?") ? "placeholder" : "after" });
+    });
+    // "sen" ainda pode virar "senh": as letras continuam contando, todas a partir do mesmo lugar.
+    if (achada.vira.includes("#?")) this.escrito = [];
+    else this.escrito = guardado.map((e, n) => (n >= i ? { ...e, onde } : e));
+  }
+
+  /** Os átomos do ramo do cursor, sem o do começo. */
+  private irmaos(): Atomo[] {
+    const a = this.aqui;
+    const ramo = a.parent?.branch(a.parentBranch as string) ?? [];
+    return ramo.filter((x) => x.type !== "first");
+  }
+
+  private temAlgo(c: Chave): boolean {
+    return !!c.pai.branch(c.ramo)?.some((a) => a.type !== "first" && a.type !== "placeholder");
+  }
+
+  /** Sai do expoente, do índice ou do denominador que se abriu pela tecla. */
+  private sairDoRamo(c: Chave | null): boolean {
+    if (!c || !this.noRamo(c)) return false;
+    if (c === this.fresco) this.fresco = null;
+    this.semParentesesSobrando(c);
+    this.porCursor(c.pai);
+    return true;
+  }
+
+  /** No fim de uma caixa, o espaço passa para fora dela. */
+  private sairDoFim() {
+    const a = this.aqui;
+    if (a.parent?.parent && a.isLastSibling && !Array.isArray(a.parentBranch)) this.porCursor(a.parent);
+  }
+
+  /** `1/(x+1)` e `x^(n+1)`: os parênteses só juntavam o que está dentro, e a fração já junta. */
+  private semParentesesSobrando(c: Chave) {
+    const dentro = c.pai.branch(c.ramo)?.filter((a) => a.type !== "first") ?? [];
+    const p = dentro[0];
+    if (dentro.length !== 1 || p.type !== "leftright" || SINAL_DO_LADO[p.leftDelim ?? ""] !== "(" || SINAL_DO_LADO[p.rightDelim ?? ""] !== ")") return;
+    this.mudar(() => {
+      c.pai.addChildrenAfter(p.removeBranch("body"), p);
+      c.pai.removeChild(p);
+      c.pai.isDirty = true;
+      this.porCursor(c.pai);
+    });
+  }
+
+  private abrirIndice(c: "^" | "_") {
+    // "x_i^2": o segundo é da mesma letra, e não do índice.
+    if (this.fresco && this.fresco.pai.type !== "genfrac" && this.noRamo(this.fresco) && this.temAlgo(this.fresco)) this.sairDoRamo(this.fresco);
+    this.escrito = [];
+    this.mudar(() => {
+      if (!this.m.selectionIsCollapsed) {
+        // Com um pedaço selecionado, o expoente é dele.
+        const ate = this.campo.selection.ranges[0][1];
+        this.m.position = ate;
+      }
+      this.campo.executeCommand(c === "^" ? "moveToSuperscript" : "moveToSubscript");
+    });
+    const a = this.aqui;
+    if (a.parent && a.parentBranch !== undefined) this.fresco = { pai: a.parent, ramo: a.parentBranch as string };
+    this.esperaChave = true;
+    this.moveu();
+  }
+
+  private fracao() {
+    if (this.fresco && this.noRamo(this.fresco) && this.temAlgo(this.fresco)) this.sairDoRamo(this.fresco);
+    this.escrito = [];
+    this.mudar(() => void this.insere("\\frac{#@}{#?}", { selectionMode: "placeholder" }));
+    const a = this.aqui;
+    const pai = a.parent;
+    if (pai?.type === "genfrac") {
+      this.semParentesesSobrandoEm(pai, "above");
+      const temEmCima = this.temAlgo({ pai, ramo: "above" });
+      if (temEmCima && a.parentBranch === "below") this.fresco = { pai, ramo: "below" };
+      this.esperaChave = true;
+    }
+    this.moveu();
+  }
+
+  /** O numerador entre parênteses ("(a+b)/2") também os perde, sem tirar o cursor do denominador. */
+  private semParentesesSobrandoEm(pai: Atomo, ramo: string) {
+    this.semParentesesSobrando({ pai, ramo });
+    const baixo = pai.branch("below");
+    const caixa = baixo?.find((x) => x.type === "placeholder");
+    if (caixa) this.selecionar(this.m.offsetOf(caixa) - 1, this.m.offsetOf(caixa));
+    else if (baixo) this.porCursor(baixo[0]);
+  }
+
+  /** "2,5": a vírgula entre dois algarismos é decimal. Com três números ("1,2,3"), é uma lista, e volta a separar. */
+  private virgulaDecimal() {
+    if (!this.m.selectionIsCollapsed) return;
+    const fim = this.m.position;
+    const virgula = this.aqui;
+    const algarismo = (a?: Atomo) => !!a && DIGITO.test(a.value ?? "");
+    if (virgula.value !== "," || !algarismo(virgula.leftSibling)) return;
+    // Volta pelo número: outra vírgula antes diz que é uma lista.
+    let i = virgula.leftSibling;
+    while (algarismo(i)) i = i.leftSibling;
+    const outraDecimal = i.type === "group" && i.body?.some((b) => b.value === ",") && algarismo(i.leftSibling);
+    if (outraDecimal) {
+      const onde = this.m.offsetOf(i);
+      const tamanho = this.m.lastOffset;
+      this.selecionar(this.m.offsetOf(i.leftSibling), onde);
+      this.insere(",", { selectionMode: "after" });
+      this.m.position = fim + (this.m.lastOffset - tamanho);
+      return;
+    }
+    if (i.value === "," && algarismo(i.leftSibling)) return;
+    this.selecionar(fim - 1, fim);
+    this.insere("{,}", { selectionMode: "after" });
+  }
+
+  /** O par que cresce em volta do cursor, contando de dentro para fora: o átomo e se o cursor está no fim dele. */
+  private parEmVolta(fecha: string): Atomo | null {
+    let a: Atomo | undefined = this.aqui;
+    while (a?.parent) {
+      if (!a.isLastSibling) return null;
+      const pai: Atomo = a.parent;
+      if (pai.type === "leftright") {
+        const abre = SINAL_DO_LADO[pai.leftDelim ?? ""];
+        if (PARES[abre]?.fecha === fecha) return pai;
+        // "[0,1)": o intervalo aberto de um lado só.
+        if ((abre === "(" || abre === "[") && (fecha === ")" || fecha === "]")) return pai;
+        return null;
+      }
+      if (Array.isArray(a.parentBranch)) return null;
+      a = pai;
+    }
+    return null;
+  }
+
+  private parentese(c: string) {
+    this.escrito = [];
+    const fecha = c === "|" ? "|" : c;
+    if (c === ")" || c === "]" || c === "}" || c === "|") {
+      const par = this.parEmVolta(fecha);
+      const vazio = par && !par.body?.some((a) => a.type !== "first" && a.type !== "placeholder");
+      if (par && !(c === "|" && vazio)) {
+        const de = SINAL_DO_LADO[par.rightDelim ?? ""];
+        if (de !== fecha)
+          this.mudar(() => {
+            par.rightDelim = fecha === "]" ? "\\rbrack" : fecha;
+            par.isDirty = true;
+          });
+        this.porCursor(par);
+        const f = this.fresco;
+        if (f && this.noRamo(f) && this.irmaos().length === 1 && this.irmaos()[0] === par) {
+          this.sairDoRamo(f);
+        }
+        return this.moveu();
+      }
+      if (c === ")" || c === "]") return this.por1(c, () => void this.insere(c, { selectionMode: "after" }));
+      if (c === "}") return;
+    }
+    const p = PARES[c];
+    const antes = this.aqui;
+    // "P(A|B)" e "]0, 1[": depois de uma letra, a barra é uma só; e o colchete ao contrário não abre par.
+    const solto = this.m.selectionIsCollapsed && ((c === "|" && antes.type !== "first" && antes.type !== "placeholder" && !["mbin", "mrel", "mopen", "mpunct", "operator", "extensible-symbol"].includes(antes.type)) || (c === "[" && this.irmaos().some((a) => a.type === "mclose" && SINAL_DO_LADO[a.command ?? a.value ?? ""] === "]" && this.m.offsetOf(a) <= this.m.position)));
+    if (solto) return this.por1(c, () => void this.insere(c, { selectionMode: "after" }));
+    this.mudar(() => {
+      const dentro = this.pedaco();
+      this.insere(`\\left${p.abreLatex}${dentro}\\right${p.fechaLatex}`, { selectionMode: "after" });
+      const novo = this.aqui;
+      // O cursor entra no par vazio; em volta de um pedaço, fica depois dele.
+      if (!dentro && novo.type === "leftright") this.porCursor(novo.firstChild);
+    });
+  }
+
+  /** O `}` de quem escreve em LaTeX: vai para a caixa seguinte da mesma peça, ou sai dela. */
+  private fecharAChave(): boolean {
+    const c = this.chaves[this.chaves.length - 1];
+    if (!c) return false;
+    let a: Atomo | undefined = this.aqui;
+    while (a && !(a.parent === c.pai && String(a.parentBranch) === String(c.ramo))) a = a.parent;
+    if (!a) {
+      this.chaves = [];
+      return false;
+    }
+    this.chaves.pop();
+    this.escrito = [];
+    const proximo = this.ramoSeguinte(c);
+    if (proximo) {
+      this.naCaixa(c.pai, proximo);
+      this.esperaChave = true;
+    } else this.porCursor(c.pai);
+    this.moveu();
+    return true;
+  }
+
+  /** Depois do numerador, o denominador; depois do de baixo de um "sobre", o de cima. */
+  private ramoSeguinte(c: Chave): string | null {
+    const { pai, ramo } = c;
+    if (pai.type === "genfrac") return ramo === "above" ? "below" : null;
+    if (pai.type === "surd") return ramo === "above" ? "body" : null;
+    if (pai.type === "overunder") return ramo === "body" ? null : "body";
+    return null;
+  }
+
+  private naCaixa(pai: Atomo, ramo: string) {
+    const dentro = pai.branch(ramo);
+    if (!dentro) return this.porCursor(pai);
+    const caixa = dentro.find((x) => x.type === "placeholder");
+    if (caixa) this.selecionar(this.m.offsetOf(caixa) - 1, this.m.offsetOf(caixa));
+    else this.porCursor(dentro[dentro.length - 1]);
+  }
+
+  private teclaNoTexto(c: string) {
+    if (c === "{" && this.esperaChave) return void (this.esperaChave = false);
+    this.esperaChave = false;
+    if (c === "}") {
+      this.campo.executeCommand(["switchMode", "math"] as never);
+      return this.moveu();
+    }
+    this.mudar(() => void this.insere(/[%#&$_]/.test(c) ? `\\${c}` : c, { mode: "text", selectionMode: "after" }), false);
+  }
+
+  // ---- O que os botões e a busca fazem ----
+
+  /** Põe um pedaço do catálogo (`\frac{#?}{#?}`). O que está selecionado vai para a primeira caixa. */
+  inserir(modelo: string, digitado = false) {
+    if (!this.fiel) return;
+    this.escrito = [];
+    const dentro = this.pedaco();
+    const temPedaco = !!dentro;
+    if (/^\\(text|mbox)/.test(modelo) && modelo.includes("#?") && !temPedaco) {
+      this.mudar(() => void this.campo.executeCommand(["switchMode", "text"] as never));
+      this.esperaChave = digitado;
+      return this.moveu();
+    }
+    // O expoente de um pedaço, ou da letra de antes.
+    if (modelo === "^{#?}" || modelo === "_{#?}") {
+      this.abrirIndice(modelo[0] as "^");
+      this.fresco = null;
+      this.esperaChave = digitado;
+      return;
+    }
+    let pronto = paraAPeca(modelo.replace(/#\?/g, "\\placeholder{}"));
+    if (temPedaco && pronto.includes("\\placeholder{}")) pronto = pronto.replace("\\placeholder{}", () => dentro);
+    this.mudar(() => {
+      this.insere(pronto, { selectionMode: pronto.includes("\\placeholder") ? "placeholder" : "after" });
+    });
+    if (digitado) this.esperaChave = this.aqui.type === "placeholder" || !this.m.selectionIsCollapsed;
+    this.moveu();
+  }
+
+  /** O negrito, a seta, a barra… nas letras selecionadas. Repetido, tira. */
+  comAEfeito(comando: string) {
+    if (!this.fiel) return;
+    const [de, ate] = this.campo.selection.ranges[0];
+    if (de === ate) return;
+    const dentro = daPeca(this.campo.getValue(de, ate, "latex"), this.original);
+    const irmaos = comando === "\\mathbf" ? ["\\mathbf", "\\boldsymbol", "\\bm"] : [comando];
+    const tirar = irmaos.find((c) => dentro.startsWith(`${c}{`) && fechaNoFim(dentro, c.length));
+    const novo = tirar ? dentro.slice(tirar.length + 1, -1) : `${comando}{${dentro}}`;
+    this.mudar(() => {
+      this.selecionar(de, ate);
+      this.insere(paraAPeca(novo), { selectionMode: "after" });
+      this.selecionar(de, this.m.position);
+    });
+    this.moveu();
+  }
+
+  private aoDarEnter(ctrl: boolean) {
+    if (!this.fiel) return;
+    const amb = this.ambiente();
+    if (this.o.naFrase && !amb) return this.o.aoSair("depois");
+    if (ctrl && !amb) return this.o.aoSair("depois");
+    this.linhaNova();
+  }
+
+  /** A linha seguinte: na conta, alinhada no "="; na matriz e no sistema, com as caixas. Fora deles, a fórmula vira uma conta. */
+  linhaNova() {
+    if (!this.fiel) return;
+    this.limparEscrita();
+    const amb = this.ambiente();
+    this.mudar(() => {
+      if (!amb) {
+        const conta = emConta(this.ler());
+        this.campo.setValue(conta, { silenceNotifications: true, selectionMode: "after" });
+        const a = this.m.root.children.find((x) => x.type === "array");
+        if (a) this.naCelula(a, a.rowCount - 1, a.colCount - 1);
+        return;
+      }
+      const { a, linha } = amb;
+      const nome = a.environmentName ?? "";
+      a.addRowAfter(linha);
+      if (nome === "aligned" && a.colCount > 1) {
+        this.trocarACelula(a, linha + 1, 0, "");
+        this.trocarACelula(a, linha + 1, 1, "=\\placeholder{}");
+        for (let c = 2; c < a.colCount; c++) this.trocarACelula(a, linha + 1, c, "");
+        this.naCelula(a, linha + 1, 1);
+      } else this.naCelula(a, linha + 1, 0);
+    });
+  }
+
+  /** Troca o que está numa célula. */
+  private trocarACelula(a: Atomo, linha: number, coluna: number, latex: string) {
+    const celula = a.getCell(linha, coluna);
+    if (!celula) return;
+    this.selecionar(this.m.offsetOf(celula[0]), this.m.offsetOf(celula[celula.length - 1]));
+    if (!this.m.selectionIsCollapsed) this.campo.executeCommand("deleteBackward");
+    if (latex) {
+      this.porCursor((a.getCell(linha, coluna) as Atomo[])[0]);
+      this.insere(latex, { selectionMode: "after" });
+    }
+  }
+
+  /** Ctrl+D: a linha do cursor de novo, logo abaixo. Fora de várias linhas, a fórmula vira uma conta com as duas iguais. */
+  repetirALinha() {
+    if (!this.fiel || !this.entregue.trim() || (this.o.naFrase && !this.ambiente())) return;
+    this.limparEscrita();
+    if (!this.ambiente()) {
+      this.mudar(() => {
+        const conta = emConta(this.ler());
+        this.campo.setValue(conta, { silenceNotifications: true, selectionMode: "after" });
+        const a = this.m.root.children.find((x) => x.type === "array");
+        if (a) this.copiarALinha(a, 0, 1);
+      });
+      return;
+    }
+    const { a, linha } = this.ambiente() as { a: Atomo; linha: number };
+    this.mudar(() => {
+      a.addRowAfter(linha);
+      this.copiarALinha(a, linha, linha + 1);
+    });
+  }
+
+  private copiarALinha(a: Atomo, de: number, para: number) {
+    for (let c = 0; c < a.colCount; c++) {
+      const celula = a.getCell(de, c);
+      if (!celula) continue;
+      const ini = this.m.offsetOf(celula[0]);
+      const fim = this.m.offsetOf(celula[celula.length - 1]);
+      this.trocarACelula(a, para, c, ini === fim ? "" : this.campo.getValue(ini, fim, "latex"));
+    }
+    const ultima = a.getCell(para, a.colCount - 1);
+    if (ultima) this.porCursor(ultima[ultima.length - 1]);
+  }
+
+  /** Tira a linha do cursor. A conta que fica com uma linha só volta a ser a fórmula de sempre. */
+  tirarALinha() {
+    const amb = this.ambiente();
+    if (!this.fiel || !amb || amb.a.rowCount < 2) return;
+    this.limparEscrita();
+    this.mudar(() => {
+      const { a, linha, coluna } = amb;
+      a.removeRow(linha);
+      const c = a.getCell(Math.max(0, linha - 1), coluna);
+      if (c) this.porCursor(c[c.length - 1]);
+      const uma = CONTAS.has(a.environmentName ?? "") && a.rowCount === 1 ? semConta(this.campo.getValue("latex")) : null;
+      if (uma !== null) this.campo.setValue(uma, { silenceNotifications: true, selectionMode: "after" });
+      // A linha de baixo saiu: o cursor fica no fim da de cima.
+      else if (CONTAS.has(a.environmentName ?? "")) this.naCelula(a, Math.max(0, linha - 1), a.colCount - 1);
+    });
+  }
+
+  coluna(oQue: "nova" | "tirar") {
+    const amb = this.ambiente();
+    if (!this.fiel || !amb || (oQue === "tirar" && amb.a.colCount < 2)) return;
+    this.limparEscrita();
+    this.mudar(() => void this.campo.executeCommand(oQue === "nova" ? "addColumnAfter" : "removeColumn"));
+  }
+
+  /** A borda da matriz do cursor, e só a dela. */
+  borda(ambiente: string) {
+    if (!this.fiel || !this.ambiente()) return;
+    const { a } = this.ambiente() as { a: Atomo };
+    this.mudar(() => {
+      this.campo.executeCommand(["setEnvironment", ambiente] as never);
+      a.isDirty = true;
+    });
+  }
+
+  /** O `&` de quem escreve em LaTeX: a coluna seguinte, que se cria se for a última de uma matriz. */
+  private proximaColuna() {
+    const amb = this.ambiente();
+    if (!amb) return this.por1("&", () => void this.insere("\\&", { selectionMode: "after" }));
+    this.escrito = [];
+    const { a, linha, coluna } = amb;
+    if (coluna + 1 < a.colCount) this.naCelula(a, linha, coluna + 1);
+    else this.coluna("nova");
+    this.moveu();
+  }
+
+  /** Tab: a próxima caixa vazia. Sem nenhuma, a próxima parte; na última, sai. */
+  proximaCaixa(passo: 1 | -1) {
+    this.limparEscrita();
+    const { m } = this;
+    const [de, ate] = this.campo.selection.ranges[0];
+    for (let i = passo > 0 ? ate + 1 : de; i > 0 && i <= m.lastOffset; i += passo) {
+      if (m.at(i).type === "placeholder") {
+        this.selecionar(i - 1, i);
+        return this.moveu();
+      }
+    }
+    const a = this.aqui;
+    if (a.parent?.parent || (passo > 0 ? m.position < m.lastOffset : m.position > 0)) this.campo.executeCommand(passo > 0 ? "moveToNextGroup" : "moveToPreviousGroup");
+    else this.o.aoSair(passo > 0 ? "depois" : "antes");
+  }
+
+  private apagar(para: -1 | 1, palavra: boolean) {
+    if (!this.fiel) return;
+    this.foraDoSimbolo();
+    this.escrito = [];
+    this.esperaChave = false;
+    if (para < 0 && !palavra && this.apagarParaTras()) return;
+    // Com algo selecionado, o que se apaga é um passo; letra por letra, elas se juntam como no texto.
+    this.mudar(() => void this.campo.executeCommand(para < 0 ? (palavra ? "deletePreviousWord" : "deleteBackward") : palavra ? "deleteNextWord" : "deleteForward"), !this.m.selectionIsCollapsed);
+    this.moveu();
+  }
+
+  /** O apagar que a MathLive erra: em `\log_{10}` ela apagaria o "log" inteiro; numa linha vazia da conta, nada. */
+  private apagarParaTras(): boolean {
+    if (!this.fiel || !this.m.selectionIsCollapsed) return false;
+    const a = this.aqui;
+    const amb = this.ambiente();
+    if (amb && a.parent === amb.a && CONTAS.has(amb.a.environmentName ?? "")) {
+      const { linha, coluna } = amb;
+      const vazia = (amb.a.rows?.[linha] ?? []).every((c) => c.every((x) => x.type === "first" || x.type === "placeholder" || x.value === "="));
+      if (vazia && amb.a.rowCount > 1 && (a.isFirstSibling || a.value === "=")) return this.tirarALinha(), true;
+      if (a.isFirstSibling && (coluna > 0 || linha > 0)) {
+        const c = coluna > 0 ? amb.a.getCell(linha, coluna - 1) : amb.a.getCell(linha - 1, amb.a.colCount - 1);
+        if (c) this.porCursor(c[c.length - 1]);
+        return this.moveu(), true;
+      }
+    }
+    if (a.type !== "first" && a.parentBranch !== "body" && (a.parent?.command === "\\log" || a.parent?.command === "\\ln")) {
+      const p = this.m.position;
+      this.mudar(() => {
+        this.selecionar(p - 1, p);
+        this.campo.executeCommand("deleteBackward");
+      }, false);
+      return true;
+    }
+    return false;
+  }
+
+  // ---- O que se escreve em LaTeX com `\` ----
+
+  /**
+   * Um comando completo, digitado na busca, e o sinal que veio depois dele. O sinal entra como se fosse digitado: `{` abre a caixa,
+   * `^` o expoente, `(` depois de `\left` o par.
+   */
+  comando(comando: string, modelo: string, depois: string) {
+    if (!this.fiel) return;
+    if (comando === "\\left") {
+      const abre = depois in PARES ? depois : "(";
+      return this.parentese(abre);
+    }
+    if (comando === "\\sqrt" && depois === "[") {
+      this.inserir("\\sqrt[#?]{#?}", true);
+      this.esperaChave = false;
+      const a = this.aqui;
+      if (a.parent && a.parentBranch !== undefined) this.chaves.push({ pai: a.parent, ramo: a.parentBranch as string, fecha: "]" });
+      return;
+    }
+    this.inserir(modelo, true);
+    if (depois && depois !== " ") this.digitar(depois);
+  }
+
+  /** `\\`: a linha seguinte. `\right)` e `\end{…}`: sai do par ou da peça. */
+  sairDoPar() {
+    let a: Atomo | undefined = this.aqui;
+    while (a?.parent && a.parent.type !== "leftright") a = a.parent;
+    if (a?.parent) this.porCursor(a.parent);
+    this.moveu();
+  }
+
+  sairDoAmbiente() {
+    const amb = this.ambiente();
+    if (amb) this.porCursor(amb.a);
+    this.moveu();
+  }
+}
+
+/** A chave que abre em `i` é a que fecha no fim do código. */
+function fechaNoFim(s: string, i: number): boolean {
+  let fundo = 0;
+  for (let j = i; j < s.length; j++) {
+    if (s[j] === "\\") j++;
+    else if (s[j] === "{") fundo++;
+    else if (s[j] === "}" && --fundo === 0) return j === s.length - 1;
+  }
+  return false;
+}

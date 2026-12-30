@@ -1,0 +1,187 @@
+// O campo da fórmula num Chrome de verdade (R27a-2): o que se digita, os botões, o cursor, e se a MathLive devolve cada fórmula
+// igual depois de uma mudança. É também o que avisa se uma versão nova dela mudar por dentro.
+
+import { build } from "esbuild";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { abrirOChrome, CHROME, type Pagina } from "./chrome";
+
+const RAIZ = join(import.meta.dirname, "..", "..");
+const ABAS = 4;
+let paginas: Pagina[] = [];
+let fechar: () => Promise<void> = async () => {};
+const naPagina = (nome: string, ...a: unknown[]) => `${nome}(${a.map((x) => JSON.stringify(x) ?? "undefined").join(",")})`;
+
+/** `[nome, a fórmula aberta, o que se faz, o que fica]`. */
+type Caso = [string, string, (p: Pagina) => Promise<unknown>, string];
+const digitando = (texto: string, fica: string): Caso => [texto, "", (p) => p.digitar(texto), fica];
+const fazer = (p: Pagina, codigo: string) => p.rodar(`void (${codigo})`);
+const LINHA = String.raw`\\`;
+
+const DIGITADOS: Caso[] = (
+  [
+    ["1/2", "\\frac12"],
+    ["x^2+1", "x^2+1"],
+    ["x_1+y", "x_1+y"],
+    ["(a/b)+1", "\\left(\\frac{a}{b}\\right)+1"],
+    ["f(x)=2,5", "f\\left(x\\right)=2{,}5"],
+    ["(1,2,3)", "\\left(1,2,3\\right)"],
+    ["a=(b+c)/2 d", "a=\\frac{b+c}{2}d"],
+    ["|x|+1", "\\left|x\\right|+1"],
+    ["[a/b]", "\\left[\\frac{a}{b}\\right]"],
+    ["[0,1)", "\\left[0{,}1\\right)"],
+    ["x^2y", "x^2y"],
+    ["x_i^2", "x_{i}^2"],
+    ["x^10", "x^{10}"],
+    ["pi r^2", "\\pi r^2"],
+    ["sen x", "\\operatorname{sen}x"],
+    ["senh x", "\\operatorname{senh}x"],
+    ["a<=b", "a\\leq b"],
+    ["f'(x)", "f'\\left(x\\right)"],
+    ["f''", "f''"],
+    ["e^-x+1", "e^{-x}+1"],
+    ["x^(n+1) y", "x^{n+1}y"],
+    ["1/(x+1) y", "\\frac{1}{x+1}y"],
+    ["raiz2 +1", "\\sqrt{2}+1"],
+    ["alfa+beta", "\\alpha+\\beta"],
+    ["integral f", "\\int f"],
+    ["soma_i^n x", "\\sum_{i}^{n}x"],
+    ["P(A|B)", "P\\left(A|B\\right)"],
+    ["x_ij+1", "x_{ij}+1"],
+    ["x^{n+1}+2", "x^{n+1}+2"],
+    ["1/x+1", "\\frac{1}{x}+1"],
+    ["média", "\\bar{}"],
+    ["infinito", "\\infty"],
+    ["x->0", "x\\to0"],
+    ["2*3", "2\\cdot3"],
+    ["xâ+1", "x^a+1"],
+    ["...", "\\ldots"],
+    ["a!=b", "a\\neq b"],
+    ["x=-b+-raizd", "x=-b\\pm\\sqrt{d}"],
+    ["<=>", "\\Leftrightarrow"],
+    ["50%", "50\\%"],
+  ] as const
+).map(([a, b]) => digitando(a, b));
+
+const FEITOS: Caso[] = [
+  ["o Enter faz a linha seguinte, alinhada no =", "a=b", async (p) => (await p.tecla("Enter"), p.digitar("c+1")), `\\begin{aligned}a&=b${LINHA}&=c+1\\end{aligned}`],
+  ["o Enter duas vezes", "a=b", async (p) => (await p.tecla("Enter"), await p.digitar("c"), await p.tecla("Enter"), p.digitar("d")), `\\begin{aligned}a&=b${LINHA}&=c${LINHA}&=d\\end{aligned}`],
+  ["o Enter no meio põe a linha logo abaixo da do cursor", `\\begin{aligned}a&=b${LINHA}&=c\\end{aligned}`, async (p) => (await p.tecla("Home", "ArrowUp", "Enter"), p.digitar("z")), `\\begin{aligned}a&=b${LINHA}&=z${LINHA}&=c\\end{aligned}`],
+  ["o Enter sem =", "a+b", async (p) => (await p.tecla("Enter"), p.digitar("c")), `\\begin{aligned}&a+b${LINHA}&=c\\end{aligned}`],
+  ["o Ctrl+D repete a fórmula", "a=b", async (p) => (await p.tecla("Control+d"), p.digitar("2")), `\\begin{aligned}a&=b${LINHA}a&=b2\\end{aligned}`],
+  ["o Ctrl+D repete a linha", `\\begin{aligned}a&=b${LINHA}&=\\frac{x}{y}\\end{aligned}`, async (p) => (await p.tecla("Control+d"), p.digitar("2")), `\\begin{aligned}a&=b${LINHA}&=\\frac{x}{y}${LINHA}&=\\frac{x}{y}2\\end{aligned}`],
+  ["apagar a linha vazia volta à fórmula de uma linha", "a=b", (p) => p.tecla("Enter", "Backspace", "Backspace"), "a=b"],
+  ["tirar a linha", `\\begin{aligned}a&=b${LINHA}&=c${LINHA}&=d\\end{aligned}`, (p) => fazer(p, "K.tirarALinha()"), `\\begin{aligned}a&=b${LINHA}&=c\\end{aligned}`],
+  [
+    "a matriz, com o Tab entre as caixas",
+    "A=",
+    async (p) => (await fazer(p, String.raw`K.inserir("\\begin{bmatrix}#?&#?\\\\#?&#?\\end{bmatrix}")`), await p.digitar("1"), await p.tecla("Tab"), p.digitar("2")),
+    `A=\\begin{bmatrix}1&2${LINHA}{}&{}\\end{bmatrix}`,
+  ],
+  ["a linha nova da matriz", `\\begin{pmatrix}1&2${LINHA}3&4\\end{pmatrix}`, async (p) => (await p.tecla("ArrowLeft", "Enter"), await p.digitar("5"), await p.tecla("Tab"), p.digitar("6")), `\\begin{pmatrix}1&2${LINHA}3&4${LINHA}5&6\\end{pmatrix}`],
+  ["a coluna nova", `\\begin{pmatrix}1&2${LINHA}3&4\\end{pmatrix}`, async (p) => (await p.tecla("ArrowLeft"), await fazer(p, `K.coluna("nova")`), p.digitar("5")), `\\begin{pmatrix}1&2&{}${LINHA}3&4&5\\end{pmatrix}`],
+  ["tirar a coluna", `\\begin{pmatrix}1&2${LINHA}3&4\\end{pmatrix}`, async (p) => (await p.tecla("ArrowLeft"), fazer(p, `K.coluna("tirar")`)), `\\begin{pmatrix}1${LINHA}3\\end{pmatrix}`],
+  ["a borda muda só a matriz do cursor", `\\begin{pmatrix}1\\end{pmatrix}+\\begin{pmatrix}2\\end{pmatrix}`, async (p) => (await p.tecla("ArrowLeft"), fazer(p, `K.borda("vmatrix")`)), "\\begin{pmatrix}1\\end{pmatrix}+\\begin{vmatrix}2\\end{vmatrix}"],
+  ["o negrito", "v+x", async (p) => (await p.tecla("Home", "Shift+ArrowRight"), fazer(p, String.raw`K.comAEfeito("\\mathbf")`)), "\\mathbf{v}+x"],
+  ["o negrito duas vezes sai", "v+x", async (p) => (await p.tecla("Home", "Shift+ArrowRight"), fazer(p, String.raw`(K.comAEfeito("\\mathbf"), K.comAEfeito("\\mathbf"))`)), "v+x"],
+  ["a letra depois do negrito é comum", "v", async (p) => (await p.tecla("Home", "Shift+ArrowRight", "Control+b", "End"), p.digitar("x+1")), "\\mathbf{v}x+1"],
+  ["a letra depois do negrito inclinado também", "\\boldsymbol{v}", (p) => p.digitar("x+1"), "\\boldsymbol{v}x+1"],
+  ["a letra no meio de um nome continua reta", "\\mathrm{SQ}", async (p) => (await p.tecla("ArrowLeft"), p.digitar("x")), "\\mathrm{SxQ}"],
+  ["a fração do que está selecionado", "a+b", async (p) => (await p.tecla("Control+a"), p.digitar("/2")), "\\frac{a+b}{2}"],
+  ["os parênteses em volta do selecionado", "a+b", async (p) => (await p.tecla("Control+a"), p.digitar("(")), "\\left(a+b\\right)"],
+  ["a raiz do selecionado", "a+b", async (p) => (await p.tecla("Control+a"), fazer(p, String.raw`K.inserir("\\sqrt{#?}")`)), "\\sqrt{a+b}"],
+  ["apagar o 0 de log₁₀ não apaga o log", "\\log_{10}x", (p) => p.tecla("ArrowLeft", "ArrowLeft", "Backspace"), "\\log_{1}x"],
+  ["a seta não para dentro de um símbolo feito de outros", "a\\pmod{x}", async (p) => (await p.tecla("ArrowLeft"), p.digitar("q")), "aq\\pmod{x}"],
+  ["nem embaixo do \\stackrel", "\\stackrel{x}{y}", async (p) => (await p.tecla("ArrowLeft"), p.digitar("q")), "\\stackrel{xq}{y}"],
+  ["apagar tudo", "x", (p) => p.tecla("Backspace"), ""],
+  ["a caixa que ficou vazia", "\\frac{a}{b}", (p) => p.tecla("ArrowLeft", "Backspace"), "\\frac{a}{}"],
+  ["o texto dentro da fórmula", "x", async (p) => (await fazer(p, String.raw`K.inserir("\\text{#?}")`), await p.digitar("se não"), p.digitar("}+1")), "x\\text{se não}+1"],
+  ["colar com cifrões", "", (p) => fazer(p, String.raw`K.colar("$\\frac{1}{2}$")`), "\\frac{1}{2}"],
+  ["colar no meio", "x+", (p) => fazer(p, String.raw`K.colar("\\[\\boldsymbol{v}\\]")`), "x+\\boldsymbol{v}"],
+  ["\\frac{1}{2}+3 em LaTeX", "", async (p) => (await fazer(p, String.raw`K.comando("\\frac", "\\frac{#?}{#?}", "{")`), p.digitar("1}{2}+3")), "\\frac{1}{2}+3"],
+  ["\\sqrt[3]{x}+3 em LaTeX", "", async (p) => (await fazer(p, String.raw`K.comando("\\sqrt", "\\sqrt{#?}", "[")`), p.digitar("3]{x}+3")), "\\sqrt[3]{x}+3"],
+  ["\\sum_{i=1}^{n}x_i em LaTeX", "", async (p) => (await fazer(p, String.raw`K.comando("\\sum", "\\sum", "_")`), p.digitar("{i=1}^{n}x_i")), "\\sum_{i=1}^{n}x_i"],
+  ["\\alpha^2+1 em LaTeX", "", async (p) => (await fazer(p, String.raw`K.comando("\\alpha", "\\alpha", "^")`), p.digitar("2+1")), "\\alpha^2+1"],
+];
+
+/** Faz a lista nas abas ao mesmo tempo. */
+async function emTodas<T>(lista: readonly T[], fazer: (p: Pagina, item: T) => Promise<void>) {
+  let i = 0;
+  await Promise.all(
+    paginas.map(async (p) => {
+      while (i < lista.length) await fazer(p, lista[i++]);
+    }),
+  );
+}
+
+async function passar(casos: Caso[]) {
+  const ruins: string[] = [];
+  await emTodas(casos, async (p, [nome, codigo, fazer, fica]) => {
+    await p.rodar(naPagina("abrir", codigo));
+    await fazer(p);
+    const [ficou, igual] = await p.rodar<[string, boolean]>(`[K.codigo(), A.mesmaFormula(K.codigo(), ${JSON.stringify(fica)})]`);
+    if (!igual) ruins.push(`${nome}: ficou ${ficou}, e devia ficar ${fica}`);
+  });
+  expect(ruins).toEqual([]);
+}
+
+// Sem Chrome no computador, não há o que testar. No GitHub, há sempre um: lá, a falta dele é erro.
+describe.skipIf(!CHROME && !process.env.CI)("o campo da fórmula, num Chrome de verdade", () => {
+  beforeAll(async () => {
+    if (!CHROME) throw new Error("Não achei o Chrome. Diga onde ele está em CHROME_PATH.");
+    const { outputFiles } = await build({ entryPoints: [join(RAIZ, "testes/navegador/equacoes.ts")], bundle: true, format: "esm", outdir: "/", write: false, loader: { ".woff2": "dataurl" }, conditions: ["browser"], logLevel: "error" });
+    const saida = (fim: string) => outputFiles.find((f) => f.path.endsWith(fim))?.text ?? "";
+    const chrome = await abrirOChrome({ "index.html": `<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="p.css"><div id="a"></div><script type="module" src="p.js"></script>`, "p.js": saida(".js"), "p.css": saida(".css") }, ABAS);
+    ({ paginas, fechar } = chrome);
+    await Promise.all(paginas.map((p) => p.rodar(`new Promise((f) => { const v = () => (window.pronto ? f(1) : setTimeout(v, 20)); v(); })`)));
+  }, 60_000);
+  afterAll(() => fechar());
+
+  it("o que se digita", () => passar(DIGITADOS));
+  it("as teclas, os botões e o LaTeX digitado", () => passar(FEITOS));
+
+  it("o cursor sai pela ponta, e o que é do texto volta para ele", async () => {
+    const [p] = paginas;
+    const saiu = async (codigo: string, naFrase: boolean, ...teclas: string[]) => {
+      await p.rodar(naPagina("abrir", codigo, naFrase));
+      await p.tecla(...teclas);
+      return p.rodar<string[]>("saiu");
+    };
+    expect(await saiu("ab", false, "ArrowRight")).toEqual(["sair depois"]);
+    expect(await saiu("ab", false, "Home", "ArrowLeft")).toEqual(["sair antes"]);
+    expect(await saiu(`\\begin{aligned}a&=b${LINHA}&=c\\end{aligned}`, false, "ArrowRight")).toEqual(["sair depois"]);
+    expect(await saiu("ab", true, "Enter")).toEqual(["sair depois"]);
+    expect(await saiu("a", false, "Control+z", "Control+y", "Control+Shift+z", "Escape", "\\")).toEqual(["desfazer", "refazer", "refazer", "sair depois", "busca"]);
+  });
+
+  it("diz onde o cursor está", async () => {
+    const [p] = paginas;
+    const onde = async (codigo: string, ...teclas: string[]) => {
+      await p.rodar(naPagina("abrir", codigo));
+      await p.tecla(...teclas);
+      return p.rodar<{ onde: string | null; letras: boolean; ambiente: string | null }>("onde");
+    };
+    expect(await onde("x+1")).toMatchObject({ onde: null, letras: false });
+    expect(await onde("x+1", "Shift+ArrowLeft")).toMatchObject({ letras: false });
+    expect(await onde("1+x", "Shift+ArrowLeft")).toMatchObject({ letras: true });
+    expect(await onde("\\begin{pmatrix}1&2\\end{pmatrix}", "ArrowLeft")).toMatchObject({ onde: "matriz", ambiente: "pmatrix", linhas: 1, colunas: 2 });
+    expect(await onde(`\\begin{cases}1${LINHA}2\\end{cases}`, "ArrowLeft")).toMatchObject({ onde: "sistema", linhas: 2 });
+    expect(await onde(`\\begin{aligned}a&=b${LINHA}&=c\\end{aligned}`)).toMatchObject({ onde: "conta", linhas: 2 });
+  });
+
+  // As 43 fórmulas de prova e cada item do catálogo: abrir, escrever uma letra em cada lugar, apagá-la. Nada mais muda.
+  it("mudar uma letra não muda o resto de nenhuma fórmula", async () => {
+    const deProva = readFileSync(join(RAIZ, "src/equacoes/exemplos/formulas-de-prova.txt"), "utf8").trim().split("\n");
+    const formulas = [...(await paginas[0].rodar<string[]>("doCatalogo")), ...deProva];
+    expect(formulas.length).toBeGreaterThan(500);
+    const ruins: string[] = [];
+    await emTodas(formulas, async (p, f) => {
+      const r = await p.rodar<string[]>(naPagina("idaEVolta", f));
+      if (r.length) ruins.push(`${f}\n    ${r.join("\n    ")}`);
+    });
+    expect(ruins).toEqual([]);
+  }, 120_000);
+
+  it("nenhum erro na página", () => expect(paginas.flatMap((p) => p.erros)).toEqual([]));
+});
