@@ -39,14 +39,17 @@ w.abrir = (codigo: string, naFrase = false) => {
 
 /** O que está escrito na busca que o `\\` abre. */
 let naBusca: string | null = null;
+const apagarUma = (k: campo.CampoDaFormula) => (k as unknown as { apagar(para: number, palavra: boolean): void }).apagar(-1, false);
 /** O código digitado letra por letra, sem parar, como quem escreve em LaTeX: a busca abre no `\\` e fecha com o comando completo. */
-w.emLatex = (codigo: string, naFrase = false): string => {
+w.emLatex = (codigo: string, naFrase = false, errando = false): string => {
   (w.abrir as (c: string, f: boolean) => void)("", naFrase);
   const k = K as campo.CampoDaFormula;
   naBusca = null;
   for (const c of `${codigo} `) {
     if (naBusca === null) {
       k.digitar(c);
+      // Uma letra errada e o Backspace, depois de cada sinal.
+      if (errando && naBusca === null && c !== " ") (k.digitar("k"), apagarUma(k));
       continue;
     }
     naBusca += c;

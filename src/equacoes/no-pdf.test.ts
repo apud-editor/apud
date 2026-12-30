@@ -220,6 +220,13 @@ describe("a equação em linha própria", () => {
     expect(comConta.reduce((s, pg) => s + iguais(pg).length, 0)).toBe(3);
   });
 
+  it("e o título de antes dela não fica sozinho na página", async () => {
+    const alta = `\\begin{pmatrix} ${Array.from({ length: 20 }, (_, i) => `a_{${i}}`).join(" \\\\ ")} \\end{pmatrix}`;
+    const pdf = await ler([p("Antes."), h(1, "Conta"), eq(`y &= ${alta} \\\\ &= ${alta} \\\\ &= ${alta}`), p("Depois.")]);
+    const doTitulo = pdf.find((pg) => linhas(pg).some((l) => /conta/i.test(l.texto)))!;
+    expect(iguais(doTitulo).length).toBeGreaterThan(0);
+  });
+
   it("a conta larga: o número desce para baixo dela; se nem sozinha ela cabe, encolhe, com o aviso. Nunca sai da margem", async () => {
     for (const modelo of [ABNT, comRegras(["equacoes", "lado do número", "esquerdo"]), comRegras(["equacoes", "alinhamento da equação", "à esquerda"])]) {
       const pg = (await ler([eq(SOMA(6)), p("Entre."), eq(SOMA(11))], modelo))[0];

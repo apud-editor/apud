@@ -87,6 +87,9 @@ function faltamDepois(antes: string, tipo: Aberto["tipo"]): number {
   return Math.max(0, (quantasFaltam(antes) ?? 0) - (tipo === "{" ? 1 : 0));
 }
 
+/** Onde abriu o `[` que fecha no fim. */
+const abreEm = (s: string): number => s.lastIndexOf("[");
+
 /** Um comando e a letra que vem depois dele não se juntam. */
 const juntar = (a: string, b: string): string => (NO_FIM_DE_UM_COMANDO.test(a) && /^[a-zA-Z]/.test(b) ? `${a} ${b}` : a + b);
 
@@ -135,25 +138,29 @@ export class LatexDigitado {
       this.antes += topo?.tipo === "begin" ? "&" : "\\&";
       return true;
     }
-    if (c === "^" || c === "_") {
+    if (c === "^" || c === "_" || c === "'") {
       const de = quantasFaltam(this.antes);
       this.antes += c;
       if (de === null || quantasFaltam(this.antes) !== null) return true;
       this.antes = this.antes.slice(0, -1);
       return false;
     }
-    if (/[0-9]/.test(c) && this.virgulaDecimal()) this.antes = `${this.antes.slice(0, -1)}{,}`;
+    if (/[0-9]/.test(c)) {
+      if (this.virgulaDecimal()) this.antes = `${this.antes.slice(0, -1)}{,}`;
+      // O terceiro número: era uma lista ("1,2,3").
+      else this.antes = this.antes.replace(/([0-9])\{,\}([0-9]+,)$/, "$1,$2");
+    }
     this.gastarACaixa();
     this.antes = juntar(this.antes, /[%#$]/.test(c) ? SINAL_DA_TECLA[c] : c);
     return true;
   }
 
-  /** "2,5": a vírgula entre algarismos é decimal, menos numa lista entre parênteses ("f(1,2)"). */
+  /** "2,5": a vírgula entre algarismos é decimal, menos numa lista entre parênteses ou chaves ("f(1,2)"). */
   private virgulaDecimal(): boolean {
     const numero = /(^|[^0-9,}])[0-9]+,$/.exec(this.antes);
     if (!numero) return false;
     let fundo = 0;
-    for (const c of this.antes) if (/[([]/.test(c)) fundo++;
+    for (const c of this.antes.replace(/\\\{/g, "(").replace(/\\\}/g, ")")) if (/[([]/.test(c)) fundo++;
       else if (/[)\]]/.test(c)) fundo--;
     return fundo <= 0;
   }
@@ -185,6 +192,36 @@ export class LatexDigitado {
     return true;
   }
 
+  /**
+   * O Backspace: desfaz a última coisa digitada. A chave que fechou se abre de novo, e um comando sai inteiro. Falso: ali não há o
+   * que apagar deste lado, e o apagar é o da peça.
+   */
+  apagar(): boolean {
+    const { antes, depois, topo } = this;
+    const tirar = (quantas: number, resto = depois) => ((this.antes = antes.slice(0, antes.length - quantas)), (this.depois = resto), true);
+    if (!antes.trim()) return false;
+    if (topo?.texto && !antes.endsWith("{")) return tirar(/\\[^a-zA-Z]$/.test(antes) ? 2 : [...antes].pop()?.length ?? 1);
+    // A que acabou de abrir leva a que a fecha, e as caixas que vieram com ela.
+    const abriu = topo && (topo.tipo === "{" || topo.tipo === "[" ? antes.length === topo.de + 1 : /^(?:\\left\s*(?:\\[a-zA-Z]+|\\?[^a-zA-Z\\])|\\begin\{[^}]*\})\s*$/.test(antes.slice(topo.de)));
+    if (topo && abriu) {
+      const fecha = topo.tipo === "left" ? (/^\\right\s*(?:\\[a-zA-Z]+|\\?[^a-zA-Z\\])/.exec(depois)?.[0] ?? null) : depois.startsWith(topo.fecha) ? topo.fecha : null;
+      if (fecha === null) return false;
+      let resto = depois.slice(fecha.length);
+      for (let n = topo.tipo === "left" || topo.tipo === "begin" ? 0 : faltamDepois(antes.slice(0, topo.de), topo.tipo); n > 0 && resto.startsWith("{}"); n--) resto = resto.slice(2);
+      return tirar(antes.length - topo.de, resto);
+    }
+    const s = antes.trimEnd();
+    const sobra = antes.length - s.length;
+    const fechou = /(?:\\right\s*(?:\\[a-zA-Z]+|\\?[^a-zA-Z\\])|\\end\{[^}]*\})$/.exec(s)?.[0];
+    if (fechou) return tirar(fechou.length + sobra, fechou + depois);
+    const comando = /\\(?:[a-zA-Z]+|[^])$/.exec(s)?.[0];
+    if (comando && NO_FIM_DE_UM_COMANDO.test(s)) return tirar(comando.length + sobra);
+    if (s.endsWith("{,}")) return tirar(3 + sobra);
+    if (comando && comando.length === 2 && /(?:^|[^\\])(?:\\\\)*\\[^]$/.test(s)) return tirar(2 + sobra);
+    if (s.endsWith("}") || (s.endsWith("]") && COM_COLCHETE.test(s.slice(0, abreEm(s))))) return tirar(1 + sobra, s.slice(-1) + depois);
+    return tirar(([...s].pop()?.length ?? 1) + sobra);
+  }
+
   comando(comando: string) {
     this.gastarACaixa();
     this.antes += comando;
@@ -200,6 +237,11 @@ export class LatexDigitado {
     if (!this.topo?.linhas) return false;
     this.antes += "\\\\";
     return true;
+  }
+
+  /** O que falta para ele se ler, quando está pela metade. */
+  erro(): string | null {
+    return this.vista() ? null : (lerFormula(this.antes + this.depois).erro?.motivo ?? null);
   }
 
   /** O código como ele está, com as caixas que faltam vazias. Null: pela metade, ele não se lê. */

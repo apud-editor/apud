@@ -22,10 +22,11 @@ w.por = (blocos: Bloco[]) => {
 w.blocos = () => blocosDoEditor((editor as Editor).getJSON()).filter((b, i, l) => i < l.length - 1 || b.tipo !== "paragrafo" || b.trechos.length > 0);
 /** O que o Alt+= faz (a tecla é da tela do trabalho). */
 w.porUmaEquacao = () => porEquacao((editor as Editor).view);
+w.sessao = equacaoAberta;
 w.aberta = () => equacaoAberta() !== null;
 /** Um fôlego da página: o React desenha, e o que esperava a vez acontece. */
 w.folego = () => new Promise((f) => requestAnimationFrame(() => setTimeout(f, 0)));
 
-await carregarAPeca();
-await document.fonts.ready;
+// Só depois do primeiro teste, que é o de quem digita antes de ela chegar.
+w.carregarAPeca = () => carregarAPeca().then(() => document.fonts.ready).then(() => {});
 w.pronto = true;

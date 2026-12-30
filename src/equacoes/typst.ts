@@ -573,6 +573,8 @@ export function ajudaDaEquacao({ fora, numeroNaEsquerda, aEsquerda }: AjudasDasE
     let dos-numeros = linhas.map(l => if l.numero == none { 0pt } else { measure(l.numero).width })
     let do-conjunto = if numero == none { 0pt } else { measure(numero).width }
     let coluna-do-numero = calc.max(do-conjunto, ..dos-numeros)
+    // A que nem sozinha cabe numa página se divide onde der: presa inteira, ela deixaria o título de antes para trás.
+    let cabe-inteira = linhas.map(l => calc.max(..l.celulas.map(c => measure(c).height)) + entre).sum() <= tamanho.height
     // Até onde vai o que tem número ao lado: a equação toda, ou só as linhas numeradas.
     let com-numero = if numero != none { total } else { calc.max(0pt, ..larguras.zip(dos-numeros).map(((w, n)) => if n > 0pt { w } else { 0pt })) }
     let recuo = ${aEsquerda ? "0pt" : "(cabe - total * escala) / 2"}
@@ -592,7 +594,7 @@ ${
     for (k, l) in linhas.enumerate() {
       let ultima = k == linhas.len() - 1
       // A linha que fica na mesma página que a seguinte.
-      let presa = not ultima and (linhas.len() <= ${LINHAS_INTEIRAS} or k == 0 or k == linhas.len() - 2)
+      let presa = not ultima and if linhas.len() <= ${LINHAS_INTEIRAS} { cabe-inteira } else { k == 0 or k == linhas.len() - 2 }
       let formula = box(width: larguras.at(k) + 0.01pt, math.equation(block: false, alt: l.codigo, {
         for (i, c) in l.celulas.enumerate() { h(vaos.at(k).at(i)); c.body }
       }))

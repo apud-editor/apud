@@ -334,7 +334,7 @@ export class SessaoDaEquacao {
 
   private campoComOCodigo(codigo: string) {
     this.campo?.por(codigo);
-    if (this.campo) this.mudar({ soPeloCodigo: !this.campo.fiel });
+    if (this.campo) this.mudar(this.campo.fiel ? { soPeloCodigo: false } : { soPeloCodigo: true, ...this.verOCodigo(codigo) });
   }
 
   /** Muda o resto da equação (o número), num passo só. */
@@ -352,10 +352,11 @@ export class SessaoDaEquacao {
   /** O nó mudou por fora: o desfazer. */
   aoAtualizar() {
     const codigo = this.codigo();
-    if (this.campo && !this.estado.soPeloCodigo && codigo === this.campo.codigo()) return;
+    this.guardarABoa();
     const lida = !codigo.trim() || !lerFormula(codigo).erro;
     if (semCifroes(this.estado.escrito) === codigo && this.estado.soPeloCodigo) return;
     if (semCifroes(this.estado.escrito).replace(/\s+/g, "") !== codigo.replace(/\s+/g, "")) this.mudar({ escrito: comLinhasEmbaixo(codigo), erro: lida ? null : erroDoCodigo(codigo) });
+    if (this.campo && !this.estado.soPeloCodigo && codigo === this.campo.codigo()) return;
     if (lida) this.campoComOCodigo(codigo);
   }
 
@@ -403,8 +404,10 @@ export class SessaoDaEquacao {
     view.focus();
   }
 
-  fechar() {
+  /** `foraDoTexto`: o nó já não está no texto, e nada mais se escreve nele. */
+  fechar(foraDoTexto = false) {
     if (this.fechada) return;
+    if (!foraDoTexto) this.guardarOQueFalta();
     this.fechada = true;
     if (aberta === this) trocarAAberta(null);
     document.removeEventListener("pointerdown", this.aoApertarFora, true);
@@ -415,9 +418,10 @@ export class SessaoDaEquacao {
     this.campo = null;
     this.desmontar();
     this.vista.dom.classList.remove("aberta");
+    if (foraDoTexto) return;
     const { view } = this.vista;
     const pos = this.vista.pos();
-    if (view.isDestroyed || pos === undefined) return;
+    if (view.isDestroyed || pos === undefined || view.state.doc.nodeAt(pos) !== this.vista.no()) return;
     // O que se escreve no texto logo depois é outro passo: o Ctrl+Z dele não leva a fórmula junto.
     if (this.mudou) view.dispatch(closeHistory(view.state.tr));
     if (this.codigo().trim()) return this.vista.desenhar();
@@ -435,6 +439,13 @@ export class SessaoDaEquacao {
     if (tr) view.dispatch(saiu ? tr.setSelection(selection.map(tr.doc, tr.mapping)) : tr);
   }
 
+  /** O que ainda não tinha entrado no texto: o LaTeX pela metade, e o que se digitou antes de a peça chegar. */
+  private guardarOQueFalta() {
+    this.campo?.terminar();
+    const digitado = this.espera?.value.replace(/\n+/g, " ").trim();
+    if (digitado) this.gravar(`${this.codigo()}${digitado}`, true);
+  }
+
   /** O texto sem ela: no lugar da que está em linha própria fica um parágrafo vazio, com o cursor. */
   private semEla(view: EditorView, pos: number) {
     const no = view.state.doc.nodeAt(pos);
@@ -445,9 +456,9 @@ export class SessaoDaEquacao {
     return tr.setSelection(TextSelection.create(tr.doc, pos + 1));
   }
 
-  /** O nó saiu do texto (o desfazer, ou apagado por fora). */
+  /** O nó saiu do texto (o desfazer, ou apagado por fora), e o lugar dele já é de outra coisa: só a tela se desfaz. */
   oNoSaiu() {
-    this.fechar();
+    this.fechar(true);
   }
 
   /** Tira o número de uma linha, ou o devolve. O `\\notag` que veio no código também sai. */

@@ -118,6 +118,22 @@ const FEITOS: Caso[] = [
     "\\frac{\\bar{x}^2}{n}+1",
   ],
   ["\\alpha^2+1 em LaTeX", "", async (p) => (await fazer(p, String.raw`K.comando("\\alpha", "\\alpha", "^")`), p.digitar("2+1")), "\\alpha^2+1"],
+  // Os achados da revisão de fora.
+  ["o Backspace depois de um \\text em LaTeX", "", async (p) => (await fazer(p, `emLatex("\\\\text{se }xy")`), p.tecla("Backspace", "Backspace")), "\\text{se }"],
+  ["um botão depois de um \\text em LaTeX", "", async (p) => (await fazer(p, `emLatex("x>0 \\\\text{ se }")`), await fazer(p, String.raw`K.inserir("\\frac{#@}{#?}")`), p.digitar("2")), "x>0\\text{ se }\\frac{2}{}"],
+  ["e^-x^2 +1", "", (p) => p.digitar("e^-x^2+1"), "e^{-x^2}+1"],
+  ["2^2^n", "", (p) => p.digitar("2^2^n +1"), "2^{2^n}+1"],
+  ["f'^2", "", (p) => p.digitar("f'^2+1"), "f'^{2}+1"],
+  ["x_i_j", "", (p) => p.digitar("x_i_j+1"), "x_{i_j}+1"],
+  ["a/b/c", "", (p) => p.digitar("a/b/c+1"), "\\frac{\\frac{a}{b}}{c}+1"],
+  ["n!/k!", "", (p) => p.digitar("n!/k!+1"), "\\frac{n!}{k!}+1"],
+  ["um comando pela metade se guarda ao fechar", "", async (p) => (await fazer(p, `emLatex("a=b\\\\hspace{2")`), fazer(p, "K.terminar()")), "a=b\\hspace{2}"],
+  ["_k sem chaves, em LaTeX, e o Backspace", "", async (p) => (await fazer(p, `emLatex("\\\\frac{a}{b}+m_k")`), await p.tecla("Backspace"), p.digitar("2+c")), "\\frac{a}{b}+m_2+c"],
+  ["o Backspace na segunda linha de uma matriz, em LaTeX", "", async (p) => (await fazer(p, `emLatex("\\\\begin{pmatrix}a&b\\\\\\\\k")`), await p.tecla("Backspace"), p.digitar("c&d")), "\\begin{pmatrix}a&b\\\\c&d\\end{pmatrix}"],
+  ["uma lista entre chaves, em LaTeX", "", (p) => fazer(p, `emLatex("\\\\sqrt{x}+x_{1,2,3}")`), "\\sqrt{x}+x_{1,2,3}"],
+  ["o expoente de um pedaço", "a+b", async (p) => (await p.tecla("Control+a"), await p.digitar("^2")), "\\left(a+b\\right)^2"],
+  ["o expoente de uma letra selecionada", "ab", async (p) => (await p.tecla("Shift+ArrowLeft"), await p.digitar("^2")), "ab^2"],
+  ["a coluna de uma tabela com fios só se muda pelo código", "\\begin{array}{c|c}a&b\\\\\\hline c&d\\end{array}", async (p) => (await p.tecla("Control+Home"), await fazer(p, `(K.coluna("tirar"), K.coluna("nova"))`)), "\\begin{array}{c|c}a&b\\\\\\hline c&d\\end{array}"],
 ];
 
 /** Faz a lista nas abas ao mesmo tempo. */
@@ -226,7 +242,10 @@ describe.skipIf(!CHROME && !process.env.CI)("o campo da fórmula, num Chrome de 
   }, 120_000);
 
   // Com a busca que o `\\` abre no meio do caminho. As regras estão em src/equacoes/latex-digitado.test.ts; aqui, com a peça de verdade.
-  it("quem digita em LaTeX, letra por letra, tem a fórmula igual", async () => {
+  it.each([
+    ["quem digita em LaTeX, letra por letra, tem a fórmula igual", false],
+    ["e também quem erra uma letra e a apaga, depois de cada sinal", true],
+  ])("%s", async (_, errando) => {
     const deProva = readFileSync(join(RAIZ, "src/equacoes/exemplos/formulas-de-prova.txt"), "utf8").trim().split("\n");
     const outras = String.raw`\mathbb{R}+1
 \mathbf{F}=m\vec{a}
@@ -241,7 +260,7 @@ x^2\pi+y^\alpha z
 \frac{\bar{x}^2}{n}`.split("\n");
     const ruins: string[] = [];
     await emTodas([...deProva, ...outras], async (p, f) => {
-      const ficou = await p.rodar<string>(naPagina("emLatex", f));
+      const ficou = await p.rodar<string>(naPagina("emLatex", f, false, errando));
       // "(" pode ter virado o par que cresce, antes da primeira chave.
       const igual = (c: string) => c.replace(/\\(?:left|right)(?=[([|)\]])/g, "");
       if (!(await p.rodar<boolean>(naPagina("A.mesmaFormula", igual(ficou), igual(f))))) ruins.push(`${f}\n    ficou ${ficou}`);

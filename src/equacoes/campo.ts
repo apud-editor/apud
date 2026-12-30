@@ -134,6 +134,8 @@ const LETRA = /^\p{L}$/u;
 const DE_UMA_LETRA = /^\\(?:mathbb|mathds|mathcal|mathscr|mathfrak)$/;
 /** O que termina um expoente, um índice ou um denominador escritos à mão ("x^2 +" segue fora do expoente). */
 const TERMINA = /^[+\-=<>,;:*/!]$/;
+/** O modo de fórmula se diz sempre: com o cursor num `\text`, ela escreveria o código em letras. */
+const TROCAR = { silenceNotifications: true, selectionMode: "after", mode: "math" } as const;
 
 /** O estilo dentro do campo: as cores do tema e o disfarce do negrito inclinado (ida-e-volta.ts). */
 const ESTILO = `
@@ -148,6 +150,8 @@ const ESTILO = `
 interface Parte {
   pai: Atomo;
   ramo: string | [number, number];
+  /** A que estava aberta em volta dela: em "e^-x^2", o segundo expoente é do x. */
+  dentroDe?: Parte | null;
 }
 
 export class CampoDaFormula {
@@ -319,7 +323,7 @@ export class CampoDaFormula {
   private escrever(codigo: string) {
     this.calado = true;
     try {
-      this.campo.setValue(paraAPeca(codigo), { silenceNotifications: true, selectionMode: "after" });
+      this.campo.setValue(paraAPeca(codigo), TROCAR);
     } finally {
       this.calado = false;
     }
@@ -640,12 +644,12 @@ export class CampoDaFormula {
       return;
     }
     if (c === "," && this.virgulaEntreChaves()) return;
-    if (this.frescoCheio && c !== "^" && c !== "_") this.sairDoRamo(this.fresco);
+    if (this.frescoCheio && c !== "^" && c !== "_") this.sairDeTodos();
     this.frescoCheio = false;
     if (c === " ") {
       this.escrito = [];
       this.escritoDe = null;
-      if (!this.sairDoRamo(this.fresco)) this.sairDoFim();
+      if (!this.sairDeTodos()) this.sairDoFim();
       return this.moveu();
     }
     if (c === "^" || c === "_") return this.abrirIndice(c);
@@ -657,7 +661,10 @@ export class CampoDaFormula {
     if (this.fresco && this.noRamo(this.fresco) && this.temAlgo(this.fresco)) {
       // "x^2 y" e "x_1 + 2": o expoente de um número acaba na letra; o de letras, no primeiro sinal.
       const soNumero = this.irmaos().every((a) => DIGITO.test(a.value ?? ""));
-      if (TERMINA.test(c) || (LETRA.test(c) && soNumero && this.fresco.pai.type !== "genfrac")) this.sairDoRamo(this.fresco);
+      const fracao = this.fresco.pai.type === "genfrac";
+      // "n!/k!": o fatorial é do denominador.
+      if (TERMINA.test(c) && !(c === "!" && fracao)) this.sairDeTodos();
+      else if (LETRA.test(c) && soNumero && !fracao) this.sairDoRamo(this.fresco);
     }
     this.por1(c, () => {
       if (DIGITO.test(c)) this.virgulaDecimal();
@@ -708,10 +715,17 @@ export class CampoDaFormula {
   /** Sai do expoente, do índice ou do denominador que se abriu pela tecla. */
   private sairDoRamo(c: Parte | null): boolean {
     if (!c || !this.noRamo(c)) return false;
-    if (c === this.fresco) this.fresco = null;
+    if (c === this.fresco) this.fresco = c.dentroDe ?? null;
     this.semParentesesSobrando(c);
     this.porCursor(c.pai);
     return true;
+  }
+
+  /** "e^-x^2 + 1": o sinal e o espaço acabam o expoente de dentro e o de fora. */
+  private sairDeTodos(): boolean {
+    let saiu = false;
+    while (this.fresco && this.temAlgo(this.fresco) && this.sairDoRamo(this.fresco)) saiu = true;
+    return saiu;
   }
 
   /** No fim de uma caixa, o espaço passa para fora dela. */
@@ -734,25 +748,40 @@ export class CampoDaFormula {
   }
 
   private abrirIndice(c: "^" | "_") {
-    // "x_i^2": o segundo é da mesma letra, e não do índice.
-    if (this.fresco && this.fresco.pai.type !== "genfrac" && this.noRamo(this.fresco) && this.temAlgo(this.fresco)) this.sairDoRamo(this.fresco);
+    const ramo = c === "^" ? "superscript" : "subscript";
+    // "x_i^2": o segundo é da mesma letra, e não do índice. "e^-x^2": o segundo é do x, dentro do primeiro.
+    if (this.fresco && (this.fresco.ramo === "superscript" || this.fresco.ramo === "subscript") && this.fresco.ramo !== ramo && this.noRamo(this.fresco) && this.temAlgo(this.fresco)) this.sairDoRamo(this.fresco);
+    const dentroDe = this.fresco && this.noRamo(this.fresco) ? this.fresco : null;
     this.escrito = [];
     this.mudar(() => {
-      if (!this.m.selectionIsCollapsed) {
-        // Com um pedaço selecionado, o expoente é dele.
-        const ate = this.campo.selection.ranges[0][1];
-        this.m.position = ate;
-      }
+      if (!this.m.selectionIsCollapsed) this.juntarOPedaco();
       this.campo.executeCommand(c === "^" ? "moveToSuperscript" : "moveToSubscript");
+      // O expoente que já estava ali ("f'^2") fica: ela o deixaria escolhido, e a letra seguinte o apagaria.
+      const { parent, parentBranch } = this.aqui;
+      const jaTem = parent?.branch(parentBranch as string)?.filter((x) => x.type !== "first" && x.type !== "placeholder") ?? [];
+      if (parentBranch === ramo && jaTem.length) this.porCursor(jaTem[jaTem.length - 1]);
     });
     const a = this.aqui;
-    if (a.parent && a.parentBranch !== undefined) this.fresco = { pai: a.parent, ramo: a.parentBranch as string };
+    if (a.parent && a.parentBranch !== undefined) this.fresco = { pai: a.parent, ramo: a.parentBranch as string, dentroDe };
     this.esperaChave = true;
     this.moveu();
   }
 
+  /** Com um pedaço selecionado, o expoente é dele todo: mais de um sinal vai para dentro de parênteses. */
+  private juntarOPedaco() {
+    const [de, ate] = this.campo.selection.ranges[0];
+    const um = this.m.at(ate).leftSibling === this.m.at(de);
+    if (!this.pedaco() || um) return void (this.m.position = ate);
+    this.insere("\\left(#@\\right)", { selectionMode: "after" });
+  }
+
   private fracao() {
-    if (this.fresco && this.noRamo(this.fresco) && this.temAlgo(this.fresco)) this.sairDoRamo(this.fresco);
+    const { fresco } = this;
+    if (fresco && this.noRamo(fresco) && this.temAlgo(fresco)) {
+      this.sairDoRamo(fresco);
+      // "a/b/c": a segunda barra divide a fração inteira.
+      if (fresco.pai.type === "genfrac" && this.aqui === fresco.pai) this.selecionar(this.m.offsetOf(fresco.pai.leftSibling), this.m.offsetOf(fresco.pai));
+    }
     this.escrito = [];
     this.mudar(() => void this.insere("\\frac{#@}{#?}", { selectionMode: "placeholder" }));
     const a = this.aqui;
@@ -1021,7 +1050,7 @@ export class CampoDaFormula {
       const c = a.getCell(Math.max(0, linha - 1), coluna);
       if (c) this.porCursor(c[c.length - 1]);
       const uma = CONTAS.has(a.environmentName ?? "") && a.rowCount === 1 ? semConta(this.campo.getValue("latex")) : null;
-      if (uma !== null) this.campo.setValue(uma, { silenceNotifications: true, selectionMode: "after" });
+      if (uma !== null) this.campo.setValue(uma, TROCAR);
       // A linha de baixo saiu: o cursor fica no fim da de cima.
       else if (CONTAS.has(a.environmentName ?? "")) this.naCelula(a, Math.max(0, linha - 1), a.colCount - 1);
     });
@@ -1029,7 +1058,8 @@ export class CampoDaFormula {
 
   coluna(oQue: "nova" | "tirar") {
     const amb = this.ambiente();
-    if (!this.fiel || !amb || (oQue === "tirar" && amb.a.colCount < 2)) return;
+    // Numa tabela `array`, as colunas e os fios estão escritos no código, e a peça não os acompanha: ali é por ele que se muda.
+    if (!this.fiel || !amb || amb.a.environmentName === "array" || (oQue === "tirar" && amb.a.colCount < 2)) return;
     this.limparEscrita();
     const { a, linha, coluna } = amb;
     this.mudar(() => {
@@ -1109,6 +1139,7 @@ export class CampoDaFormula {
 
   private apagar(para: -1 | 1, palavra: boolean) {
     if (!this.fiel) return;
+    if (para < 0 && !palavra && this.apagarNoLatex()) return;
     this.sairDoLatex();
     this.foraDoSimbolo();
     this.escrito = [];
@@ -1116,7 +1147,21 @@ export class CampoDaFormula {
     if (para < 0 && !palavra && this.apagarParaTras()) return;
     // Com algo selecionado, o que se apaga é um passo; letra por letra, elas se juntam como no texto.
     this.mudar(() => void this.campo.executeCommand(para < 0 ? (palavra ? "deletePreviousWord" : "deleteBackward") : palavra ? "deleteNextWord" : "deleteForward"), !this.m.selectionIsCollapsed);
+    // O expoente voltou a ficar vazio: um `{` só o abre, como antes da letra errada.
+    if (this.fresco && this.noRamo(this.fresco) && !this.temAlgo(this.fresco)) this.esperaChave = true;
     this.moveu();
+  }
+
+  /** No LaTeX que se está digitando, o apagar desfaz a última coisa digitada. */
+  private apagarNoLatex(): boolean {
+    const { latex, nome } = this;
+    if (!latex || !this.m.selectionIsCollapsed && this.aqui.type !== "placeholder") return false;
+    const semLetra = !!nome && latex.antes.endsWith("{");
+    if (!latex.apagar()) return false;
+    if (semLetra) latex.apagar();
+    this.mostrarOLatex();
+    if (semLetra) this.sairDoLatex();
+    return true;
   }
 
   /** O apagar que a MathLive erra: em `\log_{10}` ela apagaria o "log" inteiro; numa linha vazia da conta, nada. */
@@ -1164,12 +1209,11 @@ export class CampoDaFormula {
     } finally {
       this.calado = false;
     }
+    // Ela só serviu para isso: sai antes que alguém a guarde.
+    this.escrever(this.entregue);
+    this.campo.selection = onde;
     const partes = codigo.split(CURSOR);
-    if (partes.length !== 2) {
-      this.escrever(this.entregue);
-      this.campo.selection = onde;
-      return false;
-    }
+    if (partes.length !== 2) return false;
     this.limparEscrita();
     this.latex = new LatexDigitado(partes[0], partes[1]);
     this.emLatex = true;
@@ -1187,15 +1231,18 @@ export class CampoDaFormula {
   /** O código digitado, na peça, com o cursor no lugar. Pela metade (um `\hspace{1`), fica à vista o que já se lia. */
   private mostrarOLatex(passo = false) {
     const vista = this.latex?.vista();
-    if (!vista) return this.moveu();
+    if (!vista) {
+      const falta = this.latex?.erro();
+      if (falta) this.o.aoRecusar(falta);
+      return this.moveu();
+    }
     const { m } = this;
-    const opcoes = { silenceNotifications: true, selectionMode: "after" } as const;
     this.calado = true;
     try {
-      this.campo.setValue(paraAPeca(vista.comCursor), opcoes);
+      this.campo.setValue(paraAPeca(vista.comCursor), TROCAR);
       let onde = m.lastOffset;
       for (let i = 1; i <= m.lastOffset; i++) if (m.at(i).value === CURSOR) onde = i - 1;
-      this.campo.setValue(paraAPeca(vista.codigo), opcoes);
+      this.campo.setValue(paraAPeca(vista.codigo), TROCAR);
       if (onde < m.lastOffset && m.at(onde + 1).type === "placeholder") this.selecionar(onde, onde + 1);
       else m.position = Math.min(onde, m.lastOffset);
     } finally {
@@ -1231,6 +1278,12 @@ export class CampoDaFormula {
     this.mostrarOLatex();
     this.emLatex = nome.emLatex;
     if (!nome.emLatex) this.sairDoLatex();
+  }
+
+  /** A fórmula vai fechar: o LaTeX pela metade se guarda como está. */
+  terminar() {
+    const { latex } = this;
+    if (latex && !this.destruido && !latex.vista()) this.guardar(latex.antes + latex.depois, false);
   }
 
   private sairDoLatex() {

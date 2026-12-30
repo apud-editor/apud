@@ -91,4 +91,23 @@ describe("a fórmula digitada em LaTeX", () => {
     expect(digitar("x^a^b")).toMatchObject({ ficou: "x^ab", recusadas: ["^"] });
     expect(digitar("a\\right)")).toMatchObject({ ficou: "a", recusadas: ["\\right)"] });
   });
+
+  // A revisão de fora: quem corrigia uma letra perdia o lugar.
+  it("o Backspace desfaz o último sinal, e dá para seguir", () => {
+    const corrigir = (antes: string, depois: string) => {
+      const { d } = digitar(antes);
+      expect(d.apagar(), antes).toBe(true);
+      return digitar(depois, d).ficou;
+    };
+    expect(corrigir("\\frac{a}{b}+m_k", "2+c")).toBe("\\frac{a}{b}+m_2+c");
+    expect(corrigir("\\begin{pmatrix}a&b\\\\k", "c&d\\end{pmatrix}")).toBe("\\begin{pmatrix}a&b\\\\c&d\\end{pmatrix}");
+    expect(corrigir("\\frac{1}", "2}{3}")).toBe("\\frac{12}{3}");
+    expect(corrigir("a+\\alpha ", "\\beta +c")).toBe("a+\\beta +c");
+  });
+
+  it("a lista de três números não vira decimal, e o apóstrofo que não cabe não entra", () => {
+    expect(digitar("\\sqrt{x}+x_{1,2,3}").ficou).toBe("\\sqrt{x}+x_{1,2,3}");
+    expect(digitar("\\alpha \\in \\{1,2,3\\}").ficou).toContain("\\{1,2,3\\}");
+    expect(digitar("\\alpha =x^{2}'+y")).toMatchObject({ recusadas: ["'"] });
+  });
 });

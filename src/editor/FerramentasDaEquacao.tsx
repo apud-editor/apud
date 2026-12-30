@@ -91,7 +91,7 @@ function Ferramentas({ vista, sessao }: { vista: VistaDaFormula; sessao: SessaoD
             <Ferramenta key="linha" nome={grupo === "matriz" ? "Linha abaixo" : "Linha nova"} digite="Enter" icone="linha-abaixo" aoClicar={f((c) => c.linhaNova())} />,
             ...(grupo === "conta" ? [<Ferramenta key="repetir" nome="Repetir a linha" digite="Ctrl+D" icone="repetir-a-linha" aoClicar={f((c) => c.repetirALinha())} />] : []),
             <Ferramenta key="tirar" nome="Tirar a linha" icone="tirar-a-linha" desativado={linhas < 2} aoClicar={f((c) => c.tirarALinha())} />,
-            ...(grupo === "matriz"
+            ...(grupo === "matriz" && ambiente !== "array"
               ? [
                   <Ferramenta key="coluna" nome="Coluna à direita" icone="coluna-a-direita" aoClicar={f((c) => c.coluna("nova"))} />,
                   <Ferramenta key="tirar-coluna" nome="Tirar a coluna" icone="tirar-a-coluna" desativado={colunas < 2} aoClicar={f((c) => c.coluna("tirar"))} />,

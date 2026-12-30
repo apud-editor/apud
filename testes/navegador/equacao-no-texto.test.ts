@@ -40,6 +40,14 @@ describe.skipIf(!CHROME && !process.env.CI)("a equação no texto, num Chrome de
   }, 60_000);
   afterAll(() => fechar());
 
+  it("o que se digita antes de a peça chegar não se perde ao sair", async () => {
+    await por(par("Texto."), par());
+    await cursorNoFim();
+    await p.rodar("(() => { porUmaEquacao(); document.activeElement.value = 'x^2'; sessao().sair('depois'); })()");
+    expect(await blocos()).toEqual([par("Texto."), eq("x^2")]);
+    await p.rodar("carregarAPeca()");
+  });
+
   it("abrir e fechar sem mudar nada não toca no código", async () => {
     const antes = [par("Com ", f("\\frac12  mv^2"), " vale."), eq("E = m c^2")];
     await por(...antes);
@@ -170,6 +178,83 @@ describe.skipIf(!CHROME && !process.env.CI)("a equação no texto, num Chrome de
     await p.digitar("+7");
     expect(await p.rodar("(() => { const b = blocos(); editor.destroy(); return b; })()")).toEqual([eq("a+7")]);
     expect(await aberta()).toBe(false);
+  });
+
+  // Os achados da revisão de fora.
+  it("desfazer a equação que acabou de nascer não apaga o que vem depois dela", async () => {
+    for (const depois of [par("Seguinte."), eq("b=2"), { tipo: "titulo", nivel: 1, trechos: [{ texto: "Título" }] } as Bloco]) {
+      for (const letra of ["", "x"]) {
+        await por(par("Um."), par(), depois, par("Fim."));
+        await cursorEm(5);
+        await p.rodar("void porUmaEquacao()");
+        await folego();
+        if (letra) await p.digitar(letra);
+        await p.tecla("Control+z", ...(letra ? ["Control+z"] : []));
+        expect(await blocos()).toEqual([par("Um."), par(), depois, par("Fim.")]);
+        expect(await aberta()).toBe(false);
+      }
+    }
+    await por(par("Com ", f("abc"), " vale."));
+    await cursorEm(5);
+    await p.rodar("void porUmaEquacao()");
+    await folego();
+    await p.tecla("Control+z");
+    expect(await blocos()).toEqual([par("Com ", f("abc"), " vale.")]);
+  });
+
+  it("apagar pelo ⋯ a que está vazia só tira ela, e pôr na frase não dá erro", async () => {
+    await por(eq("a"), par("Seguinte."));
+    await abrir(".equacao");
+    await p.tecla("Control+a", "Backspace");
+    await p.rodar("void sessao().apagar()");
+    expect(await blocos()).toEqual([par(), par("Seguinte.")]);
+    await por(par("Com ", f("a"), f("d"), "."));
+    await abrir(".formula");
+    await p.tecla("Backspace");
+    await p.rodar("void sessao().apagar()");
+    expect(await blocos()).toEqual([par("Com ", f("d"), ".")]);
+  });
+
+  it("o LaTeX pela metade se guarda ao sair", async () => {
+    for (const sair of [() => p.tecla("Escape"), () => p.clicar("#fora")]) {
+      await por(eq("a"), par("Fim."));
+      await abrir(".equacao");
+      await p.rodar(`void (sessao().campo.comando("\\\\hspace", "\\\\hspace{#?}", "{"), sessao().campo.digitar("2"))`);
+      await sair();
+      expect(await blocos()).toEqual([eq("a\\hspace{2}"), par("Fim.")]);
+    }
+  });
+
+  it("o Ctrl+Z dentro de um texto da fórmula não a fecha para quem escreve", async () => {
+    await por(eq("a+\\text{se }x+b"));
+    await abrir(".equacao");
+    await p.tecla("Control+Home", "ArrowRight", "ArrowRight", "ArrowRight", "ArrowRight");
+    await p.digitar("k");
+    const [b] = (await blocos()) as Array<{ formula: string }>;
+    expect(b.formula).toContain("k");
+    await p.tecla("Control+z");
+    expect(await blocos()).toEqual([eq("a+\\text{se }x+b")]);
+    expect(await p.rodar("[sessao().campo.fiel, sessao().ler().soPeloCodigo]")).toEqual([true, false]);
+  });
+
+  it("o Ctrl+Z no código também desfaz o que o painel mostra", async () => {
+    await por(eq("E=mc^2"));
+    await abrir(".equacao");
+    await p.rodar("void sessao().mostrarOCodigo(true)");
+    await p.rodar("void sessao().escreverOCodigo('E=mc^2{')");
+    expect(await p.rodar("sessao().ler().erro")).toBe("Falta fechar uma chave }");
+    await p.rodar("void sessao().andar('desfazer')");
+    expect(await p.rodar("[sessao().ler().escrito, sessao().ler().erro]")).toEqual(["E=mc^2", null]);
+  });
+
+  it("o número de uma linha devolvido pelo Ctrl+Z não some de novo", async () => {
+    const conta = eq("\\begin{aligned}a&=1\\\\b&=2\\end{aligned}", { numeracao: "cada linha" });
+    await por(conta);
+    await abrir(".equacao");
+    await p.rodar("void sessao().numeroNaLinha(0, false)");
+    await p.rodar("void sessao().andar('desfazer')");
+    await p.rodar(String.raw`void (sessao().escreverOCodigo("\\begin{aligned}a&=1\\\\b&=2{\\end{aligned}"), sessao().escreverOCodigo("\\begin{aligned}a&=1\\\\b&=2{}\\end{aligned}"))`);
+    expect(((await blocos())[0] as { linhas?: unknown }).linhas).toBeUndefined();
   });
 
   it("nenhum erro na página", () => expect(p.erros).toEqual([]));
