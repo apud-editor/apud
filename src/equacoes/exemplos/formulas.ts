@@ -23,7 +23,7 @@ export const FORMULAS: readonly string[] = [...new Set([...PROVA, ...DO_CATALOGO
 const MUDAM: readonly (readonly [porque: string, itens: Readonly<Record<string, string>>])[] = [
   ["o Word já dá esse tamanho à fração em linha própria", { "\\dfrac{x}{x}": "\\frac{x}{x}", "\\cfrac{x}{x}": "\\frac{x}{x}", "\\dbinom{x}{x}": "\\binom{x}{x}" }],
   ["e este, na frase", { "\\tfrac{x}{x}": "\\frac{x}{x}", "\\tbinom{x}{x}": "\\binom{x}{x}" }],
-  ["na frase, o Word e o Apud põem os limites do lado", { "\\int\\limits_a^b x": "\\int_a^b x", "\\sum\\nolimits_a^b x": "\\sum_a^b x" }],
+  ["na frase, os limites ficam do lado, aqui e no Word", { "\\int\\limits_a^b x": "\\int_a^b x", "\\sum\\nolimits_a^b x": "\\sum_a^b x" }],
   ["a barra é a mesma: o LaTeX só anota de que lado ela está", { "\\lvert": "|", "\\rvert": "|", "\\lVert": "\\|", "\\rVert": "\\|" }],
   ["o parêntese do Word cresce sozinho", Object.fromEntries(DO_CATALOGO.filter((x) => /^\\[bB]igg?l?\(/.test(x)).map((x) => [x, "\\left( x \\right)"]))],
   ["a barra solta fica do tamanho da letra", Object.fromEntries(DO_CATALOGO.filter((x) => /^x \\[bB]igg?m/.test(x)).map((x) => [x, "x\\mid y"]))],
