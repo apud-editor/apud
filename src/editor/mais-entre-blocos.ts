@@ -5,6 +5,7 @@ import type { Editor as EditorTipTap } from "@tiptap/react";
 import { TextSelection, type EditorState, type Transaction } from "@tiptap/pm/state";
 import { deslizar, medirAntes } from "./copia-do-arrasto";
 import { despacharComoPasso } from "./historico-unico";
+import { comoFicou, ehRotulo, temAMarca } from "./enunciado";
 import { MEIA_MARGEM } from "./mover";
 import { comoEsta, estaDeitado } from "./pagina-deitada";
 import { zoomDe } from "../pecas/zoom";
@@ -29,6 +30,8 @@ const meio = (v: Vao) => (v.de + v.ate) / 2;
 /** Um parágrafo pode entrar antes do bloco `indice` do topo? */
 export function cabeUmParagrafo(estado: EditorState, indice: number): boolean {
   const { doc, schema } = estado;
+  // Entre o rótulo de um enunciado e o texto dele não cabe nada (R27c).
+  if (ehRotulo(doc.maybeChild(indice - 1))) return false;
   return indice > 0 && indice <= doc.childCount && doc.canReplaceWith(indice, indice, schema.nodes.paragraph);
 }
 
@@ -71,7 +74,9 @@ export function porParagrafo(estado: EditorState, indice: number): Transaction |
   for (let i = 0; i < indice; i++) pos += estado.doc.child(i).nodeSize;
   // Entre dois blocos de uma página deitada, o parágrafo é dela; na beirada, fica em pé (R26a: clicar embaixo é sair dela).
   const deitada = estaDeitado(estado.doc.child(indice - 1)) && estaDeitado(estado.doc.maybeChild(indice)) ? true : null;
-  const tr = comoEsta(estado.tr.insert(pos, estado.schema.nodes.paragraph.create({ deitada })));
+  // O mesmo dentro de um enunciado (R27c).
+  const noEnunciado = temAMarca(estado.doc.child(indice - 1)) && temAMarca(estado.doc.maybeChild(indice)) ? true : null;
+  const tr = comoFicou(comoEsta(estado.tr.insert(pos, estado.schema.nodes.paragraph.create({ deitada, noEnunciado }))));
   return tr.setSelection(TextSelection.create(tr.doc, pos + 1)).scrollIntoView();
 }
 

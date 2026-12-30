@@ -19,10 +19,12 @@ import type { Node as NoPM } from "@tiptap/pm/model";
 import { NodeSelection, Plugin, PluginKey, Selection, TextSelection, type EditorState, type Transaction } from "@tiptap/pm/state";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
 import { espacoEmBranco, tamanhoDoValor } from "../modelos/valores";
-import { LINHAS_DO_ESPACO, MAIOR_ESPACO, mesmoTamanho, tamanhoDoEspacoValido, textoDoTamanho, type TamanhoDoEspaco } from "../documento/modelo";
+import { oEnunciado } from "../documento/enunciados";
+import { LINHAS_DO_ESPACO, MAIOR_ESPACO, mesmoTamanho, tamanhoDoEspacoValido, textoDoTamanho, type EspecieDeEnunciado, type TamanhoDoEspaco } from "../documento/modelo";
 import { atributosDoTamanho, NO_DA_CITACAO_LONGA, NO_DA_PARTE, NO_DO_ESPACO, tamanhoDoNo } from "../documento/tiptap";
 import { aoApertarEnter } from "./localizador-digitado";
-import { folhasDoTexto, folhaVazia, naMesmaFolha } from "./pagina-deitada";
+import { enunciadoDoBloco, naMesmaCaixa } from "./enunciado";
+import { folhasDoTexto, folhaVazia } from "./pagina-deitada";
 
 declare module "@tiptap/core" {
   interface Commands<ReturnType> {
@@ -60,6 +62,13 @@ export function dicaDoParagrafoVazio(doc: NoPM, pos: number): string {
   // A página deitada (R26a): a folha vazia diz para que serve, e a linha vazia do fim dela, como sair.
   const folha = i >= 0 && doc.child(i).attrs.deitada ? folhasDoTexto(doc).find((f) => f.primeiro <= i && f.ultimo >= i) : undefined;
   if (folha && folhaVazia(doc, folha)) return DICA_DA_FOLHA_VAZIA;
+  // O teorema (R27c): o texto dele, ainda vazio, e, na linha vazia do fim, como sair.
+  const enunciado = i >= 0 ? enunciadoDoBloco(doc, i) : null;
+  if (enunciado) {
+    const qual = oEnunciado(doc.child(enunciado.rotulo).attrs.especie as EspecieDeEnunciado);
+    if (enunciado.rotulo === i - 1) return qual ? `Escreva ${qual.artigo} ${qual.nome}` : "Escreva o texto";
+    if (enunciado.ultimo === i) return qual ? `Enter sai d${qual.artigo} ${qual.nome}` : "Enter sai do destaque";
+  }
   if (folha?.ultimo === i) return DICA_DO_FIM_DA_FOLHA;
   if (antes && (antes.type.name === "heading" || antes.type.name === NO_DA_PARTE)) return DICA_DO_CONVITE;
   if (antes && antes.type.name === "paragraph" && antes.content.size === 0) return DICA_DA_LINHA_VAZIA;
@@ -447,8 +456,8 @@ export function enterNaCitacao(state: EditorState): Transaction | null {
  */
 export function inicioDoTextoDeBaixo(doc: EditorState["doc"], fim: number): number | null {
   const abaixo = doc.nodeAt(fim);
-  // O texto que vem depois de uma página deitada não é o de baixo de quem está nela (R26a).
-  return abaixo?.isTextblock && naMesmaFolha(abaixo, doc.resolve(fim).nodeBefore) ? fim + 1 : null;
+  // O texto que vem depois de uma página deitada ou de um enunciado não é o de baixo de quem está nele (R26a, R27c).
+  return abaixo?.isTextblock && naMesmaCaixa(abaixo, doc.resolve(fim).nodeBefore) ? fim + 1 : null;
 }
 
 /** Os blocos onde o Alt+Enter entra, se estiverem logo embaixo (o resto ganha um parágrafo novo antes). */
@@ -466,7 +475,7 @@ export function sairParaOProximo(state: EditorState): Transaction | null {
   const abaixo = state.doc.nodeAt(fim);
   // No fim de uma página deitada (R26a), o parágrafo novo ainda é dela; da linha vazia do fim, sai-se para o texto em pé.
   const bloco = $from.node(1);
-  const continua = naMesmaFolha(bloco, abaixo) || (bloco.type.name === "paragraph" && bloco.content.size === 0);
+  const continua = naMesmaCaixa(bloco, abaixo) || (bloco.type.name === "paragraph" && bloco.content.size === 0);
   if (abaixo && continua && BLOCOS_ONDE_O_ALT_ENTER_ENTRA.has(abaixo.type.name)) {
     const entrada = Selection.findFrom(state.doc.resolve(fim), 1, true);
     if (entrada && entrada.from < fim + abaixo.nodeSize) return state.tr.setSelection(entrada);

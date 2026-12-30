@@ -17,6 +17,7 @@ import {
   linhasDaEquacaoDoNo,
   NO_DA_DEFINICAO,
   NO_DA_EQUACAO,
+  NO_DO_ENUNCIADO,
   NO_DA_FIGURA,
   NO_DA_NOTA,
   NO_DA_PALAVRA_DO_TERMO,
@@ -53,6 +54,8 @@ export const novoIdDeItem = (): string => codigoNovo(CODIGO_DO_ITEM);
 const ehIlustracao = (no: NoPM) => no.type.name === NO_DA_FIGURA || no.type.name === NO_DA_TABELA;
 const ehParteDaFigura = (no: NoPM) => no.type.name === NO_DA_PARTE_DA_FIGURA;
 const ehEquacao = (no: NoPM) => no.type.name === NO_DA_EQUACAO;
+const ehEnunciado = (no: NoPM) => no.type.name === NO_DO_ENUNCIADO;
+const ehItem = (no: NoPM) => no.type.name === "listItem";
 const ehSecao = (no: NoPM) => no.type.name === "heading" || no.type.name === NO_DA_PARTE;
 const idDoNo = (no: NoPM): string | null => (typeof no.attrs.id === "string" && no.attrs.id ? no.attrs.id : null);
 
@@ -79,7 +82,7 @@ function apontados(doc: NoPM): Set<string> {
  * com o mesmo código: fica com ele o de cima, ou o de baixo, quando o de cima
  * ficou vazio. E o título colado que ninguém deste trabalho aponta perde o que
  * trouxe do outro. A parte de uma figura (R26b), a equação e cada linha dela
- * (R27a-1) seguem a mesma regra do título.
+ * (R27a-1) seguem a mesma regra do título, e também o enunciado e o item de lista (R27c).
  */
 export function identificadoresUnicos(trs: readonly Transaction[], estado: EditorState): Transaction | null {
   if (!trs.some((t) => t.docChanged)) return null;
@@ -93,9 +96,15 @@ export function identificadoresUnicos(trs: readonly Transaction[], estado: Edito
     if (id) lugares.set(id, [...(lugares.get(id) ?? []), lugar]);
   };
   estado.doc.forEach((no, pos) => {
-    if (ehIlustracao(no) || ehSecao(no) || ehEquacao(no)) anotar(idDoNo(no), { pos });
+    if (ehIlustracao(no) || ehSecao(no) || ehEquacao(no) || ehEnunciado(no)) anotar(idDoNo(no), { pos });
     if (no.type.name === NO_DA_FIGURA) for (const p of partesDaFigura(no, pos)) anotar(idDoNo(p.no), { pos: p.pos });
     if (ehEquacao(no)) linhasDaEquacaoDoNo(no.attrs.linhas).forEach((l, linha) => anotar(l.id, { pos, linha }));
+    // R27c: os itens de uma lista, também os de dentro de outro item.
+    if (no.type.name === "bulletList" || no.type.name === "orderedList")
+      no.descendants((filho, desloc) => {
+        if (ehItem(filho)) anotar(idDoNo(filho), { pos: pos + 1 + desloc });
+        return !filho.isTextblock;
+      });
   });
   const colou = trs.some((t) => t.getMeta("paste") || t.getMeta("uiEvent") === "paste");
   if (!colou && ![...lugares.values()].some((l) => l.length > 1)) return null;
@@ -121,7 +130,10 @@ export function identificadoresUnicos(trs: readonly Transaction[], estado: Edito
   });
   const escrita = (pos: number) => escritos.some(([de, ate]) => pos >= de && pos < ate);
   const noEm = (pos: number) => estado.doc.nodeAt(pos)!;
-  const temConteudo = (pos: number) => !ehSecao(noEm(pos)) || noEm(pos).content.content.some((f) => !f.isText || f.text!.trim());
+  // (O item de lista dividido no começo, como o título: o texto dele é o de baixo.)
+  const temConteudo = (pos: number) =>
+    ehItem(noEm(pos)) ? temAlgo(noEm(pos).firstChild!) : !ehSecao(noEm(pos)) || temAlgo(noEm(pos));
+  const temAlgo = (no: NoPM) => no.content.content.some((f) => !f.isText || f.text!.trim());
   const usados = colou ? apontados(estado.doc) : null;
   let tr: Transaction | null = null;
   const trocar = ({ pos, linha }: Lugar, id: string | null) => {
@@ -139,7 +151,7 @@ export function identificadoresUnicos(trs: readonly Transaction[], estado: Edito
     const fica = candidatas.find((l) => !escrita(l.pos)) ?? candidatas[0];
     for (const lugar of osDoId) {
       const no = noEm(lugar.pos);
-      const soQuemEApontado = ehSecao(no) || ehParteDaFigura(no) || ehEquacao(no);
+      const soQuemEApontado = ehSecao(no) || ehParteDaFigura(no) || ehEquacao(no) || ehEnunciado(no) || ehItem(no);
       if (lugar !== fica) trocar(lugar, soQuemEApontado ? null : novoIdDeIlustracao());
       else if (usados && !usados.has(id) && soQuemEApontado && escrita(lugar.pos)) trocar(lugar, null);
     }

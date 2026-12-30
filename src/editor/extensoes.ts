@@ -18,12 +18,14 @@ import { Decoration, DecorationSet } from "@tiptap/pm/view";
 import { buscarBlocos, type TipoDeBloco } from "./blocos";
 import type { Posicao } from "./posicao";
 import { LinhaDoFim } from "./linha-do-fim";
+import { marcadorDaListaNoTexto } from "./marcador-da-lista";
 import { MARCAS_DA_ALTURA } from "./marcas-da-altura";
 import { SublinhadoSoNasLetras } from "./sublinhado-so-nas-letras";
-import type { OpcaoDeInserir } from "./lista-de-inserir";
+import { especieDaOpcao, type OpcaoDeInserir } from "./lista-de-inserir";
 import type { PecaDaAbertura, PedidoDaAbertura } from "../telas/pecas-da-abertura";
 import {
   NO_DA_CITACAO,
+  NO_DO_ENUNCIADO,
   NO_DA_NOTA,
   NO_DA_FORMULA,
   NO_DA_REFERENCIA_CRUZADA,
@@ -69,7 +71,9 @@ import { DestaqueNaTabela } from "./destaque-na-tabela";
 import { EntrarNasReferencias } from "./entrar-nas-referencias";
 import { DICA_DO_CONVITE, dicaDoParagrafoVazio, EspacoEntreBlocos, novoParagrafoNoMesmoBloco, sairParaOProximo, TecladoDaCitacao } from "./fluidez";
 import { DesenhoDaFolhaDeitada } from "./folha-deitada";
-import { estaDeitado, listaNaBeirada, naMesmaFolha, PaginaDeitada } from "./pagina-deitada";
+import { listaNaBeirada, PaginaDeitada } from "./pagina-deitada";
+import { cabeEnunciado, ehRotulo, marcasDaCaixa, naMesmaCaixa } from "./enunciado";
+import { enunciadoNoEditor, enunciadosNoTexto, type AbrirOMenuDoEnunciado } from "./enunciado-no-texto";
 import { excecoesAoTrocarDeLista, transformar, TransformarBloco } from "./transformar";
 import { ListaDoApud, ListaEmSequenciaDoApud, ParagrafoDoApud, TipoDoBlocoRapido, TituloDoApud } from "./tipo-do-bloco";
 import { referenciaDoNo } from "./alvos-no-editor";
@@ -165,7 +169,7 @@ export function sairDaListaParaOTexto(state: EditorState): Transaction | null {
   const tr = state.tr.delete($from.before(2), $from.after(2));
   const fim = tr.mapping.map($from.after(1), -1);
   const abaixo = tr.doc.nodeAt(fim);
-  if (abaixo?.type.name === "paragraph" && abaixo.content.size === 0 && naMesmaFolha(abaixo, lista)) return tr.setSelection(TextSelection.create(tr.doc, fim + 1));
+  if (abaixo?.type.name === "paragraph" && abaixo.content.size === 0 && naMesmaCaixa(abaixo, lista)) return tr.setSelection(TextSelection.create(tr.doc, fim + 1));
   tr.insert(fim, state.schema.nodes.paragraph.create());
   return tr.setSelection(TextSelection.create(tr.doc, fim + 1));
 }
@@ -264,6 +268,8 @@ export class ControleDaBarra {
   levarObras: ((obras: Referencia[]) => Record<string, string>) | null = null;
   /** Recebe os arquivos de imagem soltos no texto (R26b): em cima de uma figura (a posição dela) ou fora dela (o ponto onde caíram). */
   aoSoltarImagens: ((arquivos: File[], onde: { figura: number } | { ponto: number }) => void) | null = null;
+  /** Abre o menu do rótulo de um teorema, uma definição… (R27c; a tela do editor). */
+  aoClicarNoEnunciado: AbrirOMenuDoEnunciado | null = null;
 
   ouvir = (f: () => void) => {
     this.ouvintes.add(f);
@@ -329,8 +335,12 @@ function barraDeBlocos(controle: ControleDaBarra) {
           startOfLine: false,
           // Só no começo da linha (R24): no meio, a barra é texto ("e/ou", "km /h"), e o Enter seguinte mudaria o parágrafo.
           // O que entra no meio da frase tem a sua tecla: "@", "#", Alt+N, Alt+I e Alt+L.
-          allow: ({ state, range }) => state.doc.resolve(range.from).parentOffset === 0,
-          items: ({ query }) => buscarBlocos(query, controle.pecasDaAbertura?.() ?? []),
+          // No nome de um teorema (R27c), ela também é texto.
+          allow: ({ state, range }) => state.doc.resolve(range.from).parentOffset === 0 && !ehRotulo(state.doc.resolve(range.from).parent),
+          items: ({ query, editor }) => {
+            const achados = buscarBlocos(query, controle.pecasDaAbertura?.() ?? []);
+            return cabeEnunciado(editor.state) ? achados : achados.filter((t) => !especieDaOpcao(t.inserir ?? ""));
+          },
           command: ({ editor, range, props }: { editor: Editor; range: Range; props: TipoDeBloco }) => {
             // R8c: uma peça da Abertura entra na Abertura, no lugar da norma, com o foco nela.
             if (props.peca) {
@@ -379,19 +389,20 @@ const QuebraDePagina = HorizontalRule.extend({
     if (!daQuebra) return {};
     return {
       // R26a: no fim de uma folha deitada, a página que a quebra abre também é deitada: a linha nova nasce nela. Sem isto, o
-      // cursor iria para o bloco de baixo, que está em pé.
+      // cursor iria para o bloco de baixo, que está em pé. No fim de um enunciado (R27c), o mesmo.
       setHorizontalRule: () => (props) => {
         const { tr, state, dispatch } = props;
         const { $from, $to } = tr.selection;
-        const deitada = estaDeitado(tr.doc.maybeChild($from.index(0)));
+        const daCaixa = tr.doc.maybeChild($from.index(0));
+        const marcas = marcasDaCaixa(daCaixa);
         const abaixo = $to.depth ? $to.after(1) : $to.pos;
         const passos = tr.steps.length;
         if (!daQuebra()(props)) return false;
-        if (!deitada || !dispatch) return true;
+        if (!marcas || !dispatch) return true;
         const pos = tr.mapping.slice(passos).map(abaixo);
         const doCursor = tr.selection.$from.depth ? tr.selection.$from.before(1) : tr.selection.from;
-        if (doCursor !== pos || estaDeitado(tr.doc.nodeAt(pos))) return true;
-        tr.insert(pos, state.schema.nodes.paragraph.create({ deitada: true }));
+        if (doCursor !== pos || naMesmaCaixa(tr.doc.nodeAt(pos), daCaixa)) return true;
+        tr.insert(pos, state.schema.nodes.paragraph.create(marcas));
         tr.setSelection(TextSelection.create(tr.doc, pos + 1));
         return true;
       },
@@ -918,6 +929,8 @@ export function trocarDeLista(para: "bulletList" | "orderedList") {
   return ({ state, tr, commands }: PropsDoComando): boolean => {
     // A legenda de uma parte não vira lista, como o título da figura (R26b).
     if (parteDoCursor(state) || parteSelecionada(state)) return false;
+    // O nome de um teorema também não (R27c).
+    if (ehRotulo(state.selection.$from.parent)) return false;
     // R26a: a troca do TipTap junta as listas vizinhas, e juntaria o que está deitado com o que está em pé.
     if (listaNaBeirada(tr) && transformar(state, para === "bulletList" ? "lista" : "listaNumerada", tr)) return true;
     const indice = state.selection.$from.index(0);
@@ -1005,7 +1018,10 @@ export function extensoesDoApud(
     // Etapa 3m-1: o Enter da citação longa. Primeiro da lista para ficar por último
     // entre os atalhos do Apud (o TipTap lê a lista ao contrário), antes só dos de fábrica.
     TecladoDaCitacao,
+    // R27c: o rótulo de um teorema só entra no topo do texto.
+    Node.create({ name: "doc", topNode: true, content: "(block | rotulo)+" }),
     KitDoApud.configure({
+      document: false,
       // Etapa 3m-2: o parágrafo, os títulos e as listas vêm abaixo, sem os atalhos de fábrica (tipo-do-bloco.ts).
       heading: false,
       paragraph: false,
@@ -1029,6 +1045,16 @@ export function extensoesDoApud(
     // R26a: a página deitada, na tela e no texto.
     PaginaDeitada,
     DesenhoDaFolhaDeitada,
+    // R27c: o teorema, a definição e a demonstração.
+    enunciadoNoEditor(() => controle.aoClicarNoEnunciado),
+    enunciadosNoTexto({
+      titulos,
+      textoDaCitacao: (no) => {
+        const m = citacoes.textoDe(no);
+        return m ? textoQueSai(m) : "";
+      },
+      ouvirAsCitacoes: citacoes.ouvir,
+    }),
     HistoricoUnico,
     BarrasDoAlcanceNoEditor,
     ParagrafoDoApud,
@@ -1049,6 +1075,7 @@ export function extensoesDoApud(
     tituloDoComecoNoTexto(titulos),
     foraDaNormaNosBlocos(titulos),
     notaDoQuadroNoTexto(titulos),
+    marcadorDaListaNoTexto(titulos),
     // R18a: o número da citação e o da nota não caem sozinhos na linha de baixo.
     JuntoDaPalavra,
     CorretorNoPrimeiroClique,
@@ -1074,6 +1101,9 @@ export function extensoesDoApud(
             return "Termo";
           case NO_DA_DEFINICAO:
             return "Definição (Enter começa outro termo)";
+          // O nome vazio de um enunciado fica entre parênteses, sem convite (R27c).
+          case NO_DO_ENUNCIADO:
+            return "";
           default:
             return node.type.name === "paragraph" ? dicaDoParagrafoVazio(editor.state.doc, pos) : DICA_DO_CONVITE;
         }

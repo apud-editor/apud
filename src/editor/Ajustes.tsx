@@ -23,7 +23,8 @@ import { useEdicaoDoModelo } from "./edicao-do-modelo";
 import { JanelinhaDeAjustes, linhasDoEngrenagem } from "./JanelinhaDeAjustes";
 import Icone from "../pecas/Icone";
 import { adicionarParagrafo, LADO_DO_MAIS, vaoPerto, vaosDoTexto } from "./mais-entre-blocos";
-import { indiceDepoisDeMover, lacunaAoMover, MEIA_MARGEM, moverBloco, podeMover } from "./mover";
+import { ehRotulo, temEnunciado } from "./enunciado";
+import { lacunaAoMover, MEIA_MARGEM, moverBloco, moverUmLugar, podeMover } from "./mover";
 import { estaDeitado } from "./pagina-deitada";
 import {
   blocoAjustavel,
@@ -131,7 +132,8 @@ function blocoNaAltura(editor: EditorTipTap, y: number): number | null {
     if (!el?.getBoundingClientRect) continue;
     const r = el.getBoundingClientRect();
     if (y < r.top - meia) return null;
-    if (y < r.bottom + meia) return i;
+    // O rótulo de um enunciado não tem alça nem ⚙: são os do primeiro bloco dele, que levam o enunciado todo (R27c).
+    if (y < r.bottom + meia) return ehRotulo(doc.child(i)) ? i + 1 : i;
   }
   return null;
 }
@@ -265,7 +267,10 @@ export function AjustesDoBloco({
     };
   }, [editor, folha, emArrasto]);
 
-  const doCursor = () => editor.state.selection.$from.index(0);
+  const doCursor = () => {
+    const i = editor.state.selection.$from.index(0);
+    return ehRotulo(editor.state.doc.maybeChild(i)) ? i + 1 : i;
+  };
   const abrirPara = (indice: number) => {
     const b = blocoAjustavel(editor.state.doc.maybeChild(indice));
     // O ⚙ muda só o bloco dele; no Editor de modelo não há "só este": tudo muda o modelo.
@@ -361,15 +366,15 @@ export function AjustesDoBloco({
     }
   };
 
-  /** Sobe ou desce o bloco um lugar. Devolve onde ele ficou (ou nulo se não pôde andar). */
-  const moverUm = (indice: number, sentido: "cima" | "baixo"): number | null => {
+  /** Sobe ou desce o bloco um lugar. */
+  const moverUm = (indice: number, sentido: "cima" | "baixo") => {
     const lacuna = lacunaAoMover(indice, editor.state.doc.childCount, sentido);
-    const tr = lacuna === null ? null : moverBloco(editor.state, indice, lacuna);
-    if (lacuna === null || !tr) return null;
+    // Com enunciados no texto (R27c), o bloco passa por um enunciado inteiro de uma vez.
+    const tr = temEnunciado(editor.state.doc) ? moverUmLugar(editor.state, indice, indice, sentido) : lacuna === null ? null : moverBloco(editor.state, indice, lacuna);
+    if (!tr) return;
     editor.view.dispatch(tr);
     // O cursor foi para o bloco movido: ele passa a ser o alvo da alça (que está com o foco) e do ⚙.
     setPassando(null);
-    return indiceDepoisDeMover(indice, lacuna);
   };
 
   const voltar = () => {

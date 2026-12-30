@@ -87,7 +87,7 @@ function desenhar(estado: EditorState, paginas: readonly number[]): DecorationSe
       saida.push(
         Decoration.node(pos, fim, {
           class: `na-folha${ultimo ? " folha-ultima" : ""}${curta ? " folha-curta" : ""}${vazia ? " is-empty" : ""}`,
-          ...(ultimo ? { style: `anchor-name: --folha-${ordem}-fim` } : {}),
+          ...(ultimo ? { style: `--ancora-da-folha: --folha-${ordem}-fim` } : {}),
           // A dica da folha vazia fica também com o cursor noutro lugar.
           ...(vazia ? { "data-placeholder": DICA_DA_FOLHA_VAZIA } : {}),
         }),

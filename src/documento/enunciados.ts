@@ -24,6 +24,10 @@ export const NOMES_DOS_ENUNCIADOS: Readonly<Record<Exclude<EspecieDeEnunciado, "
   demonstracao: "Demonstração",
 };
 
+/** Cada tipo com o artigo: "o teorema", "a definição". O "outro nome" é qualquer coisa, e fica sem ele. */
+export const oEnunciado = (especie: EspecieDeEnunciado): { artigo: "o" | "a"; nome: string } | null =>
+  especie === "outro" ? null : { artigo: /(ção|dade)$/.test(NOMES_DOS_ENUNCIADOS[especie]) ? "a" : "o", nome: NOMES_DOS_ENUNCIADOS[especie].toLowerCase() };
+
 /** O maior nome de tipo que a pessoa pode escrever em "Outro nome". */
 export const MAXIMO_DO_OUTRO_NOME = 40;
 

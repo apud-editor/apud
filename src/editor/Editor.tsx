@@ -98,7 +98,9 @@ import { porEquacao } from "./por-equacao";
 import { abrirReferenciaNoCursor, alvoComIdentificador, ControleDaReferenciaCruzada, grupoDoAlvo, SINAL_DA_REFERENCIA, type AlvoDaReferencia, type AlvosDeFora, type ItemDaReferencia } from "./referencia-cruzada";
 import { ReferenciasCruzadasNoTexto } from "./partes";
 import { inserirParteDoTrabalho } from "./partes-na-tela";
-import { ALTURA_DA_LISTA_DE_INSERIR, ITENS_DE_INSERIR, itensDoMenuDeInserir, jaExistem } from "./lista-de-inserir";
+import { foraDoNome, porEnunciado } from "./enunciado";
+import MenuDoEnunciado from "./MenuDoEnunciado";
+import { ALTURA_DA_LISTA_DE_INSERIR, especieDaOpcao, ITENS_DE_INSERIR, itensDoMenuDeInserir, jaExistem, poeEnunciado } from "./lista-de-inserir";
 import { contarAsPaginas } from "./folha-deitada";
 import { deitarOuPorEmPe } from "./pagina-deitada";
 import { larguraDoTextoDeitado, larguraDoTextoNaPagina } from "../forma/tabelas";
@@ -1000,6 +1002,11 @@ export default function Editor({
       // O que entra no texto entra onde está o cursor: se a pessoa rolou para longe, ele volta à vista. As duas que abrem
       // uma janela no meio da tela deixam a folha parada (R18a).
       if (o !== "cronograma" && o !== "citacao") porOCursorAVista(editor);
+      // No nome de um enunciado cabe o que é da frase; um bloco vai para o texto dele (R27c).
+      if (!DA_FRASE.has(o) && !poeEnunciado(o)) {
+        const tr = foraDoNome(editor.state);
+        if (tr) editor.view.dispatch(tr);
+      }
       if (o === "quebra") inserirQuebra(editor);
       else if (o === "espaco") editor.chain().focus().inserirEspaco().run();
       else if (o === "glossario" && irAteOBloco(editor, NO_DO_GLOSSARIO)) return;
@@ -1015,6 +1022,11 @@ export default function Editor({
       else if (o === "pagina-deitada") {
         // Um passo só do Ctrl+Z, separado do que se escreveu antes (R26a).
         const tr = deitarOuPorEmPe(editor.state);
+        if (tr) despacharComoPasso(editor.view, tr);
+        editor.commands.focus();
+      } else if (poeEnunciado(o)) {
+        // Um passo só do Ctrl+Z (R27c).
+        const tr = porEnunciado(editor.state, { especie: especieDaOpcao(o)! });
         if (tr) despacharComoPasso(editor.view, tr);
         editor.commands.focus();
       } else if (o === "indice-remissivo") editor.chain().focus().insertContent({ type: NO_DO_INDICE, attrs: { lista: "todos", remissivas: [] } }).run();
@@ -1274,6 +1286,7 @@ export default function Editor({
         {colunaDeIcones}
       </div>
       <MenuDeBlocos controle={controle} editor={editor} />
+      {editor && <MenuDoEnunciado controle={controle} editor={editor} titulos={titulos} />}
       <ListaDoArroba controle={arroba} previa={previaNoLugar(editor ? () => ({ modo: "inserir", de: editor.state.selection.from, ate: editor.state.selection.from }) : null)} referenciaDaNota={listas.referenciaDaNota} nomeDaNorma={nomeDaNorma} />
       <ListaDoArroba controle={outraObra} previa={previaDaCitacao} referenciaDaNota={listas.referenciaDaNota} nomeDaNorma={nomeDaNorma} />
       <MenuDaReferenciaCruzada controle={listaDaReferencia} />
@@ -1684,6 +1697,9 @@ function itensDaBarra(tipos: TipoDeBloco[], naSeta: string | null, atual: string
 
 // ---------------------------------------------------------------------------
 // A lista da referência cruzada: o que o texto tem para apontar, embaixo do cursor.
+
+/** O que entra no meio de uma frase, também no nome de um enunciado (R27c). */
+const DA_FRASE: ReadonlySet<PedidoDeInsercao> = new Set<PedidoDeInsercao>(["citacao", "equacao", "nota", "referencia", "marcar-no-indice", "marcar-idioma"]);
 
 const ICONE_DO_ALVO: Record<AlvoDaReferencia["tipo"], NomeDeIcone> = { figura: "figura", parte: "figura", tabela: "tabela", equacao: "equacao", enunciado: "enunciado", item: "lista-em-sequencia", titulo: "titulos", apendice: "apendice", anexo: "anexo" };
 

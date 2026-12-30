@@ -12,6 +12,7 @@ import type { ModeloResolvido } from "../modelos/tipos";
 import { temConteudo } from "../percurso/titulos";
 import { equacaoAberta } from "./equacao-aberta";
 import { abrirAFormulaEm, codigoDaFormula, semFormulaAqui } from "./equacoes-no-texto";
+import { marcasDaCaixa, naMesmaCaixa } from "./enunciado";
 import { despacharComoPasso } from "./historico-unico";
 import { modeloDoTexto } from "./numeros-das-equacoes";
 
@@ -20,7 +21,7 @@ export function equacaoNoCursor(estado: EditorState, modelo: ModeloResolvido | n
   const { selection, schema, doc } = estado;
   const { [NO_DA_FORMULA]: formula, [NO_DA_EQUACAO]: equacao } = schema.nodes;
   if (!formula) return null;
-  const nova = (codigo: string, antes?: NoPM | null) => equacao.create({ ...(modelo ? atributosDaEquacao(equacaoNova(modelo, codigo)) : { formula: codigo }), ...(antes?.attrs.deitada ? { deitada: true } : {}) });
+  const nova = (codigo: string, antes?: NoPM | null) => equacao.create({ ...(modelo ? atributosDaEquacao(equacaoNova(modelo, codigo)) : { formula: codigo }), ...marcasDaCaixa(antes) });
   const tr = estado.tr;
   const { $from, $to } = selection;
   const naFrase = selection instanceof TextSelection && $from.sameParent($to) && !semFormulaAqui($from);
@@ -85,7 +86,7 @@ export function emLinhaPropria(estado: EditorState, pos: number, modelo: ModeloR
   };
   const antes = cortar(0, $pos.parentOffset);
   const depois = cortar($pos.parentOffset + no.nodeSize, parent.content.size);
-  const equacao = schema.nodes[NO_DA_EQUACAO].create({ ...(modelo ? atributosDaEquacao(equacaoNova(modelo, formula)) : { formula }), ...(parent.attrs.deitada ? { deitada: true } : {}) });
+  const equacao = schema.nodes[NO_DA_EQUACAO].create({ ...(modelo ? atributosDaEquacao(equacaoNova(modelo, formula)) : { formula }), ...marcasDaCaixa(parent) });
   const blocos = [...(antes ? [antes] : []), equacao, ...(depois ? [depois] : [])];
   const inicio = $pos.before(1);
   const tr = estado.tr.replaceWith(inicio, $pos.after(1), blocos);
@@ -114,7 +115,7 @@ export function naFrase(estado: EditorState, pos: number): { tr: Transaction; po
   const no = doc.nodeAt(pos);
   if (!no || !schema.nodes[NO_DA_FORMULA]) return null;
   const $pos = doc.resolve(pos);
-  const paragrafo = (x: NoPM | null | undefined) => (x?.type.name === "paragraph" && !!x.attrs.deitada === !!no.attrs.deitada ? x : null);
+  const paragrafo = (x: NoPM | null | undefined) => (x?.type.name === "paragraph" && naMesmaCaixa(x, no) ? x : null);
   const acima = paragrafo($pos.nodeBefore);
   const abaixo = paragrafo(doc.resolve(pos + no.nodeSize).nodeAfter);
   const juntarAbaixo = abaixo && abaixo.content.size && (continuaAFrase(trechosDoNo(abaixo)) || !acima?.content.size);
@@ -132,7 +133,7 @@ export function naFrase(estado: EditorState, pos: number): { tr: Transaction; po
     conteudo.push(...abaixo.content.content);
   }
   const base = acima ?? (juntarAbaixo ? abaixo : null);
-  const junto = base ? base.type.create(base.attrs, conteudo, base.marks) : schema.nodes.paragraph.create(no.attrs.deitada ? { deitada: true } : null, conteudo);
+  const junto = base ? base.type.create(base.attrs, conteudo, base.marks) : schema.nodes.paragraph.create(marcasDaCaixa(no), conteudo);
   const inicio = acima ? pos - acima.nodeSize : pos;
   const tr = estado.tr.replaceWith(inicio, pos + no.nodeSize + (juntarAbaixo ? abaixo.nodeSize : 0), junto);
   const novaPos = inicio + 1 + onde;
