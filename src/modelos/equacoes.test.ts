@@ -96,7 +96,7 @@ describe("o parágrafo depois da equação (R27a-2)", () => {
     expect(depois({ texto: "Água" })).toBe(false);
     expect(depois({ texto: "2 é par" })).toBe(false);
     expect(depois({ formula: "x" })).toBe(false);
-    expect(depois({ citacao: { tipo: "narrativa", obras: [{ referencia: "a" }] } } as Trecho, { texto: " mostrou" })).toBe(false);
+    expect(depois({ citacao: { tipo: "narrativa", obra: { referencia: "a" } } }, { texto: " mostrou" })).toBe(false);
     expect(depois(ref("eq-x"), { texto: " vale" })).toBe(false);
   });
 

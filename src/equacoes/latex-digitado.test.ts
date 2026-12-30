@@ -9,7 +9,7 @@ import { comandoCompleto } from "./procurar";
 
 /** Digita o código, como a tela faz. Devolve o que ficou e, entre colchetes, o que cada tecla mostrou de errado. */
 function digitar(codigo: string, d = new LatexDigitado()) {
-  let busca: string | null = null;
+  let busca = null as string | null;
   const recusadas: string[] = [];
   const tecla = (c: string) => {
     if (c === "\\") busca = "\\";
