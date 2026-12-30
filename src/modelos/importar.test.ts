@@ -62,7 +62,7 @@ describe("os dados da instituição no modelo (decisão 5)", () => {
   const m = daUniversidade();
 
   it("ficam no arquivo do modelo (versão 4), com a logo inteira, e voltam iguais", () => {
-    expect(VERSAO_DO_ARQUIVO_DE_MODELO).toBe(22);
+    expect(VERSAO_DO_ARQUIVO_DE_MODELO).toBe(23);
     const json = JSON.parse(escreverArquivoDeModelo(m));
     expect(json.modelo.dadosDaInstituicao).toEqual({ instituicao: "Universidade Y", curso: "Psicologia", cidade: "Itajaí", logo: LOGO });
     const lido = lerArquivoDeModelo(escreverArquivoDeModelo(m));
@@ -107,7 +107,7 @@ describe("os dados da instituição no modelo (decisão 5)", () => {
     const r = resolvidoDe(m)(m.identificacao.id);
     const t = trabalhoNovo({ dados: { ...documentoVazio().dados, titulo: "Teste", autores: ["Ana"] }, resumo: null }, r);
     const texto = escreverArquivo(t);
-    expect(JSON.parse(texto).versao).toBe(60);
+    expect(JSON.parse(texto).versao).toBe(61);
     expect(JSON.parse(texto).modelo.dadosDaInstituicao.logo.id).toBe(LOGO.id);
     expect(JSON.parse(texto).documento.imagens).toEqual([]);
     const lido = lerArquivo(texto, () => undefined);
@@ -410,6 +410,20 @@ describe("o modelo da turma, da versão 21 do .apudmodelo (R27a-1)", () => {
     const lido = lerArquivoDeModelo(escreverArquivoDeModelo(m));
     if (!lido.ok) throw new Error(lido.erro);
     expect(lido.modelo.diferencas.get("equacoes")?.get("forma do número")?.texto).toBe("[1]");
+  });
+});
+
+describe("o modelo da turma, da versão 22 do .apudmodelo (R27a-2)", () => {
+  // O da 21, com as opções das equações da R27a-1 em uso, gravado antes de a R27a-2 subir a versão.
+  const texto = readFileSync(join(raiz, "src", "arquivos", "exemplos", "abnt-da-turma-versao-22.apudmodelo"), "utf8");
+
+  it("abre como está, com o recuo depois da equação da ABNT de agora, e volta igual", () => {
+    expect(JSON.parse(texto).versao).toBe(22);
+    const lido = lerArquivoDeModelo(texto);
+    if (!lido.ok) throw new Error(lido.erro);
+    const equacoes = resolvidoDe(lido.modelo)(lido.modelo.identificacao.id).valores.get("equacoes");
+    expect(["forma do número", "na referência", "parágrafo depois da equação"].map((x) => equacoes?.get(x)?.texto)).toEqual(["[1]", "equação (3)", "sem recuo quando começa com letra minúscula"]);
+    expect(JSON.parse(escreverArquivoDeModelo(lido.modelo))).toEqual({ ...JSON.parse(texto), versao: VERSAO_DO_ARQUIVO_DE_MODELO });
   });
 });
 

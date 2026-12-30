@@ -4,10 +4,12 @@
 import type { Node as NoPM } from "@tiptap/pm/model";
 import { NodeSelection, TextSelection, type EditorState, type Transaction } from "@tiptap/pm/state";
 import type { EditorView } from "@tiptap/pm/view";
-import { atributosDaEquacao, NO_DA_EQUACAO, NO_DA_FORMULA } from "../documento/tiptap";
+import { atributosDaEquacao, equacaoDosAtributos, NO_DA_EQUACAO, NO_DA_FORMULA, trechosDoNo } from "../documento/tiptap";
 import { formulaVazia, lerFormula } from "../equacoes/ler";
-import { equacaoNova } from "../modelos/equacoes";
+import { continuaAFrase } from "../documento/equacao";
+import { equacaoNova, modeloSemRecuo, semRecuoDepoisDaEquacao } from "../modelos/equacoes";
 import type { ModeloResolvido } from "../modelos/tipos";
+import { temConteudo } from "../percurso/titulos";
 import { equacaoAberta } from "./equacao-aberta";
 import { abrirAFormulaEm, codigoDaFormula, semFormulaAqui } from "./equacoes-no-texto";
 import { despacharComoPasso } from "./historico-unico";
@@ -91,10 +93,19 @@ export function emLinhaPropria(estado: EditorState, pos: number, modelo: ModeloR
   return { tr: tr.setSelection(NodeSelection.create(tr.doc, novaPos)), pos: novaPos };
 }
 
-/** O parágrafo de baixo continua a frase: começa com letra minúscula ou com pontuação. */
-export function continuaAFrase(texto: string): boolean {
-  const c = [...texto.trimStart()][0] ?? "";
-  return /^[,.;:)!?]$/.test(c) || (c !== c.toUpperCase() && c === c.toLowerCase());
+/**
+ * O modelo como vale no bloco número `indice` do texto: num parágrafo que perde o recuo por vir depois de uma equação, com ele em
+ * "nenhum". Assim o ⚙ mostra o que sai no PDF, e o "Sim" da pessoa fica guardado neste parágrafo.
+ */
+export function modeloNoBloco(doc: NoPM, indice: number, modelo: ModeloResolvido): ModeloResolvido {
+  const no = doc.maybeChild(indice);
+  if (no?.type.name !== "paragraph") return modelo;
+  const naoSai = (x: NoPM) => (x.type.name === "paragraph" ? !temConteudo(trechosDoNo(x)) : x.type.name === NO_DA_EQUACAO && formulaVazia(codigoDaFormula(x)));
+  let i = indice - 1;
+  while (i >= 0 && naoSai(doc.child(i))) i--;
+  if (i < 0 || doc.child(i).type.name !== NO_DA_EQUACAO) return modelo;
+  const blocos = [equacaoDosAtributos(doc.child(i).attrs), { tipo: "paragrafo" as const, trechos: trechosDoNo(no) }];
+  return semRecuoDepoisDaEquacao(blocos, modelo).size ? modeloSemRecuo(modelo) : modelo;
 }
 
 /** "Pôr na frase": a equação entra no fim do parágrafo de cima, e o de baixo se junta, se continua a frase. */
@@ -106,7 +117,7 @@ export function naFrase(estado: EditorState, pos: number): { tr: Transaction; po
   const paragrafo = (x: NoPM | null | undefined) => (x?.type.name === "paragraph" && !!x.attrs.deitada === !!no.attrs.deitada ? x : null);
   const acima = paragrafo($pos.nodeBefore);
   const abaixo = paragrafo(doc.resolve(pos + no.nodeSize).nodeAfter);
-  const juntarAbaixo = abaixo && abaixo.content.size && (continuaAFrase(abaixo.textContent) || !acima?.content.size);
+  const juntarAbaixo = abaixo && abaixo.content.size && (continuaAFrase(trechosDoNo(abaixo)) || !acima?.content.size);
   const formula = schema.nodes[NO_DA_FORMULA].create({ formula: codigoDaFormula(no) });
   const conteudo: NoPM[] = [];
   let onde = 0;

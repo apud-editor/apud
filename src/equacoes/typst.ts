@@ -532,10 +532,15 @@ export function ajudasDaFormula({ fonte, matematica }: Pick<AjudasDasEquacoes, "
   ];
 }
 
+/** Até quantas linhas a equação não se divide entre duas páginas. */
+const LINHAS_INTEIRAS = 4;
+
 /**
  * A equação em linha própria. Cada linha dela é uma linha de texto que não se parte, com as células no lugar que o alinhamento
  * pede; entre duas linhas, a página pode acabar.
  *
+ * - Até quatro linhas, a equação vai inteira para a página seguinte. Nas maiores, ficam pelo menos duas linhas de cada lado
+ *   (R27a-2). É a linha que segura a seguinte (`sticky`), e não o bloco inteiro: a mais alta que a página continua se dividindo.
  * - A equação fica no centro da largura toda, como no LaTeX. Se o número encostaria nela, ela anda para o lado; se nem assim os
  *   dois cabem, o número desce para baixo dela; e se nem sozinha ela cabe, encolhe até caber e deixa a marca do aviso.
  * - O número só do conjunto fica no meio da altura. Quando a equação passa de uma página (ou coluna) para a outra, na última linha:
@@ -583,9 +588,11 @@ ${
     if escala < 1 [#metadata(bloco) <apud-equacao-larga>]
     // O número não é uma linha do texto: a numeração das linhas não o conta.
     let sozinho(n) = { set par.line(numbering: none); n }
-    let embaixo(n) = block(width: 100%, above: entre, below: 0pt, breakable: false, align(${lado}, sozinho(n)))
+    let embaixo(n, presa) = block(width: 100%, above: entre, below: 0pt, breakable: false, sticky: presa, align(${lado}, sozinho(n)))
     for (k, l) in linhas.enumerate() {
       let ultima = k == linhas.len() - 1
+      // A linha que fica na mesma página que a seguinte.
+      let presa = not ultima and (linhas.len() <= ${LINHAS_INTEIRAS} or k == 0 or k == linhas.len() - 2)
       let formula = box(width: larguras.at(k) + 0.01pt, math.equation(block: false, alt: l.codigo, {
         for (i, c) in l.celulas.enumerate() { h(vaos.at(k).at(i)); c.body }
       }))
@@ -606,7 +613,7 @@ ${
       // O número que a linha leva: o dela ou, se a equação se partiu, o do conjunto.
       let da-linha = if junto { n } else if no-conjunto { juntas((sim, _) => if not sim { sozinho(numero) }) }
       let espaco-dele = if junto { dos-numeros.at(k) } else if no-conjunto { do-conjunto } else { 0pt }
-      block(width: 100%, above: if k == 0 { 0pt } else { entre }, below: 0pt, breakable: false, sticky: desce, {
+      block(width: 100%, above: if k == 0 { 0pt } else { entre }, below: 0pt, breakable: false, sticky: desce or presa, {
         place(top + left)[#metadata(k)#label(marca + "-" + str(k))]
         if no-conjunto {
           juntas((sim, caminho) => if sim { sozinho(place(top + ${lado}, dy: (altura - caminho) / 2 - 0.55em, numero)) })
@@ -615,8 +622,8 @@ ${
         conteudo
         ${numeroNaEsquerda ? "" : "if da-linha != none { h(1fr); box(width: espaco-dele, da-linha) }"}
       })
-      if n != none and not junto { embaixo(n) }
-      if ultima and numero != none and not conjunto-ao-lado { embaixo(numero) }
+      if n != none and not junto { embaixo(n, presa) }
+      if ultima and numero != none and not conjunto-ao-lado { embaixo(numero, false) }
     }
   })
 })`;

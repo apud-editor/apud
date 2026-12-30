@@ -3,10 +3,25 @@
 // em modelos/equacoes.ts.
 
 import { lerFormula } from "../equacoes/ler";
-import type { Equacao, LinhaDaEquacao } from "./modelo";
+import { ehFormula, ehTexto, type Equacao, type LinhaDaEquacao, type Trecho } from "./modelo";
 
 /** O começo do código das equações e das linhas delas: por ele, a referência cruzada sabe dizer o que foi apagado. */
 export const CODIGO_DA_EQUACAO = "eq-";
+
+/**
+ * O parágrafo continua a frase da equação de cima ("onde x é…", ", com a > 0"): começa com letra minúscula ou com a pontuação
+ * dela. A fórmula do começo não conta ("$x$ é…"): vale a primeira letra depois dela. O que começa com uma citação, uma
+ * referência ou uma nota é uma frase nova.
+ */
+export function continuaAFrase(trechos: readonly Trecho[]): boolean {
+  for (const t of trechos) {
+    if (ehFormula(t)) continue;
+    if (!ehTexto(t)) return false;
+    const c = [...t.texto.trimStart()][0];
+    if (c !== undefined) return /^[,.;:)!?]$/.test(c) || (c !== c.toUpperCase() && c === c.toLowerCase());
+  }
+  return false;
+}
 
 /** O que se guarda das linhas, sem as do fim que não guardam nada. */
 export function semLinhasVazias(linhas: readonly LinhaDaEquacao[]): LinhaDaEquacao[] {

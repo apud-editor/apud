@@ -55,6 +55,20 @@
   border-color: var(--moldura-do-bloco);
   background: var(--marcado);
 }
+/* Achada pelo Localizar: a marca fica na fórmula, e não na faixa inteira. */
+.texto > .equacao.achado,
+.texto > .equacao.achado.achado-atual {
+  outline: none;
+  background: none;
+}
+.texto > .equacao.achado .eq-desenho {
+  border-radius: var(--canto-4);
+  background: var(--achado);
+}
+.texto > .equacao.achado-atual .eq-desenho {
+  outline: 1px solid var(--achado-contorno);
+  background: var(--achado-atual);
+}
 /* A fórmula no centro da linha e o número na ponta: os dois lados têm a mesma largura enquanto a fórmula deixa. */
 .eq-linha {
   display: grid;
@@ -143,11 +157,6 @@ button.eq-numero[data-sem-numero] {
 .texto.ProseMirror-focused > .equacao.bloco-selecionado:not(.quebra),
 .texto > .equacao.aberta {
   box-shadow: none;
-}
-/* No modo foco, a fórmula em que se escreve é a frase do cursor. */
-.texto.modo-foco :is(.equacao, .formula).aberta {
-  color: var(--texto);
-  scroll-margin-block: 20vh;
 }
 .formula.aberta {
   box-sizing: border-box;

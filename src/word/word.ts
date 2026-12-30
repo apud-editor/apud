@@ -79,10 +79,10 @@ import {
   termosEmOrdem,
 } from "../documento/modelo";
 import { linhasDoCodigo } from "../documento/equacao";
-import { formaDasEquacoes, numerarEquacoes, numeroNaEquacao } from "../modelos/equacoes";
+import { formaDasEquacoes, numerarEquacoes, numeroNaEquacao, semRecuoDepoisDaEquacao } from "../modelos/equacoes";
 import { entradasDoIndice, etiquetasDoIndice } from "../documento/indice";
 import { letrasDasPartes } from "../documento/partes";
-import { formaResolvida, mesmaMedida, type FormaResolvida, type Medida } from "../forma";
+import { formaResolvida, mesmaMedida, SEM_RECUO, type FormaResolvida, type Medida } from "../forma";
 import {
   cabecalhoComTituloCurto,
   sobrenomeNoCabecalho,
@@ -403,6 +403,7 @@ function montar(
   const numeros = numerarIlustracoes(doTexto, modelo);
   const equacoes = new Map(numerarEquacoes(doTexto, modelo).map((n) => [n.bloco, n]));
   const formaDasEquacoesDoModelo = formaDasEquacoes(modelo);
+  const semRecuo = semRecuoDepoisDaEquacao(doTexto, modelo);
   const alvos = alvosDoTrabalho(doc, modelo);
   const ordemDaIlustracao = new Map(numeros.map((n, k) => [n.bloco, k + 1]));
   const notas = new NotasDoWord(forma.notas, paginas, continua);
@@ -916,7 +917,7 @@ function montar(
       }
       case "paragrafo": {
         if (!temConteudo(b.trechos)) break;
-        por(paragrafoParaWord(b.trechos, b.excecoes));
+        por(paragrafoParaWord(b.trechos, b.excecoes, semRecuo.has(b)));
         break;
       }
       case "lista":
@@ -1271,8 +1272,10 @@ function montar(
   function paragrafoParaWord(
     trechos: Trecho[],
     excecoes: Excecoes | undefined,
+    semORecuo = false,
   ): ParagrafoDoWord {
-    const f = formaDoParagrafo(modelo, "paragrafo", excecoes);
+    const doModelo = formaDoParagrafo(modelo, "paragrafo", excecoes);
+    const f = semORecuo ? { ...doModelo, recuo: SEM_RECUO } : doModelo;
     const { antes, depois } = espacosDoParagrafo(modelo, { excecoes });
     const espacos = {
       ...(semEspaco(antes) ? {} : { before: espacoEmTwips(antes, forma) }),

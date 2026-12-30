@@ -1,7 +1,7 @@
 // O que cada linha de uma equação guarda, e como isso acompanha a linha quando a fórmula muda (R27a-1).
 
 import { describe, expect, it } from "vitest";
-import { comAFormula, comOCodigo, linhasDoCodigo } from "./equacao";
+import { comAFormula, comOCodigo, comONumeroNaLinha, continuaAFrase, linhasDoCodigo } from "./equacao";
 import type { Equacao } from "./modelo";
 
 const TRES = "a &= 1 \\\\ b &= 2 \\\\ c &= 3";
@@ -45,4 +45,17 @@ it("o código de quem é apontada entra na equação ou na linha, sem mexer no r
 it("as quebras de dentro de uma matriz ou de um sistema não são linhas da equação", () => {
   expect(linhasDoCodigo("A = \\begin{pmatrix}1&2\\\\3&4\\end{pmatrix} \\\\ B = 2")).toHaveLength(2);
   expect(linhasDoCodigo("\\frac{a")).toEqual(["\\frac{a"]);
+});
+
+it("tirar e devolver o número de uma linha não mexe nas outras nem na referência dela (R27a-2)", () => {
+  const sem = comONumeroNaLinha(naTerceira, 2, false);
+  expect(sem.linhas).toEqual([{}, { semNumero: true }, { id: "eq-c", semNumero: true }]);
+  expect(comONumeroNaLinha(sem, 2, true)).toEqual(naTerceira);
+  expect(comONumeroNaLinha(equacao({ linhas: [{ semNumero: true }] }), 0, true)).toEqual(equacao());
+});
+
+it("o parágrafo que continua a frase depois da equação (R27a-2)", () => {
+  const formula = { formula: "x" };
+  for (const continua of [[{ texto: "onde x é" }], [{ texto: ", com x" }], [formula, { texto: " é a média" }]]) expect(continuaAFrase(continua)).toBe(true);
+  for (const nova of [[{ texto: "Onde x é" }], [formula, { texto: " É" }], [{ texto: "2 casos" }]]) expect(continuaAFrase(nova)).toBe(false);
 });

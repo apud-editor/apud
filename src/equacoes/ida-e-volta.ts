@@ -336,7 +336,15 @@ export function paraAPeca(codigo: string): string {
   return escrever(entrar(l));
 }
 
-function sair(l: readonly Pedaco[], comLinhas: boolean): Pedaco[] {
+/** Como a pessoa escrevia o que se escreve de dois jeitos. */
+interface Jeito {
+  /** A linha da derivada: `x'`, e não `x^{\prime}`. */
+  comLinhas: boolean;
+  /** Uma matriz com células em branco. */
+  comBrancas: boolean;
+}
+
+function sair(l: readonly Pedaco[], jeito: Jeito): Pedaco[] {
   const saida: Pedaco[] = [];
   for (let i = 0; i < l.length; i++) {
     const p = l[i];
@@ -345,7 +353,7 @@ function sair(l: readonly Pedaco[], comLinhas: boolean): Pedaco[] {
       continue;
     }
     if (p.tipo === "grupo") {
-      const dentro = sair(p.dentro, comLinhas);
+      const dentro = sair(p.dentro, jeito);
       const antes = [...l.slice(0, i)].reverse().find((x) => !ehEspaco(x));
       const primeiro = dentro[0];
       // Ela fecha entre chaves o que vem depois de um `\displaystyle`, e o "=" de lá perderia o espaço dele.
@@ -356,7 +364,7 @@ function sair(l: readonly Pedaco[], comLinhas: boolean): Pedaco[] {
       continue;
     }
     if (p.tipo === "ambiente") {
-      const linhas = p.linhas.map((celulas) => celulas.map((c) => semPontas(sair(c, comLinhas))));
+      const linhas = p.linhas.map((celulas) => celulas.map((c) => semPontas(sair(c, jeito))));
       if (p.nome === LINHAS_DO_LIMITE) {
         saida.push(sinal("\\substack"), grupo(linhas.flatMap((c, n) => [...(n ? [sinal("\\\\")] : []), ...c.flat()])));
         continue;
@@ -364,7 +372,9 @@ function sair(l: readonly Pedaco[], comLinhas: boolean): Pedaco[] {
       // Na linha curta a peça põe as colunas que faltam. Numa matriz elas contam; numa conta e num sistema, não.
       if (p.nome === "aligned" || p.nome === "cases" || p.nome === "dcases" || p.nome === "rcases")
         for (const celulas of linhas) while (celulas.length > 1 && celulaVazia(celulas[celulas.length - 1])) celulas.pop();
-      saida.push({ ...p, linhas });
+      // A caixa que ficou vazia numa célula (R27a-2): `{}`, e não a célula em branco, que é como se escreve uma matriz com buracos.
+      const comCaixa = !jeito.comBrancas && p.nome !== "aligned" && p.nome !== "gathered";
+      saida.push({ ...p, linhas: comCaixa ? linhas.map((celulas) => celulas.map((c) => (c.length ? c : [grupo([])]))) : linhas });
       continue;
     }
     if (p.s === "\\class") {
@@ -372,7 +382,7 @@ function sair(l: readonly Pedaco[], comLinhas: boolean): Pedaco[] {
       const dentro = nome && argumento(l, nome.fim);
       if (nome && dentro) {
         const comando = COMANDO_DO_NEGRITO[escrever(nome.dentro)];
-        const conteudo = sair(dentro.dentro, comLinhas);
+        const conteudo = sair(dentro.dentro, jeito);
         if (comando) saida.push(sinal(comando), grupo(conteudo));
         else saida.push(...conteudo);
         i = dentro.fim - 1;
@@ -387,7 +397,7 @@ function sair(l: readonly Pedaco[], comLinhas: boolean): Pedaco[] {
         // Sozinha no grupo, a chave de fora já é a caixa.
         const sozinha = l.every((x, n) => (n >= i && n < a.fim) || ehEspaco(x));
         if (vazia(a.dentro)) saida.push(...(sozinha ? [] : [grupo([])]));
-        else saida.push(...sair(a.dentro, comLinhas));
+        else saida.push(...sair(a.dentro, jeito));
         i = a.fim - 1;
         continue;
       }
@@ -422,7 +432,7 @@ function sair(l: readonly Pedaco[], comLinhas: boolean): Pedaco[] {
       }
       continue;
     }
-    if (p.s === "^" && comLinhas) {
+    if (p.s === "^" && jeito.comLinhas) {
       // `f^{\prime}` volta a ser `f'`. A peça põe as linhas da derivada no começo do expoente.
       const a = argumento(l, i + 1);
       const dentro = a ? semPontas(a.dentro) : [];
@@ -435,7 +445,7 @@ function sair(l: readonly Pedaco[], comLinhas: boolean): Pedaco[] {
         else if (!ehEspaco(q)) break;
       }
       if (a && linhas) {
-        const resto = sair(dentro.slice(j), comLinhas);
+        const resto = sair(dentro.slice(j), jeito);
         // Os sinais de derivada vêm antes do índice de baixo que a peça tenha escrito primeiro: `x_{1}'` se lê igual.
         saida.push(sinal("'".repeat(linhas)));
         if (resto.length) saida.push(sinal("^"), grupo(resto));
@@ -450,13 +460,17 @@ function sair(l: readonly Pedaco[], comLinhas: boolean): Pedaco[] {
 
 const celulaVazia = (c: readonly Pedaco[]): boolean => c.every((p) => ehEspaco(p) || (p.tipo === "grupo" && !p.dentro.length));
 
+/** Uma matriz ou um sistema com uma célula sem nada. */
+const temBrancas = (l: readonly Pedaco[]): boolean =>
+  l.some((p) => (p.tipo === "grupo" ? temBrancas(p.dentro) : p.tipo === "ambiente" && !ALINHADOS.has(p.nome) && !CENTRADOS.has(p.nome) && p.linhas.some((x) => x.some((c) => vazia(c) || temBrancas(c)))));
+
 /**
  * O código que a peça devolveu, como ele se guarda no trabalho. `original`: o de antes, que diz como a pessoa escrevia o que se
- * escreve de dois jeitos (a linha da derivada, `x'` ou `x^{\prime}`).
+ * escreve de dois jeitos (a linha da derivada, `x'` ou `x^{\prime}`; a célula em branco ou `{}`).
  */
 export function daPeca(latex: string, original = ""): string {
   const comLinhas = !/\^\s*\{?\s*\\prime/.test(original) || original.includes("'");
-  return escrever(comChaves(semPontas(sair(partir(latex), comLinhas))));
+  return escrever(comChaves(semPontas(sair(partir(latex), { comLinhas, comBrancas: temBrancas(partir(original)) }))));
 }
 
 const QUANTAS_CHAVES: Readonly<Record<string, number>> = { "\\frac": 2, "\\dfrac": 2, "\\tfrac": 2, "\\cfrac": 2, "\\binom": 2, "\\dbinom": 2, "\\tbinom": 2, "\\sqrt": 1 };

@@ -1022,7 +1022,14 @@
   "titulos.nivel5/titulos.nivel5/página nova",
   "titulos.nivel5/titulos.nivel5/tamanho",
   "titulos.nivel5/titulos.nivel5/texto depois",
-  "titulos.repetido/titulos.repetido/repetir no começo do texto"
+  "titulos.repetido/titulos.repetido/repetir no começo do texto",
+  "equacoes/equacoes/forma do número",
+  "equacoes/equacoes/na referência",
+  "equacoes/equacoes/equação nova",
+  "equacoes/equacoes/numeração",
+  "equacoes/equacoes/lado do número",
+  "equacoes/equacoes/alinhamento da equação",
+  "equacoes/equacoes/parágrafo depois da equação"
  ],
  "APA": [
   "a-fundo/pagina/imagem de fundo",
@@ -2047,6 +2054,13 @@
   "titulos.nivel5/titulos.nivel5/página nova",
   "titulos.nivel5/titulos.nivel5/tamanho",
   "titulos.nivel5/titulos.nivel5/texto depois",
-  "titulos.repetido/titulos.repetido/repetir no começo do texto"
+  "titulos.repetido/titulos.repetido/repetir no começo do texto",
+  "equacoes/equacoes/forma do número",
+  "equacoes/equacoes/na referência",
+  "equacoes/equacoes/equação nova",
+  "equacoes/equacoes/numeração",
+  "equacoes/equacoes/lado do número",
+  "equacoes/equacoes/alinhamento da equação",
+  "equacoes/equacoes/parágrafo depois da equação"
  ]
 }

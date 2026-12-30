@@ -617,6 +617,13 @@
 // (copiaDaVersao59), sem pergunta: o arquivo não tem equações, e as saídas são
 // as mesmas (os exemplos da 59 em src/arquivos/exemplos/).
 //
+// Versão 61 (parte R27a-2): o editor de equações. O documento não muda. A cópia
+// do modelo ganha o recuo do parágrafo depois da equação, no valor do Em branco
+// (copiaDaVersao60), sem pergunta: sem recuo quando ele começa com letra
+// minúscula ("onde x é…"). Num trabalho sem equação, as saídas são as mesmas;
+// num com equação, o parágrafo que continua a frase perde o recuo (os exemplos
+// da 60 em src/arquivos/exemplos/).
+//
 // Os arquivos das versões 1 a 4 são da versão de testes do Apud (a versão 1 do
 // programa) e não abrem mais (decisão do Francisco, 23/11/2026): são recusados
 // com uma mensagem clara e ficam como estão no disco. Arquivo de uma versão
@@ -727,7 +734,7 @@ import {
   copiaDaVersao25,
   copiaDaVersao26,
   copiaDaVersao27,
-  copiaDaVersao29, copiaDaVersao34, copiaDaVersao37, copiaDaVersao38, copiaDaVersao40, copiaDaVersao41, copiaDaVersao42, copiaDaVersao43, copiaDaVersao44, copiaDaVersao45, copiaDaVersao58, copiaDaVersao59, copiaDaVersao15, comARegraLigadaDa14a,
+  copiaDaVersao29, copiaDaVersao34, copiaDaVersao37, copiaDaVersao38, copiaDaVersao40, copiaDaVersao41, copiaDaVersao42, copiaDaVersao43, copiaDaVersao44, copiaDaVersao45, copiaDaVersao58, copiaDaVersao59, copiaDaVersao60, copiaDaVersao15, comARegraLigadaDa14a,
   ajustesDaVersao24,
   ajustesDaVersao43,
   separadoresDaVersao43,
@@ -752,7 +759,7 @@ import { fimDaAbertura } from "../documento/lista";
 import type { ModeloResolvido } from "../modelos/tipos";
 import { IDIOMAS_DO_APUD } from "../modelos/palavras-dos-idiomas";
 
-export const VERSAO_DO_ARQUIVO = 60;
+export const VERSAO_DO_ARQUIVO = 61;
 
 /** A primeira versão do arquivo na versão 2 do Apud. As anteriores são da versão de testes. */
 export const PRIMEIRA_VERSAO_DA_V2 = 5;
@@ -963,7 +970,9 @@ export function lerArquivo(texto: string, embutido: (nome: string) => ModeloReso
   const comAR26b = dados.versao < 59 ? copiaDaVersao58(comA3k1b, embutido("Em branco")) : comA3k1b;
   // Até a 59, sem as opções das equações (R27a-1): também com o valor do Em branco.
   const comAR27a = dados.versao < 60 ? copiaDaVersao59(comAR26b, embutido("Em branco")) : comAR26b;
-  const modelo = incompleta ? completarCopia(comAR27a, referenciaDaCopia(comAR27a, embutido)) : comAR27a;
+  // Até a 60, sem o recuo do parágrafo depois da equação (R27a-2): também com o valor do Em branco.
+  const comAR27a2 = dados.versao < 61 ? copiaDaVersao60(comAR27a, embutido("Em branco")) : comAR27a;
+  const modelo = incompleta ? completarCopia(comAR27a2, referenciaDaCopia(comAR27a2, embutido)) : comAR27a2;
   const lidos = conferirAjustes(dados.ajustes);
   if (!lidos) return { ok: false, erro: "as escolhas do trabalho estão estragadas" };
   const estilo = modelo.valores.get("citacoes")?.get("estilo csl")?.texto ?? "";

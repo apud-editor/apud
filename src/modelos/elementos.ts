@@ -194,6 +194,9 @@ export const FORMATOS_DA_DATA = ["por extenso", "numérico"] as const;
 /** De onde o número das figuras e tabelas parte: a contagem do trabalho todo ou a de cada capítulo (Figura 2.1). */
 export const NUMERACOES_DAS_ILUSTRACOES = ["sequência", "por capítulo"] as const;
 
+/** R27a-2: o recuo do parágrafo logo depois de uma equação. */
+export const RECUOS_DEPOIS_DA_EQUACAO = ["sem recuo quando começa com letra minúscula", "sempre com recuo", "sempre sem recuo"] as const;
+
 /** R27a-1: o número da equação entre parênteses ou colchetes, e o que a referência cruzada escreve. */
 export const FORMAS_DO_NUMERO_DA_EQUACAO = ["(1)", "[1]"] as const;
 export const FORMAS_NA_REFERENCIA_DA_EQUACAO = ["equação 3", "equação (3)"] as const;
@@ -664,7 +667,7 @@ export const ELEMENTOS: readonly DefinicaoDeElemento[] = [
     id: "equacoes",
     nome: "Equações",
     pai: "texto",
-    descricao: "As equações em linha própria: o número, o lugar dele e como o texto as cita.",
+    descricao: "As equações em linha própria: o número, o lugar dele, como o texto as cita e o parágrafo que vem depois.",
     propriedades: [
       opcoes("equação nova", opcao("com número", "sem número")),
       opcoes("numeração", opcao(...NUMERACOES_DAS_ILUSTRACOES)),
@@ -672,6 +675,7 @@ export const ELEMENTOS: readonly DefinicaoDeElemento[] = [
       opcoes("lado do número", opcao("direito", "esquerdo")),
       opcoes("alinhamento da equação", opcao("centralizada", "à esquerda")),
       montagem("na referência", opcao(...FORMAS_NA_REFERENCIA_DA_EQUACAO)),
+      opcoes("parágrafo depois da equação", opcao(...RECUOS_DEPOIS_DA_EQUACAO)),
       ...daNorma("equações, numeração"),
     ],
   },

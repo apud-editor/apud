@@ -102,7 +102,7 @@ describe("as linhas de cada elemento", () => {
   });
 
   it("um elemento sem painel é recusado com o motivo", () => {
-    expect(() => painelDoElemento(abnt, abnt, "equacoes")).toThrow("não tem painel");
+    expect(() => painelDoElemento(abnt, abnt, "idiomas")).toThrow("não tem painel");
   });
 });
 

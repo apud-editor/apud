@@ -37,6 +37,7 @@ import {
   type BlocoAjustavel,
   type Escrita,
 } from "./janelinha";
+import { modeloNoBloco } from "./por-equacao";
 import type { TitulosDoTrabalho } from "./titulos";
 import { COLUNAS_PARADAS } from "../telas/moldura/useColunasQueAndam";
 import { aoMudarDeTamanho, zoomDe } from "../pecas/zoom";
@@ -338,14 +339,17 @@ export function AjustesDoBloco({
     return () => window.clearTimeout(fim);
   }, [semMoldura, folha]);
 
+  // "Só este" lê e escreve pelo que vale neste bloco (o parágrafo depois de uma equação pode não ter recuo).
+  const doBloco = janela && modelo && janela.aplicarA === "este" ? modeloNoBloco(doc, janela.indice, modelo) : modelo;
+
   const escolher = (escrita: Escrita, todosEm?: string) => {
-    if (!janela || !bloco || !modelo) return;
+    if (!janela || !bloco || !doBloco) return;
     if (todosEm) {
       const r = aoMudarTodos(todosEm, escrita);
       return setJanela({ ...janela, erro: r.ok ? null : r.erro, avisos: r.ok ? r.avisos : [] });
     }
     if (janela.aplicarA === "este") {
-      const r = escreverSoEste(modelo, bloco, escrita);
+      const r = escreverSoEste(doBloco, bloco, escrita);
       if (!r.ok) return setJanela({ ...janela, erro: r.erro, avisos: [] });
       const no = editor.state.doc.child(janela.indice);
       // Um passo sozinho no Ctrl+Z (R6k-2), como as mudanças de "todos os iguais".
@@ -434,7 +438,7 @@ export function AjustesDoBloco({
       )}
       {lugarDoVao && noMais && <div className="linha-do-mais" aria-hidden="true" style={{ top: lugarDoVao.meio - 1.5, left: lugarDoVao.esquerda, width: lugarDoVao.largura }} />}
       {arrasto?.linha && <div className="linha-de-soltura" aria-hidden="true" style={{ top: arrasto.linha.top, left: arrasto.linha.left, width: arrasto.linha.largura }} />}
-      {janela && bloco && modelo && (
+      {janela && bloco && doBloco && (
         <JanelinhaDeAjustes
           nome={nomeDoBloco(bloco)}
           ancora={{
@@ -444,7 +448,7 @@ export function AjustesDoBloco({
             },
           }}
           devolverFoco={{ current: editor.view.dom as HTMLElement }}
-          linhas={linhasDoEngrenagem(linhasDaJanelinha(modelo, titulos.tipo, bloco, janela.aplicarA), bloco)}
+          linhas={linhasDoEngrenagem(linhasDaJanelinha(doBloco, titulos.tipo, bloco, janela.aplicarA), bloco)}
           aoEscolher={escolher}
           excecoes={edicao ? [] : excecoesDoBloco(bloco)}
           soEste={!edicao && janela.aplicarA === "este"}

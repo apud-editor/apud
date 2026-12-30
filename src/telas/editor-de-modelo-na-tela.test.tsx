@@ -120,7 +120,7 @@ describe("o índice “Regras do modelo”", () => {
     await abrir();
     const indice = document.querySelector(".em-indice")!;
     const assuntos = Array.from(indice.querySelectorAll(".em-assunto__titulo")).map((h) => h.querySelector("span:not(.em-numero)")?.textContent);
-    expect(assuntos).toEqual(["Página e texto", "Títulos", "Abertura", "Citações", "Ilustrações", "Notas", "Referências", "Depois do texto", "Idiomas"]);
+    expect(assuntos).toEqual(["Página e texto", "Títulos", "Abertura", "Citações", "Ilustrações", "Equações", "Notas", "Referências", "Depois do texto", "Idiomas"]);
     for (const h of Array.from(indice.querySelectorAll(".em-assunto__titulo"))) expect(h.querySelector("svg"), h.textContent ?? "").not.toBeNull();
     expect(indice.textContent).not.toMatch(/módulo/i);
     expect(indice.querySelector(".em-ponto")).toBeNull();
