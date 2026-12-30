@@ -6,6 +6,7 @@
 import { describe, expect, it } from "vitest";
 import { carregarNorma, comoNaNorma, documentoDeProva } from "../../../scripts/prova-lib";
 import { normaDaProvaDeFisica, provaDeFisicaNoWord, trabalhoDeFisica } from "../../../scripts/prova-de-fisica";
+import { textoDe } from "../../documento/lista";
 import type { Bloco, Documento, Equacao } from "../../documento/modelo";
 import { FORMULAS, noWord } from "../../equacoes/exemplos/formulas";
 import { mesmaFormula } from "../../equacoes/ida-e-volta";
@@ -105,7 +106,7 @@ describe("o trabalho de Física", () => {
   };
 
   it("volta do Word com as equações no lugar, os números e as referências", async () => {
-    const antes = trabalhoDeFisica(normaDaProvaDeFisica()).blocos;
+    const antes = textoDe(trabalhoDeFisica(normaDaProvaDeFisica()));
     const r = await abrir("fisica.docx", await provaDeFisicaNoWord());
     const [a, b] = [equacoesDe(antes), equacoesDe(r.trazido.blocos)];
     expect(b.map((e) => e.numeracao ?? "uma")).toEqual(a.map((e) => e.numeracao ?? "uma"));

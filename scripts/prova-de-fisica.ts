@@ -232,7 +232,7 @@ export async function provaDeFisicaNoWord(fonte = "Times New Roman"): Promise<Ui
   const imagens = await Promise.all(
     doc.imagens.map(async (im): Promise<Imagem> => {
       const desenho = await loadImage(Buffer.from(im.dados, "base64"));
-      const tela = createCanvas(im.largura * 2, im.altura * 2);
+      const tela = createCanvas((im.largura ?? desenho.width) * 2, (im.altura ?? desenho.height) * 2);
       tela.getContext("2d").drawImage(desenho, 0, 0, tela.width, tela.height);
       return { ...im, formato: "png", dados: tela.toBuffer("image/png").toString("base64"), nome: `${im.id}.png` };
     }),
