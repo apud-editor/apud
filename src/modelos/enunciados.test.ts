@@ -5,6 +5,7 @@ import { strFromU8, unzipSync } from "fflate";
 import { describe, expect, it } from "vitest";
 import { lerPdf, linhas } from "../../scripts/pdf-de-teste";
 import { carregarNorma } from "../../scripts/prova-lib";
+import { normaDaProvaDeMatematica, trabalhoDeMatematica } from "../../scripts/prova-de-matematica";
 import { enunciado, eq, h, lista, normaDosTeoremas, p, semNumero, t, trabalhoDosTeoremas } from "../../scripts/prova-de-teoremas";
 import { documentoParaTypstComLista } from "../conversor/com-lista";
 import { comOsEnunciadosCertos, enunciadosDoTexto } from "../documento/enunciados";
@@ -332,6 +333,35 @@ describe("o trabalho de prova, com os números do LaTeX", () => {
     const d = trabalhoDosTeoremas(normaDosTeoremas());
     expect(enunciadosDoTexto(textoDe(d))).toHaveLength(DO_LATEX.length);
   });
+});
+
+describe("o trabalho de prova de Matemática, com os números do PDF do LaTeX", () => {
+  // testes/equacoes/prova-2-matematica.tex, e o PDF que o LaTeX fez dele, ao lado. Os rótulos e, no meio deles, o que cada referência diz.
+  const NA_ORDEM = [
+    "Definição 1.1 (Espaço métrico).", "Definição 1.2.", "(1.1)", "Definição 1.3.", "Exemplo 1.4.", "Lema 2.1.", "Demonstração.", "Teorema 2.2 (Banach, 1922).", "Demonstração do teorema 2.2.", "item (iii) da definição 1.1, e pelo lema 2.1,",
+    "(2.1)", "(2.2)", "a cota (2.2) mostra", "satisfaz (1.1).", "Corolário 2.3 (Estimativas do erro).", "Nas condições do teorema 2.2,", "(2.3a)", "(2.3b)", "Demonstração. Para (2.3a),", "Para (2.3b), use a definição", "1.3:", "Observação.",
+    "Exemplo 3.1", "Tabela 1", "Figura 1", "a cota (2.3a)", "Proposição 3.2.", "Demonstração.", "O teorema 2.2 dá", "(3.1)",
+  ];
+  const junto = (x: string) => x.replace(/[\s*\\]/g, "");
+  /** Cada um aparece depois do anterior. */
+  const confere = (texto: string) => {
+    let de = 0;
+    for (const achado of NA_ORDEM) {
+      const i = junto(texto).indexOf(junto(achado), de);
+      expect(i, achado).toBeGreaterThanOrEqual(0);
+      de = i + 1;
+    }
+  };
+
+  it("no PDF, no Word e no Markdown", async () => {
+    const n = normaDaProvaDeMatematica();
+    const d = await trabalhoDeMatematica(n);
+    const paginas = await lerPdf({ doc: d, modelo: n.modelo, typst: documentoParaTypstComLista(d, n.modelo, { titulo: "Prova", csl: n.csl }) });
+    confere(paginas.slice(paginas.inicio).flatMap((x) => linhas(x).map((l) => l.texto)).join("\n"));
+    confere(documentoParaMarkdownComLista(d, n.modelo, { csl: n.csl }).texto.replace(/\\tag\{([^}]*)\}/g, "($1)"));
+    const xml = strFromU8(unzipSync(await documentoParaWordComLista(await trabalhoDeMatematica(n, true), n.modelo, { csl: n.csl }))["word/document.xml"]);
+    confere(xml.slice(xml.indexOf("Espaço métrico") - 3000).replace(/<w:instrText[^>]*>[^<]*<\/w:instrText>/g, "").replace(/<[^>]*>/g, ""));
+  }, 60_000);
 });
 
 it("ao abrir um arquivo, o rótulo fica na folha (em pé ou deitada) do primeiro bloco dele", () => {

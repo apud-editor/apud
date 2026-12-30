@@ -405,6 +405,8 @@ A etapa 7 não mudou código: entregou a lista dos problemas, com a prioridade. 
   - **duas listas encostadas dentro do mesmo enunciado** voltam do .docx como uma só (achado da revisão; não se sabe se já era assim fora dele);
   - **Backspace ou Delete ao lado de uma tabela** deu "Position NaN" no `prosemirror-tables`, só no jsdom (o navegador de mentira dos testes) e sem passar pelo código da R27c. Falta ver num Chrome;
   - **`scripts/medir-areas-de-clique.mjs`** não acha mais "Sobre o Apud" na tela de Trabalhos: a linha do roteiro precisa do nome de hoje;
+  - **para a R27e (tabelas):** uma fórmula curta numa célula ("2,61 × 10⁻¹") quebra no "×" quando a coluna é estreita; o LaTeX alarga a coluna. Aparece na tabela de `testes/equacoes/prova-2-matematica.tex`;
+  - **no Markdown, a lista em (i), (ii), (iii) sai como 1., 2., 3.,** como já saía a de letras, e a referência continua dizendo "item (iii)". O Markdown comum não tem outro marcador;
   - **não entraram, por decisão do prompt:** a lista de teoremas na Abertura, repetir um teorema com o mesmo número e os diagramas comutativos.
 - **A prova do pop-up "Anotar lendo" no Windows falhou uma vez** (na R27b, em 30/12/2026) e passou na segunda, com o mesmo programa: em 1 de 6, ao soltar a pastilha, um quadro da tela saiu sem ela. É de antes da R27b. A causa provável, não provada: em `src-tauri/src/recorte.rs` (`andar`), o lugar e o recorte da janela são dois pedidos separados ao Windows. Se falhar de novo, anote aqui quando e como.
 
@@ -716,7 +718,7 @@ O que só dá para testar no instalador. **Se você já conferiu algum, diga, e 
     2. O "=" está alinhado, e o número, na margem, nas contas com um número só e nas com um por linha?
     3. Ctrl+A e F9: os números e as referências continuam certos?
     4. Copiar uma equação do Word e colar no Apud: ela entra como equação?
-95. **Os teoremas no Word (R27c)** (`documentos/estado/R27c.md`). O Claude faz no seu computador, junto com os outros, quando você pedir, com os dois .docx de prova:
+95. **Os teoremas no Word (R27c)** (`documentos/estado/R27c.md`). O Claude faz no seu computador, junto com os outros, quando você pedir, com os três .docx de prova:
     1. O rótulo está em negrito, na mesma linha do texto, e o teorema em itálico, com os números e os parênteses retos?
     2. O □ está na margem direita da última linha, também quando ela está quase cheia ou cheia?
     3. Ctrl+A e F9: os números e as referências continuam certos?
