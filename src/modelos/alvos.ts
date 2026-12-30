@@ -20,7 +20,7 @@
 import { CODIGO_DA_EQUACAO, linhasDoCodigo } from "../documento/equacao";
 import { ehReferenciaCruzada, textosDosBlocos, textoSimples, trechosNaOrdemDeLeitura, type Bloco, type Documento, type Enunciado, type Equacao, type Figura, type ItemDeLista, type Lista, type ParteDepoisDoTexto, type ReferenciaCruzada, type Tabela, type TipoDeTrabalho, type Titulo, type Trecho } from "../documento/modelo";
 import { textoDe } from "../documento/lista";
-import { CODIGO_DO_ENUNCIADO, CODIGO_DO_ITEM } from "../documento/enunciados";
+import { CODIGO_DO_ENUNCIADO, CODIGO_DO_ITEM, todosOsItens } from "../documento/enunciados";
 import { letrasDasPartes, parteDeCadaBloco } from "../documento/partes";
 import { tituloDoComeco, tituloPorExtenso } from "../documento/titulo-do-comeco";
 import { nomeEntreAspas } from "../percurso/aspas";
@@ -53,6 +53,10 @@ export interface Alvo {
   rotulo?: Enunciado;
   /** O marcador como a lista o escreve ("a)"), quando a referência o encurta. */
   marcador?: string;
+  /** O item é de uma sub-lista: o número dele traz o de cima, e o campo do Word não o escreve assim. */
+  daSubLista?: true;
+  /** Não tem nada escrito e não sai na página: a referência não leva a lugar nenhum. */
+  naoSai?: true;
   /** O alvo existe, mas não se oferece: o item de uma lista que não é de um enunciado com número. */
   soPeloCodigo?: true;
   /** A posição do bloco no texto. */
@@ -277,37 +281,38 @@ function alvosDosEnunciados(blocos: Bloco[], modelo: ModeloResolvido): Alvo[] {
       const n = doRotulo.get(bloco);
       const palavra = noMeioDaFrase(palavraDoEnunciado(bloco, idioma), idioma);
       if (n?.numero !== undefined) saida.push({ bloco, ...comId(bloco.id), enunciado: {}, indice, texto: `${palavra} ${n.numero}`, numero: n.numero, numeroDoApud: true, titulo: comoSeAcha(n) });
-      else if (bloco.id) saida.push({ bloco, id: bloco.id, enunciado: { semNumero: true }, indice, texto: `[${palavra} sem número]`, titulo: n ? comoSeAcha(n) : "" });
+      else if (bloco.id) saida.push({ bloco, id: bloco.id, enunciado: { semNumero: true }, indice, texto: `[${palavra} sem número]`, titulo: n ? comoSeAcha(n) : "", ...(n ? {} : { naoSai: true as const }) });
       return;
     }
     if (bloco.tipo !== "lista") return;
     const n = doBloco.get(bloco);
-    if (!n && !bloco.itens.some((i) => i.id)) return;
+    if (!n && !todosOsItens(bloco.itens).some((i) => i.id)) return;
     const { moldes } = formaDaLista(modelo, bloco.excecoes);
-    const molde = bloco.sequencia ? moldes.emSequencia : moldes.semSequencia;
-    // Um item vazio não sai e não conta (a mesma conta do PDF).
-    let ordem = 0;
-    for (const i of bloco.itens) {
-      const temAlgo = [i.trechos, ...(i.maisParagrafos ?? [])].find((p) => p.some((t) => !("texto" in t) || t.texto.trim()));
-      if (!temAlgo) {
-        if (i.id) saida.push({ bloco, id: i.id, item: i, soPeloCodigo: true, indice, texto: ITEM_SEM_NUMERO, titulo: "" });
-        continue;
+    const daLista = bloco.sequencia ? moldes.emSequencia : moldes.semSequencia;
+    // Um item vazio não sai e não conta (a mesma conta do PDF). O da sub-lista ("b", dentro do "a", é "ab") só se acha pelo código.
+    const dosItens = (itens: readonly ItemDeLista[], deCima: string | undefined) => {
+      const molde = deCima === undefined ? daLista : (moldes.sub ?? daLista);
+      let ordem = 0;
+      for (const i of itens) {
+        const temAlgo = [i.trechos, ...(i.maisParagrafos ?? [])].find((p) => p.some((t) => !("texto" in t) || t.texto.trim()));
+        const titulo = temAlgo ? umaLinha(temAlgo) : "";
+        const marcador = temAlgo ? marcadorNoMolde(molde, ordem++).trim() : "";
+        const proprio = temAlgo && molde.tipo !== "sinal" ? marcadorNaReferencia(marcador) : undefined;
+        if (i.subitens?.length) dosItens(i.subitens, proprio ?? "");
+        if (proprio === undefined) {
+          if (i.id) saida.push({ bloco, id: i.id, item: i, soPeloCodigo: true, indice, texto: ITEM_SEM_NUMERO, titulo, ...(temAlgo ? {} : { naoSai: true as const }) });
+          continue;
+        }
+        const seOferece = n?.numero !== undefined && deCima === undefined;
+        if (!seOferece && !i.id) continue;
+        const numero = deCima ? `${deCima}${/\d$/.test(deCima) && /^\d/.test(proprio) ? "." : ""}${proprio}` : proprio;
+        const { especie } = n?.rotulo ?? {};
+        const doEnunciado = n && `${noMeioDaFrase(n.palavra, idioma)}${n.numero === undefined ? "" : ` ${n.numero}`}`;
+        const texto = !n || !especie ? `${item} ${numero}` : especie === "outro" ? `${doEnunciado}, ${item} ${numero}` : `${item} ${numero} ${de(especie)}${doEnunciado}`;
+        saida.push({ bloco, ...comId(i.id), item: i, ...(n ? { rotulo: n.rotulo } : {}), ...(marcador === numero ? {} : { marcador }), ...(deCima === undefined ? {} : { daSubLista: true as const }), ...(seOferece ? {} : { soPeloCodigo: true as const }), indice, texto, numero, titulo });
       }
-      const daVez = ordem++;
-      const titulo = umaLinha(temAlgo);
-      if (molde.tipo === "sinal") {
-        if (i.id) saida.push({ bloco, id: i.id, item: i, soPeloCodigo: true, indice, texto: ITEM_SEM_NUMERO, titulo });
-        continue;
-      }
-      const seOferece = n?.numero !== undefined;
-      if (!seOferece && !i.id) continue;
-      const marcador = marcadorNoMolde(molde, daVez).trim();
-      const numero = marcadorNaReferencia(marcador);
-      const { especie } = n?.rotulo ?? {};
-      const doEnunciado = n && `${noMeioDaFrase(n.palavra, idioma)}${n.numero === undefined ? "" : ` ${n.numero}`}`;
-      const texto = !n || !especie ? `${item} ${numero}` : especie === "outro" ? `${doEnunciado}, ${item} ${numero}` : `${item} ${numero} ${de(especie)}${doEnunciado}`;
-      saida.push({ bloco, ...comId(i.id), item: i, ...(n ? { rotulo: n.rotulo } : {}), ...(marcador === numero ? {} : { marcador }), ...(seOferece ? {} : { soPeloCodigo: true as const }), indice, texto, numero, titulo });
-    }
+    };
+    dosItens(bloco.itens, undefined);
   });
   return saida;
 }
@@ -355,7 +360,7 @@ export function alvosDoTrabalho(doc: Documento, modelo: ModeloResolvido): AlvosD
   const ehIlustracao = (b: BlocoApontado) => b.tipo === "figura" || b.tipo === "tabela";
   const ehSecao = (b: BlocoApontado) => !ehIlustracao(b) && b.tipo !== "equacao" && b.tipo !== "enunciado" && b.tipo !== "lista";
   const apontados = new Set(referencias.flatMap((r) => pelosIds.get(r.alvo)?.bloco ?? []));
-  const doEnunciado = (a: Alvo | undefined) => a?.item ?? (a?.bloco.tipo === "enunciado" ? a.bloco : undefined);
+  const doEnunciado = (a: Alvo | undefined) => (a?.naoSai ? undefined : (a?.item ?? (a?.bloco.tipo === "enunciado" ? a.bloco : undefined)));
   const enunciados = new Set(referencias.flatMap((r) => doEnunciado(pelosIds.get(r.alvo)) ?? []));
   return {
     daReferencia: (r) => ({ texto: textoDaReferenciaCruzada(pelosIds, r), alvo: pelosIds.get(r.alvo) }),

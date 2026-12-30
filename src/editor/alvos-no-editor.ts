@@ -6,7 +6,7 @@
 // num parágrafo não mexe em nenhum deles: enquanto eles são os mesmos, a conta de antes serve.
 
 import type { Node as NoPM } from "@tiptap/pm/model";
-import { blocoTemAlgo } from "../documento/enunciados";
+import { blocoTemAlgo, todosOsItens } from "../documento/enunciados";
 import { ARRUMACAO_DE_PARTIDA, especieDaFigura, type Bloco, type ReferenciaCruzada, type Trecho } from "../documento/modelo";
 import {
   blocosDoNo,
@@ -122,10 +122,14 @@ export function alvosDoEditor(doc: NoPM, titulos: TitulosDoTrabalho): AlvoNoEdit
   return alvosDasReferencias(blocos, titulos.modelo, titulos).map((a) => {
     const bloco = { pos: lugares[a.indice], no: doc.child(a.indice) };
     if (a.item && a.bloco.tipo === "lista") {
-      const qual = a.bloco.itens.indexOf(a.item);
-      let pos = bloco.pos + 1;
-      for (let i = 0; i < qual; i++) pos += bloco.no.child(i).nodeSize;
-      return { ...a, pos, no: bloco.no.child(qual) };
+      // Os itens na ordem em que se leem, os das sub-listas também: a mesma dos nós.
+      let falta = todosOsItens(a.bloco.itens).indexOf(a.item);
+      let achado = bloco;
+      bloco.no.descendants((no, desloc) => {
+        if (no.type.name === "listItem" && falta-- === 0) achado = { pos: bloco.pos + 1 + desloc, no };
+        return falta >= 0 && !no.isTextblock;
+      });
+      return { ...a, ...achado };
     }
     const { pos, no } = a.parte ? partesDaFigura(bloco.no, bloco.pos)[a.parte.posicao] : bloco;
     return { ...a, pos, no };
@@ -155,7 +159,7 @@ export class TextosDosAlvos {
     this.contados = contam;
     this.com = { modelo, tipo, titulo };
     // Sem ninguém para apontar, não há conta a fazer.
-    const alguem = contam.some((b) => ("id" in b && b.id) || (b.tipo === "figura" && b.partes?.some((p) => p.id)) || (b.tipo === "equacao" && b.linhas?.some((l) => l.id)) || (b.tipo === "lista" && b.itens.some((i) => i.id)));
+    const alguem = contam.some((b) => ("id" in b && b.id) || (b.tipo === "figura" && b.partes?.some((p) => p.id)) || (b.tipo === "equacao" && b.linhas?.some((l) => l.id)) || (b.tipo === "lista" && todosOsItens(b.itens).some((i) => i.id)));
     this.textos = alguem && modelo ? new Map([...alvosPeloId(alvosDasReferencias(blocos, modelo, titulos))].map(([id, a]) => [id, { texto: a.texto, ...(a.numero ? { numero: a.numero } : {}), ...(a.equacao?.semNumero || a.enunciado?.semNumero || (a.item && !a.numero) ? { semNumero: true as const } : {}) }])) : new Map();
     return this.textos;
   }

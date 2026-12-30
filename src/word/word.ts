@@ -1406,9 +1406,9 @@ function montar(
     const k = alvo.item && alvos.enunciadosApontados.get(alvo.item);
     const { numero, rotulo } = alvo;
     if (!k || !numero) return { texto };
-    // O campo do Word tira só o ponto do marcador: "a)" sairia com o parêntese, e por isso vai num link.
+    // O campo do Word tira só o ponto do marcador: "a)" sairia com o parêntese, e por isso vai num link; o item de uma sub-lista também.
     const marcador = marcadorDoItem(k);
-    const doItem = (antes: string): ReferenciaNoWord => ({ antes, texto: numero, ...(alvo.marcador?.endsWith(")") ? { link: marcador } : { campo: `REF ${marcador} \\r \\h` }) });
+    const doItem = (antes: string): ReferenciaNoWord => ({ antes, texto: numero, ...(alvo.daSubLista || alvo.marcador?.endsWith(")") ? { link: marcador } : { campo: `REF ${marcador} \\r \\h` }) });
     if (texto === numero) return doItem("");
     const doEnunciado = (t: string) => referenciaDoEnunciado(rotulo!, enunciados.numeros.find((n) => n.rotulo === rotulo)?.numero, t);
     if (rotulo?.especie === "outro") {

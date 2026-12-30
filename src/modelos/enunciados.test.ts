@@ -146,6 +146,32 @@ describe("a referência", () => {
     expect(textos([...teo("a", { id: "enu-a", comNumero: false })], ["enu-a", "enu-x", "item-x"])).toEqual(["[teorema sem número]", "[enunciado apagado]", "[item apagado]"]);
   });
 
+  it("o item que foi para uma sub-lista não vira “apagado”: diz o marcador dele com o de cima, ou que não tem número", async () => {
+    const com = (sub: string) => {
+      const { modelo } = normaDosTeoremas("Times New Roman", [["listas", "marcador em sequência", "1."], ["listas", "marcador da sub-lista", sub], ["enunciados", "numeração", "sequência"]]);
+      return alvosDoTrabalho(doc(blocos), modelo).daReferencia({ alvo: "item-3" }).texto;
+    };
+    const blocos = enunciado("teorema", { id: "enu-a" }, p("Vale:"), lista("um", { trechos: t("dois"), subitens: [{ trechos: t("aqui") }, { id: "item-3", trechos: t("este") }] }));
+    expect([com("igual ao da lista"), com("travessão")]).toEqual(["item 2.2 do teorema 1", "[item sem número]"]);
+    // E a referência leva a ele nas três saídas.
+    const texto = [...blocos, p("Ver @{item-3}.")];
+    expect((await pdf(texto)).flat().map((l) => l.texto).join("\n")).toMatch(/Ver \[item sem número\] ?\./);
+    expect(markdown(texto)).toContain("item sem número");
+    const comNumero = normaDosTeoremas("Times New Roman", [["listas", "marcador em sequência", "1."], ["listas", "marcador da sub-lista", "igual ao da lista"]]);
+    const xml = strFromU8(unzipSync(await documentoParaWordComLista(doc(texto), comNumero.modelo, { csl: comNumero.csl }))["word/document.xml"]);
+    const [, marcador] = /<w:hyperlink [^>]*w:anchor="(_apud_item_\d+)"[^>]*>(?:(?!<\/w:hyperlink>).)*2\.2/.exec(xml) ?? [];
+    expect(xml).toMatch(new RegExp(`w:name="${marcador}"`));
+  });
+
+  it("apontar um teorema vazio ou um item vazio não impede o PDF de sair", async () => {
+    const vazios: [Bloco[], string][] = [
+      [enunciado("teorema", { id: "enu-a" }, p("")), "@{enu-a}"],
+      [enunciado("teorema", {}, p("Vale:"), lista("um", { id: "item-1", trechos: [] })), "@{item-1}"],
+      [enunciado("teorema", {}, p("Vale:"), lista("um", { id: "item-1", trechos: [], subitens: [{ trechos: t("dentro") }] })), "@{item-1}"],
+    ];
+    for (const [blocos, alvo] of vazios) expect((await pdf([...blocos, p(`Ver ${alvo}.`)])).flat().map((l) => l.texto).join("\n"), alvo).toContain("sem número].");
+  });
+
   it("a lista do “#” oferece os que têm número, com o nome ou o começo do texto, e não os outros", () => {
     const blocos = comOsEnunciadosCertos([...teo("Todo x é y.", { nome: "Banach, 1922" }), ...enunciado("definicao", {}, p("Um espaço é bom.")), ...enunciado("lema", {}, eq("a=b")), ...dem("Óbvio."), lista("de fora")]);
     const alvos = alvosDasReferencias(blocos, norma().modelo, { tipo: "tcc", titulo: "" }).filter(alvoSeOferece);
@@ -306,4 +332,13 @@ describe("o trabalho de prova, com os números do LaTeX", () => {
     const d = trabalhoDosTeoremas(normaDosTeoremas());
     expect(enunciadosDoTexto(textoDe(d))).toHaveLength(DO_LATEX.length);
   });
+});
+
+it("ao abrir um arquivo, o rótulo fica na folha (em pé ou deitada) do primeiro bloco dele", () => {
+  const [rotulo, texto] = teo("a");
+  const folhas = (blocos: Bloco[]) => comOsEnunciadosCertos(blocos).map((b) => !!b.deitada);
+  expect(folhas([{ ...rotulo, deitada: true }, texto])).toEqual([false, false]);
+  expect(folhas([rotulo, { ...texto, deitada: true }])).toEqual([true, true]);
+  // O rótulo sozinho ganha um parágrafo na folha dele.
+  expect(folhas([{ ...rotulo, deitada: true }])).toEqual([true, true]);
 });

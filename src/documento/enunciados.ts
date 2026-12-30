@@ -60,7 +60,7 @@ export function enunciadosDoTexto(blocos: readonly Bloco[]): EnunciadoNoTexto[] 
 
 /**
  * Os blocos sem marca solta e sem rótulo sozinho: a marca que não tem rótulo acima sai, e o rótulo sem nenhum bloco ganha um
- * parágrafo vazio. O que a pessoa escreveu fica.
+ * parágrafo vazio. O que a pessoa escreveu fica. E o rótulo fica na folha (em pé ou deitada) do primeiro bloco dele.
  */
 export function comOsEnunciadosCertos(blocos: readonly Bloco[]): Bloco[] {
   const saida: Bloco[] = [];
@@ -72,6 +72,11 @@ export function comOsEnunciadosCertos(blocos: readonly Bloco[]): Bloco[] {
     const { noEnunciado, ...semMarca } = b;
     const dele: boolean = !!noEnunciado && aberto && !encerraOEnunciado(b.tipo);
     if (!dele) fechar();
+    const rotulo = saida.at(-1);
+    if (dele && rotulo?.tipo === "enunciado" && !rotulo.deitada !== !b.deitada) {
+      const { deitada: _, ...emPe } = rotulo;
+      saida[saida.length - 1] = b.deitada ? { ...emPe, deitada: true } : emPe;
+    }
     aberto = dele || b.tipo === "enunciado";
     saida.push(noEnunciado && !dele ? (semMarca as Bloco) : b);
   }

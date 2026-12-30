@@ -2,13 +2,14 @@
 // O teorema, a definição e a demonstração no editor (R27c): pôr, sair, tirar, mudar, e o enunciado que continua inteiro com o que se faça nele.
 
 import { Editor } from "@tiptap/core";
-import { AllSelection, EditorState, NodeSelection, TextSelection } from "@tiptap/pm/state";
+import { AllSelection, EditorState, NodeSelection, Plugin, TextSelection } from "@tiptap/pm/state";
 import type { DecorationSet } from "@tiptap/pm/view";
 import { afterEach, describe, expect, it } from "vitest";
 import { ESPECIES_DE_ENUNCIADO, type Bloco, type EspecieDeEnunciado } from "../documento/modelo";
 import { normaDosTeoremas } from "../../scripts/prova-de-teoremas";
 import { contarTrabalho } from "../documento/contagem";
 import { blocosDoEditor, editorDosBlocos } from "../documento/tiptap";
+import { alvosDoEditor } from "./alvos-no-editor";
 import { buscarBlocos } from "./blocos";
 import { CitacoesNoTexto, ControleDaJanela } from "./citacoes";
 import { colarPeloMenu } from "./colar";
@@ -635,4 +636,61 @@ describe("o que o programa inteiro sabe do enunciado", () => {
     const marcas = (plugin.props.decorations as (s: EditorState) => DecorationSet).call(plugin, estado).find();
     expect(marcas.map((m) => (m as unknown as { type: { attrs: Record<string, string> } }).type.attrs["data-marcador"])).toEqual(["a) ", "b) "]);
   });
+});
+
+describe("o rótulo e a folha deitada", () => {
+  /** A regra do enunciado e a da folha já se responderam para sempre, e o programa travava: acima de 60 voltas, o teste falha. */
+  const comFreio = (texto: string, deitados: number[]) => {
+    const e = abrir(texto);
+    let voltas = 0;
+    e.registerPlugin(new Plugin({ appendTransaction: () => void (++voltas > 60 && (() => { throw new Error("as duas regras se respondem para sempre"); })()) }));
+    if (deitados.length) {
+      selecionar(e, deitados[0], deitados[deitados.length - 1]);
+      e.view.dispatch(deitarOuPorEmPe(e.state)!);
+    }
+    voltas = 0;
+    return e;
+  };
+  const deitadas = (e: Editor) => e.state.doc.content.content.map((no) => (no.attrs.deitada ? "~" : "-")).join("");
+
+  it("deitar de um parágrafo até o começo do texto do teorema deita só o parágrafo", () => {
+    const e = comFreio("ab teo( cd ) de", []);
+    const { doc, tr } = e.state;
+    e.view.dispatch(tr.setSelection(TextSelection.create(doc, 1, inicioDe(e, 2) + 1)));
+    e.view.dispatch(deitarOuPorEmPe(e.state)!);
+    expect(deitadas(e)).toBe("~---");
+    expect(desenho(e)).toBe("ab teo( cd ) de");
+  });
+
+  it("apagado o primeiro bloco, que estava deitado, o rótulo acompanha o que ficou, em pé", () => {
+    const e = comFreio("teo( cd ef ) gh", [1]);
+    expect(deitadas(e)).toBe("~~--");
+    const de = inicioDe(e, 1);
+    e.view.dispatch(e.state.tr.delete(de, de + e.state.doc.child(1).nodeSize));
+    expect(desenho(e)).toBe("teo( ef ) gh");
+    expect(deitadas(e)).toBe("---");
+  });
+
+  it("o Enter num primeiro parágrafo vazio e deitado não trava", () => {
+    const e = comFreio("teo:N( _ L ) gh", [1]);
+    cursor(e, 1);
+    tecla(e, "Enter");
+    expect(desenho(e)).toMatch(/L/);
+  });
+
+  it("um texto que já chega com o rótulo e o parágrafo em folhas diferentes não trava", () => {
+    const e = comFreio("a", []);
+    const [rotulo, ...resto] = blocosDe("teo( cd ) de");
+    e.commands.setContent(editorDosBlocos([{ ...rotulo, deitada: true } as Bloco, ...resto]));
+    expect(desenho(e)).toBe("teo( cd ) de");
+    expect(deitadas(e)).toBe("---");
+  });
+});
+
+it("a referência leva ao item de uma sub-lista, no lugar dele", () => {
+  const e = new Editor({ element: document.createElement("div"), extensions: extensoesDoApud(new ControleDaBarra()), content: editorDosBlocos([{ tipo: "lista", sequencia: true, itens: [{ trechos: [{ texto: "um" }] }, { trechos: [{ texto: "dois" }], subitens: [{ trechos: [{ texto: "dentro" }] }, { id: "item-1", trechos: [{ texto: "este" }] }] }] }]) });
+  abertos.push(e);
+  const alvo = alvosDoEditor(e.state.doc, { modelo: normaDosTeoremas().modelo, tipo: "disciplina", titulo: "" } as unknown as TitulosDoTrabalho).find((a) => a.id === "item-1")!;
+  expect(alvo.no.textContent).toBe("este");
+  expect(e.state.doc.nodeAt(alvo.pos)).toBe(alvo.no);
 });

@@ -24,7 +24,7 @@ import {
   NO_DO_ESPACO,
 } from "../documento/tiptap";
 import { andouNoHistorico } from "./historico-unico";
-import { blocosTocados, estaDeitado, inicioDoBloco, naMesmaFolha, trocados } from "./pagina-deitada";
+import { blocosTocados, comoEsta, estaDeitado, inicioDoBloco, naMesmaFolha, trocados } from "./pagina-deitada";
 
 /** Os blocos que podem ser de um enunciado: todos os do topo, menos os que o encerram. */
 export const NOS_DO_ENUNCIADO = [
@@ -404,7 +404,8 @@ export function cuidarDosEnunciados(transacoes: readonly Transaction[], antes: E
   if (!tr.docChanged) return selecaoForaDoRotulo(transacoes, antes, estado);
   const daSelecao = selecaoForaDoRotulo(transacoes, antes, estado, tr);
   if (!transacoes.some((t) => t.docChanged && t.getMeta("addToHistory") !== false)) tr.setMeta("addToHistory", false);
-  return comoFicou(daSelecao ?? tr);
+  // A folha do rótulo é a do texto dele: a página deitada não a põe de volta (as duas regras se responderiam para sempre).
+  return comoFicou(comoEsta(daSelecao ?? tr));
 }
 
 /** A marca sem rótulo acima sai; o rótulo sem texto ganha um parágrafo (ou some, se o texto dele virou um título); e a folha dele é a do texto. */

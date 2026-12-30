@@ -400,6 +400,13 @@ A etapa 7 não mudou código: entregou a lista dos problemas, com a prioridade. 
   - **colar uma equação do Word ou da internet dentro de uma fórmula aberta** põe só o texto dela. O campo da fórmula (`src/equacoes/campo.ts`) aceita LaTeX; falta ler ali o que `src/trazer/texto/html.ts` já lê;
   - **o que se copia do Word com equação** foi escrito à mão no formato dele (`testes/colar/word-equacoes.html`). Um exemplo de verdade entra no lugar, como os da pendência 1 do item 16;
   - **o LibreOffice estraga a equação de um .docx** ao abrir, também a de outros programas: troca o sinal que fecha e junta as linhas de uma conta. Quem usa o LibreOffice deve receber o PDF.
+- **A R27c deixou:**
+  - **o marcador das listas na tela** é o da página só dentro de um enunciado ou numa lista com um marcador só dela (`src/editor/marcador-da-lista.ts`). Nas outras, a tela mostra o de sempre, mesmo que o modelo peça outro. Mostrar o do modelo em todas é uma mudança na tela de todo trabalho: pede o aval do Francisco;
+  - **duas listas encostadas dentro do mesmo enunciado** voltam do .docx como uma só (achado da revisão; não se sabe se já era assim fora dele);
+  - **Backspace ou Delete ao lado de uma tabela** deu "Position NaN" no `prosemirror-tables`, só no jsdom (o navegador de mentira dos testes) e sem passar pelo código da R27c. Falta ver num Chrome;
+  - **`scripts/medir-areas-de-clique.mjs`** não acha mais "Sobre o Apud" na tela de Trabalhos: a linha do roteiro precisa do nome de hoje;
+  - **não entraram, por decisão do prompt:** a lista de teoremas na Abertura, repetir um teorema com o mesmo número e os diagramas comutativos.
+- **A prova do pop-up "Anotar lendo" no Windows falhou uma vez** (na R27b, em 30/12/2026) e passou na segunda, com o mesmo programa: em 1 de 6, ao soltar a pastilha, um quadro da tela saiu sem ela. É de antes da R27b. A causa provável, não provada: em `src-tauri/src/recorte.rs` (`andar`), o lugar e o recorte da janela são dois pedidos separados ao Windows. Se falhar de novo, anote aqui quando e como.
 
 ## A conferir no Windows pelo Francisco
 O que só dá para testar no instalador. **Se você já conferiu algum, diga, e ele vai para as resolvidas.**
@@ -709,3 +716,8 @@ O que só dá para testar no instalador. **Se você já conferiu algum, diga, e 
     2. O "=" está alinhado, e o número, na margem, nas contas com um número só e nas com um por linha?
     3. Ctrl+A e F9: os números e as referências continuam certos?
     4. Copiar uma equação do Word e colar no Apud: ela entra como equação?
+95. **Os teoremas no Word (R27c)** (`documentos/estado/R27c.md`). O Claude faz no seu computador, junto com os outros, quando você pedir, com os dois .docx de prova:
+    1. O rótulo está em negrito, na mesma linha do texto, e o teorema em itálico, com os números e os parênteses retos?
+    2. O □ está na margem direita da última linha, também quando ela está quase cheia ou cheia?
+    3. Ctrl+A e F9: os números e as referências continuam certos?
+    4. No Apud, sem ajuda: fica claro como sair do teorema e como trocar o tipo dele?

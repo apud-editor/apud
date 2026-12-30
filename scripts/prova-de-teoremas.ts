@@ -73,8 +73,8 @@ const DO_LATEX: Bloco[] = [
 ];
 
 const IMAGEM = `<svg xmlns="http://www.w3.org/2000/svg" width="240" height="90" viewBox="0 0 240 90"><rect width="240" height="90" fill="#e8e6df"/><path d="M20 75L120 15L220 75Z" fill="none" stroke="#444" stroke-width="3"/></svg>`;
-/** O mesmo desenho em PNG (o Word não aceita o SVG): um quadrado de um ponto, esticado. */
-const PNG = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mO8+Ox/PQAIjwNFQ2Jm2wAAAABJRU5ErkJggg==";
+/** O mesmo desenho em PNG (o Word não aceita o SVG). */
+const PNG = "iVBORw0KGgoAAAANSUhEUgAAAPAAAABaCAAAAACjuYTGAAABbUlEQVR42u3U0W0DMQyD4X+423+MzNEBmiA+n2SJCu+tQGHxA4nw+rEPgw022GCDDTbYYIMNNtjgzuDrun4KfF1VYsq4RWSquK8iMoVrLhFTU++bP0aC/wnPk6lZc93vNYX1lpRMMfc4mcI1l+ya6npPl0wH7kky1Ws+vWta1HuwZNpwD5FpseaDu6ZPvWdKphc3n0yfNZ/ZNc3qTS+ZhtxUMs3WnL5rOtabWTJduVlkOq45c9e0rTfpSVpzE56l8fpSXqZ3vfGP058be4Dea46/gUC9oWcQ4YadQmDNoddQqTfqIErciKOorDnqLlL1BpxGjvvwPFJrDkiAXr3PQqDJ3Q+C3pqfZUG03u04CHO3IiG65u1UKNe7Ewx17t1wKK95Jx/y9d6MyAjujZjIr/lmUmbUux6WOdy1wMxY83pmBtW7FJth3K/RGbTmpfRMq/cbgI//PeIz2ODxn8EGG2ywwQYbbLDBBhu89/0BI86tidPUCngAAAAASUVORK5CYII=";
 const figura = (): Bloco => ({ tipo: "figura", imagem: "desenho", largura: 40, titulo: t("O triângulo"), fonte: [], fontePropria: true });
 const tabela = (): Bloco => ({ tipo: "tabela", cabecalho: 1, linhas: [[t("caso"), t("valor")], [t("base"), t("1")]], titulo: t("Os casos"), fonte: [], fontePropria: true });
 
