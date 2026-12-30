@@ -22,7 +22,7 @@
 
 import type { EditorView } from "@tiptap/pm/view";
 import { Extension, type Editor } from "@tiptap/core";
-import { Fragment, Slice } from "@tiptap/pm/model";
+import { Fragment, Slice, type Node as NoPM } from "@tiptap/pm/model";
 import { closeHistory } from "@tiptap/pm/history";
 import { NodeSelection, Plugin, PluginKey, Selection, TextSelection, type EditorState, type Transaction } from "@tiptap/pm/state";
 import type { Bloco, Imagem, Referencia } from "../documento/modelo";
@@ -42,6 +42,7 @@ import { colarNaGrade, cursorNaGrade, planilhaColada, tabelaDaPlanilha } from ".
 import { parteSelecionada } from "./partes-da-figura";
 import { acertarACopia, colarACopia } from "./pedacos-da-copia";
 import { seguirOTrecho } from "./lugar-que-segue";
+import { limitarAoCampo } from "./limitar-ao-campo";
 import { lerImagemDoArquivo, tipoDoFormato, type ImagensNoEditor } from "./imagens";
 
 export type JeitoDeColar = "apud" | "planilha" | "texto" | "estrutura";
@@ -135,11 +136,29 @@ function colarBlocosNa(tr: Transaction, blocos: Bloco[]): Transaction | null {
   if (noParagrafoVazio(tr.selection)) {
     tr.replaceWith($from.before(), $from.after(), nos);
     const fim = $from.before() + nos.reduce((n, no) => n + no.nodeSize, 0);
-    return tr.setSelection(Selection.near(tr.doc.resolve(fim), -1)).scrollIntoView();
+    return depoisDaEquacao(tr.setSelection(Selection.near(tr.doc.resolve(fim), -1))).scrollIntoView();
   }
   const aberto = (i: number) => (nos[i].type.name === "paragraph" ? 1 : 0);
   const slice = new Slice(Fragment.from(nos), aberto(0), aberto(nos.length - 1));
-  return tr.replaceSelection(slice).scrollIntoView();
+  tr.replaceSelection(slice);
+  return depoisDaEquacao(tr).scrollIntoView();
+}
+
+/**
+ * O cursor depois do que se colou. Se a última coisa é uma equação, ela fica selecionada, e a primeira letra que se escrevesse a
+ * apagaria: o cursor vai para o texto de depois dela, num parágrafo novo se não há outro (R27b).
+ */
+function depoisDaEquacao(tr: Transaction): Transaction {
+  const { selection } = tr;
+  if (!(selection instanceof NodeSelection) || selection.node.type.name !== "equacao") return tr;
+  const { $to, to } = selection;
+  const seguinte: NoPM | null = tr.doc.nodeAt(to);
+  if (!seguinte?.isTextblock) {
+    const paragrafo = tr.doc.type.schema.nodes.paragraph;
+    if (!$to.parent.canReplaceWith($to.indexAfter(), $to.indexAfter(), paragrafo)) return tr;
+    tr.insert(to, paragrafo.create());
+  }
+  return tr.setSelection(TextSelection.create(tr.doc, to + 1));
 }
 
 const noParagrafoVazio = (sel: Selection) => sel.empty && sel.$from.parent.type.name === "paragraph" && sel.$from.parent.content.size === 0 && sel.$from.depth > 0;
@@ -289,9 +308,14 @@ export function linhaColada(texto: string, sel: Selection): string {
   return `${noComeco ? " " : ""}${limpa}${noFim ? " " : ""}`;
 }
 
+/** O HTML copiado tem uma equação: a do Word (escondida), a de uma página em MathML ou a do MathJax. */
+const TEM_FORMULA = /\[if gte msEquation|<(?:\w+:)?math[\s>]|["']math\/tex|mwe-math/i;
+
 /** Onde só cabe uma linha de texto: a célula da tabela, o título e a fonte da figura e os campos parecidos. */
 function soUmaLinha(state: EditorState): boolean {
   const pai = state.selection.$from.parent;
+  // Entre dois blocos, ou com um bloco selecionado (uma equação, uma figura), cabe o que cabe no texto (R27b).
+  if (pai.type.name === "doc") return false;
   return cursorNaGrade(state) || (pai.type.name !== "paragraph" && pai.type.name !== "heading");
 }
 
@@ -439,6 +463,23 @@ export function colarNoEditor(
     }
     colarTexto(editor, o.texto, o.html);
     return { tratado: true, pronto: Promise.resolve() };
+  }
+  if (!o.soTexto && soUmaLinha(estado) && TEM_FORMULA.test(o.html) && estado.selection.$from.parent.type.contentMatch.matchType(estado.schema.nodes.formula)) {
+    // Numa célula ou numa legenda, a fórmula entra na frase: no texto simples, ela viria escrita de outro jeito, ou duas vezes (R27b).
+    const lugar = lugarDoColar(editor);
+    const pronto = traduzirColado(o.html, async () => null)
+      .then((lido) => {
+        if (editor.isDestroyed) return;
+        const { paragrafos, conferencia } = limitarAoCampo(lido.blocos, lido.conferencia, "unico", true);
+        irAoLugar(editor, lugar);
+        const linha = editorDosBlocos(paragrafos.map((trechos) => ({ tipo: "paragrafo", trechos }))).content?.[0]?.content;
+        if (!linha) return colarTexto(editor, o.texto, o.html);
+        editor.chain().focus().insertContent(linha).scrollIntoView().run();
+        opcoes.aoColar?.()?.(conferencia);
+      })
+      .catch(() => !editor.isDestroyed && colarTexto(editor, o.texto, o.html))
+      .then(lugar.parar);
+    return { tratado: true, pronto };
   }
   if (jeito === "texto" || soUmaLinha(estado)) {
     // O Ctrl+Shift+V traz só o texto: se ele pode ter a marca de uma nota do Word, o HTML diz onde (R0d-2).
