@@ -109,7 +109,7 @@
   margin-left: var(--esp-20);
 }
 .texto > .folha-ultima {
-  anchor-name: var(--ancora-da-folha);
+  anchor-name: var(--ancora-da-folha, --sem-ancora);
   margin-bottom: calc(var(--esp-28) + var(--esp-20));
 }
 /* Uma folha com uma linha só não encolhe quando se escreve a primeira letra. */

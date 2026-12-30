@@ -243,7 +243,7 @@ function marcasDoEnunciado(doc: NoPM, e: EnunciadoNoEditor, ordem: number, n: Nu
     Decoration.node(
       e.de,
       e.de + doc.child(e.rotulo).nodeSize,
-      { class: correJunto ? "enunciado--com-texto" : "enunciado--sozinho", "data-enunciado-da-tela": String(ordem), style: `--ancora-do-enunciado: --enunciado-${ordem}` },
+      { class: correJunto ? "enunciado--com-texto" : "enunciado--sozinho", "data-enunciado-da-tela": String(ordem), "data-tipo-do-enunciado": n.palavra, style: `--ancora-do-enunciado: --enunciado-${ordem}` },
       { [ESPECIE]: JSON.stringify(naTela) },
     ),
   );

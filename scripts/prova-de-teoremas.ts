@@ -125,6 +125,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     ["Prova dos teoremas", "do LaTeX", []],
     ["Prova dos teoremas, casos de beirada", "beiradas", []],
     ["Prova dos teoremas, número à esquerda", "beiradas", [["equacoes", "lado do número", "esquerdo"], ["enunciados", "fim da demonstração", "■"]]],
+    ["Prova dos teoremas, duas colunas", "do LaTeX", [["pagina", "colunas", "duas"]]],
   ];
   for (const [titulo, qual, ajustes] of provas) {
     const norma = normaDosTeoremas("Latin Modern Roman", ajustes);

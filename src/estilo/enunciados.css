@@ -4,7 +4,7 @@
 .texto > .enunciado {
   /* Por cima do parágrafo que corre ao lado, para o clique chegar ao rótulo. */
   z-index: 1;
-  anchor-name: var(--ancora-do-enunciado);
+  anchor-name: var(--ancora-do-enunciado, --sem-ancora);
 }
 .texto > .enunciado--com-texto {
   float: left;
@@ -23,6 +23,37 @@
 .texto > .enunciado::after,
 .texto > .enunciado.is-empty::before {
   content: none;
+}
+/* "Ver elementos": a etiqueta da linha é a do enunciado ("Teorema"). A do parágrafo ao lado só vem se ele está diferente do modelo. */
+.texto.ver-elementos > .enunciado::after {
+  content: attr(data-tipo-do-enunciado);
+  /* O rótulo não tem os 8 px de folga dos outros blocos. */
+  right: calc(100% + 62px + var(--esp-8));
+}
+.texto.ver-elementos > .enunciado--com-texto + .no-enunciado--primeiro:not([data-diferente])::after,
+.texto.ver-elementos > .enunciado--com-texto:has(+ .no-enunciado--primeiro[data-diferente])::after {
+  opacity: 0;
+}
+/* Sem lugar na margem, a etiqueta sobe (moldura.css): o vão dela é o mesmo no rótulo e no parágrafo ao lado, para a linha ser uma só. */
+.md-colunas > .folha[data-sem-etiqueta] .texto.ver-elementos {
+  --vao-da-etiqueta: calc((var(--esp-2) + var(--esp-20)) / var(--md-zoom, 1));
+}
+.md-colunas > .folha[data-sem-etiqueta] .texto.ver-elementos > .enunciado--com-texto {
+  margin-top: var(--vao-da-etiqueta, 0);
+}
+.md-colunas > .folha[data-sem-etiqueta] .texto.ver-elementos > .enunciado::after {
+  right: auto;
+  left: calc(var(--esp-8) * -1);
+}
+.md-colunas > .folha[data-sem-etiqueta] .texto.ver-elementos > .enunciado--com-texto + .no-enunciado--primeiro {
+  margin-top: 0;
+  padding-top: var(--vao-da-etiqueta, 0);
+}
+.md-colunas > .folha[data-sem-etiqueta] .texto.ver-elementos > .traco-do-enunciado {
+  margin-top: 0;
+}
+.md-colunas > .folha[data-sem-etiqueta] .texto.ver-elementos > .fim-da-demonstracao--sozinho {
+  margin-top: calc(var(--esp-12) * -1);
 }
 .texto > .enunciado.is-empty {
   display: block;
@@ -142,10 +173,10 @@
 
 /* Onde ele começa e acaba: um traço fino, só com o cursor ou o mouse nele. */
 .texto > .no-enunciado--ultimo {
-  anchor-name: var(--ancora-do-fim);
+  anchor-name: var(--ancora-do-fim, --sem-ancora);
 }
 .texto > .no-enunciado--ultimo.folha-ultima {
-  anchor-name: var(--ancora-do-fim), var(--ancora-da-folha);
+  anchor-name: var(--ancora-do-fim, --sem-ancora), var(--ancora-da-folha, --sem-ancora);
 }
 .texto > .traco-do-enunciado {
   position: absolute;

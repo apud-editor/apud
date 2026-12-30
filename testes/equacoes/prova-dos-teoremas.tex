@@ -1,0 +1,33 @@
+% Texto nosso, escrito para os testes da R27c. Não é a prova 2 do Francisco: serve enquanto ela não chega.
+\documentclass[12pt,a4paper]{article}
+\usepackage[T1]{fontenc}\usepackage[utf8]{inputenc}\usepackage[brazilian]{babel}
+\usepackage{lmodern,amsmath,amssymb,amsthm,enumerate}
+\usepackage[margin=3cm]{geometry}
+\newtheorem{teorema}{Teorema}[section]
+\newtheorem{lema}[teorema]{Lema}\newtheorem{corolario}[teorema]{Corolário}\newtheorem{proposicao}[teorema]{Proposição}
+\theoremstyle{definition}\newtheorem{definicao}[teorema]{Definição}\newtheorem{exemplo}[teorema]{Exemplo}
+\theoremstyle{remark}\newtheorem*{observacao}{Observação}
+\numberwithin{equation}{section}
+\begin{document}
+\section{Espaços métricos}
+\begin{definicao}Um \emph{espaço métrico} é um par $(X,d)$ em que $d(x,y)\geq 0$ mede a distância entre $x$ e $y$.\end{definicao}
+\begin{definicao}[contração]\label{contr} A função $f\colon X\to X$ é uma contração se existe $0\le c<1$ com
+\begin{equation}\label{eqc} d(f(x),f(y))\leq c\,d(x,y).\end{equation}\end{definicao}
+\begin{observacao}Pela desigualdade \eqref{eqc}, toda contração é contínua.\end{observacao}
+\begin{definicao}O espaço é \emph{completo} se toda sequência de Cauchy converge.\end{definicao}
+\begin{exemplo}A reta $\mathbb{R}$ é completa; o intervalo $(0,1)$, não.\end{exemplo}
+\section{O ponto fixo}
+\begin{lema}\label{lem} Se $x_{n+1}=f(x_n)$ e $f$ é uma contração, então $d(x_{n+1},x_n)\le c^n d(x_1,x_0)$ (para todo $n>1$).\end{lema}
+\begin{proof}Por indução, com a Definição~\ref{contr}:
+\begin{align*} d(x_{n+1},x_n)&=d(f(x_n),f(x_{n-1}))\\ &\le c\,d(x_n,x_{n-1})\\ &\le c^n d(x_1,x_0).\qedhere\end{align*}\end{proof}
+\begin{teorema}[Banach, 1922]\label{ban} Seja $X$ um espaço métrico completo (não vazio) e $f$ uma \emph{contração}. Então, com 1 só hipótese:
+\begin{enumerate}[(i)]\item $f$ tem um único ponto fixo;\item\label{it} toda sequência $x_{n+1}=f(x_n)$ converge para ele.\end{enumerate}\end{teorema}
+\begin{proof}Pelo Lema~\ref{lem}, a sequência é de Cauchy, e o limite é um ponto fixo. Se houvesse dois, $p$ e $q$, valeria
+\begin{equation} d(p,q)\le c\,d(p,q).\qedhere\end{equation}\end{proof}
+\begin{corolario}Se $f^k$ é uma contração, $f$ tem um único ponto fixo.\end{corolario}
+\begin{proof}[Demonstração do Teorema~\ref{ban} sem o Lema~\ref{lem}]Fica como exercício. Temos:
+\begin{enumerate}[(i)]\item a unicidade;\item a existência.\qedhere\end{enumerate}\end{proof}
+\section{Aplicações}
+\begin{exemplo}[$x=\cos x$] A iteração $x_{n+1}=\cos x_n$ converge, pelo item \ref{it} do Teorema~\ref{ban}.\end{exemplo}
+\begin{proposicao}\begin{enumerate}[(i)]\item Começa por uma lista.\item Segundo item.\end{enumerate}\end{proposicao}
+\end{document}
