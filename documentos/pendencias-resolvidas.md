@@ -968,3 +968,7 @@ A R20a, a R20b e a R20c ele deu por certas no uso. A pinça do touchpad não faz
 
 ## Resolvido na R25 (27/12/2026)
 - **O contraste do programa inteiro e os temas de contraste do Windows** (saiu da R20c): a R20c tinha dado o fundo "Contraste" só à área do texto. Agora há "Mais contraste" em Preferências › Aparência, e o programa responde aos temas de contraste do Windows (`documentos/estado/R25.md`).
+
+## Resolvido na R27a-2 (30/12/2026)
+- **As equações sem painel nas Configurações e sem ícone na lista do "#"** (da R27a-1): o painel "Equações" tem as seis opções do modelo e a nova, e a lista do "#" mostra o sigma e a fórmula desenhada (`documentos/estado/R27a-2.md`).
+- **O recuo do parágrafo que continua a frase depois da equação** (da R27a-1): a opção "Parágrafo depois da equação" começa sem recuo quando ele começa com letra minúscula.

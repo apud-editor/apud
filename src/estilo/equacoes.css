@@ -402,9 +402,8 @@ button.eq-numero[data-sem-numero] {
 .eq-busca__nome {
   flex: 1 1 auto;
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  /* O nome inteiro, em duas linhas se preciso: “Matriz entre parênteses” e “entre colchetes” se confundiam cortados. */
+  text-wrap: balance;
 }
 .eq-busca__comando {
   flex: none;

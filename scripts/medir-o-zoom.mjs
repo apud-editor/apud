@@ -110,7 +110,14 @@ const PECAS = [
   { nome: "a janelinha da citação", peca: ".ap-janelinha", ancora: ".zz-alvo", async abrir(p) { await cursorEm(p, ":scope > p", 2); await clicarEm(p, ".texto > p .citacao"); } },
   { nome: "a janelinha da nota", peca: ".ap-janelinha", ancora: ".zz-alvo", async abrir(p) { await cursorEm(p, ":scope > p:has(.nota-de-rodape)"); await clicarEm(p, ".texto > p .nota-de-rodape"); } },
   { nome: "a janelinha do ⚙", peca: ".ap-janelinha", ancora: ".engrenagem", async abrir(p) { await cursorEm(p, ":scope > p", 2); await p.keyboard.press("Alt+f"); } },
+  { nome: "o cartão da equação na frase", peca: ".eq-cartao", ancora: ".formula.aberta", async abrir(p) { await cursorEm(p, ":scope > p", 2); await naEquacao(p); } },
+  { nome: "a busca de fórmulas", peca: ".ap-menu", ancora: ".equacao.aberta", async abrir(p) { await cursorEm(p, ":scope > p", 2); await p.keyboard.press("Enter"); await naEquacao(p); await p.getByRole("button", { name: /^Símbolos/ }).click(); } },
 ];
+async function naEquacao(p) {
+  await p.keyboard.press("Alt+=");
+  await p.locator("math-field").waitFor();
+  await p.keyboard.type("a=b");
+}
 /** Clica no primeiro, e o marca para ser medido. */
 async function clicarEm(p, seletor) {
   const alvo = p.locator(seletor).first();

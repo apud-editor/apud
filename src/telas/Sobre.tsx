@@ -49,6 +49,7 @@ export const PECAS_DE_OUTROS: Array<{ nome: string; papel: string; licenca: stri
   { nome: "ureq e rustls", papel: "o programa lê as páginas e os serviços da internet (com os certificados do Windows)", licenca: "MIT ou Apache-2.0 (ureq); Apache-2.0, ISC ou MIT (rustls); Apache-2.0 e ISC (ring)", endereco: "https://github.com/algesten/ureq" },
   { nome: "encoding_rs", papel: "lê os acentos das páginas que usam outras codificações", licenca: "Apache-2.0 ou MIT, e BSD-3-Clause", endereco: "https://github.com/hsivonen/encoding_rs" },
   { nome: "Typst", papel: "monta as páginas do PDF", licenca: "Apache-2.0", endereco: "https://typst.app" },
+  { nome: "MathLive", papel: "o campo em que se escreve cada fórmula, e o desenho dela na tela (com as letras do KaTeX)", licenca: "MIT", endereco: "https://github.com/arnog/mathlive" },
   { nome: "docx, fflate e nanoid", papel: "montam o documento do Word", licenca: "MIT", endereco: "https://github.com/dolanmiu/docx" },
   { nome: "Fontes Liberation, Carlito e Gelasio", papel: "as fontes de reserva do PDF", licenca: "OFL-1.1", endereco: "https://scripts.sil.org/OFL" },
   { nome: "Latin Modern Roman", papel: "a letra do LaTeX, para o texto do trabalho (os arquivos sem mudança)", licenca: "GUST Font License", endereco: "https://www.gust.org.pl/projects/e-foundry/latin-modern" },
