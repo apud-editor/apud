@@ -8,7 +8,7 @@ import { undo } from "@tiptap/pm/history";
 import { NodeSelection, TextSelection } from "@tiptap/pm/state";
 import { afterEach, describe, expect, it } from "vitest";
 import type { Bloco, Equacao } from "../documento/modelo";
-import { blocosDoEditor, editorDosBlocos, NO_DA_EQUACAO, NO_DA_FORMULA } from "../documento/tiptap";
+import { blocosDoEditor, editorDosBlocos, NO_DA_AUTORIA_DA_EPIGRAFE, NO_DA_EPIGRAFE, NO_DA_EQUACAO, NO_DA_FORMULA, NO_DA_PALAVRA_DO_TERMO } from "../documento/tiptap";
 import { colarPeloMenu } from "./colar";
 import { codigoDaFormula, comEquacoesNaFrase } from "./equacoes-no-texto";
 import { ControleDaBarra, extensoesDoApud } from "./extensoes";
@@ -67,6 +67,36 @@ describe("copiar e colar", () => {
     const e = novo([DE_LINHAS]);
     const fatia = comEquacoesNaFrase(e.state.doc.slice(0, e.state.doc.content.size));
     expect(fatia.content.toJSON()).toEqual([{ type: "paragraph", content: [{ type: NO_DA_FORMULA, attrs: { formula: DE_LINHAS.formula } }] }].map((x) => expect.objectContaining({ type: x.type, content: x.content })));
+  });
+});
+
+describe("onde a fórmula não cabe, ela entra como o código, e nunca some (a revisão de fora)", () => {
+  const FORMULA_SO: Bloco = { tipo: "paragrafo", trechos: [{ texto: "vale " }, { formula: "x^2" }] };
+  const daFonte = () => copiar(novo([FORMULA_SO]));
+  const cursorEm = (e: Editor, tipo: string) => {
+    let onde = -1;
+    e.state.doc.descendants((no, pos) => {
+      if (onde < 0 && no.type.name === tipo) onde = pos + 1;
+    });
+    e.commands.setTextSelection(onde);
+  };
+
+  it("na frase e na autoria da epígrafe, e no termo do glossário", () => {
+    const epigrafe: Bloco = { tipo: "epigrafe", paragrafos: [[{ texto: "Frase " }]], autoria: "" };
+    for (const [bloco, tipo] of [[epigrafe, "paragraph"], [epigrafe, NO_DA_AUTORIA_DA_EPIGRAFE], [{ tipo: "glossario", termos: [{ termo: "", definicao: [] }] }, NO_DA_PALAVRA_DO_TERMO]] as unknown as [Bloco, string][]) {
+      for (const dados of [daFonte(), copiar(novo([{ tipo: "equacao", formula: "x^2" }]))]) {
+        const e = novo([bloco]);
+        cursorEm(e, tipo);
+        expect(colarPeloMenu(e, dados, false)).toBe(true);
+        expect(JSON.stringify(blocos(e)), tipo).toContain("x^2");
+        expect(JSON.stringify(e.getJSON()), tipo).not.toContain(`"type":"${NO_DA_FORMULA}"`);
+      }
+    }
+  });
+
+  it("a que chegou à epígrafe por outro caminho (arrastada) é salva como o código", () => {
+    const json = { type: "doc", content: [{ type: NO_DA_EPIGRAFE, content: [{ type: "paragraph", content: [{ type: "text", text: "a " }, { type: NO_DA_FORMULA, attrs: { formula: "x^2" } }] }, { type: NO_DA_AUTORIA_DA_EPIGRAFE }] }] };
+    expect(blocosDoEditor(json)).toMatchObject([{ tipo: "epigrafe", paragrafos: [[{ texto: "a " }, { texto: "x^2" }]] }]);
   });
 });
 

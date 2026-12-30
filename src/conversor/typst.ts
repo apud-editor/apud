@@ -148,7 +148,7 @@ import { alvosDoTrabalho, semOAlvo } from "../modelos/alvos";
 import { formaDasEquacoes, numerarEquacoes, numeroNaEquacao, type FormaDasEquacoes, type NumeroDaEquacao } from "../modelos/equacoes";
 import { formulaVazia, lerFormula, semCifroes } from "../equacoes/ler";
 import { formulaEmTexto } from "../equacoes/texto";
-import { ajudaDaEquacao, ajudasDaFormula, celulaDaEquacao, codigoComoTexto, codigoNoTitulo, formulaNaFrase } from "../equacoes/typst";
+import { ajudaDaEquacao, ajudasDaFormula, celulaDaEquacao, codigoComoTexto, codigoNoTitulo, ajudaDaFormulaNaFrase, formulaNaFrase } from "../equacoes/typst";
 import { arranjoDasPartes, proporcao, type ArranjoDasPartes } from "../forma/figura-com-partes";
 import { letraNaFigura } from "../modelos/partes-da-figura";
 import { letrasDasPartes, type LetraDaParte } from "../documento/partes";
@@ -2352,11 +2352,11 @@ function equacaoParaTypst(b: Equacao, m: Medidas): string {
 function formulaParaTypst(t: TrechoDeFormula, e: Escrita): string {
   if (formulaVazia(t.formula)) return "";
   const { formula } = lerFormula(t.formula);
-  if (!e.noTitulo) return formula ? `#apud-formula(${texto(semCifroes(t.formula))}, $${formulaNaFrase(formula)}$)` : codigoComoTexto(t.formula);
+  if (!e.noTitulo) return formula ? `#${ajudaDaFormulaNaFrase(formula)}(${texto(semCifroes(t.formula))}, $${formulaNaFrase(formula)}$)` : codigoComoTexto(t.formula);
   // Num título, o que se escreve é o texto legível: os marcadores do PDF só aceitam texto. Uma regra põe a fórmula no lugar dele em
   // todo canto em que o título aparece (o texto, o sumário, o cabeçalho). A letra dela volta ao tamanho do título: a do `raw` é menor.
   const marca = `apud-formula-${e.formulasDosTitulos.length + 1}`;
-  const desenho = formula ? `apud-formula(${texto(semCifroes(t.formula))}, $${formulaNaFrase(formula, true)}$)` : codigoNoTitulo(t.formula);
+  const desenho = formula ? `${ajudaDaFormulaNaFrase(formula)}(${texto(semCifroes(t.formula))}, $${formulaNaFrase(formula, true)}$)` : codigoNoTitulo(t.formula);
   e.formulasDosTitulos.push(`#show <${marca}>: it => text(size: 1.25em, ${desenho})`);
   return `#[#raw(${texto(formulaEmTexto(t.formula))}) <${marca}>]`;
 }

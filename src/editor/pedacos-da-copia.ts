@@ -16,7 +16,7 @@ import {
   NO_DO_GLOSSARIO,
   NO_DO_TITULO_DA_ILUSTRACAO,
 } from "../documento/tiptap";
-import { comEquacoesNaFrase } from "./equacoes-no-texto";
+import { comEquacoesNaFrase, comFormulasEmTexto, semFormulaAqui } from "./equacoes-no-texto";
 import { figuraDaParte } from "./partes-da-figura";
 
 /** Os blocos feitos de partes: só vão como bloco quando copiados inteiros. */
@@ -97,7 +97,7 @@ const DE_DENTRO = new Set(["paragraph", "heading", "bulletList", "orderedList", 
  * `umaLinha`: no cursor só cabe uma linha (a célula, o título da figura). "texto": cole o texto simples.
  */
 export function colarACopia(estado: EditorState, colado: Slice, umaLinha: boolean): Transaction | "texto" | null {
-  const slice = umaLinha ? comEquacoesNaFrase(colado) : colado;
+  const slice = semFormulaAqui(estado.selection.$from) ? comFormulasEmTexto(colado) : umaLinha ? comEquacoesNaFrase(colado) : colado;
   if (!slice.content.childCount) return null;
   const { schema } = estado;
   const deGrade = slice.content.firstChild!.type.name === "table";
@@ -138,5 +138,5 @@ export function colarACopia(estado: EditorState, colado: Slice, umaLinha: boolea
     tr.insert(onde, certo.content);
     return tr.setSelection(Selection.near(tr.doc.resolve(onde + certo.content.size), -1)).scrollIntoView();
   }
-  return certo === slice ? null : estado.tr.replaceSelection(certo).scrollIntoView();
+  return certo === colado ? null : estado.tr.replaceSelection(certo).scrollIntoView();
 }

@@ -57,7 +57,7 @@ export type No =
   /** O espaço com medida absoluta (`\hspace{1cm}`), em pontos. */
   | { tipo: "espacoMedido"; pt: number }
   /** `\displaystyle` e os outros: valem até o fim do grupo. */
-  | { tipo: "tamanho"; como: "grande" | "linha" | "indice" }
+  | { tipo: "tamanho"; como: "grande" | "linha" | "indice" | "indiceDoIndice" }
   | { tipo: "modulo"; comParenteses: boolean; dentro: No[] };
 
 /** Uma linha da equação: as células, separadas pelo `&` do LaTeX. */
@@ -101,6 +101,10 @@ class Falha extends Error {
 
 const DIGITO = /[0-9]/;
 const LETRA = /\p{L}/u;
+/** Um acento colado pronto ("x̄"), que o Unicode põe depois da letra: é uma marca, e não uma letra. */
+const MARCA = /^\p{M}/u;
+/** As marcas que só dizem como desenhar a letra (a da figurinha): não mudam a fórmula. */
+const SEM_DESENHO = /^[\ufe00-\ufe0f\u034f]$/;
 const CEM_PT = { pt: 1, bp: 1, mm: 72 / 25.4, cm: 720 / 25.4, in: 72 } as const;
 
 /** O que para a leitura de uma lista: o grupo que fecha, a linha ou a coluna que acaba. */
@@ -207,6 +211,7 @@ class Leitor {
   lista(fim: Fim, inicio: number): No[] {
     const nos: No[] = [];
     const alfabeto = this.alfabeto;
+    const fundo = this.fundo;
     for (;;) {
       this.pularEspacos();
       const c = this.s[this.i];
@@ -259,9 +264,15 @@ class Leitor {
         continue;
       }
       const no = this.peca(false);
+      if (no?.tipo === "tamanho") {
+        // O resto da lista vai para dentro do tamanho novo: é uma parte dentro da outra. Dois seguidos valem o último.
+        if (nos[nos.length - 1]?.tipo === "tamanho") nos.pop();
+        else if (++this.fundo > FUNDO_MAXIMO) this.falhar("há partes demais uma dentro da outra");
+      }
       if (no) nos.push(no);
     }
     this.alfabeto = alfabeto;
+    this.fundo = fundo;
     return juntarNumeros(nos, this.s);
   }
 
@@ -299,8 +310,30 @@ class Leitor {
     return { tipo: "letra", letra, alfabeto: this.alfabeto, ...(sinal ? { sinal } : {}) };
   }
 
-  /** Uma peça. `sozinha`: é o argumento de um comando, e um número vale só o primeiro algarismo (`\frac12`). */
+  /** Uma peça, com os acentos colados nela. */
   private peca(sozinha: boolean): No | null {
+    let no = this.pecaSemAcento(sozinha);
+    for (let c = this.car(); MARCA.test(c); c = this.car()) {
+      if (!no && !SEM_DESENHO.test(c)) this.falhar("há um acento sem a letra dele");
+      no = no && this.comAcento(no, c);
+      this.i += c.length;
+    }
+    return no;
+  }
+
+  /** A peça com o acento que veio colado nela: vale o mesmo que o comando ("x̄" é `\bar{x}`; "=" com o traço, `\not=`). */
+  private comAcento(no: No, marca: string): No {
+    if (SEM_DESENHO.test(marca)) return no;
+    if (marca === "\u0338" || marca === "\u0337") return negado(no);
+    const dentro = [semLugar(no)];
+    if (marca === "\u0305") return { tipo: "traco", onde: "cima", dentro };
+    if (marca === "\u0331" || marca === "\u0332") return { tipo: "traco", onde: "baixo", dentro };
+    if (!ACENTOS.has(marca)) this.falhar("há um acento que não se conhece");
+    return { tipo: "acento", sinal: marca, dentro };
+  }
+
+  /** `sozinha`: é o argumento de um comando, e um número vale só o primeiro algarismo (`\frac12`). */
+  private pecaSemAcento(sozinha: boolean): No | null {
     const onde = this.i;
     const c = this.car();
     if (c === "\\") return this.doComando(sozinha);
@@ -317,8 +350,14 @@ class Leitor {
     if (solto) return solto.papel === "letra" ? this.letra(solto.sinal, true) : ({ tipo: "sinal", ...solto, onde });
     if (LETRA.test(c)) return this.letra(c.normalize("NFC"));
     // Um sinal que não está no catálogo mas que se colou pronto sai como é: não é comando, e a letra de matemática (ou a do
-    // texto) o desenha. As marcas invisíveis (largura zero, controle) somem.
-    if (/[\p{C}\p{Z}\p{M}]/u.test(c)) return null;
+    // texto) o desenha. As marcas invisíveis (largura zero, controle) somem. O sinal sem nome (o da letra Symbol, de um
+    // Word antigo) nenhuma letra desenha: ele não pode sumir calado.
+    if (/[\p{Co}\p{Cn}\p{Cs}]/u.test(c)) this.falhar("há um sinal que não se lê", onde);
+    if (MARCA.test(c)) {
+      if (SEM_DESENHO.test(c)) return null;
+      this.falhar("há um acento sem a letra dele", onde);
+    }
+    if (/[\p{C}\p{Z}]/u.test(c)) return null;
     return this.letra(c, true);
   }
 
@@ -424,20 +463,21 @@ class Leitor {
       case "negar": {
         this.pularEspacos();
         if (this.i >= this.s.length) this.falhar(`falta um sinal depois de ${c}`);
-        const no = this.peca(true);
-        if (!no) return null;
-        if (no.tipo === "sinal" || no.tipo === "letra") {
-          const sinal = NEGADOS[no.tipo === "sinal" ? no.sinal : no.letra];
-          if (sinal) return no.tipo === "sinal" ? { ...no, sinal, ...(sinal === "∤" || sinal === "∦" ? { papel: "relacao" as const } : {}) } : { ...no, letra: sinal };
-        }
-        return { tipo: "negar", dentro: no };
+        const no = this.descer(() => this.peca(true));
+        return no && negado(no);
       }
+      case "alfabetoAteOFim":
+        // A forma antiga (`{\bf F}`): vale até o fim do grupo, e a lista que a contém devolve a letra de antes.
+        if (sozinha) this.falhar("falta uma parte depois do comando", onde);
+        this.alfabeto = efeito.alfabeto;
+        return null;
       case "modulo":
         return { tipo: "modulo", comParenteses: efeito.comParenteses, dentro: this.argumento(c) };
       case "semNumero":
         this.semNumero = true;
         return null;
       case "ignorar":
+        if (this.s[this.i] === "*") this.i++;
         this.cru(c);
         return null;
       case "filete":
@@ -681,6 +721,18 @@ class Leitor {
   }
 }
 
+/** Os acentos que o catálogo conhece, pelo sinal deles. */
+const ACENTOS: ReadonlySet<string> = new Set([...EFEITOS.values()].flatMap((e) => (e.faz === "acento" && !e.largo ? [e.sinal] : [])));
+
+/** A peça negada: com o sinal pronto, quando há um ("≠"); senão, com o traço por cima. */
+function negado(no: No): No {
+  if (no.tipo === "sinal" || no.tipo === "letra") {
+    const sinal = NEGADOS[no.tipo === "sinal" ? no.sinal : no.letra];
+    if (sinal) return no.tipo === "sinal" ? { ...no, sinal, ...(sinal === "∤" || sinal === "∦" ? { papel: "relacao" as const } : {}) } : { ...no, letra: sinal };
+  }
+  return { tipo: "negar", dentro: semLugar(no) };
+}
+
 /** As letras gregas coladas prontas ("α") valem o mesmo que o comando. */
 const GREGAS: ReadonlyMap<string, string> = new Map([...EFEITOS.values()].flatMap((e) => (e.faz === "sinal" && /^[\u0370-\u03ff]$/.test(e.sinal) ? [[e.sinal, e.sinal] as const] : [])));
 /** Os sinais do catálogo que mudam com o alfabeto (o negrito alcança o ∇ e o ∂). */
@@ -699,7 +751,9 @@ const comHifen = (no: No): No => (no.tipo === "sinal" && no.sinal === "−" ? { 
  * números colados por vírgula ("1,2,3") são uma lista: aí ela separa.
  */
 function juntarNumeros(nos: No[], codigo: string): No[] {
-  const algarismo = (n: No | undefined): n is Extract<No, { tipo: "numero" }> => n?.tipo === "numero";
+  /** Um algarismo do alfabeto do número em leitura: o "2" de sempre e o "𝟎" em negrito são dois números. */
+  let alfabeto: Alfabeto | null = null;
+  const algarismo = (n: No | undefined): n is Extract<No, { tipo: "numero" }> => n?.tipo === "numero" && (alfabeto === null || n.alfabeto === alfabeto);
   /** A vírgula ou o ponto, e se está colado: "virgula" é a de uma lista ou a decimal; "chaves", a `{,}`. */
   const separador = (n: No | undefined): "virgula" | "chaves" | "ponto" | null => {
     if (!n) return null;
@@ -711,10 +765,12 @@ function juntarNumeros(nos: No[], codigo: string): No[] {
   const saida: No[] = [];
   for (let i = 0; i < nos.length; i++) {
     const no = nos[i];
+    alfabeto = null;
     if (!algarismo(no)) {
       saida.push(semLugar(no));
       continue;
     }
+    alfabeto = no.alfabeto;
     // O pedaço todo: algarismos e separadores entre dois deles.
     const pecas: (string | "virgula" | "chaves" | "ponto")[] = [no.numero];
     let j = i;
@@ -796,8 +852,9 @@ export function lerFormula(codigo: string): Leitura {
     if (limpo.length > TAMANHO_MAXIMO) throw new Falha("a fórmula é grande demais", 0);
     leitura = { formula: new Leitor(limpo).inteira() };
   } catch (e) {
-    if (!(e instanceof Falha)) throw e;
-    leitura = { erro: { motivo: e.motivo, onde: Math.min(e.onde, codigo.length) } };
+    // O limite do fundo vem antes, mas a pilha do navegador é menor num computador do que noutro.
+    if (!(e instanceof Falha) && !(e instanceof RangeError)) throw e;
+    leitura = { erro: e instanceof Falha ? { motivo: e.motivo, onde: Math.min(e.onde, codigo.length) } : { motivo: "há partes demais uma dentro da outra", onde: 0 } };
   }
   if (LIDAS.size > 2000) LIDAS.clear();
   LIDAS.set(codigo, leitura);

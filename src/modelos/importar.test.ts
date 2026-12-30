@@ -62,7 +62,7 @@ describe("os dados da instituição no modelo (decisão 5)", () => {
   const m = daUniversidade();
 
   it("ficam no arquivo do modelo (versão 4), com a logo inteira, e voltam iguais", () => {
-    expect(VERSAO_DO_ARQUIVO_DE_MODELO).toBe(21);
+    expect(VERSAO_DO_ARQUIVO_DE_MODELO).toBe(22);
     const json = JSON.parse(escreverArquivoDeModelo(m));
     expect(json.modelo.dadosDaInstituicao).toEqual({ instituicao: "Universidade Y", curso: "Psicologia", cidade: "Itajaí", logo: LOGO });
     const lido = lerArquivoDeModelo(escreverArquivoDeModelo(m));
@@ -388,6 +388,28 @@ describe("o modelo de uma revista da versão 7 do .apudmodelo (5g-2)", () => {
     const lido = lerArquivoDeModelo(texto);
     if (!lido.ok) throw new Error(lido.erro);
     expect(resolvidoDe(lido.modelo)(lido.modelo.identificacao.id).identificacao.nome).toBe("APA – Revista de Psicologia");
+  });
+});
+
+describe("o modelo da turma, da versão 21 do .apudmodelo (R27a-1)", () => {
+  // Gravado pelo escreverArquivoDeModelo do Apud da R26b (main em fc7402b), antes de a R27a-1 ligar as equações: um
+  // modelo da pessoa feito a partir da ABNT, com a letra das partes da figura, que é da versão 21.
+  const texto = readFileSync(join(raiz, "src", "arquivos", "exemplos", "abnt-da-turma-versao-21.apudmodelo"), "utf8");
+
+  it("abre como está, com as equações da ABNT de agora, e volta igual", () => {
+    expect(JSON.parse(texto).versao).toBe(21);
+    const lido = lerArquivoDeModelo(texto);
+    if (!lido.ok) throw new Error(lido.erro);
+    expect(lido.modelo.diferencas.get("ilustracoes.figura")?.get("letra das partes")?.texto).toBe("A maiúscula");
+    expect(resolvidoDe(lido.modelo)(lido.modelo.identificacao.id).valores.get("equacoes")?.get("equação nova")?.texto).toBe("com número");
+    expect(JSON.parse(escreverArquivoDeModelo(lido.modelo))).toEqual({ ...JSON.parse(texto), versao: VERSAO_DO_ARQUIVO_DE_MODELO });
+  });
+
+  it("um modelo com uma opção das equações volta igual", () => {
+    const m = modeloAPartirDe(abnt, "Colchetes", { codigo: "m-222222222222", data: "30/12/2026", diferencas: new Map([["equacoes", new Map([["forma do número", valor("equacoes", "forma do número", "[1]", "Colchetes")]])]]) });
+    const lido = lerArquivoDeModelo(escreverArquivoDeModelo(m));
+    if (!lido.ok) throw new Error(lido.erro);
+    expect(lido.modelo.diferencas.get("equacoes")?.get("forma do número")?.texto).toBe("[1]");
   });
 });
 

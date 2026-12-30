@@ -12,7 +12,7 @@ const EMBAIXO: Readonly<Record<string, string>> = {
 };
 
 const DE_LADO = new Set(["conta", "relacao"]);
-/** Marcas que só existem durante a conta: o fim de um nome de função e o de uma fração, onde o espaço depende do que vem. */
+/** Marcas que só existem durante a conta: o fim de um nome de função e o de uma fração ou raiz, onde o espaço depende do que vem. */
 const FIM_DA_FUNCAO = "\u0001";
 const FIM_DA_FRACAO = "\u0002";
 
@@ -28,6 +28,17 @@ function simples(s: string): boolean {
   return false;
 }
 const entreParenteses = (s: string): string => (simples(s) ? s : `(${s})`);
+
+/** Uma letra (com os índices, a potência e o acento dela) ou um número, ou algo já entre dois parênteses. */
+const UMA_PECA = /^(?:\p{L}|\d[\d.,]*)[\p{M}\p{No}\p{Lm}′*†°⁺⁻₊₋]*$/u;
+/** "dt", "∂x²": o de baixo de uma derivada, que se lê como uma coisa só. */
+const DIFERENCIAL = /^[d∂]\p{L}[\p{M}\p{No}\p{Lm}′]*$/u;
+/** Embaixo da fração e dentro da raiz: "1/2π" se leria "½ π", e "√xy" não diz onde a raiz acaba. */
+function inteiro(nos: readonly No[]): string {
+  const s = lista(nos);
+  const palavra = nos.length > 0 && nos.every((n) => n.tipo === "texto" || (n.tipo === "letra" && n.alfabeto === "reto") || (n.tipo === "grupo" && n.nos.every((x) => x.tipo === "letra" && x.alfabeto === "reto")));
+  return UMA_PECA.test(s) || DIFERENCIAL.test(s) || (/^[([{⟨|‖⌊⌈]/.test(s) && simples(s)) || (palavra && simples(s)) ? s : `(${s})`;
+}
 
 function indice(s: string, tabela: Readonly<Record<string, string>>, marca: string): string {
   const letras = [...s.replace(/ /g, "")];
@@ -59,10 +70,10 @@ function no(n: No): string {
       return `${base.replace(/[ \u0001\u0002]$/, "")}${"′".repeat(n.linhas ?? 0)}${n.desce?.length ? indice(lista(n.desce), EMBAIXO, "_") : ""}${n.sobe?.length ? indice(lista(n.sobe), EM_CIMA, "^") : ""}${fim}`;
     }
     case "fracao":
-      return n.combinacao ? `C(${lista(n.cima)}, ${lista(n.baixo)})` : `${entreParenteses(lista(n.cima))}/${entreParenteses(lista(n.baixo))}${FIM_DA_FRACAO}`;
+      return n.combinacao ? `C(${lista(n.cima)}, ${lista(n.baixo)})` : `${entreParenteses(lista(n.cima))}/${inteiro(n.baixo)}${FIM_DA_FRACAO}`;
     case "raiz": {
       const grau = n.grau ? lista(n.grau) : "";
-      return `${grau === "3" ? "∛" : grau === "4" ? "∜" : grau ? `${indice(grau, EM_CIMA, "^")}√` : "√"}${entreParenteses(lista(n.dentro))}`;
+      return `${grau === "3" ? "∛" : grau === "4" ? "∜" : grau ? `${indice(grau, EM_CIMA, "^")}√` : "√"}${inteiro(n.dentro)}${FIM_DA_FRACAO}`;
     }
     case "acento":
     case "traco": {

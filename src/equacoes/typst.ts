@@ -80,8 +80,8 @@ function espacoDoTypst(a: ClasseDoTypst, b: ClasseDoTypst, indice: boolean): num
   return b === "large" ? 3 : 0;
 }
 
-/** Um sinal, pelo número dele. */
-const sinal = (s: string): string => [...s].map((c) => `\\u{${(c.codePointAt(0) as number).toString(16)}}`).join("");
+/** Um sinal, pelo número dele. O pedaço de um sinal partido ao meio, que não é letra nenhuma, vira o sinal de "não se lê". */
+const sinal = (s: string): string => [...s].map((c) => `\\u{${(/\p{Cs}/u.test(c) ? 0xfffd : (c.codePointAt(0) as number)).toString(16)}}`).join("");
 /** Uma palavra entre aspas: só as aspas, a barra e os sinais de controle precisam de proteção. */
 const aspas = (s: string): string => `"${s.replace(/["\\]/g, "\\$&").replace(/\p{Cc}/gu, " ")}"`;
 const numeroDe = (n: number): string => String(Math.round(n * 1e4) / 1e4);
@@ -158,7 +158,7 @@ function lista(nos: readonly No[], jeito: Jeito, vizinhos: { antes?: Classe; dep
     else if (no.tipo === "espacoMedido") pecas.push({ em: 0, pt: no.pt });
     else if (no.tipo === "tamanho") {
       // Vale até o fim do grupo: o resto vai para dentro do tamanho novo.
-      const tamanho: Tamanho = no.como === "grande" ? 0 : no.como === "linha" ? 1 : 2;
+      const tamanho: Tamanho = no.como === "grande" ? 0 : no.como === "linha" ? 1 : no.como === "indice" ? 2 : 3;
       const resto = lista(nos.slice(i + 1), { ...jeito, tamanho });
       if (!resto.vazia) pecas.push({ codigo: comClasse("normal", `${FUNCAO_DO_TAMANHO[tamanho]}(${resto.codigo})`), esq: resto.esq, dir: resto.dir, typst: "normal" });
       break;
@@ -367,7 +367,8 @@ function comIndices(no: Indices, jeito: Jeito, barras: Map<No, "abre" | "fecha">
   const cima = (no.linhas ? `primes(#${no.linhas})` : "") + (sobe ? dentro(sobe, j) : "");
   const partes = [cima ? `, t: ${cima}` : "", desce ? `, b: ${dentro(desce, j)}` : ""].join("");
   if (!partes) return base;
-  return { ...base, codigo: `attach(${base.codigo}${partes})` };
+  // O que sobra do outro lado da chave também fica em cima ou embaixo dela, e não ao lado.
+  return { ...base, codigo: `attach(${no.base?.tipo === "chave" ? `limits(${base.codigo})` : base.codigo}${partes})` };
 }
 
 /** A altura de uma linha, para as de letras baixas não ficarem coladas (o `\strut` do LaTeX). */
@@ -388,7 +389,8 @@ function tabela(linhas: readonly No[][][], jeito: Jeito, e: Escora, lados?: read
         return lado === "l" ? `&${celula}` : lado === "r" ? `${celula}&` : celula;
       }).join(", "),
     )
-    .join("; ");
+    // Com um espaço antes: encostado num `#h(…)`, o ponto e vírgula só acabaria o comando, e a linha não quebraria.
+    .join(" ; ");
 }
 
 function matriz(no: Extract<No, { tipo: "matriz" }>, jeito: Jeito): Atomo {
@@ -444,6 +446,33 @@ export function formulaNaFrase(formula: FormulaLida, titulo = false): string {
   return dentro(nosDaFormula(formula), { tamanho: 1, titulo });
 }
 
+/** Se a fórmula pode ser mais alta que a linha de texto. As de letras, sinais e índices nunca são, e não precisam ser medidas. */
+function alta(no: No): boolean {
+  switch (no.tipo) {
+    case "letra":
+    case "numero":
+    case "espaco":
+    case "espacoMedido":
+      return false;
+    case "texto":
+      return no.pedacos.some((p) => "formula" in p && p.formula.some(alta));
+    case "sinal":
+      return no.papel === "grande";
+    case "funcao":
+      return !!no.forcado || no.nome.some(alta);
+    case "grupo":
+      return no.nos.some(alta);
+    case "acento":
+      return no.dentro.some(alta);
+    case "indices":
+      return (!!no.base && alta(no.base)) || [...(no.sobe ?? []), ...(no.desce ?? [])].some((n) => n.tipo === "indices" || alta(n));
+    default:
+      return true;
+  }
+}
+/** A ajuda do Typst que desenha a fórmula na frase. */
+export const ajudaDaFormulaNaFrase = (formula: FormulaLida): string => (nosDaFormula(formula).some(alta) ? "apud-formula-alta" : "apud-formula");
+
 /** Uma célula de uma linha da equação em linha própria, sem os cifrões. */
 export function celulaDaEquacao(nos: readonly No[], coluna: number, alinhada: boolean): string {
   return `display(${codigoDaCelula(nos, coluna, alinhada, { tamanho: 0, titulo: false })})`;
@@ -485,6 +514,20 @@ export function ajudasDaFormula({ fonte, matematica }: Pick<AjudasDasEquacoes, "
     `#let apud-formula-texto(corpo, negrito: false, italico: false, letra: none) = text(font: if letra == "maquina" { "${LETRA_DE_CODIGO}" } else if letra == "semSerifa" { "Liberation Sans" } else { ${fonte} }, weight: if negrito { "bold" } else { "regular" }, style: if italico { "italic" } else { "normal" }, corpo)`,
     `#let apud-formula-caixa(corpo) = box(stroke: 0.4pt, inset: 0.3em, text(top-edge: "bounds", bottom-edge: "bounds", corpo))`,
     `#let apud-formula(codigo, corpo) = math.equation(block: false, alt: codigo, corpo.body)`,
+    // A alta (uma fração dentro da outra, uma matriz) pode passar da linha sem afastar as vizinhas, como no LaTeX. O Typst deixa
+    // que ela tome 70% do vão entre as linhas, e duas, uma embaixo da outra, se encostariam. Aqui ela toma 36%, e as duas juntas
+    // cabem nele: uma haste invisível ao lado dela, com a altura e o fundo que ela pode ter a mais, segura a linha.
+    `#let apud-formula-alta(codigo, corpo) = context {
+  let vao = par.leading.to-absolute() * 0.36
+  let poste = 20em.to-absolute()
+  let altura(antes) = measure({ set par(leading: 0pt); antes; math.equation(block: false, corpo.body) }).height
+  let fundo = altura(box(width: 0pt, height: poste)) - poste
+  let cima = calc.max(0pt, altura(none) - fundo - vao)
+  let baixo = calc.max(0pt, fundo - vao)
+  box(width: 0pt, height: cima + baixo, baseline: baixo)
+  sym.wj
+  apud-formula(codigo, corpo)
+}`,
     `#let apud-formula-codigo(codigo) = text(font: "${LETRA_DE_CODIGO}", weight: "regular", style: "normal", hyphenate: false, codigo)`,
   ];
 }
@@ -535,12 +578,12 @@ ${
     : `      if com-numero + coluna-do-numero + folga <= cabe and recuo + com-numero + coluna-do-numero + folga > cabe { recuo = calc.max(0pt, calc.min(cabe - total, (cabe - coluna-do-numero - com-numero) / 2)) }`
 }
     }
-    let ao-lado(w, n) = escala == 1 and ${numeroNaEsquerda ? "recuo >= n + folga" : "recuo + w + folga + n <= cabe + 0.01pt"}
+    let ao-lado(w, n) = ${numeroNaEsquerda ? "recuo >= n + folga" : "recuo + w * escala + folga + n <= cabe + 0.01pt"}
     let conjunto-ao-lado = numero != none and ao-lado(total, do-conjunto)
     if escala < 1 [#metadata(bloco) <apud-equacao-larga>]
     // O número não é uma linha do texto: a numeração das linhas não o conta.
     let sozinho(n) = { set par.line(numbering: none); n }
-    let embaixo(n) = block(width: 100%, above: entre, below: 0pt, breakable: false, align(${lado}, n))
+    let embaixo(n) = block(width: 100%, above: entre, below: 0pt, breakable: false, align(${lado}, sozinho(n)))
     for (k, l) in linhas.enumerate() {
       let ultima = k == linhas.len() - 1
       let formula = box(width: larguras.at(k) + 0.01pt, math.equation(block: false, alt: l.codigo, {

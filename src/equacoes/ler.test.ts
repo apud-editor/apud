@@ -97,6 +97,36 @@ describe("a vírgula decimal (o registro da R27a-1 diz as escolhas)", () => {
   });
 });
 
+describe("o que a revisão de fora achou no leitor", () => {
+  it("nenhuma repetição passa do fundo que o motor aguenta, nem derruba o leitor", () => {
+    for (const c of ["\\not", "\\displaystyle a", "\\displaystyle a\\textstyle b", "\\hat", "{", "\\left(", "\\text{$", "x^{"]) for (const n of [250, 1900]) expect(erro(`${c.repeat(n)} x`).trim(), `${c} × ${n}`).not.toBe("");
+    // O que não aninha não conta: muitos tamanhos seguidos valem o último.
+    expect(erro("\\displaystyle\\textstyle".repeat(100) + " x")).toBe("");
+  });
+
+  it("o acento colado pronto vira o acento da letra, o traço vira a negação, e o que não se conhece avisa", () => {
+    expect(nos("x\u0304")).toMatchObject([{ tipo: "acento", sinal: "\u0304", dentro: [{ letra: "x" }] }]);
+    expect(nos("a=\u0338 b")).toMatchObject([{ letra: "a" }, { tipo: "sinal", sinal: "≠" }, { letra: "b" }]);
+    expect(nos("\\alpha\u20d7^2")).toMatchObject([{ tipo: "indices", base: { tipo: "acento", sinal: "\u20d7" } }]);
+    expect(nos("x_1\u0304")).toMatchObject([{ tipo: "indices", desce: [{ tipo: "acento" }] }]);
+    expect(nos("v\u0332")).toMatchObject([{ tipo: "traco", onde: "baixo" }]);
+    expect(nos("x\ufe0f\u200b")).toMatchObject([{ letra: "x" }]);
+    expect(erro("x\u0489")).toContain("acento");
+    // A letra Symbol do Word chega como um sinal sem nome: sumir com ele mudaria a conta.
+    expect(erro("a \uf0b3 b")).toContain("sinal");
+  });
+
+  it("os algarismos de alfabetos diferentes não se juntam", () => {
+    expect(nos("2\\mathbf{0}")).toEqual([{ tipo: "numero", numero: "2", alfabeto: "italico" }, { tipo: "numero", numero: "0", alfabeto: "negrito" }]);
+    expect(nos("1\\mathbf{1}^T")).toMatchObject([{ numero: "1", alfabeto: "italico" }, { tipo: "indices", base: { numero: "1", alfabeto: "negrito" } }]);
+  });
+
+  it("os comandos antigos e os que faltavam", () => {
+    expect(nos("{\\bf F} = \\rm m")).toMatchObject([{ tipo: "grupo", nos: [{ letra: "F", alfabeto: "negrito" }] }, { sinal: "=" }, { letra: "m", alfabeto: "reto" }]);
+    for (const c of ["{\\cal L}", "\\mathds{R}", "H \\trianglelefteq G", "a \\geqq b \\leqq c", "1, \\hdots, n", "x \\tag{2.1}", "x \\tag*{A}", "\\scriptscriptstyle x"]) expect(erro(c), c).toBe("");
+  });
+});
+
 describe("nada do que a pessoa escreve chega ao Typst sem proteção", () => {
   it("o texto vai entre aspas, com as aspas e as barras protegidas, e cada sinal pelo número dele", () => {
     const codigo = typst('\\text{" #read("arquivo") "}');
@@ -125,6 +155,15 @@ describe("a fórmula em texto corrido (os marcadores do PDF, a Estrutura, a list
       ["2{,}76", "2,76"],
       ["\\langle x^2\\rangle", "⟨x²⟩"],
       ["\\sin x", "sin x"],
+      // O que se leria de dois jeitos leva parênteses ou espaço.
+      ["\\sqrt{a}b", "√a b"],
+      ["\\sqrt{xy}z", "√(xy) z"],
+      ["\\sqrt{2gh}", "√(2gh)"],
+      ["\\frac{1}{2\\pi}", "1/(2π)"],
+      ["\\frac{dx}{dt}", "dx/dt"],
+      ["\\frac{\\partial^2 u}{\\partial x^2}", "∂²u/∂x²"],
+      ["\\frac{1}{x_1}", "1/x₁"],
+      ["\\frac{1}{\\mathrm{mol}}", "1/mol"],
     ];
     expect(pares.map(([c]) => formulaEmTexto(c))).toEqual(pares.map(([, t]) => t));
   });

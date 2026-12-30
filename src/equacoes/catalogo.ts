@@ -30,6 +30,8 @@ export type Efeito =
   | { faz: "empilhar"; onde: "cima" | "baixo" }
   | { faz: "linhasDoLimite" }
   | { faz: "alfabeto"; alfabeto: Alfabeto }
+  /** A forma antiga (`{\bf F}`): vale até o fim do grupo. */
+  | { faz: "alfabetoAteOFim"; alfabeto: Alfabeto }
   | { faz: "texto"; negrito?: true; italico?: true; letra?: "semSerifa" | "maquina"; reto?: true }
   | { faz: "riscar"; como: "sobe" | "desce" | "xis" }
   | { faz: "caixa" }
@@ -39,7 +41,7 @@ export type Efeito =
   | { faz: "tamanhoDoSinal"; em: number; lado: "abre" | "fecha" | "relacao" | "letra" }
   | { faz: "espaco"; em: number }
   | { faz: "espacoMedido" }
-  | { faz: "tamanho"; como: "grande" | "linha" | "indice" }
+  | { faz: "tamanho"; como: "grande" | "linha" | "indice" | "indiceDoIndice" }
   | { faz: "limites"; sim: boolean }
   | { faz: "negar" }
   | { faz: "modulo"; comParenteses: boolean }
@@ -298,9 +300,14 @@ por(L, [
   ["\\mathcal", "caligráfica", "laplace, hamiltoniano, lagrangiana, conjunto", alfabeto("caligrafica"), "\\mathcal{#?}"],
   ["\\mathscr", "manuscrita", "caligráfica, laplace", alfabeto("caligrafica"), "\\mathscr{#?}"],
   ["\\mathbb", "dupla", "reais, naturais, inteiros, racionais, complexos, conjunto, R, N, Z, Q, C", alfabeto("dupla"), "\\mathbb{#?}"],
+  ["\\mathds", "dupla", "reais, naturais, inteiros, conjunto, indicadora", alfabeto("dupla"), "\\mathds{#?}"],
   ["\\mathfrak", "gótica", "fraktur, álgebra de lie", alfabeto("gotica"), "\\mathfrak{#?}"],
   ["\\mathsf", "sem serifa", "tensor", alfabeto("semSerifa"), "\\mathsf{#?}"],
   ["\\mathtt", "largura fixa", "código, máquina de escrever", alfabeto("maquina"), "\\mathtt{#?}"],
+  ["\\rm", "letra reta, até o fim do grupo", "forma antiga, unidade", { faz: "alfabetoAteOFim", alfabeto: "reto" }],
+  ["\\bf", "negrito, até o fim do grupo", "forma antiga, vetor", { faz: "alfabetoAteOFim", alfabeto: "negrito" }],
+  ["\\it", "itálico, até o fim do grupo", "forma antiga", { faz: "alfabetoAteOFim", alfabeto: "italico" }],
+  ["\\cal", "caligráfica, até o fim do grupo", "forma antiga", { faz: "alfabetoAteOFim", alfabeto: "caligrafica" }],
 ]);
 
 const A = "Acentos, barras e setas";
@@ -444,6 +451,8 @@ sinais("Relações", "relacao", [
   ["\\ge", "≥", "maior ou igual"],
   ["\\leqslant", "⩽", "menor ou igual, com o traço inclinado"],
   ["\\geqslant", "⩾", "maior ou igual, com o traço inclinado"],
+  ["\\leqq", "≦", "menor ou igual, com dois traços"],
+  ["\\geqq", "≧", "maior ou igual, com dois traços"],
   ["\\ll", "≪", "muito menor que"],
   ["\\gg", "≫", "muito maior que"],
   ["\\lll", "⋘", "muito, muito menor que"],
@@ -460,6 +469,9 @@ sinais("Relações", "relacao", [
   ["\\coloneqq", "≔", "é definido como", "dois pontos e igual, definição"],
   ["\\coloneq", "≔", "é definido como", "definição"],
   ["\\eqqcolon", "≕", "define", "definição"],
+  ["\\trianglelefteq", "⊴", "subgrupo normal, ou igual", "triângulo"],
+  ["\\trianglerighteq", "⊵", "contém como subgrupo normal, ou igual", "triângulo"],
+  ["\\ntriangleleft", "⋪", "não é subgrupo normal", "triângulo"],
   ["\\triangleq", "≜", "igual por definição", "delta"],
   ["\\asymp", "≍", "da mesma ordem"],
   ["\\prec", "≺", "precede"],
@@ -615,6 +627,7 @@ sinais(O, "letra", [
 sinais(O, "reticencias", [
   ["\\dots", "…", "reticências", "três pontos"],
   ["\\ldots", "…", "reticências embaixo", "três pontos"],
+  ["\\hdots", "…", "reticências embaixo", "três pontos"],
   ["\\dotsc", "…", "reticências entre vírgulas", "três pontos"],
   ["\\dotso", "…", "reticências", "três pontos"],
   ["\\cdots", "⋯", "reticências no meio", "três pontos, soma"],
@@ -648,6 +661,7 @@ por(J, [
   ["\\displaystyle", "tamanho de linha própria", "grande", { faz: "tamanho", como: "grande" }],
   ["\\textstyle", "tamanho de dentro da frase", "pequeno", { faz: "tamanho", como: "linha" }],
   ["\\scriptstyle", "tamanho de índice", "pequeno", { faz: "tamanho", como: "indice" }],
+  ["\\scriptscriptstyle", "tamanho de índice do índice", "pequeno", { faz: "tamanho", como: "indiceDoIndice" }],
   ["\\not", "negar o sinal seguinte", "não, cortar", { faz: "negar" }],
   ["\\mathop", "tratar como função", "espaço", { faz: "papel", papel: "grande" }, "\\mathop{#?}"],
   ["\\mathbin", "tratar como operação", "espaço", { faz: "papel", papel: "conta" }, "\\mathbin{#?}"],
@@ -657,6 +671,7 @@ por(J, [
   ["\\notag", "linha sem número", "numeração", { faz: "semNumero" }],
   ["\\nonumber", "linha sem número", "numeração", { faz: "semNumero" }],
   ["\\label", "o nome da equação no LaTeX (não aparece)", "referência", { faz: "ignorar" }],
+  ["\\tag", "o número escrito à mão no LaTeX (o programa conta sozinho)", "numeração", { faz: "ignorar" }],
 ]);
 
 export const CATALOGO: readonly ItemDoCatalogo[] = itens;

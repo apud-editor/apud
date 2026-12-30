@@ -47,6 +47,7 @@ const MARGEM_DIREITA = LARGURA_A4 - 2 * CM;
 const MARGEM_ESQUERDA = 3 * CM;
 /** Todos os "=" da página, do alto para baixo. */
 const iguais = (pg: PaginaDoPdf) => pg.pedacos.filter((x) => x.texto.trim().startsWith("=")).sort((a, b) => a.y - b.y);
+const SOMA = (n: number) => `y = ${Array.from({ length: n }, (_, i) => `a_{${i}}\\cos(${i}\\omega t)`).join(" + ")}`;
 const LOREM = "O movimento do pêndulo serve de exemplo porque a conta é curta e o resultado se confere com uma régua e um relógio. ";
 
 describe("as fórmulas de prova e o catálogo montam nas duas letras, na frase e em linha própria", () => {
@@ -189,10 +190,9 @@ describe("a equação em linha própria", () => {
   });
 
   it("a conta larga: o número desce para baixo dela; se nem sozinha ela cabe, encolhe, com o aviso. Nunca sai da margem", async () => {
-    const soma = (n: number) => `y = ${Array.from({ length: n }, (_, i) => `a_{${i}}\\cos(${i}\\omega t)`).join(" + ")}`;
     for (const modelo of [ABNT, comRegras(["equacoes", "lado do número", "esquerdo"]), comRegras(["equacoes", "alinhamento da equação", "à esquerda"])]) {
-      const pg = (await ler([eq(soma(6)), p("Entre."), eq(soma(11))], modelo))[0];
-      expect(largas(typst([eq(soma(6)), p("Entre."), eq(soma(11))], modelo))).toEqual([2]);
+      const pg = (await ler([eq(SOMA(6)), p("Entre."), eq(SOMA(11))], modelo))[0];
+      expect(largas(typst([eq(SOMA(6)), p("Entre."), eq(SOMA(11))], modelo))).toEqual([2]);
       for (const x of pg.pedacos) {
         expect(x.x, x.texto).toBeGreaterThan(MARGEM_ESQUERDA - 1);
         expect(x.fim, x.texto).toBeLessThan(MARGEM_DIREITA + 1);
@@ -269,6 +269,76 @@ describe("a fórmula na frase", () => {
     const quantas = pdf.flatMap((pg) => pg.pedacos).filter((x) => x.texto.includes("𝛼")).length;
     // 1 na nota, 2 na lista, 1 na citação, 5 na tabela, 1 na lista de tabelas.
     expect(quantas).toBe(10);
+  });
+});
+
+describe("o que a revisão de fora achou no PDF", () => {
+  it("a fórmula com o maior fundo que o leitor aceita monta, qualquer que seja a parte repetida", () => {
+    const partes: [string, string][] = [["\\not", ""], ["\\displaystyle a", ""], ["{", "}"], ["\\hat{", "}"], ["\\sqrt{", "}"], ["\\frac{a}{", "}"], ["x^{", "}"], ["\\left(", "\\right)"], ["\\text{a $", "$}"], ["\\boxed{", "}"], ["\\phantom{", "}"], ["\\overset{a}{", "}"], ["\\underbrace{", "}_{a}"], ["\\begin{pmatrix}", "\\end{pmatrix}"], ["\\begin{aligned}", "\\end{aligned}"], ["\\begin{cases}", "\\end{cases}"], ["\\substack{", "}"], ["\\cancel{", "}"], ["\\mathrel{", "}"], ["\\operatorname{", "}"]];
+    const maiores = partes.map(([abre, fecha]) => {
+      const com = (n: number) => `${abre.repeat(n)} x${fecha.repeat(n)}`;
+      let n = 1;
+      while (n < 60 && !lerFormula(com(n + 1)).erro) n++;
+      expect(n, abre).toBeLessThan(60);
+      return com(n);
+    });
+    expect(monta(typst(maiores.flatMap((x) => [h(2, "T ", f(x)), p("a ", f(x), " b"), eq(x)])))).toEqual([]);
+  });
+
+  it("a tabela de colunas com o filete da direita mantém as linhas", async () => {
+    for (const colunas of ["|c|c|", "cc|"]) {
+      const pg = (await ler([eq(`\\begin{array}{${colunas}} 1 & 2 \\\\ 3 & 4 \\end{array}`, { numeracao: "nenhuma" })]))[0];
+      expect(pedaco(pg, "3").y - pedaco(pg, "1").y, colunas).toBeGreaterThan(8);
+      expect(pedaco(pg, "2").y, colunas).toBeCloseTo(pedaco(pg, "1").y, 0);
+    }
+  });
+
+  it("duas fórmulas altas, uma embaixo da outra na mesma frase, não se encostam", async () => {
+    const alta = f("\\frac{\\frac{A}{B}}{\\frac{C}{D}}");
+    for (const modelo of [ABNT, LATIN_MODERN]) {
+      const pg = (await ler([p(...Array.from({ length: 40 }, () => [alta, " do pêndulo "]).flat())], modelo))[0];
+      const ys = (l: string) => [...new Set(pg.pedacos.filter((x) => x.texto.includes(l)).map((x) => Math.round(x.y * 10) / 10))].sort((a, b) => a - b);
+      const [cima, baixo] = [ys("𝐴"), ys("𝐷")];
+      expect(cima.length).toBeGreaterThan(2);
+      // Do pé do D de uma linha ao alto do A da seguinte (a letra tem uns 5 pt de altura nesse tamanho).
+      for (let i = 1; i < cima.length; i++) expect(cima[i] - 5 - baixo[i - 1]).toBeGreaterThan(1);
+    }
+  });
+
+  it("uma fórmula alta afasta só as linhas dela, e as baixas não mudam a distância entre as linhas", async () => {
+    const alto = f("\\sum_{\\substack{i=1\\\\j=1}}^{\\frac{n}{2}} \\frac{\\frac{a}{b}}{\\frac{c}{d}}");
+    // A tinta de cada linha: do alto da peça mais alta ao pé da mais baixa.
+    const tinta = async (x: ReturnType<typeof f>) => (await ler([p(LOREM.repeat(2), x, ` ${LOREM}`, x, ` ${LOREM}`, x, ` ${LOREM}`)]))[0];
+    const distancias = (pg: PaginaDoPdf) => {
+      const ys = linhas(pg).filter((l) => l.texto.length > 30).map((l) => l.y);
+      return ys.slice(1).map((y, i) => y - ys[i]);
+    };
+    const normal = Math.min(...distancias(await tinta(f("x"))));
+    for (const x of ["x_1^2", "\\frac{a}{b}", "\\sqrt{x}", "\\sum_{i=1}^{n} x_i"]) expect(Math.max(...distancias(await tinta(f(x)))), x).toBeCloseTo(normal, 0);
+    expect(Math.max(...distancias(await tinta(alto)))).toBeGreaterThan(normal * 1.3);
+  });
+
+  it("o número que desce não conta na numeração das linhas", () => {
+    const codigo = typst([eq("x")]);
+    const embaixo = /let embaixo\(n\) = .*/.exec(codigo)![0];
+    expect(embaixo).toContain("sozinho(n)");
+  });
+
+  it("com um número por linha, a linha larga não faz descer o número das outras", async () => {
+    const pg = (await ler([eq(`a &= b \\\\ ${SOMA(11).replace("=", "&=")} \\\\ c &= d`, { numeracao: "linhas" })]))[0];
+    const ys = ["(1)", "(2)", "(3)"].map((n) => pedaco(pg, n).y);
+    const is = iguais(pg).map((x) => x.y);
+    expect(Math.abs(ys[0] - is[0])).toBeLessThan(2);
+    expect(ys[1] - is[1]).toBeGreaterThan(8);
+    expect(Math.abs(ys[2] - is[is.length - 1])).toBeLessThan(2);
+  });
+
+  it("a chave com nota em cima e índice embaixo leva o índice para baixo", async () => {
+    const pg = (await ler([eq("\\overbrace{x+y}^{a}_{b}", { numeracao: "nenhuma" })]))[0];
+    const [a, x, y, b] = ["𝑎", "𝑥", "𝑦", "𝑏"].map((l) => pg.pedacos.find((k) => k.texto.includes(l))!);
+    expect(a.y).toBeLessThan(x.y);
+    expect(b.y).toBeGreaterThan(x.y + 3);
+    expect(b.x).toBeLessThan(y.x + 5);
   });
 });
 

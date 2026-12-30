@@ -275,7 +275,8 @@ function epigrafeDoNo(no: JSONContent): Epigrafe {
   const filhos = no.content ?? [];
   if (!filhos.length) return { tipo: "epigrafe", paragrafos: paragrafosDaEpigrafe(no.attrs?.paragrafos), autoria: typeof no.attrs?.autoria === "string" ? no.attrs.autoria : "" };
   const autoria = filhos.filter((f) => f.type === NO_DA_AUTORIA_DA_EPIGRAFE).map((f) => (f.content ?? []).map((t) => t.text ?? "").join("")).join(" ");
-  const frase = filhos.filter((f) => f.type === "paragraph").map((f) => trechosDe(f));
+  // A fórmula que chegou ali por outro caminho (arrastada) fica como o código: a epígrafe não a tem, e ela não pode sumir.
+  const frase = filhos.filter((f) => f.type === "paragraph").map((f) => trechosDe(f).map((t) => (ehFormula(t) ? { texto: t.formula } : t)));
   return { tipo: "epigrafe", paragrafos: paragrafosDaEpigrafe(frase), autoria: autoria.trim() };
 }
 

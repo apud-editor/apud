@@ -30,12 +30,29 @@ export function formulaNaFraseEmMarkdown(formula: string): Peca | undefined {
   return { texto: quebraria(codigo) ? entreCrases(codigo) : `$${codigo}$`, bruto: true, formula: formulaEmTexto(formula) };
 }
 
-/** A fórmula dentro de uma célula: a barra em pé separaria as colunas, e o LaTeX tem um nome para ela. */
-export const formulaNaCelula = (p: Peca): Peca => (p.formula === undefined ? p : { ...p, texto: p.texto.replace(/\\\|/g, "\\Vert ").replace(/\|/g, "\\vert ") });
+/** O que se lê ao pé da letra dentro da fórmula, e onde um comando não vale: as colunas de `array` e o texto (`\text{a|b}`). */
+const AO_PE_DA_LETRA = /\\begin\s*\{array\}(?:\s*\[[tbc]\])?\s*\{[^{}]*\}|\\(?:text[a-z]*|mbox)\s*\{(?:[^{}\\]|\\[\s\S])*\}/g;
+/** A barra em pé pelo nome que o LaTeX tem para ela; o espaço depois só onde uma letra emendaria no nome. */
+const barrasPeloNome = (s: string): string => s.replace(/\\\|(?=([A-Za-z])?)|\|(?=([A-Za-z])?)/g, (b: string, l1?: string, l2?: string) => `${b.length > 1 ? "\\Vert" : "\\vert"}${l1 || l2 ? " " : ""}`);
+
+/** A fórmula dentro de uma célula: a barra em pé separaria as colunas. */
+export function formulaNaCelula(p: Peca): Peca {
+  if (p.formula === undefined || !p.texto.includes("|")) return p;
+  // Entre crases, e onde o comando não vale, a barra leva a de escape, que o leitor de tabelas tira.
+  const escapada = (s: string) => s.replace(/\|/g, "\\|");
+  if (p.texto.startsWith("`")) return { ...p, texto: escapada(p.texto) };
+  let texto = "";
+  let desde = 0;
+  for (const m of p.texto.matchAll(AO_PE_DA_LETRA)) {
+    texto += barrasPeloNome(p.texto.slice(desde, m.index)) + escapada(m[0]);
+    desde = m.index + m[0].length;
+  }
+  return { ...p, texto: texto + barrasPeloNome(p.texto.slice(desde)) };
+}
 
 const numeroEscrito = (numero: string | undefined, colchetes: boolean): string => (numero === undefined ? "" : colchetes ? ` \\tag*{[${numero}]}` : ` \\tag{${numero}}`);
 /** O número é o do Apud: o que a pessoa escreveu no código sobre ele não vai. */
-const semONumeroDoCodigo = (codigo: string): string => codigo.replace(/\\(?:notag|nonumber)(?![A-Za-z])\s*/g, "").trim();
+const semONumeroDoCodigo = (codigo: string): string => codigo.replace(/\\(?:notag|nonumber)(?![A-Za-z])\s*|\\(?:tag\*?|label)\s*\{[^{}]*\}\s*/g, "").trim();
 
 /** A equação em linha própria. */
 export function equacaoEmMarkdown(n: NumeroDaEquacao, colchetes: boolean): string {
@@ -44,7 +61,9 @@ export function equacaoEmMarkdown(n: NumeroDaEquacao, colchetes: boolean): strin
   const inteira = semONumeroDoCodigo(paraLatex(formula)).replace(/\n\s*\n/g, "\n");
   // O que não se entende vai como está; se ele fecharia o `$$` antes da hora, num quadro de código.
   if (quebraria(inteira)) return `\`\`\`latex\n${inteira.replace(/`{3,}/g, "``")}\n\`\`\``;
-  if (!lida || (lida.linhas.length === 1 && lida.linhas[0].celulas.length === 1)) return `$$\n${inteira}${numeroEscrito(n.numero ?? n.linhas?.[0]?.numero, colchetes)}\n$$`;
+  const umaSo = lida?.linhas.length === 1 && lida.linhas[0].celulas.length === 1 ? lida.linhas[0] : null;
+  // De uma linha só, vai o que está dentro do ambiente (`equation`), que não vale entre cifrões.
+  if (!lida || umaSo) return `$$\n${umaSo ? semONumeroDoCodigo(paraLatex(umaSo.codigo)).replace(/\n\s*\n/g, "\n") : inteira}${numeroEscrito(n.numero ?? n.linhas?.[0]?.numero, colchetes)}\n$$`;
   const linhas = linhasDoCodigo(formula).map((l) => semONumeroDoCodigo(paraLatex(l)).replace(/\s*\n\s*/g, " "));
   // Com um número por linha, `align*`, que aceita um `\tag` em cada uma; com um para o conjunto, um bloco só com ele do lado.
   const ambiente = n.linhas ? (lida.alinhada ? "align*" : "gather*") : lida.alinhada ? "aligned" : "gathered";

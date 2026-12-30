@@ -7,10 +7,10 @@
 // - Numa nota e no resumo não cabe uma equação em linha própria: a colada ali vira a fórmula na frase.
 
 import { Node } from "@tiptap/core";
-import { Fragment, Slice, type Node as NoPM } from "@tiptap/pm/model";
+import { Fragment, Slice, type Node as NoPM, type ResolvedPos } from "@tiptap/pm/model";
 import type { Equacao, NumeracaoDaEquacao } from "../documento/modelo";
 import { NUMERACOES_DA_EQUACAO } from "../documento/modelo";
-import { linhasDaEquacaoDoNo, NO_DA_EQUACAO, NO_DA_FORMULA } from "../documento/tiptap";
+import { linhasDaEquacaoDoNo, NO_DA_EPIGRAFE, NO_DA_EQUACAO, NO_DA_FORMULA } from "../documento/tiptap";
 import { formulaComoPalavra, formulaEmTexto } from "../equacoes/texto";
 import { atributoNaCopia, idNaCopia } from "./copia-do-apud";
 
@@ -100,6 +100,34 @@ export const EquacaoNoEditor = Node.create({
   renderText: ({ node }) => codigoDaFormula(node),
   addNodeView: vista("div", "equacao"),
 });
+
+/** Se o lugar do cursor não aceita fórmula: o termo do glossário e a epígrafe, que são só texto. */
+export function semFormulaAqui($de: ResolvedPos): boolean {
+  if (!$de.parent.type.contentMatch.matchType($de.doc.type.schema.nodes[NO_DA_FORMULA])) return true;
+  for (let d = $de.depth; d > 0; d--) if ($de.node(d).type.name === NO_DA_EPIGRAFE) return true;
+  return false;
+}
+
+/** O que se cola onde fórmula não cabe: cada uma vira o código dela, em texto, em vez de sumir calada. */
+export function comFormulasEmTexto(slice: Slice): Slice {
+  const { nodes, text } = slice.content.firstChild?.type.schema ?? {};
+  if (!nodes || !text) return slice;
+  let mudou = false;
+  const trocar = (pedaco: Fragment): Fragment => {
+    const nos: NoPM[] = [];
+    pedaco.forEach((no) => {
+      const codigo = no.type.name === NO_DA_FORMULA || no.type.name === NO_DA_EQUACAO ? codigoDaFormula(no) : null;
+      if (codigo === null) return void nos.push(no.isLeaf ? no : no.copy(trocar(no.content)));
+      mudou = true;
+      const texto = codigo.trim() ? slice.content.firstChild!.type.schema.text(codigo.replace(/\s+/g, " ")) : null;
+      if (no.isBlock) nos.push(nodes.paragraph.create(null, texto));
+      else if (texto) nos.push(texto);
+    });
+    return Fragment.from(nos);
+  };
+  const content = trocar(slice.content);
+  return mudou ? new Slice(content, slice.openStart, slice.openEnd) : slice;
+}
 
 /** Onde só cabe uma linha (a célula, a legenda), a equação em linha própria que se cola vira a fórmula na frase. */
 export function comEquacoesNaFrase(slice: Slice): Slice {
