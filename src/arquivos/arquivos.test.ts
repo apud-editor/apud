@@ -3555,9 +3555,24 @@ describe("os exemplos da versão 60 (R27a-2): os trabalhos de antes do editor de
     expect(soNo(agora, antes).sort()).toEqual(["#[", expect.stringMatching(/^#set par\(.*first-line-indent: \(amount: 0pt, all: true\)\)$/), "]"]);
     expect(agora).toMatch(/amount: 0pt, all: true\)\)\nonde #apud-formula/);
     const word = await gabaritoDo({ doc: t.documento, modelo: n.modelo, opcoes });
-    // A formatação só deste parágrafo diz também a entrelinha, que antes vinha do estilo.
-    expect(soNo(deAntes(nome, "word.xml"), word)).toEqual([expect.stringMatching(/^ *<w:spacing w:after="120"\/>$/)]);
-    expect(word.split('w:firstLine="0"')).toHaveLength(deAntes(nome, "word.xml").split('w:firstLine="0"').length + 1);
+    // Desde a R27b, a equação sai no Word como a do próprio Word, e não como o código. Fora os parágrafos que têm uma, nada mudou.
+    const codigos = [...JSON.stringify(t.documento.blocos).matchAll(/"formula":("(?:[^"\\]|\\.)*")/g)].map((m) => (JSON.parse(m[1]) as string).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"));
+    // Os números internos dos marcadores e das figuras contam também os das equações.
+    const partes = (xml: string) => [...xml.replace(/(<w:bookmark(?:Start|End)[^>]*|<wp:docPr) (?:w:)?id="\d+"/g, "$1").matchAll(/^ {4}<w:(p|tbl)>\n[\s\S]*?^ {4}<\/w:\1>$/gm)].map((m) => m[0]);
+    const comCodigo = (parte: string) => codigos.some((c) => parte.includes(`>${c}</w:t>`)) || />(?:a )?&amp;= (?:b \+ c|d)<\/w:t>/.test(parte);
+    const comEquacao = (parte: string) => parte.includes("<m:oMath>");
+    const [partesDeAntes, partesDeAgora] = [partes(deAntes(nome, "word.xml")), partes(word)];
+    // A conta de duas linhas saía em dois parágrafos.
+    expect([partesDeAntes.filter(comCodigo).length, partesDeAgora.filter(comEquacao).length]).toEqual([7, 6]);
+    expect(partesDeAgora.filter(comCodigo)).toEqual([]);
+    // E a referência a uma equação virou um campo do Word: lê-se o mesmo.
+    const lido = (parte: string) => [...parte.matchAll(/<w:t(?: [^>]*)?>([^<]*)<\/w:t>/g)].map((m) => m[1]).join("");
+    const semEquacao = partesDeAgora.filter((x) => !comEquacao(x));
+    const comoAntes = partesDeAntes.filter((x) => !comCodigo(x));
+    expect(semEquacao.map(lido)).toEqual(comoAntes.map(lido));
+    const outras = semEquacao.flatMap((x, i) => (x === comoAntes[i] ? [] : [x]));
+    expect(outras.filter((x) => !x.includes("REF _apud_equacao_"))).toEqual([]);
+    expect(partesDeAgora.find((x) => />onde /.test(x))).toContain('w:firstLine="0"');
     expect(documentoParaMarkdownComLista(t.documento, n.modelo, { csl: n.csl }).texto).toBe(deAntes(nome, "md"));
   }, 60_000);
 

@@ -28,7 +28,7 @@ const UM_DE_CADA: { [T in TipoDoTrecho]: { trecho: Trecho; pdf: string; word: st
   citacao: { trecho: { citacao: { tipo: "sem-referencia", texto: "Silva, 2020" } }, pdf: "Silva\\, 2020", word: "Silva, 2020", markdown: "Silva, 2020", palavras: 2 },
   nota: { trecho: { nota: { trechos: [{ texto: "explicação" }] } }, pdf: "explicação", word: "footnoteReference", markdown: "[^1]", palavras: 0 },
   referenciaCruzada: { trecho: { referenciaCruzada: { alvo: "sec-1" } }, pdf: "seção 1", word: "REF ", markdown: "seção 1", palavras: 2 },
-  formula: { trecho: { formula: "x^2 + \\alpha" }, pdf: "alpha", word: "x^2 + \\alpha", markdown: "$x^2 + \\alpha$", palavras: 1 },
+  formula: { trecho: { formula: "x^2 + \\alpha" }, pdf: "alpha", word: "<m:sSup>", markdown: "$x^2 + \\alpha$", palavras: 1 },
 };
 const TIPOS = Object.keys(UM_DE_CADA) as TipoDoTrecho[];
 

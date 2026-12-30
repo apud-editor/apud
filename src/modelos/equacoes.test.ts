@@ -180,7 +180,9 @@ describe("a referência", () => {
     const n = abnt(POR_CAPITULO);
     const d = doc([h("Um"), h("Dois"), COM_LETRAS, p({ texto: "Veja a " }, ref("eq-b"), { texto: " e a " }, ref("eq-todo"), { texto: "." })]);
     const word = await gabaritoDo({ doc: d, modelo: n.modelo, opcoes: { csl: n.csl } });
-    for (const saida of [documentoParaTypstComLista(d, n.modelo, { titulo: "T" }).replace(/\\/g, ""), word, documentoParaMarkdownComLista(d, n.modelo).texto]) {
+    // No Word, o número é um campo (R27b): vale o que se lê.
+    const lidoNoWord = [...word.matchAll(/<w:t(?: [^>]*)?>([^<]*)<\/w:t>/g)].map((m) => m[1]).join("");
+    for (const saida of [documentoParaTypstComLista(d, n.modelo, { titulo: "T" }).replace(/\\/g, ""), lidoNoWord, documentoParaMarkdownComLista(d, n.modelo).texto]) {
       expect(saida).toContain("equação 2.1b");
       expect(saida).toMatch(/equação 2\.1(?!b)/);
     }
