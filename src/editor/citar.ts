@@ -64,7 +64,7 @@ export function citacaoSelecionada(state: EditorState): { pos: number; citacao: 
 export function colagemComPecas(html: string): boolean {
   if (/\sdata-(citacao|termo-do-indice|indice-remissivo)\s*=/i.test(html)) return true;
   // (Uma página da internet pode ter um "data-nota" dela: aqui vale a etiqueta certa, e só no que um editor copiou.)
-  return /\sdata-(apud|pm-slice)\s*=/i.test(html) && /<(sup[^>]*\sdata-nota|span[^>]*\sdata-(referencia-cruzada|idioma))\s*=/i.test(html);
+  return /\sdata-(apud|pm-slice)\s*=/i.test(html) && /<(sup[^>]*\sdata-nota|span[^>]*\sdata-(referencia-cruzada|idioma|formula)|div[^>]*\sdata-equacao)\s*=/i.test(html);
 }
 
 /** O que foi copiado veio do texto do próprio programa? O resto (Word, Docs, páginas da internet) passa pela porta de entrada. */

@@ -7,9 +7,7 @@
 import type { Documento } from "../src/documento/modelo";
 import { noTexto } from "./abertura-de-prova";
 import type { DocumentoDeAntes } from "../src/forma/abertura-na-lista";
-import { ehCitacao, ehNota, ehReferenciaCruzada, type Bloco, type ListaDoIndice, type TermoDoIndice, type Trecho, type TrechoDeTexto } from "../src/documento/modelo";
-
-const ehTexto = (t: Trecho): t is TrechoDeTexto => !ehCitacao(t) && !ehNota(t) && !ehReferenciaCruzada(t);
+import { ehTexto, type Bloco, type ListaDoIndice, type TermoDoIndice, type Trecho, type TrechoDeTexto } from "../src/documento/modelo";
 
 /** Marca a primeira vez que o texto aparece (num pedaço ainda sem marca) como um termo do índice. */
 function marcar(trechos: Trecho[], alvo: string, indice: TermoDoIndice): Trecho[] {

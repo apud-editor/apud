@@ -19,18 +19,19 @@ import { join } from "node:path";
 import { createTypstCompiler, initOptions, loadFonts } from "@myriaddreamin/typst.ts";
 import { documentoParaTypstComLista as documentoParaTypst } from "../src/conversor/com-lista";
 import { arquivosDasImagens } from "../src/conversor/elementos";
-import { FONTES_DO_APUD } from "../src/conversor/motor";
+import { FONTES_DAS_EQUACOES, FONTES_DO_APUD } from "../src/conversor/motor";
 import { PADRAO_DO_PDFA, pdfNoPadrao } from "../src/conversor/padrao-do-pdf";
 import { trabalhoDesenhadoParaPdfa } from "../src/exportar/pdfa";
 import { desenharNoNode } from "../src/pdf/desenho-no-node";
 import { carregarNorma, comoNaNorma, documentoDeProva, documentoDoArtigo, normaDoArtigo, PASTA_PROVA, PASTA_TESTES, type NormaDoArtigo } from "./prova-lib";
+import { normaDaProvaDeFisica, trabalhoDeFisica } from "./prova-de-fisica";
 import { trabalhoDeTeste } from "./trabalho-de-teste";
 import { comAFichaEmPdf, comPdfsDeVerdade, pedidoDoCaso, type Pedido } from "./word-lib";
 
 const SAIDA = join(PASTA_PROVA, "saida", "pdfa");
 mkdirSync(SAIDA, { recursive: true });
 
-const fontes = FONTES_DO_APUD.map((n) => new Uint8Array(readFileSync(join("public", "fontes", n))));
+const fontes = [...FONTES_DO_APUD, ...FONTES_DAS_EQUACOES].map((n) => new Uint8Array(readFileSync(join("public", "fontes", n))));
 
 const compilador = createTypstCompiler();
 await compilador.init({
@@ -47,6 +48,11 @@ const casos = [
 // R22: os mesmos trabalhos com a Latin Modern, que é .otf (contornos PostScript) e pede uma parte da fonte diferente no PDF.
 casos.push({ nome: "trabalho-de-teste-abnt-latin-modern", doc: trabalhoDeTeste().documento, norma: carregarNorma("abnt.txt", { "Texto › fonte": "Latin Modern" }) });
 casos.push({ nome: "prova-apa-latin-modern", doc: documentoDeProva().documento, norma: carregarNorma("apa.txt", { "Texto › fonte": "Latin Modern", "Texto › tamanho": "10 pt" }) });
+// R27a-1: as equações, nas duas letras de matemática.
+for (const [nome, letra] of [["fisica-latin-modern", undefined], ["fisica-times", "Times New Roman"]] as const) {
+  const norma = normaDaProvaDeFisica(letra);
+  casos.push({ nome, doc: trabalhoDeFisica(norma), norma: norma as ReturnType<typeof carregarNorma> });
+}
 // 6b-1c: a ficha e a capa e a folha de rosto em PDF, desenhadas.
 const doPedido = (nome: string, p: Pedido) => ({ nome, doc: p.doc, norma: { modelo: p.modelo, csl: p.opcoes.csl } as ReturnType<typeof carregarNorma> });
 casos.push(doPedido("ficha-em-pdf-abnt", comAFichaEmPdf(pedidoDoCaso("ficha-pagina-inteira-abnt"))));

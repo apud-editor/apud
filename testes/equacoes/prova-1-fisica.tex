@@ -1,0 +1,114 @@
+% Documento de prova do Apud (R27a, R27b, R28). Texto próprio, livre para usar nos testes.
+\documentclass[12pt,a4paper,oneside,chapter=TITLE,english,brazil]{abntex2}
+\usepackage[T1]{fontenc}\usepackage[utf8]{inputenc}\usepackage{lmodern,microtype}
+\usepackage{amsmath,amssymb,graphicx,subcaption,booktabs,multirow,pdflscape,cancel}
+\usepackage[output-decimal-marker={,},per-mode=symbol]{siunitx}
+\usepackage[num]{abntex2cite}\citebrackets[]
+\newcommand{\ket}[1]{\left|#1\right\rangle}\newcommand{\bra}[1]{\left\langle#1\right|}
+\newcommand{\media}[1]{\left\langle#1\right\rangle}
+\numberwithin{equation}{chapter}
+\titulo{O oscilador harmônico a $\hbar\omega=0{,}50\ \mathrm{eV}$: do clássico ao quântico}
+\autor{Marina Alves Prado}\orientador{Rui Teles Moura}\local{Florianópolis}\data{2026}
+\instituicao{Universidade de Exemplo\par Instituto de Física}\tipotrabalho{Trabalho de conclusão}
+\preambulo{Trabalho de conclusão apresentado ao Instituto de Física como requisito parcial para o grau de bacharel.}
+\begin{document}
+\imprimircapa
+\imprimirfolhaderosto{}
+\begin{resumo}
+Comparamos a energia média de um oscilador com $\hbar\omega=\qty{0.50}{\electronvolt}$ nas descrições clássica e quântica. Para $k_BT\ll\hbar\omega$, a energia tende a $\hbar\omega/2$, e não a zero; para $k_BT\gg\hbar\omega$, recupera-se $U\simeq k_BT$, com desvio menor que \qty{0.4}{\percent} em $k_BT=5\hbar\omega$.\par\textbf{Palavras-chave}: oscilador harmônico; função de partição; limite clássico.
+\end{resumo}
+\pdfbookmark[0]{\listfigurename}{lof}\listoffigures*\cleardoublepage
+\pdfbookmark[0]{\contentsname}{toc}\tableofcontents*\cleardoublepage
+\textual
+\chapter{O oscilador clássico}
+Um bloco de massa $m$ está preso a uma mola de constante $k$ e sofre um atrito proporcional à velocidade, de coeficiente $b$. A segunda lei de Newton dá
+\begin{equation}m\frac{d^2x}{dt^2}+b\frac{dx}{dt}+kx=0.\label{newton}\end{equation}
+Com $\gamma=b/(2m)$ e $\omega_0^2=k/m$, a solução da Eq.~\eqref{newton} para $\gamma<\omega_0$ é
+\begin{equation}x(t)=Ae^{-\gamma t}\cos(\omega t+\varphi),\qquad\omega=\sqrt{\omega_0^2-\gamma^2}.\label{solucao}\end{equation}
+\section{A energia e a taxa $dE/dt$}
+Derivando a energia mecânica e usando a Eq.~\eqref{newton}, a perda vem só do atrito:
+\begin{equation}\begin{aligned}
+\frac{dE}{dt}&=\frac{d}{dt}\left(\frac12m\dot{x}^2+\frac12kx^2\right)\\
+&=m\dot{x}\ddot{x}+kx\dot{x}\\
+&=\dot{x}\,(m\ddot{x}+kx)\\
+&=-b\dot{x}^2\leq0.
+\end{aligned}\label{perda}\end{equation}
+No espaço de estados, o mesmo sistema se escreve com uma matriz, sem número:
+\[\frac{d}{dt}\begin{pmatrix}x\\v\end{pmatrix}=\begin{pmatrix}0&1\\-\omega_0^2&-2\gamma\end{pmatrix}\begin{pmatrix}x\\v\end{pmatrix}.\]
+Em três dimensões, a força é $\mathbf{F}=-k\mathbf{r}-b\dot{\mathbf{r}}$, com $\mathbf{r}=(x,y,z)$ e $|\mathbf{r}|^2=x^2+y^2+z^2$.\footnote{A parte $-k\mathbf{r}$ vem do potencial $V(r)=\frac12kr^2$, pois $\mathbf{F}=-\nabla V$.}
+\chapter{O oscilador quântico}
+\section{Os operadores $\hat{a}$ e $\hat{a}^\dagger$}
+O hamiltoniano é \cite{griffiths}
+\begin{equation}\hat{H}=\frac{\hat{p}^2}{2m}+\frac12m\omega^2\hat{x}^2,\qquad[\hat{x},\hat{p}]=i\hbar.\label{hamiltoniano}\end{equation}
+Definimos
+\begin{subequations}\label{escada}\begin{align}
+\hat{a}&=\sqrt{\frac{m\omega}{2\hbar}}\left(\hat{x}+\frac{i\hat{p}}{m\omega}\right),\label{desce}\\
+\hat{a}^\dagger&=\sqrt{\frac{m\omega}{2\hbar}}\left(\hat{x}-\frac{i\hat{p}}{m\omega}\right).\label{sobe}
+\end{align}\end{subequations}
+Das Eqs.~\eqref{desce} e \eqref{sobe}, e do comutador em \eqref{hamiltoniano},
+\begin{equation}\begin{aligned}
+[\hat{a},\hat{a}^\dagger]&=\frac{m\omega}{2\hbar}\left[\hat{x}+\frac{i\hat{p}}{m\omega},\,\hat{x}-\frac{i\hat{p}}{m\omega}\right]\\
+&=\frac{m\omega}{2\hbar}\left(\cancel{[\hat{x},\hat{x}]}-\frac{i}{m\omega}[\hat{x},\hat{p}]+\frac{i}{m\omega}[\hat{p},\hat{x}]+\cancel{\frac{1}{m^2\omega^2}[\hat{p},\hat{p}]}\right)\\
+&=\frac{m\omega}{2\hbar}\cdot\frac{2\hbar}{m\omega}=1.
+\end{aligned}\label{comutador}\end{equation}
+Portanto $\hat{H}=\hbar\omega\left(\hat{a}^\dagger\hat{a}+\tfrac12\right)$ e $E_n=\hbar\omega\left(n+\tfrac12\right)$, com $n\in\{0,1,2,\dots\}$. A Fig.~\ref{estados}, à esquerda, mostra os três primeiros estados, com $x_0=\sqrt{\hbar/(m\omega)}$.
+\begin{figure}[htb]\centering\caption{Os estados $\psi_n(x)$ e a energia média $U(T)$}\label{estados}
+\begin{subfigure}{.48\linewidth}\centering\includegraphics[width=\linewidth]{estados.pdf}\caption{$n=0$, 1 e 2}\label{estadosa}\end{subfigure}\hfill
+\begin{subfigure}{.48\linewidth}\centering\includegraphics[width=\linewidth]{energia.pdf}\caption{$U/\hbar\omega$}\label{estadosb}\end{subfigure}
+\legend{Fonte: elaborada pela autora.}\end{figure}
+\section{O valor de $\langle x^2\rangle$}
+Como $\hat{a}\ket{n}=\sqrt{n}\,\ket{n-1}$ e $\hat{a}^\dagger\ket{n}=\sqrt{n+1}\,\ket{n+1}$, a conta abaixo é larga de propósito, e o número não cabe ao lado dela:
+\begin{equation}\begin{aligned}
+\media{x^2}_n&=\frac{\hbar}{2m\omega}\bra{n}(\hat{a}+\hat{a}^\dagger)^2\ket{n}=\frac{\hbar}{2m\omega}\Big[\bra{n}\hat{a}\hat{a}\ket{n}+\bra{n}\hat{a}\hat{a}^\dagger\ket{n}+\bra{n}\hat{a}^\dagger\hat{a}\ket{n}+\bra{n}\hat{a}^\dagger\hat{a}^\dagger\ket{n}\Big]\\
+&=\frac{\hbar}{2m\omega}\big[0+(n+1)+n+0\big]=\frac{\hbar}{2m\omega}(2n+1).
+\end{aligned}\label{larga}\end{equation}
+Do mesmo modo, $\media{p^2}_n=\frac{m\hbar\omega}{2}(2n+1)$, e o produto das incertezas é
+\begin{equation}\Delta x\,\Delta p=\hbar\left(n+\frac12\right)\geq\frac{\hbar}{2},\qquad\Delta x\,\Delta p\Big|_{n=0}=\frac{\hbar}{2}.\label{incerteza}\end{equation}
+\chapter{A energia média}
+Com $\beta=1/(k_BT)$, a função de partição é uma série geométrica \cite{reif}:
+\begin{equation}Z=\sum_{n=0}^{\infty}e^{-\beta\hbar\omega\left(n+\frac12\right)}=\frac{e^{-\beta\hbar\omega/2}}{1-e^{-\beta\hbar\omega}}=\frac{1}{2\operatorname{senh}\left(\frac{\beta\hbar\omega}{2}\right)}.\label{particao}\end{equation}
+Então
+\begin{equation}U=-\frac{\partial\ln Z}{\partial\beta}=\frac{\hbar\omega}{2}\coth\left(\frac{\hbar\omega}{2k_BT}\right)\xrightarrow{k_BT\gg\hbar\omega}k_BT,\label{energia}\end{equation}
+e os dois limites são
+\begin{equation}U\simeq\begin{cases}\dfrac{\hbar\omega}{2},&\text{se }k_BT\ll\hbar\omega,\\[1ex]k_BT,&\text{se }k_BT\gg\hbar\omega.\end{cases}\label{limites}\end{equation}
+Para $\hbar\omega=\qty{0.50}{\electronvolt}$, com $\hbar=\qty{6.582119569e-16}{\electronvolt\second}$, a frequência é $\omega=\qty{7.60e14}{\radian\per\second}$. A Tabela~\ref{comparacao} compara os dois modelos, e a Fig.~\ref{estadosb} mostra a curva da Eq.~\eqref{energia}.
+\begin{table}[htb]\centering\caption{Energia média $U$ em unidades de $\hbar\omega$}\label{comparacao}
+\begin{tabular}{S[table-format=1.2]S[table-format=1.4]S[table-format=1.2]S[table-format=2.2]}\toprule
+{\multirow{2}{*}{$k_BT/\hbar\omega$}}&\multicolumn{2}{c}{$U/\hbar\omega$}&{\multirow{2}{*}{Desvio (\%)}}\\\cmidrule(lr){2-3}
+&{quântico}&{clássico}&\\\midrule
+0.10&0.5000&0.10&80.00\\0.25&0.5187&0.25&51.80\\0.50&0.6565&0.50&23.84\\1.00&1.0820&1.00&7.58\\2.00&2.0415&2.00&2.03\\5.00&5.0167&5.00&0.33\\\bottomrule
+\end{tabular}\legend{Nota: desvio $=(U_{\text{q}}-U_{\text{c}})/U_{\text{q}}$. Fonte: elaborada pela autora.}\end{table}
+\begin{landscape}\begin{table}\centering\caption{As grandezas do oscilador nas duas descrições, em página deitada}\label{deitada}
+\begin{tabular}{llll}\toprule Grandeza&Clássico&Quântico&Limite\\\midrule
+Energia&$E=\frac12kA^2$&$E_n=\hbar\omega\left(n+\frac12\right)$&$n\to\infty$\\
+Posição média ao quadrado&$\overline{x^2}=\frac12A^2$&$\media{x^2}_n=\frac{\hbar}{2m\omega}(2n+1)$&$\frac{E_n}{m\omega^2}$\\
+Energia térmica&$U=k_BT$&$U=\frac{\hbar\omega}{2}\coth\frac{\hbar\omega}{2k_BT}$&$k_BT\gg\hbar\omega$\\
+Calor específico&$C=k_B$&$C=k_B\left(\frac{\hbar\omega}{2k_BT}\right)^2\operatorname{csch}^2\frac{\hbar\omega}{2k_BT}$&$C\to k_B$\\\bottomrule
+\end{tabular}\legend{Fonte: elaborada pela autora.}\end{table}\end{landscape}
+\chapter{Conclusão}
+A energia quântica nunca fica abaixo de $\hbar\omega/2=\qty{0.25}{\electronvolt}$, como mostram as Eqs.~\eqref{energia} e \eqref{limites}. A normalização usada em $\psi_0$ está no Apêndice~\ref{gauss}, Eq.~\eqref{gaussiana} \cite{griffiths,reif}.
+\postextual\bibliography{referencias}
+\begin{apendicesenv}\partapendices\chapter{A integral $\int e^{-ax^2}dx$}\label{gauss}
+Seja $I=\int_{-\infty}^{\infty}e^{-ax^2}dx$, com $a>0$. Em coordenadas polares,
+\begin{equation}\begin{aligned}I^2&=\int_{-\infty}^{\infty}\int_{-\infty}^{\infty}e^{-a(x^2+y^2)}\,dx\,dy=\int_0^{2\pi}\!\!\int_0^{\infty}e^{-ar^2}r\,dr\,d\theta\\&=2\pi\left[-\frac{e^{-ar^2}}{2a}\right]_0^{\infty}=\frac{\pi}{a}.\end{aligned}\end{equation}
+Logo $I=\sqrt{\pi/a}$ e, com $a=m\omega/\hbar$,
+\begin{equation}\psi_0(x)=\left(\frac{m\omega}{\pi\hbar}\right)^{1/4}e^{-\frac{m\omega x^2}{2\hbar}},\qquad\int_{-\infty}^{\infty}|\psi_0(x)|^2dx=1.\label{gaussiana}\end{equation}
+Como a função $x\,|\psi_0(x)|^2$ é ímpar, $\media{x}_0=0$. Para as potências pares, derivamos a integral $I(a)$ em relação a $a$: cada derivada traz para baixo um fator $-x^2$. Com uma derivada, obtemos
+\begin{equation}\media{x^2}_0=\sqrt{\frac{a}{\pi}}\left(-\frac{d}{da}\right)\sqrt{\frac{\pi}{a}}=\frac{1}{2a}=\frac{\hbar}{2m\omega},\label{segundo}\end{equation}
+que é o valor da Eq.~\eqref{larga} com $n=0$. Com duas derivadas, chegamos a $\media{x^4}_0$. A conta abaixo é longa de propósito: passa de página e só a última linha tem número.
+{\allowdisplaybreaks\begin{align}\media{x^4}_0&=\int_{-\infty}^{\infty}x^4\,|\psi_0(x)|^2\,dx\notag\\
+&=\sqrt{\frac{a}{\pi}}\int_{-\infty}^{\infty}x^4e^{-ax^2}dx\notag\\
+&=\sqrt{\frac{a}{\pi}}\int_{-\infty}^{\infty}\left(-\frac{\partial}{\partial a}\right)x^2e^{-ax^2}dx\notag\\
+&=-\sqrt{\frac{a}{\pi}}\,\frac{d}{da}\int_{-\infty}^{\infty}x^2e^{-ax^2}dx\notag\\
+&=-\sqrt{\frac{a}{\pi}}\,\frac{d}{da}\int_{-\infty}^{\infty}\left(-\frac{\partial}{\partial a}\right)e^{-ax^2}dx\notag\\
+&=\sqrt{\frac{a}{\pi}}\,\frac{d^2}{da^2}\int_{-\infty}^{\infty}e^{-ax^2}dx\notag\\
+&=\sqrt{\frac{a}{\pi}}\,\frac{d^2}{da^2}\sqrt{\frac{\pi}{a}}\notag\\
+&=\sqrt{a}\,\frac{d^2}{da^2}\,a^{-1/2}\notag\\
+&=\sqrt{a}\,\frac{d}{da}\left(-\frac12a^{-3/2}\right)\notag\\
+&=\sqrt{a}\cdot\frac34\,a^{-5/2}\notag\\
+&=\frac{3}{4a^2}\notag\\
+&=\frac34\left(\frac{\hbar}{m\omega}\right)^2\notag\\
+&=3\left(\frac{\hbar}{2m\omega}\right)^2\notag\\
+&=3\media{x^2}_0^2.\label{quarto}\end{align}}
+\end{apendicesenv}
+\end{document}

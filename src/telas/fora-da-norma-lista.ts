@@ -3,14 +3,14 @@
 // a de modelos/fora-da-norma.ts; aqui só se dá nome aos lugares.
 
 import { pecasDe, textoDe } from "../documento/lista";
-import { textosDosBlocos, type Documento, type Trecho } from "../documento/modelo";
+import { textoSimples, textosDosBlocos, type Documento, type Trecho } from "../documento/modelo";
 import type { LugarDoBloco } from "../modelos/fora-da-norma";
 import { nomeDoBlocoDaAbertura } from "./abertura";
 
 const NOMES_DAS_FAIXAS = { topo: "parte de cima", meio: "meio", pe: "parte de baixo" } as const;
 const NOMES_DOS_BLOCOS = { paragrafo: "Parágrafo", citacaoLonga: "Citação longa", lista: "Lista", figura: "Figura", tabela: "Tabela", referencias: "Lista de referências", quebra: "Quebra de página" } as const;
 
-const soTexto = (trechos: Trecho[]) => trechos.map((t) => ("texto" in t ? t.texto : "")).join("").replace(/\s+/g, " ").trim();
+const soTexto = (trechos: Trecho[]) => textoSimples(trechos).replace(/\s+/g, " ").trim();
 const resumo = (texto: string) => (texto.length > 44 ? `${texto.slice(0, 44).trimEnd()}…` : texto);
 
 /** Em palavras, onde fica o bloco: "Título 2 · Método", "Capa · peça da parte de cima", "Nota 2 do parágrafo «Neste trabalho…»". */

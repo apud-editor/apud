@@ -751,7 +751,7 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAb
   }, [painel]);
   const [janelaDeExportar, setJanelaDeExportar] = useState<{ formatoInicial: FormatoDeExportacao; markdownInicial: OpcoesDoMarkdownNaJanela; ultimos: Partial<Record<FormatoDeExportacao, ExportadoUmaVez>> } | null>(null);
   const [exportacaoConcluida, setExportacaoConcluida] = useState(false);
-  const [exportado, setExportado] = useState<{ onde: string; salvo: string } | null>(null);
+  const [exportado, setExportado] = useState<{ onde: string; salvo: string; aviso?: string } | null>(null);
   // A exportação que não se salvou (R6g): o aviso de erro diz o que fazer e oferece "Tentar de novo" com as mesmas escolhas.
   const [erroDeExportar, setErroDeExportar] = useState<{ texto: string; tentar?: { formato: FormatoDeExportacao; markdown?: OpcoesDoMarkdownNaJanela } } | null>(null);
   // R14b: a pergunta leva junto o nome do modelo de antes e a marca do passo da troca, para "Voltar" desfazê-la.
@@ -1053,16 +1053,18 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAb
     const descricao = descricaoDoFormato(formato);
     // O Apud lembra onde este trabalho foi exportado por último: a janela "Salvar como" começa lá (R3e; R6g).
     const pasta = lerLembrancaDeExportar(salvamento.arquivo).pasta;
+    /** O que só se soube ao montar as páginas (uma equação que saiu menor, R27a-1). */
+    let depoisDeMontar = "";
     /** O arquivo foi salvo em `onde`: vira o último do formato, e o aviso do canto de baixo diz onde. */
     const salvou = (onde: string | null) => {
       if (!onde) return;
       lembrarExportado(salvamento.arquivo, formato, onde);
-      setExportado({ onde, salvo: descricao.salvo });
+      setExportado({ onde, salvo: descricao.salvo, ...(depoisDeMontar ? { aviso: depoisDeMontar } : {}) });
       setExportacaoConcluida(true);
     };
     try {
       // O mesmo caminho do "Exportar…" do ⋯ da tela Trabalhos (R6h): o arquivo sai igual pelos dois.
-      salvou(await montarESalvar({ formato, doc: lerDocumento.current(), norma: lerNorma.current(), titulo: nomeSalvo.current, ...(markdown ? { markdown } : {}), pasta }, armazenamento));
+      salvou(await montarESalvar({ formato, doc: lerDocumento.current(), norma: lerNorma.current(), titulo: nomeSalvo.current, ...(markdown ? { markdown } : {}), pasta, aoMontar: (aviso) => (depoisDeMontar = aviso) }, armazenamento));
     } catch (e) {
       // Um arquivo aberto no Word, por exemplo: o aviso diz o que fazer e só some pelo ✕.
       setErroDeExportar({ texto: mensagemDoErroDeExportar(formato, e, lerDocumento.current()), tentar: { formato, ...(markdown ? { markdown } : {}) } });
@@ -1804,7 +1806,7 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAb
   useEffect(() => {
     if (!exportado) return;
     const tirar = avisar({
-      texto: `${exportado.salvo}: ${nomeDoCaminho(exportado.onde)}`,
+      texto: `${exportado.salvo}: ${nomeDoCaminho(exportado.onde)}${exportado.aviso ? `. ${exportado.aviso}` : ""}`,
       // Fica até a pessoa agir ou voltar a escrever (R8g): ela pode demorar a olhar o Word ou a pasta.
       fica: true,
       // Só o programa instalado tem uma pasta para mostrar e um programa para abrir o arquivo (na prévia do navegador ele vai para os downloads).

@@ -10,6 +10,8 @@ export interface PreviaGuardada {
   posicoes: PosicaoDoBloco[];
   numeros: NumeroDaFolha[];
   avisoDaFonte: string | null;
+  /** As equações que saíram menores, para caber na linha (R27a-1). */
+  avisoDasLargas: string | null;
   /** O ponto das páginas que a pessoa olhava (em pt) e o bloco em que o cursor estava, ao fechar. */
   ponto?: number;
   cursor?: number | null;

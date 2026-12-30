@@ -130,9 +130,9 @@ describe("o texto", () => {
 
   it("um bloco que o conversor não conhece não sai, e a exportação continua com o aviso", () => {
     const avisos: string[] = [];
-    const { texto } = md([{ tipo: "paragrafo", trechos: [tx("Antes")] }, { tipo: "equacao" } as never, { tipo: "paragrafo", trechos: [tx("Depois")] }], { avisar: (a) => avisos.push(a.mensagem) });
+    const { texto } = md([{ tipo: "paragrafo", trechos: [tx("Antes")] }, { tipo: "bloco-de-amanha" } as never, { tipo: "paragrafo", trechos: [tx("Depois")] }], { avisar: (a) => avisos.push(a.mensagem) });
     expect(corpo(texto)).toBe("Antes\n\nDepois\n");
-    expect(avisos).toEqual(["Um bloco do tipo “equacao” (o 2º do texto) não sai no Markdown: esta versão do programa ainda não sabe escrevê-lo."]);
+    expect(avisos).toEqual(["Um bloco do tipo “bloco-de-amanha” (o 2º do texto) não sai no Markdown: esta versão do programa ainda não sabe escrevê-lo."]);
   });
 });
 

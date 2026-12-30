@@ -4,7 +4,8 @@
 
 import { NodeSelection, Selection, TextSelection, type EditorState, type Transaction } from "@tiptap/pm/state";
 import { NO_DA_NOTA, blocosDoEditor, editorDosBlocos, normalizar } from "../documento/tiptap";
-import { ehCitacao, ehNota, ehReferenciaCruzada, ehTexto, type Citacao, type Excecoes, type NotaDeRodape, type ReferenciaCruzada, type TrechoDaNota } from "../documento/modelo";
+import { ehCitacao, ehFormula, ehNota, ehReferenciaCruzada, ehTexto, type Citacao, type Excecoes, type NotaDeRodape, type ReferenciaCruzada, type TrechoDaNota } from "../documento/modelo";
+import { formulaEmTexto } from "../equacoes/texto";
 import { lugarNaLegenda } from "./partes-da-figura";
 import type { CitacaoMontada } from "../citacoes/motor";
 import { chamadaColaNaPalavra, textoDoPedacoNoAviso } from "../citacoes/sobrescrito";
@@ -184,14 +185,15 @@ export function textoDaNota(
         if (m.nota && m.nota.numero === undefined) texto += pedacosDaNota(m.nota).map(textoDoPedacoNoAviso).join("");
       }
     } else if (ehReferenciaCruzada(t)) texto += referencia(t.referenciaCruzada);
+    else if (ehFormula(t)) texto += formulaEmTexto(t.formula);
     else texto += t.texto;
   }
   return texto;
 }
 
 /** Um pedaço do texto da nota como a tela o mostra, para o Localizar (R8d): o texto de um trecho (com o índice dele, para a troca)
- *  ou uma citação ou referência cruzada de dentro da nota (que não se trocam). */
-export type PedacoDaNotaNaBusca = { texto: string; trecho: number } | { texto: string; trecho: null; peca: "citacao" | "referencia" };
+ *  ou uma citação, referência cruzada ou fórmula de dentro da nota (que não se trocam). A fórmula se acha pelo código. */
+export type PedacoDaNotaNaBusca = { texto: string; trecho: number } | { texto: string; trecho: null; peca: "citacao" | "referencia" | "formula" };
 
 /** O texto da nota em pedaços, na ordem, como `textoDaNota` o junta. */
 export function pedacosDaNotaNaBusca(
@@ -211,6 +213,7 @@ export function pedacosDaNotaNaBusca(
       return { texto, trecho: null, peca: "citacao" };
     }
     if (ehReferenciaCruzada(t)) return { texto: referencia(t.referenciaCruzada), trecho: null, peca: "referencia" };
+    if (ehFormula(t)) return { texto: t.formula, trecho: null, peca: "formula" };
     return { texto: t.texto, trecho: i };
   });
 }

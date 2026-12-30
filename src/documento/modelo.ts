@@ -203,13 +203,17 @@
 //      texto. Sem conversão. Detalhes em src/arquivos/formato.ts.
 //  59. Parte R26b. A figura com partes: `partes` e `porLinha` no lugar de
 //      `imagem`. Sem conversão. Detalhes em src/arquivos/formato.ts.
+//  60. Parte R27a-1. As equações: a fórmula na frase (`{ "formula": "x^2" }`,
+//      em todo texto do trabalho e no resumo) e o bloco "equacao". Sem
+//      conversão do documento. Detalhes em src/arquivos/formato.ts.
 
+import { formulaEmTexto } from "../equacoes/texto";
 import type { Citacao, Data, Referencia } from "./referencias";
 
 export * from "./referencias";
 
 /** Versão do formato. Sobe quando o formato mudar, para os arquivos antigos serem convertidos. */
-export const VERSAO_DO_FORMATO = 59;
+export const VERSAO_DO_FORMATO = 60;
 
 /** A versão mais antiga do documento que este Apud lê (a primeira da versão 2). */
 export const PRIMEIRA_VERSAO_DO_FORMATO = 5;
@@ -285,11 +289,26 @@ export interface ReferenciaCruzada {
   soNumero?: true;
 }
 
-/** O conteúdo de um parágrafo, título ou item de lista: texto, citações, notas e referências cruzadas. */
-export type Trecho = TrechoDeTexto | TrechoDeCitacao | TrechoDeNota | TrechoDeReferenciaCruzada;
+/**
+ * Uma fórmula na frase (R27a-1, versão 60): o código em LaTeX, como a pessoa o escreveu, sem os cifrões. O código que o Apud
+ * não entende também fica guardado: ele sai como está, com aviso. Não tem marcas: o negrito do título e o itálico da legenda
+ * mudariam o sentido dela.
+ */
+export interface TrechoDeFormula {
+  formula: string;
+}
+
+/**
+ * O conteúdo de um parágrafo, título ou item de lista: texto, citações, notas, referências cruzadas e fórmulas. Um tipo novo
+ * entra aqui; o teste src/documento/trecho-desconhecido.test.ts diz por onde ele precisa passar.
+ */
+export type Trecho = TrechoDeTexto | TrechoDeCitacao | TrechoDeNota | TrechoDeReferenciaCruzada | TrechoDeFormula;
 
 /** O conteúdo de uma nota de rodapé (14c): como o do parágrafo, sem outra nota dentro. */
-export type TrechoDaNota = TrechoDeTexto | TrechoDeCitacao | TrechoDeReferenciaCruzada;
+export type TrechoDaNota = TrechoDeTexto | TrechoDeCitacao | TrechoDeReferenciaCruzada | TrechoDeFormula;
+
+/** O conteúdo de um resumo: texto e, desde a versão 60, fórmulas na frase. */
+export type TrechoDoResumo = TrechoDeTexto | TrechoDeFormula;
 
 /** Um trecho na ordem de leitura (trechosNaOrdemDeLeitura). */
 export interface TrechoLido {
@@ -321,6 +340,10 @@ export const ehCitacao = (t: Trecho): t is TrechoDeCitacao => "citacao" in t;
 export const ehNota = (t: Trecho): t is TrechoDeNota => "nota" in t;
 export const ehTexto = (t: Trecho): t is TrechoDeTexto => "texto" in t;
 export const ehReferenciaCruzada = (t: Trecho): t is TrechoDeReferenciaCruzada => "referenciaCruzada" in t;
+export const ehFormula = (t: Trecho): t is TrechoDeFormula => "formula" in t;
+
+/** No fim de quem trata cada tipo de trecho: um tipo novo que ninguém tratou ali não compila, em vez de sumir calado. */
+export const nenhumOutroTrecho = (_: never): void => undefined;
 
 export type NivelDeTitulo = 1 | 2 | 3 | 4 | 5;
 
@@ -739,6 +762,34 @@ export const ESPECIES_DA_TABELA = ["quadro"] as const;
 export type EspecieDaTabela = (typeof ESPECIES_DA_TABELA)[number];
 
 /**
+ * Como uma equação em linha própria se numera: um número só (o valor inicial, que não se guarda), um em cada linha, uma letra
+ * em cada linha (3a, 3b) ou nenhum.
+ */
+export const NUMERACOES_DA_EQUACAO = ["linhas", "letras", "nenhuma"] as const;
+export type NumeracaoDaEquacao = (typeof NUMERACOES_DA_EQUACAO)[number];
+
+/** O que se guarda de uma linha da equação, na ordem das linhas do código. */
+export interface LinhaDaEquacao {
+  /** O código que uma referência cruzada aponta; só existe quando alguém aponta para esta linha. */
+  id?: string;
+  /** Com um número em cada linha, ou letras: esta fica sem, e a contagem a pula (o `\notag` do LaTeX). */
+  semNumero?: true;
+}
+
+/** A equação em linha própria (R27a-1, versão 60). O número é do Apud, na ordem do texto (modelos/equacoes.ts). */
+export interface Equacao {
+  tipo: "equacao";
+  /** O código que uma referência cruzada aponta; só existe quando alguém aponta para a equação. */
+  id?: string;
+  /** O código em LaTeX, como a pessoa o escreveu. */
+  formula: string;
+  /** Ausente: um número para o conjunto. */
+  numeracao?: NumeracaoDaEquacao;
+  /** Uma por linha do código, na ordem; as do fim sem nada para guardar não vão. As contas estão em documento/equacao.ts. */
+  linhas?: LinhaDaEquacao[];
+}
+
+/**
  * O começo de um apêndice ou de um anexo (etapa 3g): um divisor no texto, com o
  * título. O que vem depois, até o próximo divisor (ou o glossário, ou a lista
  * de referências), é desse apêndice ou anexo. A letra (A, B...) é do Apud, na
@@ -818,6 +869,7 @@ export type Bloco = (
   | CitacaoLonga
   | Figura
   | Tabela
+  | Equacao
   | ParteDepoisDoTexto
   | Glossario
   | Indice
@@ -1185,7 +1237,7 @@ export interface Resumo {
   /** O título do trabalho neste idioma. Ausente: não sai. */
   titulo?: string;
   /** Um parágrafo só (NBR 6028: parágrafo único). */
-  trechos: TrechoDeTexto[];
+  trechos: TrechoDoResumo[];
   palavrasChave: string[];
   /** "Só este": { "página nova": "não" } põe o resumo na mesma página do anterior. */
   excecoes?: Excecoes;
@@ -1379,9 +1431,12 @@ export interface Documento {
 
 export const ORDEM_DAS_MARCAS: readonly Marca[] = ["negrito", "italico", "sublinhado", "sobrescrito", "subscrito"];
 
-/** Junta o texto de vários trechos, sem as marcas, sem as citações, sem as notas e sem as referências cruzadas. */
-export function textoSimples(trechos: Trecho[]): string {
-  return trechos.map((t) => (ehTexto(t) ? t.texto : "")).join("");
+/**
+ * Junta o texto de vários trechos, sem as marcas, sem as citações, sem as notas e sem as referências cruzadas. A fórmula entra
+ * em texto legível ("E = mc²"): é o que a Estrutura, a lista do "#" e os outros lugares que só aceitam texto mostram.
+ */
+export function textoSimples(trechos: readonly Trecho[]): string {
+  return trechos.map((t) => (ehTexto(t) ? t.texto : ehFormula(t) ? formulaEmTexto(t.formula) : "")).join("");
 }
 
 export function dadosVazios(): DadosDoTrabalho {
@@ -1461,6 +1516,8 @@ export function textosDosBlocos(blocos: Bloco[]): Trecho[][] {
         // 3n-1b: a epígrafe no começo de um capítulo (só texto, sem citação).
         b.paragrafos.forEach((p) => saida.push(p));
         break;
+      // A equação não tem texto: quem precisa da fórmula (o Localizar, a Contagem) a lê do bloco.
+      case "equacao":
       case "quebra":
       case "paginaEmBranco":
       case "espaco":
@@ -1611,7 +1668,7 @@ const semAcentoNaEspecie = (e?: string) => (e ?? "").normalize("NFD").replace(/[
 
 /** Se o bloco tem algo escrito pela pessoa (o que não pode se perder). */
 export function temTextoNaAbertura(b: BlocoDaAbertura): boolean {
-  const algum = (ts: TrechoDeTexto[]) => ts.some((t) => t.texto.trim());
+  const algum = (ts: TrechoDoResumo[]) => ts.some((t) => ("texto" in t ? t.texto : t.formula).trim());
   switch (b.tipo) {
     case "dedicatoria":
     case "agradecimentos":

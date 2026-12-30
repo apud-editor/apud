@@ -52,6 +52,8 @@ export const PECAS_DE_OUTROS: Array<{ nome: string; papel: string; licenca: stri
   { nome: "docx, fflate e nanoid", papel: "montam o documento do Word", licenca: "MIT", endereco: "https://github.com/dolanmiu/docx" },
   { nome: "Fontes Liberation, Carlito e Gelasio", papel: "as fontes de reserva do PDF", licenca: "OFL-1.1", endereco: "https://scripts.sil.org/OFL" },
   { nome: "Latin Modern Roman", papel: "a letra do LaTeX, para o texto do trabalho (os arquivos sem mudança)", licenca: "GUST Font License", endereco: "https://www.gust.org.pl/projects/e-foundry/latin-modern" },
+  { nome: "STIX Two Math", papel: "a letra das equações, com a Times e as outras letras (o arquivo sem mudança)", licenca: "OFL-1.1", endereco: "https://github.com/stipub/stixfonts" },
+  { nome: "Latin Modern Math e Latin Modern Mono", papel: "a letra das equações com a Latin Modern, e a do código de uma fórmula que não se entende (os arquivos sem mudança)", licenca: "GUST Font License", endereco: "https://www.gust.org.pl/projects/e-foundry/lm-math" },
   { nome: "IBM Plex Sans", papel: "a letra da interface", licenca: "OFL-1.1", endereco: "https://github.com/IBM/plex" },
   { nome: "Literata", papel: "a letra \"Livro\" do texto na tela", licenca: "OFL-1.1", endereco: "https://github.com/googlefonts/literata" },
   { nome: "Atkinson Hyperlegible Next", papel: "a letra \"Nítida\" do texto na tela", licenca: "OFL-1.1", endereco: "https://github.com/googlefonts/atkinson-hyperlegible-next" },

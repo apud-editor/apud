@@ -17,7 +17,8 @@
 // coluna fica. "Atualizar o índice inteiro" o Word escreve de novo, pelas
 // legendas, sem a coluna.
 
-import { ehTexto, type Trecho } from "../documento/modelo";
+import { ehFormula, ehTexto, type Trecho, type TrechoDeTexto } from "../documento/modelo";
+import { codigoDaFormulaNoWord } from "./corrido";
 import type { FormaResolvida } from "../forma";
 import { emPontos } from "../forma/medidas";
 import { ESTILOS, estiloDoSumario, NIVEL_DA_LISTA } from "./estilos";
@@ -47,12 +48,12 @@ const LIGACAO_E_PAGINA = /<w:r><w:tab\/><\/w:r><w:r><w:fldChar w:fldCharType="be
 /** Escapa um texto para o XML. */
 export const noXml = (t: string) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
-/** O título da legenda nos trechos do Word: só o texto (sem as citações e as notas, como no PDF), com o negrito, o itálico, o sublinhado, o sobrescrito e o subscrito dele. */
+/** O título da legenda nos trechos do Word: só o texto, com o código das fórmulas (sem as citações e as notas, como no PDF), com o negrito, o itálico, o sublinhado, o sobrescrito e o subscrito dele. */
 export function tituloEmTrechos(trechos: Trecho[]): string {
   return trechos
-    .filter(ehTexto)
+    .flatMap((t) => (ehFormula(t) ? [{ texto: codigoDaFormulaNoWord(t.formula) }] : ehTexto(t) ? [t] : []))
     .filter((t) => t.texto)
-    .map((t) => {
+    .map((t: TrechoDeTexto) => {
       const m = t.marcas ?? [];
       const rPr = `${m.includes("negrito") ? "<w:b/><w:bCs/>" : ""}${m.includes("italico") ? "<w:i/><w:iCs/>" : ""}${m.includes("sublinhado") ? `<w:u w:val="single"/>` : ""}${m.includes("sobrescrito") ? `<w:vertAlign w:val="superscript"/>` : m.includes("subscrito") ? `<w:vertAlign w:val="subscript"/>` : ""}`;
       return `<w:r>${rPr ? `<w:rPr>${rPr}</w:rPr>` : ""}<w:t xml:space="preserve">${noXml(t.texto)}</w:t></w:r>`;

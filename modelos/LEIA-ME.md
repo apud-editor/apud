@@ -359,6 +359,11 @@ Apud. Uma nova precisa de:
   revisão do modelo.
 - **O teste que lê o PDF,** como `src/pdf/latin-modern.test.ts`: confere o nome da
   letra dentro do arquivo, só com as letras do programa.
+- **A letra das equações,** se ela tiver a dela: sem isso, as fórmulas saem na
+  STIX Two Math, que combina com quase todas (`src/equacoes/typst.ts`). As
+  letras de matemática ficam em `public/fontes/matematica/` e na lista
+  `FONTES_DAS_EQUACOES` (`src/conversor/motor.ts`), e o programa só as carrega
+  quando o trabalho tem fórmula.
 
 ## Como atualizar um modelo quando a norma muda
 

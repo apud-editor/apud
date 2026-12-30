@@ -33,9 +33,11 @@ import { textoDe } from "../documento/lista";
 import { soTemTexto, tituloDoComecoDe } from "../documento/titulo-do-comeco";
 import {
   ehCitacao,
+  ehFormula,
   ehNota,
   ehReferenciaCruzada,
   ehTexto,
+  nenhumOutroTrecho,
   paresEmOrdem,
   termosEmOrdem,
   type Bloco,
@@ -43,6 +45,7 @@ import {
   type CitacaoLonga,
   type Documento,
   type Epigrafe,
+  type Equacao,
   type Figura,
   type ItemDeLista,
   type Lista,
@@ -75,6 +78,8 @@ import { TrocaDeAspas } from "../percurso/aspas";
 import { citacoesDoTrabalho } from "../percurso/citacoes";
 import { blocosDentroDeParte, formasDosTitulos, numeroETexto, temConteudo } from "../percurso/titulos";
 import { chavesLegiveis } from "../referencias/chave";
+import { formaDasEquacoes, numerarEquacoes } from "../modelos/equacoes";
+import { equacaoEmMarkdown, formulaNaCelula, formulaNaFraseEmMarkdown } from "./equacoes";
 import { caminhoDoLink, escapar, escrever, linhaDeTitulo, marcar, pecaBruta, pecaDeTexto, temTexto, type MarcasDoMarkdown, type Peca } from "./inline";
 
 /** Como as citações saem no texto: o texto pronto, como no PDF, ou no jeito do Pandoc (`[@chave, p. 15]`). */
@@ -136,6 +141,8 @@ export function documentoParaMarkdown(doc: Documento, modeloDoTrabalho: ModeloRe
 
   const numeros = numerarIlustracoes(doTexto, modelo);
   const numeroDe = new Map(numeros.map((n) => [n.bloco, n]));
+  const equacoes = new Map(numerarEquacoes(doTexto, modelo).map((n) => [n.bloco, n]));
+  const formaDasEquacoesDoModelo = formaDasEquacoes(modelo);
   const alvos = alvosDoTrabalho(doc, modelo);
   const dentroDeParte = blocosDentroDeParte(doc);
   const formasDosTitulosDoTexto = formasDosTitulos(doc, modelo, dentroDeParte);
@@ -279,10 +286,13 @@ export function documentoParaMarkdown(doc: Documento, modeloDoTrabalho: ModeloRe
         notaDeRodape(numero, pecasDosTrechos(t.nota.trechos), pecas);
       } else if (ehReferenciaCruzada(t)) {
         pecas.push(pecaDeTexto(alvos.daReferencia(t.referenciaCruzada).texto));
+      } else if (ehFormula(t)) {
+        const formula = formulaNaFraseEmMarkdown(t.formula);
+        if (formula) pecas.push(formula);
       } else if (ehTexto(t)) {
         const m = t.marcas ?? [];
         pecas.push(pecaDeTexto(aspas.trocar(t.texto, t.idioma ?? doc.dados.idioma), { ...(m.includes("negrito") ? { negrito: true } : {}), ...(m.includes("italico") ? { italico: true } : {}), ...(m.includes("sublinhado") ? { sublinhado: true } : {}), ...(m.includes("sobrescrito") ? { sobrescrito: true } : {}), ...(m.includes("subscrito") ? { subscrito: true } : {}) }));
-      }
+      } else nenhumOutroTrecho(t);
     }
     return pecas;
   };
@@ -414,7 +424,7 @@ export function documentoParaMarkdown(doc: Documento, modeloDoTrabalho: ModeloRe
     // O texto alternativo é o título já escrito na legenda (na parte, a letra e a legenda dela), sem as marcas e sem as chamadas de nota e as citações do Pandoc (que seriam abertas de novo: a nota sairia duas vezes).
     const imagemCom = (id: string, alternativo: Peca[], letra = "") => {
       const caminho = n && id ? caminhoDaImagem(id, { ...n, numeroEscrito: n.numeroEscrito + letra }) : undefined;
-      const alt = escrever(alternativo.filter((p) => !p.bruto).map((p) => ({ ...p, marcas: undefined })), { quebra: " ", comecoDeLinha: false }).replace(/[[\]]/g, "");
+      const alt = escrever(alternativo.flatMap((p) => (p.formula !== undefined ? [pecaDeTexto(p.formula)] : p.bruto ? [] : [{ ...p, marcas: undefined }])), { quebra: " ", comecoDeLinha: false }).replace(/[[\]]/g, "");
       return caminho ? `![${alt}](${caminhoDoLink(caminho)})` : "";
     };
     const imagem = b.partes
@@ -428,10 +438,15 @@ export function documentoParaMarkdown(doc: Documento, modeloDoTrabalho: ModeloRe
     bloco([...(l.embaixo ? [] : l.identificacao), ...imagem, ...(l.embaixo ? l.identificacao : []), ...l.rodape].filter(Boolean).join("\n\n"));
   };
 
+  const equacao = (b: Equacao) => {
+    const n = equacoes.get(b);
+    if (n) bloco(equacaoEmMarkdown(n, formaDasEquacoesDoModelo.colchetes));
+  };
+
   const tabela = (b: Tabela) => {
     const l = legenda(b);
     const colunas = Math.max(0, ...b.linhas.map((r) => r.length));
-    const celula = (trechos: Trecho[]) => escrever(pecasDosTrechos(trechos), { quebra: "<br>", comecoDeLinha: false }) || " ";
+    const celula = (trechos: Trecho[]) => escrever(pecasDosTrechos(trechos).map(formulaNaCelula), { quebra: "<br>", comecoDeLinha: false }) || " ";
     const linha = (celulas: Trecho[][]) => `| ${Array.from({ length: colunas }, (_, k) => celula(celulas[k] ?? [])).join(" | ")} |`;
     let corpo = "";
     if (colunas) {
@@ -591,6 +606,9 @@ export function documentoParaMarkdown(doc: Documento, modeloDoTrabalho: ModeloRe
         break;
       case "tabela":
         tabela(b);
+        break;
+      case "equacao":
+        equacao(b);
         break;
       case "apendice":
       case "anexo":

@@ -1357,6 +1357,7 @@ function ResumoNaTela({
         idioma={outro ? "" : b.idioma}
         inicial={[b.trechos]}
         unico
+        comFormulas
         convite="Escreva o resumo, num parágrafo só…"
         aoMudar={(ps) => aoMudar((x) => ({ ...x, trechos: ps[0] ?? [] }) as BlocoDaAbertura)}
       />

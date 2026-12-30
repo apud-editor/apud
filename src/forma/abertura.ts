@@ -8,7 +8,6 @@
 
 import { aberturaDe } from "../documento/lista";
 import {
-  ehTexto,
   type DadosDoTrabalho,
   type Data,
   type Epigrafe,
@@ -133,7 +132,7 @@ export function elementosDaAbertura(doc: Pick<Documento, "blocos" | "dados">, mo
         if (temTexto(b.paragrafos)) por({ tipo: "epigrafe", bloco: b });
         break;
       case "resumo":
-        if (b.trechos.some((t) => ehTexto(t) && t.texto.trim())) por({ tipo: "resumo", resumo: b });
+        if (b.trechos.some((t) => ("formula" in t ? t.formula : t.texto).trim())) por({ tipo: "resumo", resumo: b });
         break;
       case "sumario":
       case "listaDeTabelas":

@@ -4,7 +4,7 @@
 // texto está em documento/titulo-do-comeco.ts.
 
 import { comTexto, pecasDe, textoDe } from "../documento/lista";
-import { ehTexto, type Bloco, type DadosDoTrabalho, type Documento, type Excecoes, type TipoDeTrabalho, type Titulo } from "../documento/modelo";
+import { ehTexto, textoSimples, type Bloco, type DadosDoTrabalho, type Documento, type Excecoes, type TipoDeTrabalho, type Titulo } from "../documento/modelo";
 import { DO_COMECO, tituloPorExtenso } from "../documento/titulo-do-comeco";
 import { valorNoBloco } from "../modelos/excecoes";
 import { comecaEmPaginaNova, numeraSozinho } from "../modelos/titulos";
@@ -26,7 +26,7 @@ export function comecaPeloTitulo(d: DadosDoTrabalho, texto: readonly Bloco[], ta
   const primeiro = texto.find((b) => !(b.tipo === "paragrafo" && !b.trechos.some((t) => !ehTexto(t) || t.texto.trim())));
   if (primeiro?.tipo !== "titulo" && !(tambemNumParagrafo && primeiro?.tipo === "paragrafo")) return false;
   const simples = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
-  const escrito = simples(primeiro.trechos.map((t) => (ehTexto(t) ? t.texto : "")).join(""));
+  const escrito = simples(textoSimples(primeiro.trechos));
   return escrito === simples(d.titulo) || escrito === simples(tituloPorExtenso(d));
 }
 

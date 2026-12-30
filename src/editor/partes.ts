@@ -14,7 +14,9 @@ import { Plugin, PluginKey, TextSelection, type EditorState, type Transaction } 
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
 import { ehReferenciaCruzada, especieDaFigura, type Bloco, type NotaDeRodape, type ReferenciaCruzada } from "../documento/modelo";
 import {
+  linhasDaEquacaoDoNo,
   NO_DA_DEFINICAO,
+  NO_DA_EQUACAO,
   NO_DA_FIGURA,
   NO_DA_NOTA,
   NO_DA_PALAVRA_DO_TERMO,
@@ -25,6 +27,7 @@ import {
   NO_DO_GLOSSARIO,
   NO_DO_TERMO,
 } from "../documento/tiptap";
+import { CODIGO_DA_EQUACAO, semLinhasVazias } from "../documento/equacao";
 import { CODIGO_DA_SECAO, textoDaReferenciaCruzada } from "../modelos/alvos";
 import { referenciaDoNo, TextosDosAlvos } from "./alvos-no-editor";
 import { idNaCopia, simNaoNaCopia } from "./copia-do-apud";
@@ -46,9 +49,12 @@ function codigoNovo(comeco: string): string {
 export const novoIdDeIlustracao = (): string => codigoNovo("il-");
 /** Um identificador novo para um título, um apêndice ou um anexo ("sec-…"). */
 export const novoIdDeSecao = (): string => codigoNovo(CODIGO_DA_SECAO);
+/** Um identificador novo para uma equação ou uma linha dela ("eq-…"). */
+export const novoIdDeEquacao = (): string => codigoNovo(CODIGO_DA_EQUACAO);
 
 const ehIlustracao = (no: NoPM) => no.type.name === NO_DA_FIGURA || no.type.name === NO_DA_TABELA;
 const ehParteDaFigura = (no: NoPM) => no.type.name === NO_DA_PARTE_DA_FIGURA;
+const ehEquacao = (no: NoPM) => no.type.name === NO_DA_EQUACAO;
 const ehSecao = (no: NoPM) => no.type.name === "heading" || no.type.name === NO_DA_PARTE;
 const idDoNo = (no: NoPM): string | null => (typeof no.attrs.id === "string" && no.attrs.id ? no.attrs.id : null);
 
@@ -74,21 +80,27 @@ function apontados(doc: NoPM): Set<string> {
  * eles: a cópia fica sem nenhum. O Enter no meio de um título também faz dois
  * com o mesmo código: fica com ele o de cima, ou o de baixo, quando o de cima
  * ficou vazio. E o título colado que ninguém deste trabalho aponta perde o que
- * trouxe do outro. A parte de uma figura (R26b) segue a mesma regra do título.
+ * trouxe do outro. A parte de uma figura (R26b), a equação e cada linha dela
+ * (R27a-1) seguem a mesma regra do título.
  */
 export function identificadoresUnicos(trs: readonly Transaction[], estado: EditorState): Transaction | null {
   if (!trs.some((t) => t.docChanged)) return null;
-  const lugares = new Map<string, number[]>();
-  const anotar = (no: NoPM, pos: number) => {
-    const id = idDoNo(no);
-    if (id) lugares.set(id, [...(lugares.get(id) ?? []), pos]);
+  // Onde cada identificador está: no nó de `pos` ou numa linha da equação que está ali.
+  interface Lugar {
+    pos: number;
+    linha?: number;
+  }
+  const lugares = new Map<string, Lugar[]>();
+  const anotar = (id: string | null | undefined, lugar: Lugar) => {
+    if (id) lugares.set(id, [...(lugares.get(id) ?? []), lugar]);
   };
   estado.doc.forEach((no, pos) => {
-    if (ehIlustracao(no) || ehSecao(no)) anotar(no, pos);
-    if (no.type.name === NO_DA_FIGURA) for (const p of partesDaFigura(no, pos)) anotar(p.no, p.pos);
+    if (ehIlustracao(no) || ehSecao(no) || ehEquacao(no)) anotar(idDoNo(no), { pos });
+    if (no.type.name === NO_DA_FIGURA) for (const p of partesDaFigura(no, pos)) anotar(idDoNo(p.no), { pos: p.pos });
+    if (ehEquacao(no)) linhasDaEquacaoDoNo(no.attrs.linhas).forEach((l, linha) => anotar(l.id, { pos, linha }));
   });
   const colou = trs.some((t) => t.getMeta("paste") || t.getMeta("uiEvent") === "paste");
-  if (!colou && ![...lugares.values()].some((p) => p.length > 1)) return null;
+  if (!colou && ![...lugares.values()].some((l) => l.length > 1)) return null;
 
   // Os trechos escritos pelas mudanças, no documento de agora.
   const escritos: Array<[number, number]> = [];
@@ -114,18 +126,24 @@ export function identificadoresUnicos(trs: readonly Transaction[], estado: Edito
   const temConteudo = (pos: number) => !ehSecao(noEm(pos)) || noEm(pos).content.content.some((f) => !f.isText || f.text!.trim());
   const usados = colou ? apontados(estado.doc) : null;
   let tr: Transaction | null = null;
-  const trocar = (pos: number, id: string | null) => {
-    tr = (tr ?? estado.tr).setNodeMarkup(pos, undefined, { ...noEm(pos).attrs, id });
+  const trocar = ({ pos, linha }: Lugar, id: string | null) => {
+    tr ??= estado.tr;
+    // (Trocar os atributos não muda as posições: a equação pode mudar mais de uma vez, no conjunto e nas linhas.)
+    const { attrs } = tr.doc.nodeAt(pos)!;
+    if (linha === undefined) return void tr.setNodeMarkup(pos, undefined, { ...attrs, id });
+    const linhas = semLinhasVazias(linhasDaEquacaoDoNo(attrs.linhas).map((l, i) => (i === linha ? { ...(l.semNumero ? { semNumero: true as const } : {}), ...(id ? { id } : {}) } : l)));
+    tr.setNodeMarkup(pos, undefined, { ...attrs, linhas: linhas.length ? linhas : null });
   };
-  for (const [id, posicoes] of lugares) {
+  for (const [id, osDoId] of lugares) {
     // Fica com o identificador a primeira que não acabou de ser escrita (ou a primeira de todas), entre as que têm algo escrito.
-    const comConteudo = posicoes.filter(temConteudo);
-    const candidatas = comConteudo.length ? comConteudo : posicoes;
-    const fica = candidatas.find((p) => !escrita(p)) ?? candidatas[0];
-    for (const pos of posicoes) {
-      const soQuemEApontado = ehSecao(noEm(pos)) || ehParteDaFigura(noEm(pos));
-      if (pos !== fica) trocar(pos, soQuemEApontado ? null : novoIdDeIlustracao());
-      else if (usados && !usados.has(id) && soQuemEApontado && escrita(pos)) trocar(pos, null);
+    const comConteudo = osDoId.filter((l) => temConteudo(l.pos));
+    const candidatas = comConteudo.length ? comConteudo : osDoId;
+    const fica = candidatas.find((l) => !escrita(l.pos)) ?? candidatas[0];
+    for (const lugar of osDoId) {
+      const no = noEm(lugar.pos);
+      const soQuemEApontado = ehSecao(no) || ehParteDaFigura(no) || ehEquacao(no);
+      if (lugar !== fica) trocar(lugar, soQuemEApontado ? null : novoIdDeIlustracao());
+      else if (usados && !usados.has(id) && soQuemEApontado && escrita(lugar.pos)) trocar(lugar, null);
     }
   }
   return tr;
@@ -166,9 +184,13 @@ export class ReferenciasCruzadasNoTexto extends EventTarget {
   private chave = "";
   private readonly conta = new TextosDosAlvos();
 
-  /** O texto de uma referência: "Tabela 2", "seção 2.1", ou o aviso de que o alvo foi apagado. */
-  textoDe(r: ReferenciaCruzada): { texto: string; apagada: boolean } {
-    return { texto: textoDaReferenciaCruzada(this.textos, r), apagada: !this.textos.has(r.alvo) };
+  /**
+   * O texto de uma referência: "Tabela 2", "seção 2.1", ou o aviso de que o alvo foi apagado. `semNumero` (R27a-1): a equação
+   * está no texto, mas ficou sem número, e a referência também não diz nada; é um aviso com a mesma cor.
+   */
+  textoDe(r: ReferenciaCruzada): { texto: string; apagada: boolean; semNumero?: true } {
+    const alvo = this.textos.get(r.alvo);
+    return { texto: textoDaReferenciaCruzada(this.textos, r), apagada: !alvo, ...(alvo?.semNumero ? { semNumero: true as const } : {}) };
   }
 
   atualizar(doc: NoPM, titulos: TitulosDoTrabalho) {
@@ -411,10 +433,10 @@ export const referenciaCruzadaNoEditor = (referencias: ReferenciasCruzadasNoText
         let atual = node;
         const dom = document.createElement("span");
         const desenhar = () => {
-          const { texto, apagada } = referencias.textoDe(referenciaDoNo(atual));
-          dom.className = `referencia-cruzada${apagada ? " aviso-grave" : ""}`;
+          const { texto, apagada, semNumero } = referencias.textoDe(referenciaDoNo(atual));
+          dom.className = `referencia-cruzada${apagada || semNumero ? " aviso-grave" : ""}`;
           dom.textContent = texto;
-          dom.setAttribute("data-dica", apagada ? "Atenção: o que esta referência apontava não está mais no trabalho. Clique para escolher outro alvo." : "Referência cruzada: o número muda sozinho. Clique para trocar o alvo.");
+          dom.setAttribute("data-dica", apagada ? "Atenção: o que esta referência apontava não está mais no trabalho. Clique para escolher outro alvo." : semNumero ? "Atenção: a equação que esta referência aponta está sem número. Clique para escolher outro alvo." : "Referência cruzada: o número muda sozinho. Clique para trocar o alvo.");
         };
         desenhar();
         referencias.addEventListener("mudou", desenhar);

@@ -9,8 +9,10 @@ import { NodeSelection, Selection, TextSelection, type EditorState, type Transac
 import { CellSelection } from "@tiptap/pm/tables";
 import type { EditorView } from "@tiptap/pm/view";
 import { citacaoDoTrecho, passagensEntreAspas, soAsPalavras, trechoNoTexto, type DeQuemEOTrecho, type TrechoNoTexto } from "../citacoes/trecho";
-import { ehCitacao, ehTexto, obrasDaCitacao, type Citacao, type NotaDeRodape, type TrechoDeTexto } from "../documento/modelo";
-import { editorDosBlocos, NO_DA_CITACAO, NO_DA_CITACAO_LONGA, NO_DA_FIGURA, NO_DA_NOTA, NO_DA_TABELA } from "../documento/tiptap";
+import { ehCitacao, ehFormula, ehTexto, obrasDaCitacao, type Citacao, type NotaDeRodape, type TrechoDeTexto } from "../documento/modelo";
+import { editorDosBlocos, NO_DA_CITACAO, NO_DA_CITACAO_LONGA, NO_DA_FIGURA, NO_DA_FORMULA, NO_DA_NOTA, NO_DA_TABELA } from "../documento/tiptap";
+import { formulaComoPalavra } from "../equacoes/texto";
+import { codigoDaFormula } from "./equacoes-no-texto";
 import type { ModeloResolvido } from "../modelos/tipos";
 import { abrirACitacao, citacaoAberta, fecharACitacao } from "./citacao-aberta";
 import { citacaoSelecionada } from "./citar";
@@ -170,14 +172,15 @@ export function transcritoDeCadaObra(doc: NoPM): Map<string, string[]> {
     });
     return achadas;
   };
+  const noLugarDaPeca = (no: NoPM) => (no.type.name === NO_DA_FORMULA ? formulaComoPalavra(codigoDaFormula(no)) : " ");
   doc.descendants((no) => {
     if (no.type.name === NO_DA_NOTA && no.attrs.dados) {
       const { trechos } = no.attrs.dados as NotaDeRodape;
-      guardar(trechos.flatMap((t) => (ehCitacao(t) ? [t.citacao] : [])), passagensEntreAspas(trechos.map((t) => (ehTexto(t) ? t.texto : " ")).join("")));
+      guardar(trechos.flatMap((t) => (ehCitacao(t) ? [t.citacao] : [])), passagensEntreAspas(trechos.map((t) => (ehTexto(t) ? t.texto : ehFormula(t) ? formulaComoPalavra(t.formula) : " ")).join("")));
       return false;
     }
-    if (no.type.name === NO_DA_CITACAO_LONGA) guardar(citacoesDe(no), [no.textBetween(0, no.content.size, "\n", " ")]);
-    else if (no.isTextblock) guardar(citacoesDe(no), passagensEntreAspas(no.textBetween(0, no.content.size, " ", " ")));
+    if (no.type.name === NO_DA_CITACAO_LONGA) guardar(citacoesDe(no), [no.textBetween(0, no.content.size, "\n", noLugarDaPeca)]);
+    else if (no.isTextblock) guardar(citacoesDe(no), passagensEntreAspas(no.textBetween(0, no.content.size, " ", noLugarDaPeca)));
     return true;
   });
   return saida;

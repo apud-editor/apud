@@ -56,7 +56,7 @@ import {
   type ITableCellBorders,
   type ParagraphChild,
 } from "docx";
-import { ehCitacao, ehTexto, type Bloco, type Figura, type FiguraComPartes, type Imagem, type Tabela, type Trecho } from "../documento/modelo";
+import { ehCitacao, ehFormula, ehTexto, type Bloco, type Figura, type FiguraComPartes, type Imagem, type Tabela, type Trecho } from "../documento/modelo";
 import { alinhamentosPorCelula, chaveDaCelula, juncoesPorCelula, mapaDaGrade } from "../documento/tabela";
 import type { FormaResolvida } from "../forma";
 import { larguraDaArea, type FormaDaIlustracao } from "../forma/ilustracoes";
@@ -66,7 +66,7 @@ import { arranjoDasPartes } from "../forma/figura-com-partes";
 import { letraNaFigura } from "../modelos/partes-da-figura";
 import { larguraDaFigura } from "../conversor/elementos";
 import type { NumeroDaIlustracao } from "../modelos/ilustracoes";
-import { corrido, marcadorDaIlustracao, marcadorDoNumero, type Escrita } from "./corrido";
+import { codigoDaFormulaNoWord, corrido, marcadorDaIlustracao, marcadorDoNumero, type Escrita } from "./corrido";
 import { espacoEmTwips, ESTILOS } from "./estilos";
 import { imagemNoWord } from "./imagens";
 import { larguraDoTexto } from "./largura-do-texto";
@@ -75,7 +75,7 @@ import type { ParagrafoDoWord } from "./secoes";
 
 /** O texto de uma célula, sem as marcas (as citações já montadas), para a largura estimada. */
 function textoSimples(trechos: Trecho[], e: Escrita): string {
-  return trechos.map((t) => (ehCitacao(t) ? e.citacoes.montada(t.citacao).pedacos.map((p) => p.texto).join("") : ehTexto(t) ? t.texto : "")).join("");
+  return trechos.map((t) => (ehCitacao(t) ? e.citacoes.montada(t.citacao).pedacos.map((p) => p.texto).join("") : ehTexto(t) ? t.texto : ehFormula(t) ? codigoDaFormulaNoWord(t.formula) : "")).join("");
 }
 
 /** O que a ilustração vira no Word: parágrafos e, na tabela, a tabela do Word. */

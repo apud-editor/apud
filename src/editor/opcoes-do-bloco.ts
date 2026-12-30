@@ -4,7 +4,9 @@
 
 import type { Node as NoDoPM } from "@tiptap/pm/model";
 import type { Editor as EditorTipTap } from "@tiptap/react";
-import { elementoDoNoDoEditor, NO_DA_LISTA_DE_REFERENCIAS } from "../documento/tiptap";
+import { elementoDoNoDoEditor, NO_DA_FORMULA, NO_DA_LISTA_DE_REFERENCIAS } from "../documento/tiptap";
+import { formulaEmTexto } from "../equacoes/texto";
+import { codigoDaFormula } from "./equacoes-no-texto";
 import { nomeNaTela } from "../forma/letras";
 import { valorNoBloco } from "../modelos/excecoes";
 import { valorEfetivo } from "../modelos/herdar";
@@ -44,7 +46,7 @@ export function textoDoBlocoNaAmostra(no: NoDoPM, leitura: LeituraDasPecas | nul
   no.descendants((filho) => {
     if (filho.isText) t += filho.text ?? "";
     else if (filho.isTextblock) t += " ";
-    else if (filho.isLeaf) t += filho.type.name === "hardBreak" ? " " : (leitura?.textoDaPeca(filho)?.texto ?? "");
+    else if (filho.isLeaf) t += filho.type.name === "hardBreak" ? " " : filho.type.name === NO_DA_FORMULA ? formulaEmTexto(codigoDaFormula(filho)) : (leitura?.textoDaPeca(filho)?.texto ?? "");
     return true;
   });
   return t.replace(/\s+/g, " ").trim();

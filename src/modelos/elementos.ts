@@ -6,7 +6,7 @@
 //   ├ Página › Número da página, Cabeçalho (o título curto, etapa 3h)
 //   ├ Parágrafo
 //   ├ Títulos › Nível 1 (› Título sem número, › Título repetido), Nível 2 … Nível 5
-//   ├ Listas · Citação longa · Nota de rodapé · Equações (guardado)
+//   ├ Listas · Citação longa · Nota de rodapé · Equações
 //   ├ Ilustrações › Figura, Tabela (› Quadro), Identificação, Fonte e nota
 //   ├ Lista de referências
 //   ├ Abertura › Capa, Folha de rosto, Peças (› Título, Autor…, Data de
@@ -193,6 +193,10 @@ export const FORMATOS_DA_DATA = ["por extenso", "numérico"] as const;
 
 /** De onde o número das figuras e tabelas parte: a contagem do trabalho todo ou a de cada capítulo (Figura 2.1). */
 export const NUMERACOES_DAS_ILUSTRACOES = ["sequência", "por capítulo"] as const;
+
+/** R27a-1: o número da equação entre parênteses ou colchetes, e o que a referência cruzada escreve. */
+export const FORMAS_DO_NUMERO_DA_EQUACAO = ["(1)", "[1]"] as const;
+export const FORMAS_NA_REFERENCIA_DA_EQUACAO = ["equação 3", "equação (3)"] as const;
 
 /** Como as afiliações saem na folha (etapa 3k-1b): a lista embaixo dos autores, com os números (APA), ou as notas de rodapé, com asterisco (ABNT, NBR 6022). */
 export const FORMAS_DAS_AFILIACOES = ["lista com números", "nota de rodapé"] as const;
@@ -660,9 +664,16 @@ export const ELEMENTOS: readonly DefinicaoDeElemento[] = [
     id: "equacoes",
     nome: "Equações",
     pai: "texto",
-    descricao: "Guardado para depois.",
-    reservado: true,
-    propriedades: daNorma("equações, numeração"),
+    descricao: "As equações em linha própria: o número, o lugar dele e como o texto as cita.",
+    propriedades: [
+      opcoes("equação nova", opcao("com número", "sem número")),
+      opcoes("numeração", opcao(...NUMERACOES_DAS_ILUSTRACOES)),
+      montagem("forma do número", opcao(...FORMAS_DO_NUMERO_DA_EQUACAO)),
+      opcoes("lado do número", opcao("direito", "esquerdo")),
+      opcoes("alinhamento da equação", opcao("centralizada", "à esquerda")),
+      montagem("na referência", opcao(...FORMAS_NA_REFERENCIA_DA_EQUACAO)),
+      ...daNorma("equações, numeração"),
+    ],
   },
   {
     id: "ilustracoes",

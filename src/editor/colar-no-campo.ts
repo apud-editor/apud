@@ -11,7 +11,7 @@
 
 import { Extension, type Editor } from "@tiptap/core";
 import { Plugin, PluginKey } from "@tiptap/pm/state";
-import { ehTexto, type Bloco, type ItemDeLista, type Trecho, type TrechoDeTexto } from "../documento/modelo";
+import { ehFormula, ehTexto, textoSimples, type Bloco, type ItemDeLista, type Trecho, type TrechoDeTexto } from "../documento/modelo";
 import { lerHtml } from "../trazer/texto/html";
 import { traduzir, type Conferencia, type LinhaDaConferencia } from "../trazer/texto/tradutor";
 import { comecoDoTexto } from "../trazer/texto/forma";
@@ -21,7 +21,7 @@ import { colarBlocos, linhaColada, paragrafosColados } from "./colar";
 /** O campo: a nota (um parágrafo, com citações), um texto da Abertura com vários parágrafos ou com um só. */
 export type JeitoDoCampo = "nota" | "paragrafos" | "unico";
 
-const textoDe = (trechos: readonly Trecho[]) => trechos.filter(ehTexto).map((t) => t.texto).join("").replace(/\s+/g, " ").trim();
+const textoDe = (trechos: readonly Trecho[]) => textoSimples(trechos).replace(/\s+/g, " ").trim();
 
 /**
  * O texto traduzido, limitado ao que o campo aceita: só parágrafos, com o itálico, o negrito, o sublinhado, o sobrescrito e o subscrito (e, na
@@ -43,6 +43,8 @@ export function limitarAoCampo(blocos: readonly Bloco[], conferencia: Conferenci
       if (ehTexto(t)) saida.push(t);
       else if ("nota" in t) avisar(naoVeio, "Nota de rodapé (aqui não cabe nota)", { detalhe: textoDe(t.nota.trechos as Trecho[]), perto: comecoDoTexto(textoDe(trechos)) });
       else if (jeito === "nota") saida.push(t);
+      // Fora da nota, a fórmula entra como o código dela.
+      else if (ehFormula(t)) saida.push({ texto: t.formula });
       else avisar(naoVeio, "Citação ligada a uma obra (aqui não cabe citação)", { perto: comecoDoTexto(textoDe(trechos)) });
     }
     return saida;

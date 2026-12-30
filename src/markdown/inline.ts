@@ -30,6 +30,8 @@ export interface Peca {
   endereco?: string;
   /** Já é Markdown: não leva escape nem marca. */
   bruto?: true;
+  /** O pedaço é uma fórmula (R27a-1): ela em texto legível, para onde só cabe texto (o texto alternativo da imagem). */
+  formula?: string;
 }
 
 export const pecaBruta = (texto: string): Peca => ({ texto, bruto: true });
@@ -188,6 +190,8 @@ export function escrever(pecas: Peca[], opcoes: OpcoesDaEscrita = {}): string {
   };
   const texto = juntas
     .map((p, k) => {
+      // Duas fórmulas encostadas, ou uma encostada num algarismo, os leitores não separam: um comentário vazio, que não aparece, as separa.
+      if (p.formula !== undefined && (juntas[k + 1]?.formula !== undefined || /^\d/.test(escritos[k + 1] ?? ""))) return `${p.texto}<!-- -->`;
       if (p.bruto) return p.texto;
       // Só http, https e mailto viram link (R0c-1): outro começo (como "javascript:") sai como texto.
       const endereco = enderecoQueAbre(p.endereco);

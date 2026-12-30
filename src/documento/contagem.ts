@@ -18,7 +18,8 @@
 // A numeração dos títulos é automática e não é texto escrito, então não conta. A Abertura (capa, sumário, listas)
 // não conta; os textos que saíram dela e ficam guardados também não.
 
-import { ehCitacao, ehNota, ehReferenciaCruzada, ehTexto, textoSimples, textosDosBlocos, type Abertura, type Bloco, type Citacao, type ReferenciaCruzada, type Resumo, type Trecho } from "./modelo";
+import { ehCitacao, ehFormula, ehNota, ehReferenciaCruzada, ehTexto, textoSimples, textosDosBlocos, type Abertura, type Bloco, type Citacao, type ReferenciaCruzada, type Resumo, type Trecho } from "./modelo";
+import { formulaComoPalavra } from "../equacoes/texto";
 import { ehCapitulo, tituloDoComeco } from "./titulo-do-comeco";
 import { letrasDasPartes, parteDeCadaBloco } from "./partes";
 
@@ -118,6 +119,7 @@ function lerTrechos(trechos: Trecho[], e: EntradaDaContagem): { corpo: string; n
   const umTrecho = (t: Trecho): string => {
     if (ehTexto(t)) return t.texto;
     if (ehReferenciaCruzada(t)) return e.referenciaCruzada(t.referenciaCruzada);
+    if (ehFormula(t)) return formulaComoPalavra(t.formula);
     if (ehCitacao(t)) {
       const c = e.citacao(t.citacao);
       if (c.nota) notas.push(c.nota);
@@ -153,7 +155,7 @@ export function contarTrabalho(e: EntradaDaContagem): Contagem {
   const resumos = e.abertura.blocos.flatMap((b) => (b.tipo === "resumo" ? [b] : []));
   const linhasDosResumos = resumos.map((r, i): LinhaDaContagem => {
     const s = new Soma();
-    s.add(r.trechos.map((t) => t.texto).join(""));
+    s.add(r.trechos.map((t) => (ehFormula(t) ? formulaComoPalavra(t.formula) : t.texto)).join(""));
     return { id: `resumo-${i}`, rotulo: rotuloLegivel(e.rotuloDoResumo(r)), ...s.medida() };
   });
 

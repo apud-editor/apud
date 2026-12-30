@@ -9,7 +9,8 @@
 
 import type { PerfilResolvido } from "../perfis";
 import { LeitorDeCitacoes } from "../modelos/citacoes";
-import { ehCitacao, ehTexto, type Trecho } from "../documento/modelo";
+import { ehCitacao, ehFormula, ehTexto, type Trecho } from "../documento/modelo";
+import { formulaComoPalavra } from "../equacoes/texto";
 import type { Aviso } from "./motor";
 
 /** O limite da norma, já entendido: a ABNT conta linhas; a APA, palavras. */
@@ -43,13 +44,14 @@ const ABRE_OU_FECHA = '“”"';
 const ANTES = new RegExp(`[“"]([^${ABRE_OU_FECHA}]+)[”"][\\s.,;:!?)]*$`);
 const DEPOIS = new RegExp(`^[\\s,:]*[“"]([^${ABRE_OU_FECHA}]+)[”"]`);
 
-/** O texto de trechos de texto seguidos, parando na primeira citação ou nota (que quebra o trecho). */
+/** O texto de trechos de texto seguidos (a fórmula na frase vale uma palavra), parando na primeira citação ou nota (que quebra o trecho). */
 function textoAteAQuebra(trechos: Trecho[], de: number, passo: 1 | -1): string {
   let texto = "";
   for (let i = de; i >= 0 && i < trechos.length; i += passo) {
     const t = trechos[i];
-    if (!ehTexto(t)) break;
-    texto = passo === 1 ? texto + t.texto : t.texto + texto;
+    if (!ehTexto(t) && !ehFormula(t)) break;
+    const escrito = ehTexto(t) ? t.texto : formulaComoPalavra(t.formula);
+    texto = passo === 1 ? texto + escrito : escrito + texto;
   }
   return texto;
 }

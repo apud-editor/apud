@@ -10,6 +10,7 @@ import { motor } from "../conversor/motor";
 import { PADRAO_DO_PDFA } from "../conversor/padrao-do-pdf";
 import { documentoParaTypst } from "../conversor/typst";
 import type { Documento } from "../documento/modelo";
+import { avisoDasLargas } from "../equacoes/avisos";
 import { tituloDasPropriedades } from "../forma/pecas";
 import { pacoteDoMarkdown } from "../markdown/pacote";
 import type { NormaDoTrabalho } from "../modelos/norma";
@@ -29,6 +30,8 @@ export interface PedidoDeExportar {
   markdown?: OpcoesDoMarkdownNaJanela;
   /** Onde o "Salvar como" começa (a pasta da última exportação deste trabalho). */
   pasta?: string;
+  /** O que só se sabe depois de montar as páginas (R27a-1): a equação que saiu menor. O aviso de "salvo" o leva junto. */
+  aoMontar?: (aviso: string) => void;
 }
 
 /**
@@ -46,7 +49,7 @@ export function montarESalvar(pedido: PedidoDeExportar, guardar: Pick<Armazename
   return emAndamento(montarESalvarAgora(pedido, guardar));
 }
 
-async function montarESalvarAgora({ formato, doc, norma, titulo, markdown, pasta }: PedidoDeExportar, guardar: Pick<Armazenamento, "exportarPdf" | "exportarDocx" | "exportarMarkdown">): Promise<string | null> {
+async function montarESalvarAgora({ formato, doc, norma, titulo, markdown, pasta, aoMontar }: PedidoDeExportar, guardar: Pick<Armazenamento, "exportarPdf" | "exportarDocx" | "exportarMarkdown">): Promise<string | null> {
   const { modelo, csl } = norma;
   // A lista e, num estilo importado (4a-3b), as citações do texto vêm do processador, no worker.
   const { listas, citacoes } = await doProcessadorNoWorker(doc, modelo, csl);
@@ -67,6 +70,8 @@ async function montarESalvarAgora({ formato, doc, norma, titulo, markdown, pasta
   const pdfa = formato === "pdfa";
   const t = pdfa ? await trabalhoDesenhadoParaPdfa(doc, modelo, desenharNoWorker) : { doc, modelo };
   const typst = documentoParaTypst(t.doc, t.modelo, { titulo, listas, citacoes, ...(pdfa ? { paraPdfa: true } : {}) });
-  const pdf = await motor.pdf(typst, arquivosDasImagens(t.doc, t.modelo), pdfa ? PADRAO_DO_PDFA : undefined);
+  const { pdf, largas } = await motor.pdfComAvisos(typst, arquivosDasImagens(t.doc, t.modelo), pdfa ? PADRAO_DO_PDFA : undefined);
+  const aviso = avisoDasLargas(t.doc, largas);
+  if (aviso) aoMontar?.(aviso);
   return guardar.exportarPdf((pdfa ? nomeDoPdfa : nomeDoPdf)(titulo), pdf, pasta);
 }

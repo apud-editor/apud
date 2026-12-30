@@ -219,7 +219,7 @@ O pedido de origem foi do Francisco: perfis de norma configuráveis, com heranç
 
 **Fora, de propósito**
 
-27. Exportar em LaTeX.
+27. ~~Exportar em LaTeX.~~ **Reaberta em 30/12/2026 (Francisco):** passa para a R28a, na etapa 28.
 28. Fonte livre (a lista escolhida pode crescer). **Cresceu em 26/12/2026 (R22):** a Latin Modern, a letra do LaTeX, é a quinta, a primeira que vem com o Apud e que o computador quase nunca tem. O que uma letra nova precisa para entrar está em `modelos/LEIA-ME.md`, "Uma letra nova". A fonte livre, com qualquer letra do computador, continua para depois.
 29. ~~Reiniciar a numeração das notas a cada página.~~ **Reaberta em 02/12/2026 (decisão 37):** a numeração das notas a cada capítulo e a cada página entra nos Sistemas.
 30. Base de abreviações de periódicos: o nome curto vem do campo da referência ou do Crossref.
@@ -1355,8 +1355,8 @@ O pedido de origem foi do Francisco: perfis de norma configuráveis, com heranç
         | Parte | O que leva | Modelo | Depende |
         | --- | --- | --- | --- |
         | R23, subscrito, referência a uma seção e hifenização: **feita em 26/12/2026** (`documentos/estado/R23.md`) | O subscrito em todo lugar do sobrescrito; o "#" aponta também para seções, apêndices e anexos; a hifenização nasce ligada na ABNT e só parte o texto justificado. Os trabalhos de antes não mudam. O .apud sobe de versão, sem conversão | Opus | |
-        | Equações | Por planejar; o que já se decidiu está em "Também depois da V2", abaixo | | |
-        | Abrir o .tex | Por planejar; por último | | |
+        | Equações | Na etapa 27, abaixo | | |
+        | Abrir o .tex | Na etapa 28, abaixo | | |
 
       - **Etapa 24, os atalhos do teclado (27/12/2026).** Pedida pelo Francisco depois de uma verificação de todos os atalhos.
 
@@ -1376,6 +1376,19 @@ O pedido de origem foi do Francisco: perfis de norma configuráveis, com heranç
         | --- | --- | --- | --- |
         | R26a, a página deitada: **feita em 27/12/2026** (`documentos/estado/R26a.md`) | Uma tabela larga, ou qualquer trecho, numa página deitada, e o texto continua em pé, no PDF e no Word. Os trabalhos de antes não mudam. O .apud sobe de versão, sem conversão | Opus | R24 |
         | R26b, a figura com partes: **feita em 27/12/2026** (`documentos/estado/R26b.md`) | De 2 a 12 imagens numa figura só, com (a), (b) e (c), uma legenda para cada uma e a referência "Figura 3.1b", no PDF, no Word e no Markdown. Os trabalhos de antes não mudam. O .apud sobe de versão, sem conversão | Opus | R26a |
+
+      - **Etapas 27 e 28, o Apud para a área de exatas (Francisco, 30/12/2026).** A última falta frente ao LaTeX. O objetivo: equações tão boas quanto as do LaTeX para quem é de exatas, e mais fáceis de usar. Os prompts estão no Projeto.
+
+        | Parte | O que leva | Modelo | Depende |
+        | --- | --- | --- | --- |
+        | R27a-1, equações, o motor: **feita em 30/12/2026** (`documentos/estado/R27a-1.md`) | A fórmula na frase e a equação em linha própria no arquivo, no PDF, na numeração, nas referências e no Markdown, com um leitor de LaTeX nosso. Sem tela. Os trabalhos de antes não mudam. O .apud e o arquivo de modelo sobem de versão, sem conversão | Opus | R26b |
+        | R27a-2, equações, o editor | A tela das equações, com a MathLive e o catálogo da R27a-1 | A definir | R27a-1 |
+        | R27b, equações no Word | A equação no Word e a importação das do Word e do Markdown | A definir | R27a-1 |
+        | R27c | Teorema, lema, corolário, definição, exemplo e demonstração | A definir | R27a-2 |
+        | R27d | Código de programação e algoritmos | A definir | |
+        | R27e | Unidades, química, números de tabela alinhados pela vírgula, figura em PDF, atalhos próprios (`\R` para ℝ) e fórmula no título do trabalho | A definir | R27a-2 |
+        | R28a | Exportar em .tex | A definir | R27a-1 |
+        | R28b | Abrir o .tex | A definir | R28a |
 18. **O marco:** o artigo APA, o TCC ABNT e o trabalho em Vancouver, escritos no Apud e entregues em .docx. **Em 13/12/2026**, três trabalhos de verdade do Francisco, escritos no Apud, ficaram no lugar dos três do marco: o artigo em APA (no modelo da revista), o relatório de estágio e um estudo de caso, os dois em ABNT (nas normas da Univali); o PDF do Apud e o PDF que o Word faz do .docx foram comparados página por página. O artigo e o estudo de caso passaram, cada um com um defeito, e o relatório passou; os defeitos foram corrigidos na R0d-5. O trabalho em Vancouver não foi feito: fica para o Francisco decidir. **Feito em 13/12/2026.** O Francisco conferiu os quatro trabalhos no Word depois da R0d-5: o PDF do Apud e o PDF que o Word faz do .docx, comparados página por página no Projeto (o texto palavra por palavra, as linhas de cada página, a página de cada título, os números do sumário e as páginas lado a lado). Os trabalhos dele não estão em nenhum repositório.
 
     | Trabalho | Páginas (PDF / Word) | Resultado |
@@ -1412,4 +1425,4 @@ O pedido de origem foi do Francisco: perfis de norma configuráveis, com heranç
 - a nuvem, as contas e os comentários do orientador (o link "só revisar" e os comentários do Typst app são um modelo: apud-documentos/consulta/v2-typst-app-por-dentro.md);
 - o futuro.
 
-**Também depois da V2, desde a decisão 37 (ainda não escrito no Plano do projeto):** **as equações**, numa parte própria (escolha do Francisco, 02/12/2026): o bloco de equação e a fórmula na frase, na linguagem de fórmulas do Typst, com um editor visual (o MathLive, MIT, é o candidato), a numeração "(1)" pela regra que já está no modelo ABNT (`desligada`), a referência cruzada ("equação 3") e o Word (o formato de fórmula dele, OMML). Com o trabalho em Latin Modern (R22), as fórmulas pedem a **Latin Modern Math**, a letra de matemática da mesma família e da mesma licença, que ainda não vem com o Apud. A etapa 6 deixa o lugar (decisão 33). **E o grupo B dos tipos de obra** (documentos/consulta/v2-tipos-de-obra-5f.md), que o Francisco não escolheu em 05/12/2026.
+**Também depois da V2, desde a decisão 37 (ainda não escrito no Plano do projeto):** **as equações** (desde 30/12/2026, as etapas 27 e 28, acima, valem no lugar do que segue; a linguagem é o LaTeX, e não a do Typst), numa parte própria (escolha do Francisco, 02/12/2026): o bloco de equação e a fórmula na frase, na linguagem de fórmulas do Typst, com um editor visual (o MathLive, MIT, é o candidato), a numeração "(1)" pela regra que já está no modelo ABNT (`desligada`), a referência cruzada ("equação 3") e o Word (o formato de fórmula dele, OMML). Com o trabalho em Latin Modern (R22), as fórmulas pedem a **Latin Modern Math**, a letra de matemática da mesma família e da mesma licença, que ainda não vem com o Apud. A etapa 6 deixa o lugar (decisão 33). **E o grupo B dos tipos de obra** (documentos/consulta/v2-tipos-de-obra-5f.md), que o Francisco não escolheu em 05/12/2026.

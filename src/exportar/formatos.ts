@@ -12,6 +12,7 @@ import { elementosQueSaem } from "../forma/folhas-da-abertura";
 import { tipoNoWord } from "../word/imagens";
 import { imagensDoTrabalho } from "../conversor/elementos";
 import { folhaArrumada } from "../forma/folha-em-faixas";
+import { avisoDasFormulas, temFormula } from "../equacoes/avisos";
 import { letraDoApud } from "../forma/letras";
 
 export type FormatoDeExportacao = "pdf" | "docx" | "md" | "pdfa";
@@ -88,7 +89,7 @@ const saiNoWord = (formato: Imagem["formato"]) => !!tipoNoWord(formato) || forma
 /**
  * O que sai simplificado no formato, só quando o trabalho usa o recurso: uma
  * frase por recurso, na ordem em que aparecem. O PDF e o PDF/A só avisam de um
- * bloco que o conversor não conhece. A 6b-2a tirou a linha das listas e as
+ * bloco que o conversor não conhece e das fórmulas que o programa não entende (R27a-1). A 6b-2a tirou a linha das listas e as
  * da figura e da tabela; a 6b-2b, as das partes depois do texto (o Word escreve
  * todos os blocos de hoje: a linha só aparece para um tipo de bloco novo).
  */
@@ -96,12 +97,15 @@ export function avisosDoFormato(formato: FormatoDeExportacao, doc: Documento, mo
   if (formato === "md") return avisosDoMarkdown(doc, modelo);
   if (formato === "docx") {
     const blocos = blocosQueNaoSaem(doc, BLOCOS_DO_WORD, "Word").map((a) => a.mensagem);
-    return [...avisosDaPaginaNoWord(doc, modelo), ...blocos];
+    // Até a R27b, a equação no Word é o código dela.
+    const equacoes = temFormula(doc) ? ["No Word, as equações ainda saem como texto, com o código delas, e não desenhadas."] : [];
+    return [...avisosDaPaginaNoWord(doc, modelo), ...equacoes, ...blocos];
   }
-  // Um bloco que o conversor não conhece (um tipo novo, como as equações de depois da V2) não sai: a janela diz qual (6a-1a, decisão 33).
+  // Um bloco que o conversor não conhece (um tipo novo) não sai: a janela diz qual (6a-1a, decisão 33).
   const blocos = blocosQueNaoSaem(doc, BLOCOS_DO_TYPST, formato === "pdfa" ? "PDF/A" : "PDF").map((a) => a.mensagem);
   // O PDF/A (6e) não tinha a imagem em PDF; desde a 6b-1c, ela sai desenhada.
-  return blocos;
+  const formulas = avisoDasFormulas(doc);
+  return formulas ? [...blocos, formulas] : blocos;
 }
 
 /** As folhas da Abertura que o Markdown não tem (os dados delas ficam no alto do arquivo). */

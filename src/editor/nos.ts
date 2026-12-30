@@ -143,7 +143,10 @@ const notaNoTexto = (controles: ControlesDosNos, textos: TextosDasNotas) => {
           // A citação e a referência cruzada de dentro da nota como saem (14c); e a cor de aviso quando uma delas tem aviso.
           const montadas = textos.citacoes?.textosDaNota(atual) ?? [];
           const texto = textoDaNota(dados, montadas, referencia);
-          const aviso = avisoDaNota(dados, montadas, (r) => !!textos.referencias?.textoDe(r).apagada);
+          const aviso = avisoDaNota(dados, montadas, (r) => {
+            const t = textos.referencias?.textoDe(r);
+            return !!t?.apagada || !!t?.semNumero;
+          });
           dom.className = `nota-de-rodape${aviso === "grave" ? " aviso-grave" : aviso ? " aviso" : ""}`;
           dom.setAttribute("data-dica", `${texto || "(nota vazia)"}\nClique para editar ou apagar esta nota`);
           dom.setAttribute("aria-label", `Nota de rodapé: ${texto}.${aviso ? " Com aviso." : ""} Enter para editar.`);

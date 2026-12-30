@@ -15,7 +15,7 @@
 // Markdown, as citações, a contagem e o editor.
 
 import { textoDe } from "./lista";
-import { ehTexto, type Bloco, type DadosDoTrabalho, type Documento, type Excecoes, type Titulo, type Trecho } from "./modelo";
+import { ehTexto, textoSimples, type Bloco, type DadosDoTrabalho, type Documento, type Excecoes, type Titulo, type Trecho } from "./modelo";
 
 /** "Título: subtítulo", como sai no começo do texto. Sem título, vazio. */
 export function tituloPorExtenso(d: Pick<DadosDoTrabalho, "titulo" | "subtitulo">): string {
@@ -29,9 +29,6 @@ const semEspacosAMais = (s: string) => s.replace(/\s+/g, " ").trim();
 /** O texto escrito num título é o título do trabalho? Só os espaços a mais não contam: outra letra já é uma edição da pessoa. */
 export const igualAoTitulo = (texto: string, titulo: string): boolean => semEspacosAMais(texto) === semEspacosAMais(titulo);
 
-/** O texto dos trechos, sem as notas e as citações. */
-const soOTexto = (trechos: Trecho[]) => trechos.map((t) => (ehTexto(t) ? t.texto : "")).join("");
-
 const vazio = (trechos: Trecho[]) => trechos.every((t) => ehTexto(t) && !t.texto.trim());
 
 /**
@@ -42,7 +39,7 @@ const vazio = (trechos: Trecho[]) => trechos.every((t) => ehTexto(t) && !t.texto
  */
 export function tituloDoComeco(texto: readonly Bloco[], titulo: string): Titulo | undefined {
   for (const b of texto) {
-    if (b.tipo === "titulo" && b.doTrabalho && b.nivel === 1 && igualAoTitulo(soOTexto(b.trechos), titulo)) return b;
+    if (b.tipo === "titulo" && b.doTrabalho && b.nivel === 1 && igualAoTitulo(textoSimples(b.trechos), titulo)) return b;
     if (!((b.tipo === "paragrafo" || b.tipo === "titulo") && vazio(b.trechos))) return undefined;
   }
   return undefined;

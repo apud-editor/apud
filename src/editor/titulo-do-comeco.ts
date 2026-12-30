@@ -18,6 +18,9 @@ import type { DadosDoTrabalho, Excecoes, TipoDeTrabalho } from "../documento/mod
 import { igualAoTitulo, tituloPorExtenso } from "../documento/titulo-do-comeco";
 import { excecoesDoComeco, excecoesNoOutroModelo } from "../forma/titulo-do-comeco";
 import type { ModeloResolvido } from "../modelos/tipos";
+import { NO_DA_FORMULA } from "../documento/tiptap";
+import { formulaEmTexto } from "../equacoes/texto";
+import { codigoDaFormula } from "./equacoes-no-texto";
 import { andouNoHistorico, aplicandoConfiguracao } from "./historico-unico";
 import { cortarNumerosEscritos, type TitulosDoTrabalho } from "./titulos";
 
@@ -26,8 +29,9 @@ interface NoNoTexto {
   pos: number;
 }
 
-/** Só o que está escrito: as notas e as citações do título não contam. */
-const soOTexto = (no: NoPM) => no.content.content.map((f) => (f.isText ? f.text : "")).join("");
+const temFormula = (no: NoPM) => no.content.content.some((f) => f.type.name === NO_DA_FORMULA);
+/** Só o que está escrito, com a fórmula em texto: as notas e as citações do título não contam. */
+const soOTexto = (no: NoPM) => no.content.content.map((f) => (f.isText ? f.text : f.type.name === NO_DA_FORMULA ? formulaEmTexto(codigoDaFormula(f)) : "")).join("");
 const vazio = (no: NoPM) => no.content.content.every((f) => f.isText && !f.text?.trim());
 
 /** O primeiro bloco do texto que `serve`, sem contar os parágrafos e os títulos vazios de antes dele. */
@@ -52,7 +56,8 @@ export const tituloDoComecoNoEditor = (doc: NoPM, titulo: string): NoNoTexto | n
  */
 function trocarOTexto(tr: Transaction, { no, pos }: NoNoTexto, novo: string) {
   const antigo = soOTexto(no);
-  if (antigo === novo) return;
+  // Com uma fórmula da pessoa no título, ele fica como está: o título dos Dados é texto puro, e trocar o bloco a apagaria.
+  if (antigo === novo || temFormula(no)) return;
   const menor = Math.min(antigo.length, novo.length);
   let comeco = 0;
   while (comeco < menor && antigo[comeco] === novo[comeco]) comeco++;

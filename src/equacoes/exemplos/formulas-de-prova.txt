@@ -1,0 +1,43 @@
+E^2-p^2c^2=m^2c^4\xrightarrow{p\ll mc}E\simeq mc^2+\frac{p^2}{2m},\qquad N_2+3H_2\xrightarrow[\text{Fe}]{450\ ^\circ\mathrm{C}}2NH_3
+\begin{aligned}\frac{dE}{dt}&=\frac{d}{dt}\left(\frac12m\dot{x}^2+\frac12kx^2\right)\\&=m\dot{x}\ddot{x}+kx\dot{x}\\&=-b\dot{x}^2\leq0.\end{aligned}
+\begin{aligned}\mathbb{E}\left[(X-\mu)^2\right]&=\mathbb{E}[X^2]-2\mu\,\mathbb{E}[X]+\mu^2\\&=\mathbb{E}[X^2]-\mu^2=\sum_{x\in\mathcal{X}}x^2\,\mathbb{P}(X=x)-\Big(\sum_{x\in\mathcal{X}}x\,\mathbb{P}(X=x)\Big)^2.\end{aligned}
+\begin{aligned}\left\langle x^2\right\rangle_n&=\frac{\hbar}{2m\omega}\langle n|(\hat{a}+\hat{a}^\dagger)^2|n\rangle=\frac{\hbar}{2m\omega}\Big[\langle n|\hat{a}\hat{a}|n\rangle+\langle n|\hat{a}\hat{a}^\dagger|n\rangle+\langle n|\hat{a}^\dagger\hat{a}|n\rangle+\langle n|\hat{a}^\dagger\hat{a}^\dagger|n\rangle\Big]\\&=\frac{\hbar}{2m\omega}\big[0+(n+1)+n+0\big]=\frac{\hbar}{2m\omega}(2n+1).\end{aligned}
+\begin{aligned}|\psi_1+\psi_2|^2&=\left|\frac{1}{\sqrt2}\sum_{j=1}^{2}A_je^{i(\mathbf{k}_j\cdot\mathbf{r}-\omega t+\phi_j)}\right|^2\\&=\frac12\left[A_1^2+A_2^2+2A_1A_2\cos\big((\mathbf{k}_1-\mathbf{k}_2)\cdot\mathbf{r}+\phi_1-\phi_2\big)\right].\end{aligned}
+\varepsilon_{ijk}\varepsilon_{ilm}=\delta_{jl}\delta_{km}-\delta_{jm}\delta_{kl},\qquad T'^{\mu\nu}=\Lambda^\mu{}_\alpha\Lambda^\nu{}_\beta T^{\alpha\beta}
+\rho_{XY}=\frac{\left|\int dx\int dy\,(x-\mu_X)(y-\mu_Y)f(x,y)\right|}{\sqrt{\int dx\,(x-\mu_X)^2f_X(x)}\sqrt{\int dy\,(y-\mu_Y)^2f_Y(y)}}
+\mathbf{R}=\frac{m_1\mathbf{r}_1+m_2\mathbf{r}_2}{m_1+m_2},\qquad\mathbf{r}=\mathbf{r}_1-\mathbf{r}_2
+\begin{aligned}\cos\left(a+\frac{b}{2}\right)&=\cos a\cos\frac{b}{2}-\operatorname{sen}a\operatorname{sen}\frac{b}{2},\\\cos\left(a-\frac{b}{2}\right)&=\cos a\cos\frac{b}{2}+\operatorname{sen}a\operatorname{sen}\frac{b}{2}.\end{aligned}
+\begin{aligned}\therefore\ f(x)&=\frac{1}{2\pi}\int_{-\infty}^{\infty}\widehat{f}(k)\,e^{ikx}\,dk\\&=\frac{a_0}{2}+\sum_{n=1}^{\infty}\left[a_n\cos\frac{n\pi x}{L}+b_n\operatorname{sen}\frac{n\pi x}{L}\right].\end{aligned}
+\begin{aligned}\widetilde{G}(\mathbf{k})&=\int d^3r\,\frac{1}{(2\pi\sigma^2)^{3/2}}\,e^{-\frac{r^2}{2\sigma^2}}e^{-i\mathbf{k}\cdot\mathbf{r}}\\&=e^{-\frac{k^2\sigma^2}{2}}.\end{aligned}
+\mathcal{L}\{f\}(s)\equiv\int_0^\infty f(t)\,e^{-st}\,dt,\qquad\mathcal{L}\{e^{-at}\}=\frac{1}{s+a}\quad(\operatorname{Re}s>-a)
+\begin{aligned}\frac{\partial f}{\partial x}\Big|_{(1,2)}&=2xy\Big|_{(1,2)}=4,\\\left.\frac{\partial f}{\partial y}\right|_{y=0}&=x^2\bigg|_{y=0}=x^2.\end{aligned}
+R^2=1-\frac{\mathrm{SQ}_{\mathrm{res}}}{\mathrm{SQ}_{\mathrm{tot}}}=\left[\frac{\operatorname{cov}(x,y)}{s_x\,s_y}\right]^2
+\int d^3r\,\left|\Psi^{\mathrm{A}}_{\mathbf{k}^*}(\mathbf{r},t)\right|^2=1,\qquad\|\mathbf{v}\|=\sqrt{\langle\mathbf{v},\mathbf{v}\rangle}
+\bar{n}_{\mathrm{B}}(\epsilon)=\frac{1}{e^{(\epsilon-\mu)/(k_{\mathrm{B}}T)}-1},\qquad\lambda_{\mathrm{dB}}=\frac{h}{\sqrt{2\pi mk_{\mathrm{B}}T}}
+V(r)=\mathcal{N}(1+\epsilon r)\left\{(1-\lambda)+\lambda D_e\left[1-e^{-\left(\frac{r-r_0}{\hbar c}\right)^\alpha}\right]^2\right\}
+\frac{\Gamma\left(\frac{n+1}{2}\right)}{\sqrt{n\pi}\,\Gamma\left(\frac{n}{2}\right)}\frac{\int_{t_1}^{t_2}\left(1+\frac{t^2}{n}\right)^{-\frac{n+1}{2}}dt}{\int_0^\infty g(t)\,dt}
+E_{\mathrm{lig}}=13{,}6\ \mathrm{eV}=2{,}18\times10^{-18}\ \mathrm{J}
+\mathrm{pH}=-\log_{10}[\mathrm{H}^+],\quad\ln[(1+x)/(1-x)]=2\operatorname{artgh}x
+\bar{x}=\frac{1}{n}\sum_{i=1}^{n}x_i
+s=\sqrt{\frac{\sum_{i=1}^{n}\left(x_i-\bar{x}\right)^2}{n-1}}
+\alpha=\frac{k}{k-1}\left(1-\frac{\sum_{i=1}^{k}\sigma_i^2}{\sigma_t^2}\right)
+\hat{Y}_i=\beta_0+\beta_1X_{1i}+\varepsilon_i
+\begin{pmatrix}1&0\\0&1\end{pmatrix}\begin{bmatrix}a\\b\end{bmatrix},\quad\begin{vmatrix}a&b\\c&d\end{vmatrix}=ad-bc
+A=\begin{pmatrix}a_{11}&\cdots&a_{1n}\\\vdots&\ddots&\vdots\\a_{m1}&\cdots&a_{mn}\end{pmatrix}
+f(x)=\begin{cases}x^2&\text{se }x\geq0\\-x&\text{se }x<0\end{cases}
+\begin{cases}2x+y=5\\x-3y=-1\end{cases}
+\lim_{x\to0}\frac{\operatorname{sen}x}{x}=1
+\iint_D f(x,y)\,dx\,dy=\oint_{\partial D}\vec{F}\cdot d\vec{r}
+\nabla\times\mathbf{B}=\mu_0\mathbf{J}+\mu_0\varepsilon_0\frac{\partial\mathbf{E}}{\partial t}
+\forall\varepsilon>0\ \exists\delta>0:\ |x-a|<\delta\Rightarrow|f(x)-L|<\varepsilon
+P(A\mid B)=\frac{P(A\cap B)}{P(B)},\quad A\subseteq\Omega,\ x\notin\emptyset
+\binom{n}{k}p^k(1-p)^{n-k}
+\underbrace{a+a+\cdots+a}_{n\text{ vezes}}=\overbrace{na}^{\text{total}}
+\sqrt[3]{x+\sqrt{y}}
+\frac{1}{1+\frac{1}{1+\frac{1}{x}}}
+i\hbar\frac{\partial}{\partial t}\Psi=\hat{H}\Psi,\quad\langle\psi|\hat{x}|\psi\rangle
+p<0{,}05,\quad n=1.234{,}5,\quad f(1,2)
+x\overset{\mathrm{def}}{=}y,\quad\ddot{x}+2\gamma\dot{x}=0,\quad\overline{AB}\perp\overline{CD}
+\textbf{F}=m\textbf{a},\quad\boldsymbol{\tau}=\textbf{r}\times\textbf{F},\quad\mathrm{e}^{\mathrm{i}\pi}=-1
+f(x)\coloneqq\cosh x\pm\sinh x,\quad a\mp b\sim c\gg d
+\Delta\theta=\arctan\frac{p_y}{p_x}\neq0,\quad\tan\theta\rightarrow\infty,\quad u\bullet v

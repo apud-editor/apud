@@ -24,6 +24,7 @@ import {
   textoSimples,
   textosSemNota,
 } from "../documento/modelo";
+import { avisoDasFormulasDoTexto } from "../equacoes/avisos";
 import { avisoDeLimite, limiteDoPerfil } from "./limite";
 import { blocosDaObra, citacoesDoTexto, criarMotor, pedacosComoTexto, type CitacaoMontada } from "./motor";
 
@@ -89,7 +90,7 @@ export const textoDaCitacao = (m: CitacaoMontada): string => pedacosComoTexto(m.
 // Avisos sobre o texto como um todo (nada disso impede o PDF)
 
 export interface AvisoDoTexto {
-  tipo: "sem-lista" | "lista-repetida" | "capitulo-sem-lista" | "notas-no-numerico";
+  tipo: "sem-lista" | "lista-repetida" | "capitulo-sem-lista" | "notas-no-numerico" | "formula-com-erro";
   mensagem: string;
 }
 
@@ -105,6 +106,7 @@ export interface AvisoDoTexto {
  * - (14a) o sistema numérico e notas de rodapé, quando o modelo não as aceita
  *   juntos ("sistema numérico, com notas explicativas: não pode", a ABNT):
  *   o Apud avisa e não impede, porque a pessoa pode precisar da nota.
+ * - (R27a-1) a fórmula que o programa não entende, com o lugar: ela sai como o código.
  * `titulo`: o título do trabalho, por extenso (o bloco dele no começo do texto não é um capítulo; R14h).
  */
 export function avisosDoTexto(blocos: Bloco[], opcoes: { porCapitulo?: boolean; semCitacao?: boolean; numericoSemNotas?: boolean; titulo?: string } = {}): AvisoDoTexto[] {
@@ -133,6 +135,8 @@ export function avisosDoTexto(blocos: Bloco[], opcoes: { porCapitulo?: boolean; 
       mensagem: "No sistema numérico, a norma não usa notas de rodapé: o número da nota se confunde com o da citação. Passe o conteúdo das notas para o texto ou troque o sistema de chamada.",
     });
   }
+  const dasFormulas = avisoDasFormulasDoTexto(blocos);
+  if (dasFormulas) avisos.push({ tipo: "formula-com-erro", mensagem: dasFormulas });
   return avisos;
 }
 

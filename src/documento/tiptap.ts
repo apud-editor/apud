@@ -21,14 +21,22 @@
 // com os termos, cada um com o termo e a definição. A referência cruzada é um
 // nó dentro da frase, como a citação, com o identificador da figura ou tabela.
 //
+// A fórmula na frase (R27a-1) é um nó dentro da frase, e a equação em linha
+// própria, um bloco sem nada dentro: as duas levam o código nos atributos.
+//
 // Os dados do trabalho, a abertura (capa, resumos...) e as imagens não passam
 // pelo editor, como as referências: quem os guarda é a tela do trabalho.
 
 import type { JSONContent } from "@tiptap/core";
 import {
   ehCitacao,
+  ehFormula,
   ehNota,
   ehReferenciaCruzada,
+  ehTexto,
+  NUMERACOES_DA_EQUACAO,
+  type Equacao,
+  type LinhaDaEquacao,
   ARRUMACAO_DE_PARTIDA,
   ARRUMACOES,
   especieDaFigura,
@@ -58,6 +66,7 @@ import {
   type Trecho,
   type TrechoDeTexto,
 } from "./modelo";
+import { semLinhasVazias } from "./equacao";
 import { ELEMENTO_DA_NOTA, ELEMENTO_DO_QUADRO, excecoesQueValem } from "../modelos/excecoes";
 import { gradeDoEditor, gradeParaOEditor, type GradeDaTabela, type LinhaDoEditor } from "./tabela";
 
@@ -100,6 +109,9 @@ export const NO_DO_TERMO = "termoDoGlossario";
 export const NO_DA_PALAVRA_DO_TERMO = "palavraDoTermo";
 export const NO_DA_DEFINICAO = "definicaoDoTermo";
 export const NO_DA_REFERENCIA_CRUZADA = "referenciaCruzada";
+/** R27a-1: a fórmula na frase e a equação em linha própria (o código em LaTeX no atributo `formula`). */
+export const NO_DA_FORMULA = "formula";
+export const NO_DA_EQUACAO = "equacao";
 /** 3n-1b: a epígrafe no começo de um capítulo e a página em branco, no texto. */
 export const NO_DA_EPIGRAFE = "epigrafeNoTexto";
 /** A autoria dentro da epígrafe do texto (3n-4b): a última parte do bloco, depois dos parágrafos da frase. */
@@ -188,6 +200,8 @@ function blocosSemAFolha(no: JSONContent): Bloco[] {
         },
       ];
     }
+    case NO_DA_EQUACAO:
+      return [equacaoDosAtributos(no.attrs)];
     case NO_DA_PARTE:
       return [{ tipo: no.attrs?.tipo === "anexo" ? "anexo" : "apendice", ...idDe(no), trechos: trechosDe(no), ...excecoesDe(no) }];
     case NO_DO_GLOSSARIO:
@@ -261,7 +275,8 @@ function epigrafeDoNo(no: JSONContent): Epigrafe {
   const filhos = no.content ?? [];
   if (!filhos.length) return { tipo: "epigrafe", paragrafos: paragrafosDaEpigrafe(no.attrs?.paragrafos), autoria: typeof no.attrs?.autoria === "string" ? no.attrs.autoria : "" };
   const autoria = filhos.filter((f) => f.type === NO_DA_AUTORIA_DA_EPIGRAFE).map((f) => (f.content ?? []).map((t) => t.text ?? "").join("")).join(" ");
-  const frase = filhos.filter((f) => f.type === "paragraph").map((f) => trechosDe(f));
+  // A fórmula que chegou ali por outro caminho (arrastada) fica como o código: a epígrafe não a tem, e ela não pode sumir.
+  const frase = filhos.filter((f) => f.type === "paragraph").map((f) => trechosDe(f).map((t) => (ehFormula(t) ? { texto: t.formula } : t)));
   return { tipo: "epigrafe", paragrafos: paragrafosDaEpigrafe(frase), autoria: autoria.trim() };
 }
 
@@ -300,6 +315,22 @@ function idDe(no: JSONContent): { id?: string } {
   const id = no.attrs?.id;
   return typeof id === "string" && /^[A-Za-z0-9_-]{1,64}$/.test(id) ? { id } : {};
 }
+
+/** O que o nó da equação guarda de cada linha, conferido (R27a-1): o editor nunca entrega ao arquivo uma linha estragada. */
+export function linhasDaEquacaoDoNo(valor: unknown): LinhaDaEquacao[] {
+  if (!Array.isArray(valor)) return [];
+  return semLinhasVazias(valor.map((l: unknown) => (l && typeof l === "object" ? { ...idDe({ attrs: l as Record<string, unknown> }), ...((l as LinhaDaEquacao).semNumero === true ? { semNumero: true as const } : {}) } : {})));
+}
+
+/** A equação dos atributos do nó. A sem fórmula também vai para o arquivo: ela não sai, e a pessoa a encontra onde a deixou. */
+export function equacaoDosAtributos(attrs: Record<string, unknown> | undefined): Equacao {
+  const linhas = linhasDaEquacaoDoNo(attrs?.linhas);
+  const numeracao = NUMERACOES_DA_EQUACAO.find((n) => n === attrs?.numeracao);
+  return { tipo: "equacao", ...idDe({ attrs }), formula: typeof attrs?.formula === "string" ? attrs.formula : "", ...(numeracao ? { numeracao } : {}), ...(linhas.length ? { linhas } : {}) };
+}
+
+/** Os atributos do nó de uma equação. */
+export const atributosDaEquacao = (b: Equacao) => ({ id: b.id ?? null, formula: b.formula, numeracao: b.numeracao ?? null, linhas: b.linhas ? structuredClone(b.linhas) : null });
 
 /** Os termos do glossário. Um termo sem nada escrito (nem termo nem definição) não vai para o arquivo. */
 function termosDe(no: JSONContent): TermoDoGlossario[] {
@@ -494,6 +525,8 @@ function trechosDe(no: JSONContent): Trecho[] {
       trechos.push({ nota: notaDoNo(n.attrs.dados as NotaDeRodape) });
     } else if (n.type === NO_DA_REFERENCIA_CRUZADA && typeof n.attrs?.alvo === "string" && /^[A-Za-z0-9_-]{1,64}$/.test(n.attrs.alvo)) {
       trechos.push({ referenciaCruzada: { alvo: n.attrs.alvo, ...(n.attrs.soNumero ? { soNumero: true as const } : {}) } });
+    } else if (n.type === NO_DA_FORMULA && typeof n.attrs?.formula === "string" && n.attrs.formula.trim()) {
+      trechos.push({ formula: n.attrs.formula });
     }
     n.content?.forEach(visitar);
   };
@@ -501,11 +534,14 @@ function trechosDe(no: JSONContent): Trecho[] {
   return normalizar(trechos);
 }
 
-/** Junta trechos de texto vizinhos com as mesmas marcas e tira os vazios. As citações, as notas e as referências cruzadas ficam como estão. */
+/** Os trechos de um nó do editor. */
+export const trechosDoNo = (no: { toJSON(): unknown }): Trecho[] => trechosDe(no.toJSON() as JSONContent);
+
+/** Junta trechos de texto vizinhos com as mesmas marcas e tira os vazios. As citações, as notas, as referências cruzadas e as fórmulas ficam como estão. */
 export function normalizar(trechos: Trecho[]): Trecho[] {
   const saida: Trecho[] = [];
   for (const t of trechos) {
-    if (ehCitacao(t) || ehNota(t) || ehReferenciaCruzada(t)) {
+    if (!ehTexto(t)) {
       saida.push(t);
       continue;
     }
@@ -555,6 +591,8 @@ function noSemAFolha(b: Bloco): JSONContent {
       };
       return Object.keys(attrs).length ? { type: NO_DA_LISTA_DE_REFERENCIAS, attrs } : { type: NO_DA_LISTA_DE_REFERENCIAS };
     }
+    case "equacao":
+      return { type: NO_DA_EQUACAO, attrs: atributosDaEquacao(b) };
     case "referenciaDaObra":
       return { type: NO_DA_REFERENCIA_DA_OBRA, attrs: { obra: b.obra, naLista: !!b.naLista, aMao: b.aMao ? structuredClone(b.aMao) : null } };
     case "apendice":
@@ -663,6 +701,8 @@ function comTexto(no: JSONContent, trechos: Trecho[]): JSONContent {
       content.push({ type: NO_DA_NOTA, attrs: { dados: structuredClone(t.nota) } });
     } else if (ehReferenciaCruzada(t)) {
       content.push({ type: NO_DA_REFERENCIA_CRUZADA, attrs: { ...t.referenciaCruzada } });
+    } else if (ehFormula(t)) {
+      content.push({ type: NO_DA_FORMULA, attrs: { formula: t.formula } });
     } else if (t.texto) {
       const marks = [
         ...(t.marcas ?? []).map((m) => ({ type: MARCA_DO_EDITOR[m] })),

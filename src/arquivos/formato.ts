@@ -600,6 +600,23 @@
 // (copiaDaVersao58), sem pergunta: o arquivo não tem partes, e as saídas são as
 // mesmas (os exemplos da 58 em src/arquivos/exemplos/).
 //
+// Versão 60 (parte R27a-1): as equações. A fórmula na frase é um trecho novo,
+// em todo texto do trabalho que já aceita citação ou nota, na nota de rodapé e
+// no resumo; a equação em linha própria é um bloco novo:
+//     { "formula": "E = mc^2" }
+//     { "tipo": "equacao", "id": "eq-ab12cd34", "formula": "a &= b \\\\ c &= d",
+//       "numeracao": "letras", "linhas": [{ "semNumero": true }, { "id": "eq-…" }] }
+// "formula" é o código em LaTeX, como a pessoa o escreveu: o que o Apud não
+// entende também se guarda. Sem "numeracao", um número para o conjunto; as
+// outras são "linhas", "letras" e "nenhuma". "linhas" segue a ordem das linhas
+// do código, sem as do fim que não guardam nada, e só vai quando guarda algo. O
+// "id" só existe quando uma referência cruzada aponta para a equação ou a
+// linha, e não se repete em nada que se aponta. Num arquivo até a 59, a fórmula
+// e a equação estragam o bloco. Não há conversão do documento. A cópia do
+// modelo ganha as seis opções das equações no valor do Em branco
+// (copiaDaVersao59), sem pergunta: o arquivo não tem equações, e as saídas são
+// as mesmas (os exemplos da 59 em src/arquivos/exemplos/).
+//
 // Os arquivos das versões 1 a 4 são da versão de testes do Apud (a versão 1 do
 // programa) e não abrem mais (decisão do Francisco, 23/11/2026): são recusados
 // com uma mensagem clara e ficam como estão no disco. Arquivo de uma versão
@@ -690,7 +707,12 @@ import {
   type TrechoDeTexto,
   type TrechoDaNota,
   type NotaDeRodape,
+  type TrechoDoResumo,
+  NUMERACOES_DA_EQUACAO,
+  type NumeracaoDaEquacao,
+  type LinhaDaEquacao,
 } from "../documento/modelo";
+import { semLinhasVazias } from "../documento/equacao";
 import { lerGradeDoArquivo } from "../documento/tabela";
 import {
   ajustesDaVersao8,
@@ -705,7 +727,7 @@ import {
   copiaDaVersao25,
   copiaDaVersao26,
   copiaDaVersao27,
-  copiaDaVersao29, copiaDaVersao34, copiaDaVersao37, copiaDaVersao38, copiaDaVersao40, copiaDaVersao41, copiaDaVersao42, copiaDaVersao43, copiaDaVersao44, copiaDaVersao45, copiaDaVersao58, copiaDaVersao15, comARegraLigadaDa14a,
+  copiaDaVersao29, copiaDaVersao34, copiaDaVersao37, copiaDaVersao38, copiaDaVersao40, copiaDaVersao41, copiaDaVersao42, copiaDaVersao43, copiaDaVersao44, copiaDaVersao45, copiaDaVersao58, copiaDaVersao59, copiaDaVersao15, comARegraLigadaDa14a,
   ajustesDaVersao24,
   ajustesDaVersao43,
   separadoresDaVersao43,
@@ -730,7 +752,7 @@ import { fimDaAbertura } from "../documento/lista";
 import type { ModeloResolvido } from "../modelos/tipos";
 import { IDIOMAS_DO_APUD } from "../modelos/palavras-dos-idiomas";
 
-export const VERSAO_DO_ARQUIVO = 59;
+export const VERSAO_DO_ARQUIVO = 60;
 
 /** A primeira versão do arquivo na versão 2 do Apud. As anteriores são da versão de testes. */
 export const PRIMEIRA_VERSAO_DA_V2 = 5;
@@ -939,7 +961,9 @@ export function lerArquivo(texto: string, embutido: (nome: string) => ModeloReso
   const comA3k1b = dados.versao < 16 ? copiaDaVersao15(comA3n3a, embutido("Em branco")) : comA3n3a;
   // Até a 58, sem as opções da figura com partes (R26b): entram com o valor do Em branco, sem pergunta.
   const comAR26b = dados.versao < 59 ? copiaDaVersao58(comA3k1b, embutido("Em branco")) : comA3k1b;
-  const modelo = incompleta ? completarCopia(comAR26b, referenciaDaCopia(comAR26b, embutido)) : comAR26b;
+  // Até a 59, sem as opções das equações (R27a-1): também com o valor do Em branco.
+  const comAR27a = dados.versao < 60 ? copiaDaVersao59(comAR26b, embutido("Em branco")) : comAR26b;
+  const modelo = incompleta ? completarCopia(comAR27a, referenciaDaCopia(comAR27a, embutido)) : comAR27a;
   const lidos = conferirAjustes(dados.ajustes);
   if (!lidos) return { ok: false, erro: "as escolhas do trabalho estão estragadas" };
   const estilo = modelo.valores.get("citacoes")?.get("estilo csl")?.texto ?? "";
@@ -1061,10 +1085,11 @@ function conferirDocumento(v: unknown, modelo: ModeloResolvido): Documento | str
     if (!bloco) return `o bloco ${i + 1} do texto está estragado`;
     if (typeof bloco === "string") return `o bloco ${i + 1} do texto está estragado: ${bloco}`;
     // Dois alvos com o mesmo identificador: a referência cruzada não saberia a qual apontar (desde a 57, também um título).
-    // As partes de uma figura também são alvos (R26b).
-    for (const id of ["id" in bloco ? bloco.id : undefined, ...((bloco.tipo === "figura" && bloco.partes) || []).map((p) => p.id)]) {
+    // As partes de uma figura (R26b) e as linhas de uma equação (R27a-1) também são alvos.
+    const deDentro = (bloco.tipo === "figura" && bloco.partes) || (bloco.tipo === "equacao" && bloco.linhas) || [];
+    for (const id of ["id" in bloco ? bloco.id : undefined, ...deDentro.map((p) => p.id)]) {
       if (!id) continue;
-      if (idsDosAlvos.has(id)) return `o bloco ${i + 1} do texto usa o mesmo código de outra figura, tabela ou seção (${id})`;
+      if (idsDosAlvos.has(id)) return `o bloco ${i + 1} do texto usa o mesmo código de outra figura, tabela, equação ou seção (${id})`;
       idsDosAlvos.add(id);
     }
     blocos.push(bloco);
@@ -1375,9 +1400,34 @@ function conferirBloco(b: unknown, versao: number): Bloco | string | null {
       if (!opcional(b.id, idDaIlustracao)) return null;
       return typeof ex === "string" ? ex : { tipo: "tabela", ...(b.id ? { id: b.id as string } : {}), linhas, cabecalho: cab, ...grade, ...(especie ? { especie } : {}), ...colunas, ...id, ...ex };
     }
+    // Versão 60 (R27a-1): a equação em linha própria.
+    case "equacao": {
+      if (versao < 60 || !texto(b.formula) || !opcional(b.id, idDaIlustracao)) return null;
+      if (b.numeracao !== undefined && !(NUMERACOES_DA_EQUACAO as readonly unknown[]).includes(b.numeracao)) return null;
+      const linhas = b.linhas === undefined ? [] : linhasDaEquacaoDoArquivo(b.linhas);
+      if (!linhas) return null;
+      return {
+        tipo: "equacao",
+        ...(b.id ? { id: b.id as string } : {}),
+        formula: b.formula,
+        ...(b.numeracao ? { numeracao: b.numeracao as NumeracaoDaEquacao } : {}),
+        ...(linhas.length ? { linhas } : {}),
+      };
+    }
     default:
       return null;
   }
+}
+
+/** O que o arquivo guarda de cada linha de uma equação (versão 60, R27a-1). `null`: estragado. */
+function linhasDaEquacaoDoArquivo(v: unknown): LinhaDaEquacao[] | null {
+  if (!Array.isArray(v)) return null;
+  const linhas: LinhaDaEquacao[] = [];
+  for (const l of v) {
+    if (!objeto(l) || !opcional(l.id, idDaIlustracao) || (l.semNumero !== undefined && l.semNumero !== true)) return null;
+    linhas.push({ ...(l.id ? { id: l.id as string } : {}), ...(l.semNumero ? { semNumero: true as const } : {}) });
+  }
+  return semLinhasVazias(linhas);
 }
 
 /**
@@ -1538,6 +1588,12 @@ function conferirTrechos(v: unknown, versao: number, naNota = false): Trecho[] |
       trechos.push({ referenciaCruzada: { alvo: r.alvo as string, ...(r.soNumero ? { soNumero: true as const } : {}) } });
       continue;
     }
+    // Versão 60 (R27a-1): a fórmula na frase.
+    if (t.formula !== undefined) {
+      if (versao < 60 || !texto(t.formula)) return null;
+      trechos.push({ formula: t.formula });
+      continue;
+    }
     if (t.nota !== undefined) {
       if (naNota || !objeto(t.nota)) return null;
       // Versão 37 (etapa 14c): a nota aceita citações e referências cruzadas.
@@ -1589,6 +1645,23 @@ function conferirSoTexto(v: unknown, versao?: number): TrechoDeTexto[] | null {
     const tt = objeto(t) ? conferirTrechoDeTexto(t, aceita) : null;
     if (!tt) return null;
     trechos.push(tt);
+  }
+  return trechos;
+}
+
+/** O texto de um resumo: só texto com marcas e, desde a versão 60 (R27a-1), fórmulas na frase. */
+function conferirTrechosDoResumo(v: unknown, versao?: number): TrechoDoResumo[] | null {
+  if (!Array.isArray(v)) return null;
+  const trechos: TrechoDoResumo[] = [];
+  for (const t of v) {
+    if (versao !== undefined && versao >= 60 && objeto(t) && t.formula !== undefined) {
+      if (!texto(t.formula)) return null;
+      trechos.push({ formula: t.formula });
+      continue;
+    }
+    const lido = conferirSoTexto([t], versao);
+    if (!lido) return null;
+    trechos.push(...lido);
   }
   return trechos;
 }
@@ -1679,7 +1752,7 @@ function conferirParagrafos(v: unknown, versao?: number): TrechoDeTexto[][] | nu
 function conferirResumo(v: unknown, versao?: number): Resumo | null {
   if (!objeto(v) || !texto(v.idioma) || !v.idioma || !opcional(v.titulo, texto)) return null;
   if (!opcional(v.rotulo, texto) || !opcional(v.rotuloDasPalavrasChave, texto)) return null;
-  const trechos = conferirSoTexto(v.trechos, versao);
+  const trechos = conferirTrechosDoResumo(v.trechos, versao);
   if (!trechos || !Array.isArray(v.palavrasChave) || !v.palavrasChave.every(texto)) return null;
   return {
     tipo: "resumo",
