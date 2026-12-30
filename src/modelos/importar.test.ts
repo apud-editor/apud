@@ -427,6 +427,30 @@ describe("o modelo da turma, da versão 22 do .apudmodelo (R27a-2)", () => {
   });
 });
 
+describe("o modelo da turma, da versão 23 do .apudmodelo (R27c)", () => {
+  // O da 22, com o recuo depois da equação em uso, gravado antes de a R27c subir a versão.
+  const texto = readFileSync(join(raiz, "src", "arquivos", "exemplos", "abnt-da-turma-versao-23.apudmodelo"), "utf8");
+
+  it("abre como está, com as opções dos teoremas da ABNT de agora, e volta igual", () => {
+    expect(JSON.parse(texto).versao).toBe(23);
+    const lido = lerArquivoDeModelo(texto);
+    if (!lido.ok) throw new Error(lido.erro);
+    const enunciados = resolvidoDe(lido.modelo)(lido.modelo.identificacao.id).valores.get("enunciados");
+    expect(["contagem", "numeração", "texto do teorema", "depois do número", "fim da demonstração"].map((x) => enunciados?.get(x)?.texto)).toEqual(["uma só para todos", "sequência", "itálico", "ponto", "□"]);
+    expect(JSON.parse(escreverArquivoDeModelo(lido.modelo))).toEqual({ ...JSON.parse(texto), versao: VERSAO_DO_ARQUIVO_DE_MODELO });
+  });
+
+  it("um modelo com as opções dos teoremas volta igual, também sem nenhum tipo sem número", () => {
+    for (const semNumero of ["Exemplo, Observação", "nenhuma"]) {
+      const m = modeloAPartirDe(abnt, "Teoremas", { codigo: "m-222222222222", data: "30/12/2026", diferencas: new Map([["enunciados", new Map([["tipos sem número", valor("enunciados", "tipos sem número", semNumero, "Teoremas")], ["fim da demonstração", valor("enunciados", "fim da demonstração", "C.Q.D.", "Teoremas")]])]]) });
+      const lido = lerArquivoDeModelo(escreverArquivoDeModelo(m));
+      if (!lido.ok) throw new Error(lido.erro);
+      const enunciados = lido.modelo.diferencas.get("enunciados");
+      expect([enunciados?.get("tipos sem número")?.texto, enunciados?.get("fim da demonstração")?.texto]).toEqual([semNumero, "C.Q.D."]);
+    }
+  });
+});
+
 describe("o modelo de uma revista com estilo numérico, da versão 8 do .apudmodelo (14a)", () => {
   // Gravado pelo escreverArquivoDeModelo do Apud da 5g-3 (main em 6a54a28, 07/12/2026), antes de a 14a
   // subir a versão do arquivo de modelo: um modelo da pessoa feito a partir da ABNT com o estilo IEEE importado.

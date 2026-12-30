@@ -3597,3 +3597,74 @@ describe("os exemplos da versão 60 (R27a-2): os trabalhos de antes do editor de
     for (const [nome, modelo] of [["trabalho-de-teste-versao-60", "abnt.txt"], ["titulo-capitulos-apa-versao-60", "apa.txt"]]) expect(oQueMudou(abrir(nome).t.modelo, carregarModelo(modelo))?.perguntar ?? [], nome).toEqual([]);
   });
 });
+
+describe("os exemplos da versão 61 (R27c): os trabalhos de antes dos teoremas abrem como estão, com o mesmo PDF, Word e Markdown", () => {
+  // Gravados pelo Apud da R27b (main em efc118c, 30/12/2026): os três da 60, regravados, com o recuo depois da equação em uso.
+  const pasta = join(import.meta.dirname, "exemplos");
+  const nomes = ["trabalho-de-teste-versao-61", "titulo-capitulos-apa-versao-61", "duas-colunas-versao-61"];
+  const abrir = (nome: string) => {
+    const texto = readFileSync(join(pasta, `${nome}.apud`), "utf8");
+    const r = lerArquivo(texto);
+    if (!r.ok) throw new Error(r.erro);
+    const t = r.trabalho;
+    const n = normaDoTrabalho(t.modelo, estilosEmbutidos(), t.ajustes[t.modelo.identificacao.nome] ?? {}, t.documento.dados.idioma);
+    return { texto, r, t, n, opcoes: { titulo: t.nome, csl: n.csl } };
+  };
+  const deAntes = (nome: string, extensao: string) => readFileSync(join(pasta, `${nome}.${extensao}`), "utf8");
+
+  for (const nome of nomes) {
+    it(`${nome}: as três saídas`, async () => {
+      const { r, t, n, opcoes } = abrir(nome);
+      expect(r.versaoDoArquivo).toBe(61);
+      expect(documentoParaTypstComLista(t.documento, n.modelo, opcoes)).toBe(deAntes(nome, "typ"));
+      expect(await gabaritoDo({ doc: t.documento, modelo: n.modelo, opcoes })).toBe(deAntes(nome, "word.xml"));
+      expect(documentoParaMarkdownComLista(t.documento, n.modelo, { csl: n.csl }).texto).toBe(deAntes(nome, "md"));
+    }, 60_000);
+
+    it(`${nome}: regravado abre igual, e a cópia do modelo só ganha as opções dos teoremas`, () => {
+      const { texto, r, t } = abrir(nome);
+      const regravado = escreverArquivo(t);
+      expect(JSON.parse(regravado).versao).toBe(VERSAO_DO_ARQUIVO);
+      expect(lerArquivo(regravado)).toEqual({ ...r, versaoDoArquivo: VERSAO_DO_ARQUIVO });
+      const depois = JSON.parse(regravado);
+      expect(Object.keys(depois.modelo.valores.enunciados).sort()).toEqual(PROPRIEDADES_NOVAS_DA_R27C.map(([, nome]) => nome).sort());
+      delete depois.modelo.valores.enunciados;
+      const antes = JSON.parse(texto);
+      expect(depois.modelo).toEqual(antes.modelo);
+      expect({ ...depois.documento, versao: 61 }).toEqual(antes.documento);
+    });
+  }
+
+  it("abrir não pergunta nada", () => {
+    for (const [nome, modelo] of [["trabalho-de-teste-versao-61", "abnt.txt"], ["titulo-capitulos-apa-versao-61", "apa.txt"]]) expect(oQueMudou(abrir(nome).t.modelo, carregarModelo(modelo))?.perguntar ?? [], nome).toEqual([]);
+  });
+
+  /** O arquivo da 61 com estes blocos no fim, dito da versão que se quer. */
+  const com = (versao: number, blocos: unknown[]) => {
+    const j = JSON.parse(readFileSync(join(pasta, "trabalho-de-teste-versao-61.apud"), "utf8"));
+    j.versao = versao;
+    j.documento.versao = versao;
+    j.documento.blocos = [...j.documento.blocos.filter((b: { tipo: string }) => b.tipo !== "indice"), ...blocos];
+    return lerArquivo(JSON.stringify(j));
+  };
+  const rotulo = { tipo: "enunciado", especie: "teorema", id: "enu-a1", trechos: [{ texto: "Banach, " }, { formula: "x" }] };
+  const texto = { tipo: "paragrafo", noEnunciado: true, trechos: [{ texto: "Vale." }] };
+  const itens = { tipo: "lista", noEnunciado: true, sequencia: true, itens: [{ id: "item-a1", trechos: [{ texto: "um" }] }, { trechos: [{ texto: "dois" }] }] };
+
+  it("salvar e abrir guarda o tipo, o nome, o número, os códigos e quem é dele; dito da 61, o arquivo está estragado", () => {
+    expect(com(61, [rotulo, texto]).ok).toBe(false);
+    const blocos = [rotulo, texto, itens, { tipo: "enunciado", especie: "outro", outro: "Conjectura", comNumero: false, trechos: [] }, texto];
+    const r = com(62, blocos);
+    if (!r.ok) throw new Error(r.erro);
+    expect(r.trabalho.documento.blocos.slice(-5)).toEqual(blocos);
+    expect(lerArquivo(escreverArquivo(r.trabalho))).toEqual({ ...r, versaoDoArquivo: VERSAO_DO_ARQUIVO });
+  });
+
+  it("um enunciado que não faz sentido no arquivo está estragado", () => {
+    for (const mal of [{ especie: "axioma" }, { especie: "outro" }, { especie: "outro", outro: 3 }, { comNumero: "sim" }, { trechos: "Banach" }, { trechos: undefined }, { id: "" }]) expect(com(62, [{ ...rotulo, ...mal }, texto]).ok, JSON.stringify(mal)).toBe(false);
+    expect(com(62, [rotulo, { ...texto, noEnunciado: false }]).ok).toBe(false);
+    // O mesmo código em dois itens, ou num item e no rótulo: a referência não saberia para onde ir.
+    expect(com(62, [rotulo, { ...itens, itens: [itens.itens[0], itens.itens[0]] }]).ok).toBe(false);
+    expect(com(62, [rotulo, { ...itens, itens: [{ ...itens.itens[0], id: "enu-a1" }] }]).ok).toBe(false);
+  });
+});

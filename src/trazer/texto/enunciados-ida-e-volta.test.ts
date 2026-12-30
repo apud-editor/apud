@@ -24,7 +24,7 @@ function escrito(blocos: readonly Bloco[]): string[] {
     if ("id" in b && b.id) lugares.set(b.id, `${i}`);
     if (b.tipo === "lista") todosOsItens(b.itens).forEach((item, k) => item.id && lugares.set(item.id, `${i}.${k}`));
   });
-  const emTexto = (trechos: readonly Trecho[]) =>
+  const emTexto = (trechos: readonly Trecho[]): string =>
     trechos
       .map((x) => {
         if ("texto" in x) return x.marcas?.includes("italico") ? `*${x.texto}*` : x.texto;

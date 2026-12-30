@@ -88,12 +88,12 @@ export interface ItemDeInserir {
 /** R27c: cada tipo de enunciado, para quem escreve o nome dele na "/". No menu há uma linha só. */
 const TIPOS_DE_ENUNCIADO: ItemDeInserir[] = (
   [
-    ["teorema", []],
-    ["lema", []],
-    ["corolario", []],
+    ["teorema", ["teoremas"]],
+    ["lema", ["lemas"]],
+    ["corolario", ["corolários"]],
     ["proposicao", ["proposições"]],
     ["definicao", ["definições"]],
-    ["exemplo", []],
+    ["exemplo", ["exemplos"]],
     ["observacao", ["observações"]],
     ["demonstracao", ["demonstrações", "prova"]],
   ] as [TipoComNome, string[]][]

@@ -2,10 +2,14 @@
 // O teorema, a definição e a demonstração no editor (R27c): pôr, sair, tirar, mudar, e o enunciado que continua inteiro com o que se faça nele.
 
 import { Editor } from "@tiptap/core";
-import { AllSelection, NodeSelection, TextSelection } from "@tiptap/pm/state";
+import { AllSelection, EditorState, NodeSelection, TextSelection } from "@tiptap/pm/state";
+import type { DecorationSet } from "@tiptap/pm/view";
 import { afterEach, describe, expect, it } from "vitest";
 import { ESPECIES_DE_ENUNCIADO, type Bloco, type EspecieDeEnunciado } from "../documento/modelo";
+import { normaDosTeoremas } from "../../scripts/prova-de-teoremas";
+import { contarTrabalho } from "../documento/contagem";
 import { blocosDoEditor, editorDosBlocos } from "../documento/tiptap";
+import { buscarBlocos } from "./blocos";
 import { CitacoesNoTexto, ControleDaJanela } from "./citacoes";
 import { colarPeloMenu } from "./colar";
 import { comOuSemNumero, enunciadosDoEditor, foraDoNome, irParaONome, mudarOTipo, porEnunciado, tirarODestaque, tirarONome } from "./enunciado";
@@ -14,10 +18,13 @@ import { dicaDoParagrafoVazio } from "./fluidez";
 import { desfazer, despacharComoPasso, refazer } from "./historico-unico";
 import { ImagensNoEditor } from "./imagens";
 import { jaExistem } from "./lista-de-inserir";
+import { acharNoTexto, substituirUm } from "./localizar";
+import { marcadorDaListaNoTexto } from "./marcador-da-lista";
 import { cabeUmParagrafo, porParagrafo } from "./mais-entre-blocos";
 import { blocosDoArrasto, moverBloco, moverGrupo, moverSelecao } from "./mover";
 import { ControleDaNota } from "./notas";
 import { deitarOuPorEmPe } from "./pagina-deitada";
+import type { TitulosDoTrabalho } from "./titulos";
 import { transformar } from "./transformar";
 
 const abertos: Editor[] = [];
@@ -92,13 +99,6 @@ const inicioDe = (e: Editor, indice: number) => {
   let pos = 0;
   for (let i = 0; i < indice; i++) pos += e.state.doc.child(i).nodeSize;
   return pos;
-};
-/** O bloco em que está o texto `t`. */
-const bloco = (e: Editor, t: string) => {
-  let achado = -1;
-  e.state.doc.forEach((no, _p, i) => void (no.textContent === t && (achado = i)));
-  expect(achado, t).toBeGreaterThanOrEqual(0);
-  return achado;
 };
 function cursor(e: Editor, indice: number, onde: "comeco" | "fim" = "fim") {
   const de = inicioDe(e, indice);
@@ -598,4 +598,41 @@ it("qualquer sequência de mudanças deixa o texto certo: nenhum rótulo sem tex
     });
     expect(new Set(ids(e)).size, onde).toBe(ids(e).length);
   }
+});
+
+describe("o que o programa inteiro sabe do enunciado", () => {
+  it("a “/” e a busca do Inserir acham cada tipo pelo nome, também no plural", () => {
+    const achados = (consulta: string) => buscarBlocos(consulta).map((x) => x.id);
+    expect(achados("defini")[0]).toBe("enunciado-definicao");
+    expect(achados("lema")).toContain("enunciado-lema");
+    for (const [consulta, id] of [["teoremas", "teorema"], ["definições", "definicao"], ["demonstrações", "demonstracao"], ["prova", "demonstracao"]]) expect(achados(consulta), consulta).toContain(`enunciado-${id}`);
+    // Sem busca, uma linha só.
+    expect(achados("").filter((x) => x.startsWith("enunciado"))).toEqual(["enunciado"]);
+  });
+
+  it("o Localizar acha no nome e no texto, e troca no nome; o rótulo do programa, não", () => {
+    const e = abrir("teo:Banach( o ponto de Banach ) fim");
+    const opcoes = { diferenciar: false, ignorarAcentos: true };
+    const achados = acharNoTexto(e.state.doc, "banach", opcoes);
+    expect(achados).toHaveLength(2);
+    expect(acharNoTexto(e.state.doc, "teorema", opcoes)).toEqual([]);
+    e.view.dispatch(substituirUm(e.state, achados[0], "Brouwer")!);
+    expect(desenho(e)).toBe("teo:Brouwer( o ponto de Banach ) fim");
+  });
+
+  it("a contagem de palavras conta o nome e o texto, e não o rótulo, que é do programa", () => {
+    const de = (blocos: Bloco[]) => contarTrabalho({ abertura: { blocos: [] }, blocos, titulo: "", citacao: () => ({ corpo: "" }), referenciaCruzada: () => "", rotuloDoResumo: () => "", referencias: null }).texto.palavras;
+    // O nome (1) e os três parágrafos.
+    expect(de(blocosDe("teo:Banach( um dois três )"))).toBe(4);
+  });
+
+  it("o marcador da lista é o da página dentro do enunciado e na lista que tem um só dela; nas outras, o de sempre", () => {
+    const e = abrir("teo( a L ) L");
+    const modelo = normaDosTeoremas().modelo;
+    const titulos = { modelo, ouvir: () => () => {} } as unknown as TitulosDoTrabalho;
+    const [plugin] = marcadorDaListaNoTexto(titulos).config.addProseMirrorPlugins!.call({} as never);
+    const estado = EditorState.create({ doc: e.state.doc, plugins: [plugin] });
+    const marcas = (plugin.props.decorations as (s: EditorState) => DecorationSet).call(plugin, estado).find();
+    expect(marcas.map((m) => (m as unknown as { type: { attrs: Record<string, string> } }).type.attrs["data-marcador"])).toEqual(["a) ", "b) "]);
+  });
 });
