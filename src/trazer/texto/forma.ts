@@ -11,7 +11,7 @@
 // (o nível 6 de título, a imagem que não foi achada) e o tradutor decide e conta.
 
 import { strFromU8 } from "fflate";
-import type { DadosDoTrabalho, Localizador, Referencia } from "../../documento/modelo";
+import type { DadosDoTrabalho, EspecieDeEnunciado, Localizador, Referencia } from "../../documento/modelo";
 import type { EquacaoDeFora } from "../../equacoes/de-fora";
 import { formulaEmTexto } from "../../equacoes/texto";
 
@@ -83,7 +83,7 @@ export interface FormulaDeFora extends EquacaoDeFora {
   marcadoresDasLinhas?: string[][];
 }
 
-/** Um campo do Word que mostra o número de uma equação: vira referência cruzada, ou fica como está escrito (`escrito`). */
+/** Um campo do Word que mostra o número de uma equação, de um enunciado ou de um item (R27c): vira referência cruzada, ou fica como está escrito (`escrito`). */
 export interface ReferenciaDeFora {
   tipo: "referencia";
   marcador: string;
@@ -96,6 +96,8 @@ export type PedacoDeFora = TextoDeFora | NotaDeFora | QuebraDeFora | CitacaoDeFo
 export interface ItemDeFora {
   paragrafos: PedacoDeFora[][];
   subitens?: ItemDeFora[];
+  /** O marcador do Word do item que alguém aponta (R27c). */
+  marcador?: string;
   /** Só para as anotações (R15f): `- [x]` é uma tarefa, feita ou não, e o que o item tem embaixo dele continua sendo o que é. */
   tarefa?: "feita" | "por fazer";
   blocos?: BlocoDeFora[];
@@ -118,7 +120,14 @@ export interface ImagemDeFora {
   altura?: number;
 }
 
-export type BlocoDeFora =
+/** O bloco está dentro do enunciado que vem antes dele (R27c). */
+interface NoEnunciado {
+  noEnunciado?: true;
+}
+
+export type BlocoDeFora = (
+  /** O rótulo de um teorema, de uma definição, de uma demonstração (R27c); os blocos dele vêm depois, com `noEnunciado`. */
+  | EnunciadoDeFora
   | { tipo: "titulo"; nivel: number; conteudo: PedacoDeFora[] }
   | {
       tipo: "paragrafo";
@@ -157,7 +166,22 @@ export type BlocoDeFora =
        * na área de transferência). O programa instalado o lê logo depois do colar (OpcoesDoTradutor.lerCaminho).
        */
       caminho?: string;
-    };
+    }
+) &
+  NoEnunciado;
+
+/** Só o .docx do programa o traz: um "Teorema 1." escrito à mão é texto. */
+export interface EnunciadoDeFora {
+  tipo: "enunciado";
+  especie: EspecieDeEnunciado;
+  /** Com "outro", o nome do tipo. */
+  outro?: string;
+  comNumero: boolean;
+  nome: PedacoDeFora[];
+  /** O tipo como o rótulo o escreve ("Teorema", "Satz"), e o marcador do número dele, que as referências leem. */
+  palavra: string;
+  marcador: string;
+}
 
 /**
  * O que o leitor achou e não cabe em bloco nenhum, para a conferência: um comentário, o endereço de um

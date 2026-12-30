@@ -17,6 +17,7 @@ const NOMES: Array<[keyof Reconhecido, string, string]> = [
   ["tabelas", "tabela", "tabelas"],
   ["figuras", "figura", "figuras"],
   ["equacoes", "equação", "equações"],
+  ["enunciados", "teorema ou definição", "teoremas e definições"],
   ["citacoes", "citação ligada a uma obra", "citações ligadas às obras"],
   ["listasDeReferencias", "lista de referências", "listas de referências"],
   ["textosDaAbertura", "texto da Abertura", "textos da Abertura"],

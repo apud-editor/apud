@@ -7,7 +7,8 @@
 // - No texto em itálico, os números, os parênteses e os colchetes ficam retos, e o itálico da pessoa também. Isso vai escrito em cada
 //   pedaço (`w:i` com 0), nos dois sentidos: o estilo e o pedaço, somados, virariam o contrário.
 // - O sinal do fim da demonstração vai na última linha, depois de uma tabulação à direita. Numa equação, vai na tabela dela.
-// - Um marcador vai do primeiro ao último parágrafo do enunciado: é por ele que o .docx volta ao programa como enunciado.
+// - Um marcador vai do primeiro ao último parágrafo do enunciado: é por ele que o .docx volta ao programa como enunciado. Outros
+//   dizem o que o programa escreveu: o rótulo, o nome dentro dele e o sinal do fim (quem os lê: trazer/texto/docx.ts).
 
 import { Bookmark, ImportedXmlComponent, OnOffElement, SimpleField, Tab, TabStopType, TextRun, type IParagraphStyleOptions, type IRunOptions, type ParagraphChild } from "docx";
 import { NOMES_DOS_ENUNCIADOS } from "../documento/enunciados";
@@ -20,6 +21,10 @@ import type { ParagrafoDoWord } from "./secoes";
 export const marcadorDoEnunciado = (k: number): string => `_apud_enunciado_${k}`;
 /** O marcador só do número dele. */
 export const marcadorDoNumeroDoEnunciado = (k: number): string => `${marcadorDoEnunciado(k)}_numero`;
+/** O do rótulo inteiro, o do nome e o do sinal do fim: o programa os escreve, e ao ler o .docx eles não são texto da pessoa. */
+export const marcadorDoRotulo = (k: number): string => `${marcadorDoEnunciado(k)}_rotulo`;
+export const marcadorDoNome = (k: number): string => `${marcadorDoEnunciado(k)}_nome`;
+export const marcadorDoFim = (k: number): string => `${marcadorDoEnunciado(k)}_fim`;
 /** O marcador do item de lista que alguém aponta. */
 export const marcadorDoItem = (k: number): string => `_apud_item_${k}`;
 
@@ -35,8 +40,6 @@ const ESTILO: Readonly<Record<EspecieDeEnunciado, string>> = {
   outro: "OutroEnunciado",
 };
 export const estiloDoEnunciado = (especie: EspecieDeEnunciado): string => ESTILO[especie];
-/** O tipo de um estilo do programa; undefined nos outros. */
-export const especieDoEstilo = (id: string | undefined): EspecieDeEnunciado | undefined => (Object.entries(ESTILO) as [EspecieDeEnunciado, string][]).find(([, e]) => e === id)?.[0];
 
 /** Os estilos dos tipos que o trabalho usa. */
 export function estilosDosEnunciados(numeros: readonly NumeroDoEnunciado[]): IParagraphStyleOptions[] {
@@ -94,6 +97,10 @@ export interface PartesDoRotulo {
 
 /** "Teorema 2.1 (Banach)." */
 export function rotuloNoWord(n: NumeroDoEnunciado, k: number, p: PartesDoRotulo): ParagraphChild[] {
+  return [new Bookmark({ id: marcadorDoRotulo(k), children: partesDoRotulo(n, k, p) })];
+}
+
+function partesDoRotulo(n: NumeroDoEnunciado, k: number, p: PartesDoRotulo): ParagraphChild[] {
   // Num estilo em itálico, o que é reto precisa dizer.
   const reto: IRunOptions = { ...p.letra, ...(n.textoEmItalico ? { italics: false } : {}) };
   const daCabeca = (texto: string) =>
@@ -102,15 +109,22 @@ export function rotuloNoWord(n: NumeroDoEnunciado, k: number, p: PartesDoRotulo)
   const cabeca = [...daCabeca(n.palavra), ...numero];
   const fecho = fechoDoRotulo(n);
   if (!n.nome.length) return [...cabeca, ...(fecho ? daCabeca(fecho) : [])];
-  if (!n.nomeEntreParenteses) return [...cabeca, ...daCabeca(" "), ...p.nome(p.letra ?? {}, true), ...(fecho ? daCabeca(fecho) : [])];
+  if (!n.nomeEntreParenteses) return [...cabeca, ...daCabeca(" "), new Bookmark({ id: marcadorDoNome(k), children: p.nome(p.letra ?? {}, true) }), ...(fecho ? daCabeca(fecho) : [])];
   const [abre, fecha] = nomePedeParenteses(n, p.nomeEscrito) ? ["(", ")"] : ["", ""];
-  return [...cabeca, new TextRun({ ...reto, text: ` ${abre}` }), ...p.nome(reto, false), ...(fecha + fecho ? [new TextRun({ ...reto, text: fecha + fecho })] : [])];
+  return [...cabeca, new TextRun({ ...reto, text: ` ${abre}` }), new Bookmark({ id: marcadorDoNome(k), children: p.nome(reto, false) }), ...(fecha + fecho ? [new TextRun({ ...reto, text: fecha + fecho })] : [])];
 }
 
+/** O sinal do fim da demonstração e o marcador que diz que ele é do programa. */
+export interface SinalDoFim {
+  sinal: string;
+  marcador: string;
+}
+export const sinalNoWord = ({ marcador }: SinalDoFim, forma: IRunOptions): Bookmark => new Bookmark({ id: marcador, children: [new TextRun(forma)] });
+
 /** O sinal do fim, na ponta direita da última linha do parágrafo. `largura`: a do texto, em twips. */
-export function porOSinalDoFim(p: ParagrafoDoWord, fim: string, largura: number, letra: IRunOptions = {}): void {
+export function porOSinalDoFim(p: ParagrafoDoWord, fim: SinalDoFim, largura: number, letra: IRunOptions = {}): void {
   p.tabStops = [...(p.tabStops ?? []), { type: TabStopType.RIGHT, position: largura }];
-  p.children = [...(p.children ?? []), new TextRun({ ...letra, children: [new Tab(), fim] })];
+  p.children = [...(p.children ?? []), sinalNoWord(fim, { ...letra, children: [new Tab(), fim.sinal] })];
 }
 
 /** A chamada de uma nota no meio do itálico: ela é um número, e fica reta. */

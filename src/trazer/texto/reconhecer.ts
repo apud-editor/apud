@@ -29,6 +29,7 @@ import { ehTexto, novoIdDeReferencia, textoSimples, type Bloco, type BlocoDaAber
 import { criarReconhecedor, type CitacaoReconhecida } from "../../citacoes/rapida";
 import { numeroEscritoNoTitulo } from "../../modelos/titulos";
 import { trazerParaOTrabalho, type ObraDaBiblioteca } from "../../biblioteca/biblioteca";
+import { comOsEnunciadosCertos } from "../../documento/enunciados";
 import { comecoDoTexto, type DadosDeFora } from "./forma";
 import { PALAVRAS_CHAVE, RESUMOS, TITULOS_DAS_REFERENCIAS, paraComparar } from "./secoes";
 import { soOTexto, textoComFormulas, type LinhaDaConferencia, type PistaDoBloco, type TextoTrazido } from "./tradutor";
@@ -114,6 +115,7 @@ function mapearListas(b: Bloco, f: (trechos: Trecho[], k: number) => Trecho[]): 
     }));
   switch (b.tipo) {
     case "paragrafo":
+    case "enunciado":
       return { ...b, trechos: lista(b.trechos) };
     case "citacaoLonga":
       return { ...b, paragrafos: b.paragrafos.map(lista) };
@@ -725,7 +727,8 @@ function legendas(pecas: readonly Peca[], usados: Set<number>): SugestaoDaConfer
 /** O parágrafo tem o jeito de um título feito à mão? O motivo e a aparência (para o nível). */
 function pareceTitulo(p: Peca, corpo: number | null): { numero?: string; chave: string; forca: number } | null {
   const b = p.bloco;
-  if (!ehParagrafo(b)) return null;
+  // O parágrafo de um teorema não é um título (R27c).
+  if (!ehParagrafo(b) || b.noEnunciado) return null;
   if (b.trechos.some((t) => "citacao" in t)) return null;
   const texto = textoLido(b);
   if (!texto || texto.length > 120 || texto.split(" ").length > 14) return null;
@@ -956,7 +959,7 @@ export function aplicarSugestoes(t: TextoTrazido, escolhidas: readonly SugestaoD
   });
   if (!colar && comCitacao && !blocos.some((b) => b.tipo === "referencias")) blocos.push({ tipo: "referencias" });
 
-  return { ...t, blocos, abertura, referencias, ...(Object.keys(dados).length ? { dados } : {}), pistas: undefined };
+  return { ...t, blocos: comOsEnunciadosCertos(blocos), abertura, referencias, ...(Object.keys(dados).length ? { dados } : {}), pistas: undefined };
 }
 
 /** Os trechos da legenda ou da fonte, sem o rótulo ("Tabela 1 –", "Fonte:"). */

@@ -243,11 +243,15 @@ const ITEM: Readonly<Record<string, { palavra: string; de: (e: Enunciado["especi
   };
 })();
 
+/** A palavra "item" em qualquer idioma, e o que a liga ao enunciado: por elas, a referência que volta de um .docx se reconhece inteira. */
+export const PALAVRAS_DO_ITEM: readonly string[] = [...new Set(Object.values(ITEM).map((i) => i.palavra))];
+export const LIGACOES_DO_ITEM: readonly string[] = [...new Set(Object.values(ITEM).flatMap((i) => (["teorema", "proposicao", "exemplo", "observacao"] as const).map(i.de)))];
+
 /** Os idiomas em que o nome do tipo leva maiúscula no meio da frase, como a palavra "equação" ("Equation", "Gleichung"). */
 const COM_MAIUSCULA: ReadonlySet<string> = new Set(["en", "de"]);
 
 /** "Teorema" no meio de uma frase é "teorema"; uma sigla ("H1", "TFC") fica como está. */
-const noMeioDaFrase = (palavra: string, idioma: string) =>
+export const noMeioDaFrase = (palavra: string, idioma: string) =>
   COM_MAIUSCULA.has(idioma) || /^\p{Lu}[\p{Lu}\p{N}]/u.test(palavra) ? palavra : palavra.charAt(0).toLocaleLowerCase() + palavra.slice(1);
 
 /** O marcador como a referência o escreve: "a)" é "a", "1." é "1", "(iii)" fica. */

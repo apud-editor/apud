@@ -22,7 +22,7 @@ import { LINHAS_INTEIRAS } from "../equacoes/typst";
 import type { FormaResolvida } from "../forma";
 import { emPontos } from "../forma/medidas";
 import { numeroNaEquacao, type FormaDasEquacoes, type NumeroDaEquacao } from "../modelos/equacoes";
-import { campoDoWord } from "./enunciados";
+import { campoDoWord, sinalNoWord, type SinalDoFim } from "./enunciados";
 import { larguraDoTexto } from "./largura-do-texto";
 import { faltaEmbaixo, twipsDePontos } from "./medidas";
 import type { ParagrafoDoWord } from "./secoes";
@@ -103,7 +103,7 @@ export interface ContextoDasEquacoes {
   /** De onde vem o número do capítulo, na numeração por capítulo (ilustracoes.ts, `CapituloDaIlustracao`). */
   capitulo?: "campo" | "escrito";
   /** O sinal do fim da demonstração (R27c), quando ela acaba nesta equação. */
-  fim?: string;
+  fim?: SinalDoFim;
 }
 
 const SEM_FIO = { style: BorderStyle.NONE, size: 0, color: "auto" } as const;
@@ -199,7 +199,7 @@ function tabelaDaEquacao(linhas: LinhaDaTabela[], colunas: number[], espaco: { a
   const total = meio.reduce((s, x) => s + x, 0);
   const doNumero = temNumero ? twipsDePontos(Math.max(...linhas.map((l) => larguraDoTexto(l.escrito ?? "", c.forma.texto.fonte, tamanho))) + tamanho * 0.8) : 0;
   // R27c: o sinal do fim da demonstração tem a coluna dele, na margem direita; os números recuam a largura dela.
-  const doFim = c.fim ? twipsDePontos(larguraDoTexto(c.fim, c.forma.texto.fonte, tamanho) + tamanho * 0.8) : 0;
+  const doFim = c.fim ? twipsDePontos(larguraDoTexto(c.fim.sinal, c.forma.texto.fonte, tamanho) + tamanho * 0.8) : 0;
   // A célula vazia equilibra as duas pontas: ela fica do lado que tem menos.
   const pesoNaDireita = numeroNaEsquerda ? doFim - doNumero : doNumero + doFim;
   let vazia = aEsquerda ? 0 : Math.abs(pesoNaDireita);
@@ -234,7 +234,7 @@ function tabelaDaEquacao(linhas: LinhaDaTabela[], colunas: number[], espaco: { a
     const ponta = vazia ? [celula(vazia, [])] : [];
     if (!doNumero && l.numero) doMeio[0] = celula(larguras[0], [...l.numero, ...(l.celulas[0].xml ? [c.equacoes.caixa(paragrafoDeEquacao(l.celulas[0].xml, l.celulas[0].lado), l.celulas[0].medida)] : [])]);
     // Numa conta de várias linhas numa célula só, o número fica no meio, e o sinal, na última linha.
-    const fim = doFim ? [celula(doFim, ultima ? [new TextRun(c.fim!)] : [], AlignmentType.RIGHT, numaCelulaSo)] : [];
+    const fim = doFim ? [celula(doFim, ultima ? [sinalNoWord(c.fim!, { text: c.fim!.sinal })] : [], AlignmentType.RIGHT, numaCelulaSo)] : [];
     return new TableRow({ cantSplit: true, children: numeroNaEsquerda ? [...numero, ...(pesoNaDireita > 0 ? ponta : []), ...doMeio, ...(pesoNaDireita > 0 ? [] : ponta), ...fim] : [...ponta, ...doMeio, ...numero, ...fim] });
   });
   const soSeHa = (x: number) => (x ? [x] : []);

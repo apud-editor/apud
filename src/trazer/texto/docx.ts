@@ -17,7 +17,9 @@
 //   Apud: "Legenda da ilustração", "Legenda da tabela") e a fonte pelo estilo "Fonte da ilustração" do Apud;
 // - as citações do Zotero (o campo ADDIN ZOTERO_ITEM) e do Mendeley (o campo ADDIN CSL_CITATION do
 //   Mendeley Desktop e o controle MENDELEY_CITATION_v3 do Mendeley Cite), com os dados das obras;
-// - as equações do Word (R27b), na frase e em linha própria, com o número que tinham do lado e os campos que o apontam.
+// - as equações do Word (R27b), na frase e em linha própria, com o número que tinham do lado e os campos que o apontam;
+// - os teoremas, as definições e as demonstrações (R27c) de um .docx do programa, pelos marcadores que ele escreve: o tipo, o nome,
+//   se tem número e quem o aponta, também num item. O "Teorema 1." de outra pessoa é texto.
 //
 // O que não vem vai para a conferência: as equações do MathType, os comentários, as caixas de texto (o texto entra como
 // parágrafo), as formas, os gráficos, os cabeçalhos e rodapés, a lista de referências que o
@@ -26,8 +28,9 @@
 
 import { strFromU8 } from "fflate";
 import { contaDoWord, doWord, textoDoWord } from "../../equacoes/do-word";
+import { especieDaPalavra } from "../../modelos/enunciados";
 import { equacoesDaTabela, numeroDoLado } from "./equacoes";
-import { autoresDasPropriedades, comecoDoTexto, formatoPelosBytes, textoCorrido, type AvisoDeFora, type BlocoDeFora, type CelulaDeFora, type DocumentoDeFora, type FormulaDeFora, type ImagemDeFora, type MarcaDeFora, type NotaDeFora, type PedacoDeFora } from "./forma";
+import { autoresDasPropriedades, comecoDoTexto, formatoPelosBytes, textoCorrido, type AvisoDeFora, type BlocoDeFora, type CelulaDeFora, type DocumentoDeFora, type EnunciadoDeFora, type FormulaDeFora, type ImagemDeFora, type MarcaDeFora, type NotaDeFora, type PedacoDeFora } from "./forma";
 import { legendaEFonteDentroDaTabela, mesmoEndereco, montar, Saida, temConteudo, type ItemDoCorpo, type Papel } from "./corpo-comum";
 import { simboloDoWord } from "./simbolos-do-word";
 import { comOsPrefixosDoWord } from "./prefixos-do-word";
@@ -311,6 +314,11 @@ class Estilos {
     return tipo === "paragraph" ? this.tamanhoPadrao : null;
   }
 
+  /** O estilo põe o parágrafo inteiro em itálico? */
+  emItalico(id: string | null): boolean {
+    return this.cadeia(id).find((e) => e.italico !== null)?.italico ?? false;
+  }
+
   /** As marcas que um estilo de caractere põe (o "Forte" é negrito; a "Ênfase", itálico). */
   marcasDoCaractere(id: string | null): { negrito: boolean | null; italico: boolean | null; sublinhado: boolean | null; posicao: string | null } {
     const saida = { negrito: null as boolean | null, italico: null as boolean | null, sublinhado: null as boolean | null, posicao: null as string | null };
@@ -422,9 +430,36 @@ function jsonDoMendeleyCite(etiqueta: string): DadosDaCitacao | null {
 interface MarcasDoRun {
   negrito: boolean;
   italico: boolean;
+  /** O itálico como está escrito no pedaço ou no estilo de caractere; nulo quando nenhum dos dois diz. */
+  italicoEscrito: boolean | null;
   sublinhado: boolean;
   posicao: "sobrescrito" | "subscrito" | null;
   tamanho: number | null;
+}
+
+/** Os marcadores que o programa põe em cada enunciado (word/enunciados.ts): em volta dele, do rótulo, do nome, do número e do sinal do fim. */
+const MARCADOR_DO_ENUNCIADO = /^_apud_enunciado_\d+(?:_(rotulo|nome|numero|fim))?$/;
+const MARCADOR_DO_ITEM = /^_apud_item_\d+$/;
+/** O número de um enunciado e o item de uma lista: um campo que os mostra é uma referência cruzada. */
+const APONTADO_DO_APUD = /^_apud_(?:enunciado_\d+_numero|item_\d+)$/;
+
+/** O enunciado que está sendo lido (R27c). */
+interface EnunciadoAberto {
+  /** O rótulo dele foi achado: sem isso, o que há dentro do marcador é texto comum. */
+  lido: boolean;
+  /** O texto dele sai em itálico, pelo estilo. */
+  italico: boolean;
+}
+
+/** O rótulo que está sendo lido: onde ele começa na saída do parágrafo, e o que já se sabe dele. */
+interface RotuloAberto {
+  de: number;
+  palavra?: string;
+  numero?: string;
+  nomeDe?: number;
+  nome: PedacoDeFora[];
+  /** Onde acaba o último pedaço conhecido (o número ou o nome). */
+  ate: number;
 }
 
 class LeitorDoDocx {
@@ -452,6 +487,14 @@ class LeitorDoDocx {
   private avisados = new Set<string>();
   /** O tamanho da letra do estilo do parágrafo que está sendo lido (16f). */
   private tamanhoDoParagrafo: number | null = null;
+  // R27c: os marcadores abertos, pelo código deles no arquivo, e o que eles abriram.
+  private marcadores = new Map<string, string>();
+  private enunciado: EnunciadoAberto | null = null;
+  private rotulo: RotuloAberto | null = null;
+  /** O que o parágrafo de agora tem: o rótulo lido nele, o item que alguém aponta e se o itálico dele é o do programa. */
+  private doRotulo: { bloco: EnunciadoDeFora; dono: EnunciadoAberto } | null = null;
+  private itemApontado: string | undefined;
+  private italicoDoParagrafo: "do estilo" | "dos pedaços" | null = null;
 
   constructor(
     private pacote: Pacote,
@@ -485,21 +528,45 @@ class LeitorDoDocx {
   // O corpo
 
   corpo(corpo: Element): BlocoDeFora[] {
+    this.tirarOsSinaisDoFim(corpo);
     const itens: ItemDoCorpo[] = [];
     this.blocosDe(corpo, itens);
     return this.montar(itens);
   }
 
+  /** O sinal do fim da demonstração é do programa, e não do texto: ele sai antes de ler, também da tabela da equação. */
+  private tirarOsSinaisDoFim(corpo: Element) {
+    for (const comeco of Array.from(corpo.getElementsByTagName("w:bookmarkStart"))) {
+      if (MARCADOR_DO_ENUNCIADO.exec(comeco.getAttribute("w:name") ?? "")?.[1] !== "fim") continue;
+      const dele: Element[] = [];
+      let fim = comeco.nextElementSibling;
+      while (fim && !(fim.nodeName === "w:bookmarkEnd" && fim.getAttribute("w:id") === comeco.getAttribute("w:id"))) {
+        dele.push(fim);
+        fim = fim.nextElementSibling;
+      }
+      if (fim) dele.forEach((e) => e.remove());
+    }
+  }
+
   private blocosDe(el: Element, itens: ItemDoCorpo[]) {
     for (const f of filhos(el)) {
+      const antes = itens.length;
       switch (f.nodeName) {
         case "w:p":
           this.paragrafo(f, itens);
           if (this.listaAqui) this.porALista(itens);
           break;
-        case "w:tbl":
+        case "w:tbl": {
+          const dono = this.enunciado;
           if (this.naCelula || this.naNota) this.tabelaComoTexto(f, itens);
           else itens.push(...this.tabela(f));
+          for (const fim of Array.from(f.getElementsByTagName("w:bookmarkEnd"))) this.marcador(fim);
+          if (dono?.lido) for (const i of itens.slice(antes)) i.dono = dono;
+          break;
+        }
+        case "w:bookmarkStart":
+        case "w:bookmarkEnd":
+          this.marcador(f);
           break;
         case "w:sdt":
           if (this.controleDaLista(f)) {
@@ -546,8 +613,21 @@ class LeitorDoDocx {
     this.tamanhoDoParagrafo = this.estilos.tamanho(idDoEstilo, "paragraph");
     const antesDele = this.soEquacao;
     this.soEquacao = soComEquacao(p);
-    for (const f of filhos(p)) this.emLinha(f, s);
+    const deFora = { doRotulo: this.doRotulo, itemApontado: this.itemApontado, italicoDoParagrafo: this.italicoDoParagrafo };
+    this.doRotulo = null;
+    this.itemApontado = undefined;
+    this.italicoDoParagrafo = this.estilos.emItalico(idDoEstilo) ? "do estilo" : filho(pPr, "w:numPr") || idDoEstilo === ESTILO_DA_LISTA || papelDoEstilo.citacao ? "dos pedaços" : null;
+    let dono: EnunciadoAberto | null | undefined;
+    for (const f of filhos(p)) {
+      // O Word às vezes leva o fim de um marcador para o começo do parágrafo seguinte: vale o enunciado do primeiro texto.
+      if (f.nodeName !== "w:pPr" && !/^w:bookmark/.test(f.nodeName)) dono ??= this.enunciado;
+      this.emLinha(f, s);
+    }
     this.soEquacao = antesDele;
+    const { doRotulo, itemApontado } = this.lidoNoParagrafo();
+    Object.assign(this, deFora);
+    dono = doRotulo?.dono ?? dono;
+    const primeiro = itens.length;
     this.tamanhoDoParagrafo = tamanhoDeFora;
     const pedacos = s.pedacos();
     const formulas = pedacos.filter((x) => x.tipo === "formula");
@@ -574,8 +654,9 @@ class LeitorDoDocx {
     else if (papelDoEstilo.legenda) papel = "legenda";
     else if (papelDoEstilo.fonte) papel = "fonte";
     else if (papelDoEstilo.citacao) papel = "citacao";
-    const lista = papel === "comum" && formato && numeracao ? { numerada: formato !== "bullet", nivel: numeracao.ilvl } : undefined;
+    const lista = papel === "comum" && formato && numeracao ? { numerada: formato !== "bullet", nivel: numeracao.ilvl, ...(itemApontado ? { marcador: itemApontado } : {}) } : undefined;
 
+    if (doRotulo) itens.push({ tipo: "enunciado", bloco: doRotulo.bloco });
     // As figuras e as caixas de texto partem o parágrafo: o texto de antes, a figura, o texto de depois.
     let atual: PedacoDeFora[] = [];
     const fechar = () => {
@@ -594,6 +675,79 @@ class LeitorDoDocx {
       } else atual.push(parte);
     }
     fechar();
+    if (dono?.lido) for (const i of itens.slice(primeiro)) i.dono = dono;
+  }
+
+  // -------------------------------------------------------------------------
+  // Os enunciados (R27c)
+
+  /** O que o parágrafo que acabou de ser lido tinha (numa função, porque o TypeScript não vê que a leitura mudou os campos). */
+  private lidoNoParagrafo() {
+    return { doRotulo: this.doRotulo, itemApontado: this.itemApontado };
+  }
+
+  /** O começo ou o fim de um marcador. `s` falta quando ele está entre dois parágrafos. */
+  private marcador(el: Element, s?: Saida) {
+    if (this.naNota) return;
+    const codigo = el.getAttribute("w:id") ?? "";
+    if (el.nodeName === "w:bookmarkEnd") {
+      const nome = this.marcadores.get(codigo);
+      if (nome === undefined) return;
+      this.marcadores.delete(codigo);
+      this.fimDoMarcador(MARCADOR_DO_ENUNCIADO.exec(nome)?.[1], s);
+      return;
+    }
+    const nome = el.getAttribute("w:name") ?? "";
+    if (MARCADOR_DO_ITEM.test(nome)) this.itemApontado = nome;
+    const m = MARCADOR_DO_ENUNCIADO.exec(nome);
+    if (!m || this.naCelula) return;
+    this.marcadores.set(codigo, nome);
+    const r = this.rotulo;
+    if (!m[1]) this.enunciado = { lido: false, italico: false };
+    else if (!s) return;
+    else if (m[1] === "rotulo") this.rotulo = { de: s.partes.length, nome: [], ate: s.partes.length };
+    else if (r) {
+      r.palavra ??= textoCorrido(s.pedacos(r.de)).replace(/\s*\($/, "");
+      if (m[1] === "numero") r.numero = nome;
+      else r.nomeDe = s.partes.length;
+    }
+  }
+
+  private fimDoMarcador(parte: string | undefined, s?: Saida) {
+    if (!parte) {
+      this.enunciado = null;
+      return;
+    }
+    const r = this.rotulo;
+    if (!r || !s) return;
+    if (parte === "numero") r.ate = s.partes.length;
+    else if (parte === "nome" && r.nomeDe !== undefined) {
+      r.nome = s.pedacos(r.nomeDe);
+      r.nomeDe = undefined;
+      r.ate = s.partes.length;
+    } else if (parte === "rotulo") {
+      this.rotulo = null;
+      const palavra = r.palavra ?? textoCorrido(s.pedacos(r.de)).replace(/\s*[.—]$/, "");
+      // O que a pessoa escreveu no Word no fim do rótulo é texto dela.
+      const resto = r.palavra === undefined ? [] : s.pedacos(r.ate);
+      s.partes.length = r.de;
+      if (/[\p{L}\d]/u.test(textoCorrido(resto))) s.partes.push(...resto);
+      if (!palavra || !this.enunciado) return;
+      const especie = especieDaPalavra(palavra) ?? "outro";
+      this.enunciado.lido = true;
+      this.enunciado.italico = this.italicoDoParagrafo === "do estilo";
+      this.doRotulo = { dono: this.enunciado, bloco: { tipo: "enunciado", especie, ...(especie === "outro" ? { outro: palavra } : {}), comNumero: !!r.numero, nome: r.nome, palavra, marcador: r.numero ?? "" } };
+    }
+  }
+
+  /**
+   * O itálico deste ponto é o que o programa pôs no texto do enunciado? Nele, o que a pessoa pôs em itálico sai reto, e os números e
+   * os parênteses também (word/enunciados.ts, `pedacosEmItalico`). O nome da demonstração segue a mesma regra.
+   */
+  private get italicoDoPrograma(): boolean {
+    if (this.naCelula || this.naNota) return false;
+    if (this.rotulo) return this.rotulo.nomeDe !== undefined && especieDaPalavra(this.rotulo.palavra ?? "") === "demonstracao";
+    return !!this.enunciado?.lido && this.enunciado.italico && this.italicoDoParagrafo !== null;
   }
 
   // -------------------------------------------------------------------------
@@ -604,6 +758,9 @@ class LeitorDoDocx {
     switch (el.nodeName) {
       case "w:r":
         return this.run(el, s);
+      case "w:bookmarkStart":
+      case "w:bookmarkEnd":
+        return this.marcador(el, s);
       case "w:hyperlink":
         return this.link(el, s);
       case "w:fldSimple":
@@ -683,11 +840,11 @@ class LeitorDoDocx {
   private marcas(rPr: Element | null): MarcasDoRun {
     const doEstilo = this.estilos.marcasDoCaractere(valor(filho(rPr, "w:rStyle")));
     const negrito = ligada(filho(rPr, "w:b")) ?? doEstilo.negrito ?? false;
-    const italico = ligada(filho(rPr, "w:i")) ?? doEstilo.italico ?? false;
+    const italicoEscrito = ligada(filho(rPr, "w:i")) ?? doEstilo.italico;
     const sublinhado = !this.noLink && (sublinhadoDoRPr(rPr) ?? doEstilo.sublinhado ?? false);
     const pos = valor(filho(rPr, "w:vertAlign")) ?? doEstilo.posicao;
     const tamanho = tamanhoDoRPr(rPr) ?? this.estilos.tamanho(valor(filho(rPr, "w:rStyle")), "character") ?? this.tamanhoDoParagrafo;
-    return { negrito, italico, sublinhado, posicao: pos === "superscript" ? "sobrescrito" : pos === "subscript" ? "subscrito" : null, tamanho };
+    return { negrito, italico: italicoEscrito ?? false, italicoEscrito, sublinhado, posicao: pos === "superscript" ? "sobrescrito" : pos === "subscript" ? "subscrito" : null, tamanho };
   }
 
   private run(r: Element, s: Saida) {
@@ -788,7 +945,7 @@ class LeitorDoDocx {
     }
     const lista: MarcaDeFora[] = [];
     if (marcas.negrito) lista.push("negrito");
-    if (marcas.italico) lista.push("italico");
+    if (this.italicoDoPrograma ? marcas.italicoEscrito === false && /\p{L}/u.test(t) : marcas.italico) lista.push("italico");
     if (marcas.sublinhado) lista.push("sublinhado");
     if (marcas.posicao) lista.push(marcas.posicao);
     s.push({ tipo: "texto", texto: t, ...(lista.length ? { marcas: lista } : {}), ...(marcas.tamanho ? { tamanho: marcas.tamanho } : {}) });
@@ -830,7 +987,7 @@ class LeitorDoDocx {
     }
     if (t.tipo === "citacao") this.dadosDoCampo.set(c, t.citacao ?? null);
     if (t.tipo === "referencia") {
-      if (this.gate() !== "texto" || !this.ehDeEquacao(t.marcador ?? "")) c.tipo = "comum";
+      if (this.gate() !== "texto" || !(APONTADO_DO_APUD.test(t.marcador ?? "") || this.ehDeEquacao(t.marcador ?? ""))) c.tipo = "comum";
       c.saida = s;
       c.inicio = s.partes.length;
       c.instrucao = t.marcador ?? "";
@@ -881,6 +1038,13 @@ class LeitorDoDocx {
     this.linksAbertos++;
     for (const f of filhos(el)) this.emLinha(f, s);
     this.linksAbertos--;
+    // O item de lista "a)" vai num link, e não num campo (R27c): é uma referência também.
+    const lugar = el.getAttribute("w:anchor") ?? "";
+    const escrito = s.partes.slice(inicio);
+    if (MARCADOR_DO_ITEM.test(lugar) && this.gate() === "texto" && escrito.length && escrito.every((p) => p.tipo === "texto")) {
+      s.partes.splice(inicio, escrito.length, { tipo: "referencia", marcador: lugar, escrito });
+      return;
+    }
     const id = el.getAttribute("r:id");
     const endereco = id ? this.pacote.rels(this.parte).get(id) : undefined;
     if (endereco?.externa) this.avisoDoLink(endereco.alvo, s, inicio);
@@ -1112,8 +1276,15 @@ class LeitorDoDocx {
   private contaDoApud(tbl: Element): FormulaDeFora | null {
     const trs = linhasDa(tbl);
     const marcas = trs.map((tr) => marcadoresDe(tr));
-    if (trs.length < 2 || !marcas.flat().some((m) => /^_apud_(?:equacao|conta)_\d/.test(m))) return null;
+    if (!marcas.flat().some((m) => (trs.length < 2 ? /^_apud_conta_\d/ : /^_apud_(?:equacao|conta)_\d/).test(m))) return null;
     const celulas = trs.map((tr) => celulasDa(tr).map((tc) => ({ mat: primeiroDescendente(tc, "m:oMathPara"), texto: textoDosT(tc).trim() })));
+    // R27c: a coluna do sinal do fim da demonstração, já sem ele.
+    while (celulas.every((l) => l.length > 1 && !l[l.length - 1].mat && !l[l.length - 1].texto)) celulas.forEach((l) => l.pop());
+    if (trs.length === 1) {
+      const comEla = celulas[0].filter((c) => c.mat);
+      const lida = comEla.length === 1 && celulas[0].every((c) => !c.texto) ? doWord(filhos(comEla[0].mat!).filter((f) => f.nodeName === "m:oMath"), { propria: true }) : null;
+      return lida && { tipo: "formula", propria: true, ...lida, marcadores: marcas[0] };
+    }
     const quantas = Math.max(...celulas.map((l) => l.length));
     const doNumero = [0, quantas - 1].find((c) => celulas.some((l) => l[c] && !l[c].mat && numeroDoLado(l[c].texto)));
     // O que foi escrito na tabela depois, no Word, não se perde: aí ela entra como tabela.
@@ -1220,6 +1391,9 @@ const paragrafoCom = (pedacos: PedacoDeFora[]): ItemDoCorpo => ({ tipo: "paragra
 
 /** Os marcadores de um lugar do documento, fora o que o Word põe onde a pessoa parou. */
 const marcadoresDe = (el: Element): string[] => Array.from(el.getElementsByTagName("w:bookmarkStart")).map((b) => b.getAttribute("w:name") ?? "").filter((n) => n && n !== "_GoBack");
+
+/** O estilo das listas do programa (word/estilos.ts). */
+const ESTILO_DA_LISTA = "Alinea";
 
 /** O parágrafo só tem uma equação e, no máximo, o número dela? */
 const soComEquacao = (p: Element): boolean => p.getElementsByTagName("m:oMath").length === 1 && (!textoDosT(p).trim() || !!numeroDoLado(textoDosT(p)));

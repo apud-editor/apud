@@ -63,6 +63,9 @@ const PALAVRAS: Readonly<Record<string, Readonly<Record<Exclude<EspecieDeEnuncia
   de: { teorema: "Satz", lema: "Lemma", corolario: "Korollar", proposicao: "Proposition", definicao: "Definition", exemplo: "Beispiel", observacao: "Bemerkung", demonstracao: "Beweis" },
 };
 
+/** As palavras que levam maiúscula também no meio da frase: as do inglês e as do alemão. */
+export const COM_MAIUSCULA_NA_FRASE: ReadonlySet<string> = new Set([...Object.values(PALAVRAS.en), ...Object.values(PALAVRAS.de)]);
+
 /** O código do idioma do trabalho, como o modelo o leva. */
 export const idiomaDoModelo = (modelo: ModeloResolvido): string => modelo.traducao?.idioma.codigo ?? "pt-BR";
 
@@ -72,8 +75,18 @@ export function palavraDoEnunciado(b: Pick<Enunciado, "especie" | "outro">, idio
   return (PALAVRAS[idioma] ?? NOMES_DOS_ENUNCIADOS)[b.especie];
 }
 
+/** O tipo que uma palavra diz, em qualquer idioma do programa ("Satz" é teorema); undefined quando ela não é de nenhum. */
+export function especieDaPalavra(palavra: string): Exclude<EspecieDeEnunciado, "outro"> | undefined {
+  const alvo = normalizar(palavra);
+  for (const nomes of [NOMES_DOS_ENUNCIADOS, ...Object.values(PALAVRAS)]) for (const [especie, nome] of Object.entries(nomes)) if (normalizar(nome) === alvo) return especie as Exclude<EspecieDeEnunciado, "outro">;
+  return undefined;
+}
+
 /** O enunciado leva número: o que a pessoa escolheu nele ou, sem isso, o que o modelo diz do tipo. */
 export const enunciadoComNumero = (b: Pick<Enunciado, "especie" | "comNumero">, forma: Pick<FormaDosEnunciados, "semNumero">): boolean => b.comNumero ?? !forma.semNumero.has(b.especie);
+
+/** Os tipos que não levam número no costume, e no início de todo modelo. */
+export const SEM_NUMERO_NO_INICIO: ReadonlySet<EspecieDeEnunciado> = new Set<EspecieDeEnunciado>(["observacao", "demonstracao"]);
 
 const EM_ITALICO: ReadonlySet<EspecieDeEnunciado> = new Set<EspecieDeEnunciado>(["teorema", "lema", "corolario", "proposicao", "outro"]);
 const ROTULO_EM_ITALICO: ReadonlySet<EspecieDeEnunciado> = new Set<EspecieDeEnunciado>(["observacao", "demonstracao"]);

@@ -160,7 +160,7 @@ import {
   codigoDaFormulaNoWord,
   type ReferenciaNoWord,
 } from "./corrido";
-import { estiloDoEnunciado, estilosDosEnunciados, marcadorDoEnunciado, marcadorDoItem, marcadorDoNumeroDoEnunciado, porOSinalDoFim, rotuloNoWord, sequenciasDosEnunciados } from "./enunciados";
+import { estiloDoEnunciado, estilosDosEnunciados, marcadorDoEnunciado, marcadorDoFim, marcadorDoItem, marcadorDoNumeroDoEnunciado, porOSinalDoFim, rotuloNoWord, sequenciasDosEnunciados, sinalNoWord, type SinalDoFim } from "./enunciados";
 import { formaDosEnunciados, type NumeroDoEnunciado } from "../modelos/enunciados";
 import { prepararEnunciados, ultimoTextoDaLista, ultimoTextoDoBloco, type PapelNoEnunciado } from "../percurso/enunciados";
 import { campoDoNumero, equacaoNoWord, EquacoesDoWord, marcadorDaEquacao, sequenciaDasEquacoes } from "./equacoes";
@@ -1366,8 +1366,14 @@ function montar(
       filhos.push(...corrido(b.trechos, escrita, letra ?? {}, undefined, e.textoEmItalico ? "no estilo" : undefined));
     }
     p.children = filhos;
-    if (papel.ultimo && e.fim) porOSinalDoFim(p, e.fim, larguraEmTwips(b), letra);
+    const fim = papel.ultimo ? sinalDoFim(e) : undefined;
+    if (fim) porOSinalDoFim(p, fim, larguraEmTwips(b), letra);
     return p;
+  }
+
+  /** O sinal do fim de um enunciado, com o marcador dele; undefined quando não há. */
+  function sinalDoFim({ rotulo, fim }: NumeroDoEnunciado): SinalDoFim | undefined {
+    return fim ? { sinal: fim, marcador: marcadorDoFim(ordemDoEnunciado.get(rotulo)!) } : undefined;
   }
 
   /** A largura do texto na página (ou na coluna) do bloco, em twips. */
@@ -1377,10 +1383,11 @@ function montar(
 
   /** Depois do último bloco de um enunciado (R27c): o sinal do fim, quando ele não acaba numa linha de texto nem numa equação, e o fim do marcador. */
   function fecharOEnunciado(b: Bloco, e: NumeroDoEnunciado) {
-    if (e.fim && b.tipo !== "equacao" && !ultimoTextoDoBloco(b)) {
+    const fim = sinalDoFim(e);
+    if (fim && b.tipo !== "equacao" && !ultimoTextoDoBloco(b)) {
       const deCima = saida.paragrafos[saida.paragrafos.length - 1];
       if (deCima && !ehBlocoPronto(deCima)) deCima.keepNext = true;
-      por({ style: estiloDoEnunciado("demonstracao"), alignment: AlignmentType.RIGHT, indent: { firstLine: 0 }, children: [new TextRun(e.fim)] });
+      por({ style: estiloDoEnunciado("demonstracao"), alignment: AlignmentType.RIGHT, indent: { firstLine: 0 }, children: [sinalNoWord(fim, { text: fim.sinal })] });
     }
     let ultimo = saida.paragrafos[saida.paragrafos.length - 1];
     if (!ultimo || ehBlocoPronto(ultimo)) por((ultimo = espacador(0, 0, false)));
@@ -1424,7 +1431,7 @@ function montar(
     const daVez = (b.deitada ? ilustracoesDeitadas : ilustracoes).forma;
     const largura = larguraDaArea({}, daVez);
     const papel = enunciados.papeis.get(b);
-    const fim = papel?.ultimo ? papel.e.fim : "";
+    const fim = papel?.ultimo ? sinalDoFim(papel.e) : undefined;
     if (n.leitura.formula) {
       const { tamanho, margens } = daVez.pagina.impressa;
       const capitulo = capitulosDasEquacoes.get(b);
@@ -1446,7 +1453,7 @@ function montar(
       const formula = new TextRun({ text: codigo, ...COMO_CODIGO });
       const numero = i === linhas.length - 1 ? oNumero : [];
       const tab = numero.length ? [new TextRun({ children: [new Tab()] })] : [];
-      const doFim = !fim || i < linhas.length - 1 ? [] : [new TextRun(numeroNaEsquerda || !numero.length ? { children: [new Tab(), fim] } : `  ${fim}`)];
+      const doFim = !fim || i < linhas.length - 1 ? [] : [sinalNoWord(fim, numeroNaEsquerda || !numero.length ? { children: [new Tab(), fim.sinal] } : { text: `  ${fim.sinal}` })];
       return noFluxo(formaDoParagrafo(modelo, "paragrafo", undefined), {
         alignment: AlignmentType.LEFT,
         indent: { firstLine: 0 },
@@ -1496,9 +1503,10 @@ function montar(
     // R27c: num enunciado, o estilo continua o da lista, e o itálico vai nos pedaços.
     const papel = enunciados.papeis.get(b);
     const italico = papel?.e.textoEmItalico ? ("escrito" as const) : undefined;
-    const ultimo = papel?.ultimo && papel.e.fim ? ultimoTextoDaLista(b.itens) : undefined;
+    const fim = papel?.ultimo ? sinalDoFim(papel.e) : undefined;
+    const ultimo = fim ? ultimoTextoDaLista(b.itens) : undefined;
     const comOFim = (texto: Trecho[], p: ParagrafoDoWord) => {
-      if (texto === ultimo) porOSinalDoFim(p, papel!.e.fim, larguraEmTwips(b), letra);
+      if (fim && texto === ultimo) porOSinalDoFim(p, fim, larguraEmTwips(b), letra);
       return p;
     };
     const f = b.excecoes ? forma.listas.daLista(b.excecoes) : forma.listas;
@@ -1608,7 +1616,8 @@ function montar(
           papel?.e.textoEmItalico ? "escrito" : undefined,
         ),
       };
-      if (ultimo && papel?.ultimo && papel.e.fim) porOSinalDoFim(paragrafo, papel.e.fim, larguraEmTwips(b), extra);
+      const fim = ultimo && papel?.ultimo ? sinalDoFim(papel.e) : undefined;
+      if (fim) porOSinalDoFim(paragrafo, fim, larguraEmTwips(b), extra);
       por(paragrafo);
     });
   }

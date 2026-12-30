@@ -7,7 +7,7 @@
 // a numeração, os campos, as notas) fica no leitor dele.
 
 import { fonteDeTabela, legendaDeTabela, rotuloDeTabela, separarEquacoes } from "./equacoes";
-import { textoCorrido, type AvisoDeFora, type BlocoDeFora, type ItemDeFora, type PedacoDeFora } from "./forma";
+import { textoCorrido, type AvisoDeFora, type BlocoDeFora, type EnunciadoDeFora, type ItemDeFora, type PedacoDeFora } from "./forma";
 
 /** O papel do parágrafo no texto, já com o estilo e o que o parágrafo muda. */
 export type Papel = "titulo" | "citacao" | "legenda" | "fonte" | "tituloDoDocumento" | "comum";
@@ -16,12 +16,18 @@ export type FiguraDeFora = Extract<BlocoDeFora, { tipo: "figura" }>;
 export type TabelaDeFora = Extract<BlocoDeFora, { tipo: "tabela" }>;
 export type ListaDeFora = Extract<BlocoDeFora, { tipo: "lista" }>;
 
-export type ItemDoCorpo =
+export type ItemDoCorpo = (
+  /** O rótulo de um enunciado (R27c). */
+  | { tipo: "enunciado"; bloco: EnunciadoDeFora }
   | { tipo: "listaDeReferencias" }
-  | { tipo: "paragrafo"; papel: Papel; nivel?: number; lista?: { numerada: boolean; nivel: number; continuacao?: boolean }; pedacos: PedacoDeFora[] }
+  | { tipo: "paragrafo"; papel: Papel; nivel?: number; lista?: { numerada: boolean; nivel: number; continuacao?: boolean; marcador?: string }; pedacos: PedacoDeFora[] }
   | { tipo: "figura"; bloco: FiguraDeFora }
   /** `equacoes`: ela só põe o número do lado de cada equação (equacoes.ts). Com legenda ou fonte, é uma tabela de verdade. */
-  | { tipo: "tabela"; bloco: TabelaDeFora; equacoes?: PedacoDeFora[][] };
+  | { tipo: "tabela"; bloco: TabelaDeFora; equacoes?: PedacoDeFora[][] }
+) & {
+  /** O enunciado em que ele está (R27c). */
+  dono?: object;
+};
 
 /** O que um parágrafo vai juntando: os pedaços de texto e, no meio deles, as figuras e as caixas de texto. */
 export class Saida {
@@ -29,9 +35,9 @@ export class Saida {
   push(p: Saida["partes"][number]) {
     this.partes.push(p);
   }
-  /** Só os pedaços de texto. */
-  pedacos(): PedacoDeFora[] {
-    return this.partes.filter((p): p is PedacoDeFora => p.tipo !== "figura" && p.tipo !== "itens");
+  /** Só os pedaços de texto, a partir de uma posição. */
+  pedacos(de = 0): PedacoDeFora[] {
+    return this.partes.slice(de).filter((p): p is PedacoDeFora => p.tipo !== "figura" && p.tipo !== "itens");
   }
 }
 
@@ -169,7 +175,7 @@ export function montar(itens: ItemDoCorpo[], ganchos: GanchosDaMontagem): BlocoD
   const deVerdade = (i: number) =>
     temLegenda(i - 1) || (temLegenda(i + 1) && !ehIlustracao(i + 2)) || comPapel(i + 1, "fonte") || rotuloDeTabela(doParagrafo(i - 1)) || rotuloDeTabela(doParagrafo(i - 2), { sozinho: true }) || fonteDeTabela(doParagrafo(i + 1));
   cheios.forEach((item, i) => {
-    if (item.tipo === "paragrafo" || item.tipo === "listaDeReferencias") return;
+    if (item.tipo === "paragrafo" || item.tipo === "listaDeReferencias" || item.tipo === "enunciado") return;
     const b = item.bloco;
     if (item.tipo === "tabela" && item.equacoes && !b.titulo && !deVerdade(i)) {
       emEquacoes.set(i, item.equacoes);
@@ -195,8 +201,11 @@ export function montar(itens: ItemDoCorpo[], ganchos: GanchosDaMontagem): BlocoD
   const blocos: BlocoDeFora[] = [];
   let lista: ListaEmMontagem | null = null;
   let citacao: Extract<BlocoDeFora, { tipo: "citacaoLonga" }> | null = null;
-  cheios.forEach((item, i) => {
-    if (usados.has(i)) return;
+  const montarItem = (item: ItemDoCorpo, i: number) => {
+    if (item.tipo === "enunciado") {
+      blocos.push(item.bloco);
+      return;
+    }
     if (item.tipo === "listaDeReferencias") {
       lista = null;
       citacao = null;
@@ -239,12 +248,25 @@ export function montar(itens: ItemDoCorpo[], ganchos: GanchosDaMontagem): BlocoD
       // A conferência sugere tirá-lo do texto (16f: o título do trabalho repetido no começo, reconhecer.ts).
     }
     blocos.push({ tipo: "paragrafo", conteudo: item.pedacos });
+  };
+  let dono: object | undefined;
+  cheios.forEach((item, i) => {
+    if (usados.has(i)) return;
+    // Uma lista ou uma citação longa não atravessa o começo nem o fim de um enunciado.
+    if (item.dono !== dono || item.tipo === "enunciado") {
+      lista = null;
+      citacao = null;
+      dono = item.dono;
+    }
+    const antes = blocos.length;
+    montarItem(item, i);
+    if (dono) for (const b of blocos.slice(antes)) if (b.tipo !== "enunciado") b.noEnunciado = true;
   });
   return blocos;
 }
 
 /** Um item numa lista: a mesma lista continua (no nível dele) ou começa outra (o tipo mudou no primeiro nível). */
-function itemDeLista(atual: ListaEmMontagem | null, l: { numerada: boolean; nivel: number; continuacao?: boolean }, pedacos: PedacoDeFora[], blocos: BlocoDeFora[]): ListaEmMontagem {
+function itemDeLista(atual: ListaEmMontagem | null, l: { numerada: boolean; nivel: number; continuacao?: boolean; marcador?: string }, pedacos: PedacoDeFora[], blocos: BlocoDeFora[]): ListaEmMontagem {
   // O segundo parágrafo do mesmo item (o .odt tem item com vários parágrafos): entra no item, sem número novo.
   if (l.continuacao && atual) {
     while (atual.pilha.length > 1 && atual.pilha[atual.pilha.length - 1].nivel > l.nivel) atual.pilha.pop();
@@ -271,6 +293,6 @@ function itemDeLista(atual: ListaEmMontagem | null, l: { numerada: boolean; nive
     pai.subitens ??= [];
     pilha.push({ nivel: l.nivel, itens: pai.subitens });
   }
-  pilha[pilha.length - 1].itens.push({ paragrafos: [pedacos] });
+  pilha[pilha.length - 1].itens.push({ paragrafos: [pedacos], ...(l.marcador ? { marcador: l.marcador } : {}) });
   return atual;
 }
