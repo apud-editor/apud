@@ -57,7 +57,7 @@ export const PECAS_DE_OUTROS: Array<{ nome: string; papel: string; licenca: stri
   { nome: "IBM Plex Sans", papel: "a letra da interface", licenca: "OFL-1.1", endereco: "https://github.com/IBM/plex" },
   { nome: "Literata", papel: "a letra \"Livro\" do texto na tela", licenca: "OFL-1.1", endereco: "https://github.com/googlefonts/literata" },
   { nome: "Atkinson Hyperlegible Next", papel: "a letra \"Nítida\" do texto na tela", licenca: "OFL-1.1", endereco: "https://github.com/googlefonts/atkinson-hyperlegible-next" },
-  { nome: "IBM Plex Mono", papel: "a letra \"Máquina\" do texto na tela", licenca: "OFL-1.1", endereco: "https://github.com/IBM/plex" },
+  { nome: "IBM Plex Mono", papel: "a letra \"Máquina\" do texto na tela e o código das equações", licenca: "OFL-1.1", endereco: "https://github.com/IBM/plex" },
   { nome: "Ícones Iconoir", papel: "os ícones da tela", licenca: "MIT", endereco: "https://iconoir.com" },
   { nome: "Ícones Lucide", papel: "os ícones da barra da tabela", licenca: "ISC", endereco: "https://lucide.dev" },
   { nome: "Ícones Tabler", papel: "o desenho dos ícones dos tipos de obra", licenca: "MIT", endereco: "https://tabler.io/icons" },

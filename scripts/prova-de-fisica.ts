@@ -2,17 +2,18 @@
 // O PDF ao lado dele é o do LaTeX, para comparar. Fórmula em título, resumo, legenda, nota e tabela; número por capítulo e no
 // apêndice; conta que passa de página; letras; o número que desce; a tabela na folha deitada.
 //
-// Uso: npx tsx scripts/prova-de-fisica.ts [pasta]   monta o PDF nas duas letras
+// Uso: npx tsx scripts/prova-de-fisica.ts [pasta]   grava o .apud (para abrir no programa) e monta o PDF nas duas letras
 
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
+import { escreverArquivo } from "../src/arquivos/formato";
 import { documentoParaTypstComLista } from "../src/conversor/com-lista";
 import { documentoVazio, type Bloco, type Documento, type Imagem, type Referencia, type Trecho } from "../src/documento/modelo";
 import { naListaDoTrabalho } from "../src/forma/abertura-na-lista";
 import type { NormaDoTrabalho } from "../src/modelos/norma";
 import { criarCompiladorDeTeste } from "./compilador-de-teste";
-import { mapearImagens, modeloDaPessoaCom, normaDoModeloDaPessoa } from "./prova-lib";
+import { carregarModelo, mapearImagens, modeloDaPessoaCom, normaDoModeloDaPessoa } from "./prova-lib";
 
 /** "texto com $x^2$, @{alvo} (referência), @{alvo#} (só o número) e [obra]" em trechos. */
 function t(escrito: string): Trecho[] {
@@ -215,9 +216,17 @@ export function trabalhoDeFisica(norma: Pick<NormaDoTrabalho, "modelo">): Docume
   );
 }
 
+/** O trabalho como um arquivo do Apud, com o modelo ABNT que vem no programa. */
+export function provaDeFisicaNoApud(): string {
+  const norma = normaDaProvaDeFisica();
+  const agora = "2026-12-30T12:00:00.000Z";
+  return escreverArquivo({ nome: "Prova de Física", modelo: carregarModelo("abnt.txt"), ajustes: { ABNT: { "Equações › numeração": "por capítulo" } }, criadoEm: agora, modificadoEm: agora, documento: trabalhoDeFisica(norma) });
+}
+
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const pasta = process.argv[2] ?? "testes/equacoes/saida";
   mkdirSync(pasta, { recursive: true });
+  writeFileSync(join(pasta, "Prova de Física.apud"), provaDeFisicaNoApud());
   const compilador = criarCompiladorDeTeste();
   for (const fonte of ["Latin Modern Roman", "Times New Roman"]) {
     const norma = normaDaProvaDeFisica(fonte);

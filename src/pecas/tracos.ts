@@ -139,6 +139,13 @@ export const TRACOS: Record<string, readonly Traco[]> = {
   "lucide:columns-2-plus-right": [{ t: "path", d: "M12 3v18" },{ t: "path", d: "M16 12h6" },{ t: "path", d: "M19 15V9" },{ t: "path", d: "M21 5.536V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-.535" }],
   "lucide:rows-2-plus-bottom/sem-haste": [{ t: "path", d: "M18.464 21H19a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h.535" },{ t: "path", d: "M21 12H3" },{ t: "path", d: "M9 19h6" }],
   "lucide:columns-2-plus-right/sem-haste": [{ t: "path", d: "M12 3v18" },{ t: "path", d: "M16 12h6" },{ t: "path", d: "M21 5.536V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-.535" }],
+  // R27a-2: as equações. "Pôr na frase" e "Pôr em linha própria": o risco grosso é a fórmula, entre as linhas do texto.
+  "iconoir:sigma-function": [{ t: "path", d: "M4 4L12 4L20 4V7" },{ t: "path", d: "M4 20H12H20V17" },{ t: "path", d: "M4 20L12 12L4 4" }],
+  "iconoir:code": [{ t: "path", d: "M13.5 6L10 18.5" },{ t: "path", d: "M6.5 8.5L3 12L6.5 15.5" },{ t: "path", d: "M17.5 8.5L21 12L17.5 15.5" }],
+  "iconoir:playlist-plus": [{ t: "path", d: "M18 18H20M22 18H20M20 18V16M20 18V20" },{ t: "path", d: "M2 11L20 11" },{ t: "path", d: "M2 17L14 17" },{ t: "path", d: "M2 5L20 5" }],
+  "desenhado:matriz": [{ t: "rect", x: "3", y: "3", width: "18", height: "18", rx: "1.2" },{ t: "path", d: "M9 3V21M15 3V21M3 9H21M3 15H21" }],
+  "desenhado:por-na-frase": [{ t: "path", d: "M3 6H21M3 18H15" },{ t: "path", d: "M3 12H7M17 12H21" },{ t: "path", d: "M10 12H14", strokeWidth: "3" }],
+  "desenhado:por-em-linha-propria": [{ t: "path", d: "M3 5H21M3 19H21" },{ t: "path", d: "M8.5 12H15.5", strokeWidth: "3" }],
   "desenhado:destravado": [{ t: "path", d: "M16 12H17.4C17.7314 12 18 12.2686 18 12.6V19.4C18 19.7314 17.7314 20 17.4 20H6.6C6.26863 20 6 19.7314 6 19.4V12.6C6 12.2686 6.26863 12 6.6 12H8M8 12V8C8 6.66667 8.8 4 12 4C14.3 4 15.35 5.4 15.78 6.7M16 12H8" }],
   "desenhado:preferencias": [{ t: "path", d: "M4 6H6M11 6H20M4 12H13M18 12H20M4 18H8M13 18H20" },{ t: "circle", cx:"8.5", cy: "6", r: "2" },{ t: "circle", cx:"15.5", cy: "12", r: "2" },{ t: "circle", cx:"10.5", cy: "18", r: "2" }],
   "desenhado:juntar-celulas": [{ t: "rect", x:"2.5", y: "4.5", width: "19", height: "15", rx: "1.5" },{ t: "path", d: "M12 4.5v3M12 16.5v3M4.5 12H10M7.5 9.5 10 12l-2.5 2.5M19.5 12H14M16.5 9.5 14 12l2.5 2.5" }],

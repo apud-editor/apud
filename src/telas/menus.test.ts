@@ -138,7 +138,7 @@ describe("menus do cabeçalho", () => {
     };
     const itens = menu("inserir").itens;
     expect(grupos(itens)).toEqual([
-      ["Texto", ["Lista", "Lista em sequência", "Citação longa", "Citação (@)", "Epígrafe"]],
+      ["Texto", ["Lista", "Lista em sequência", "Citação longa", "Citação (@)", "Equação", "Epígrafe"]],
       ["Tabelas e figuras", ["Tabela", "Quadro", "Figura", "Cronograma…"]],
       ["Notas e remissões", ["Nota de rodapé", "Referência cruzada…", "Referência da obra…", "Marcar no índice…", "Idioma do trecho…"]],
       ["Página", ["Quebra de página", "Página em branco", "Página deitada", "Espaço"]],
@@ -194,7 +194,7 @@ describe("menus do cabeçalho", () => {
     const inserir = vi.fn();
     for (const i of menu("inserir", { inserir }).itens) if (i.tipo === "acao") i.aoEscolher();
     expect(inserir.mock.calls.map((c) => c[0])).toEqual([
-      "lista", "lista-em-sequencia", "citacao-longa", "citacao", "epigrafe",
+      "lista", "lista-em-sequencia", "citacao-longa", "citacao", "equacao", "epigrafe",
       "tabela", "quadro", "imagem", "cronograma",
       "nota", "referencia", "referencia-da-obra", "marcar-no-indice", "marcar-idioma",
       "quebra", "pagina-em-branco", "pagina-deitada", "espaco",

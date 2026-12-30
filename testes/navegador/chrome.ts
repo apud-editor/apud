@@ -125,7 +125,11 @@ export async function abrirOChrome(arquivos: Record<string, string>, quantas = 1
       chrome.kill();
       await fechou;
       servidor.close();
-      rmSync(pasta, { recursive: true, force: true, maxRetries: 5 });
+      try {
+        rmSync(pasta, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
+      } catch {
+        // Um processo do Chrome que demora a sair ainda grava ali: a pasta é temporária, e sobrar não reprova nada.
+      }
     },
   };
 }

@@ -456,7 +456,26 @@ const celulaVazia = (c: readonly Pedaco[]): boolean => c.every((p) => ehEspaco(p
  */
 export function daPeca(latex: string, original = ""): string {
   const comLinhas = !/\^\s*\{?\s*\\prime/.test(original) || original.includes("'");
-  return escrever(semPontas(sair(partir(latex), comLinhas)));
+  return escrever(comChaves(semPontas(sair(partir(latex), comLinhas))));
+}
+
+const QUANTAS_CHAVES: Readonly<Record<string, number>> = { "\\frac": 2, "\\dfrac": 2, "\\tfrac": 2, "\\cfrac": 2, "\\binom": 2, "\\dbinom": 2, "\\tbinom": 2, "\\sqrt": 1 };
+
+/** A peça economiza as chaves (`\frac12`); quem lê o código espera `\frac{1}{2}`. */
+function comChaves(l: readonly Pedaco[]): Pedaco[] {
+  const saida: Pedaco[] = [];
+  let faltam = 0;
+  l.forEach((p, i) => {
+    const q: Pedaco = p.tipo === "grupo" ? { ...p, dentro: comChaves(p.dentro) } : p.tipo === "ambiente" ? { ...p, linhas: p.linhas.map((c) => c.map(comChaves)) } : p;
+    if (faltam && !ehEspaco(p)) {
+      faltam--;
+      return void saida.push(q.tipo === "grupo" ? q : grupo([q]));
+    }
+    // O grau da raiz (`\sqrt[3]{x}`) já vem com as chaves.
+    if (p.tipo === "sinal" && QUANTAS_CHAVES[p.s] && !(p.s === "\\sqrt" && ehSinal(l[i + 1], "["))) faltam = QUANTAS_CHAVES[p.s];
+    saida.push(q);
+  });
+  return saida;
 }
 
 /** A lista sem o que não muda o desenho: chaves em volta de uma peça só, grupos vazios, a ordem dos índices. */

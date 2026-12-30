@@ -75,6 +75,8 @@ export interface OpcoesDoCampo {
   aoMudar: (codigo: string, passo: boolean) => void;
   /** O cursor passou da ponta (as setas) ou a pessoa apertou Esc. */
   aoSair: (para: "antes" | "depois") => void;
+  /** O Tab passou da última parte (ou o Shift+Tab, da primeira). Sem isto, é como sair pelas setas. */
+  aoPassarPeloTab?: (passo: 1 | -1) => void;
   aoDesfazer: () => void;
   aoRefazer: () => void;
   /** A pessoa digitou `\`: a busca abre com ele. */
@@ -131,6 +133,7 @@ const TERMINA = /^[+\-=<>,;:*/!]$/;
 
 /** O estilo dentro do campo: as cores do tema e o disfarce do negrito inclinado (ida-e-volta.ts). */
 const ESTILO = `
+.ML__text{font-family:inherit}
 .apud-negrito-inclinado,.apud-negrito-inclinado *,.apud-negrito-inclinado-bm,.apud-negrito-inclinado-bm *{font-weight:700}
 [part=menu-toggle],[part=virtual-keyboard-toggle]{display:none!important}
 [part=container]{overflow:visible;padding:0}
@@ -412,6 +415,16 @@ export class CampoDaFormula {
     this.porSeta = null;
     this.aoSelecionar();
     this.cursorDeAntes = this.m.position;
+  }
+
+  /** Quem recebe o cursor: o elemento de dentro dela, e não ela (o `focus()` dela falha depois que outra caixa teve o cursor). */
+  get alvoDoFoco(): HTMLElement | null {
+    return this.fosso;
+  }
+
+  /** O cursor (ou o que está selecionado), na tela. */
+  lugarDoCursor(): DOMRect | null {
+    return this.campo.shadowRoot?.querySelector(".ML__caret, .ML__text-caret, .ML__selection")?.getBoundingClientRect() ?? null;
   }
 
   get temOFoco(): boolean {
@@ -864,7 +877,7 @@ export class CampoDaFormula {
 
   // ---- O que os botões e a busca fazem ----
 
-  /** Põe um pedaço do catálogo (`\frac{#?}{#?}`). O que está selecionado vai para a primeira caixa. */
+  /** Põe um pedaço do catálogo (`\frac{#?}{#?}`). O que está selecionado vai para o `#@`; sem ele, para a primeira caixa. */
   inserir(modelo: string, digitado = false) {
     if (!this.fiel) return;
     this.escrito = [];
@@ -882,8 +895,9 @@ export class CampoDaFormula {
       this.esperaChave = digitado;
       return;
     }
-    let pronto = paraAPeca(modelo.replace(/#\?/g, "\\placeholder{}"));
-    if (temPedaco && pronto.includes("\\placeholder{}")) pronto = pronto.replace("\\placeholder{}", () => dentro);
+    const comLugar = modelo.includes("#@");
+    let pronto = paraAPeca(modelo.replace("#@", "").replace(/#\?/g, "\\placeholder{}")) + (comLugar && dentro ? ` ${dentro}` : "");
+    if (temPedaco && !comLugar && pronto.includes("\\placeholder{}")) pronto = pronto.replace("\\placeholder{}", () => dentro);
     this.mudar(() => {
       this.insere(pronto, { selectionMode: pronto.includes("\\placeholder") ? "placeholder" : "after" });
     });
@@ -1043,6 +1057,7 @@ export class CampoDaFormula {
     }
     const a = this.aqui;
     if (a.parent?.parent || (passo > 0 ? m.position < m.lastOffset : m.position > 0)) this.campo.executeCommand(passo > 0 ? "moveToNextGroup" : "moveToPreviousGroup");
+    else if (this.o.aoPassarPeloTab) this.o.aoPassarPeloTab(passo);
     else this.o.aoSair(passo > 0 ? "depois" : "antes");
   }
 

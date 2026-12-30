@@ -11,6 +11,7 @@ import Placeholder from "@tiptap/extension-placeholder";
 import { ehTexto, type TrechoDeTexto, type TrechoDoResumo } from "../documento/modelo";
 import { campoParaParagrafos, paragrafosParaCampo } from "./campo";
 import { formulaNoEditor } from "./equacoes-no-texto";
+import { TeclasDaEquacao } from "./teclas-da-equacao";
 import { IdiomaDoTrechoNoEditor } from "./idioma-do-trecho";
 import { MARCAS_DA_ALTURA } from "./marcas-da-altura";
 import { colarDoCampo } from "./colar-no-campo";
@@ -71,7 +72,7 @@ export const extensoesDoCampo = (convite: string, colar: { unico?: boolean; comF
   // 3n-3b: o trecho em outro idioma (a epígrafe em inglês, por exemplo).
   IdiomaDoTrechoNoEditor,
   // R27a-1: a fórmula na frase, só onde o texto a aceita (o resumo). Nos outros, a colada entra como o código dela.
-  ...(colar.comFormulas ? [formulaNoEditor({ soNaFrase: true })] : []),
+  ...(colar.comFormulas ? [formulaNoEditor({ soNaFrase: true }), TeclasDaEquacao] : []),
   Placeholder.configure({ placeholder: convite }),
   colarDoCampo({ jeito: colar.unico ? "unico" : "paragrafos", aoColar: colar.aoColar }),
 ];

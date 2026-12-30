@@ -106,7 +106,7 @@ por(F, [
   ["\\dfrac", "fração grande", "dividir, divisão", { faz: "fracao", tamanho: "grande" }, "\\dfrac{#?}{#?}"],
   ["\\tfrac", "fração pequena", "dividir, divisão", { faz: "fracao", tamanho: "pequeno" }, "\\tfrac{#?}{#?}"],
   ["\\cfrac", "fração contínua", "dividir, divisão", { faz: "fracao", tamanho: "grande" }, "\\cfrac{#?}{#?}"],
-  ["\\sqrt", "raiz", "raiz quadrada, raiz cúbica, radical, raiz enésima", { faz: "raiz" }, "\\sqrt{#?}"],
+  ["\\sqrt", "raiz quadrada", "raiz, raiz cúbica, radical, raiz enésima", { faz: "raiz" }, "\\sqrt{#?}"],
   ["\\binom", "combinação", "binomial, número binomial, coeficiente", { faz: "fracao", combinacao: true }, "\\binom{#?}{#?}"],
   ["\\dbinom", "combinação grande", "binomial", { faz: "fracao", combinacao: true, tamanho: "grande" }, "\\dbinom{#?}{#?}"],
   ["\\tbinom", "combinação pequena", "binomial", { faz: "fracao", combinacao: true, tamanho: "pequeno" }, "\\tbinom{#?}{#?}"],

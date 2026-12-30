@@ -60,6 +60,12 @@ export function avisoDasFormulas(doc: Documento): string | null {
   return mensagem([...dosResumos, ...doTexto(textoDe(doc))]);
 }
 
+/** Todas as fórmulas do trabalho, na ordem: dos resumos e do texto. */
+export const formulasDoTrabalho = (doc: Documento): string[] => [
+  ...pecasDe(doc).flatMap((p) => (p.tipo === "resumo" ? formulasDe(p.trechos) : [])),
+  ...textoDe(doc).flatMap((b) => (b.tipo === "equacao" ? [b.formula] : textosDosBlocos([b]).flatMap(formulasDe))),
+];
+
 /** O trabalho tem alguma fórmula (no texto, numa nota ou num resumo). */
 export const temFormula = (doc: Documento): boolean =>
   pecasDe(doc).some((p) => p.tipo === "resumo" && formulasDe(p.trechos).length > 0) ||

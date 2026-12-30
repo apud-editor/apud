@@ -102,3 +102,15 @@ export function comOCodigo<E extends Pick<Equacao, "id" | "linhas">>(b: E, id: s
   const linhas = Array.from({ length: Math.max(b.linhas?.length ?? 0, linha + 1) }, (_, i) => (i === linha ? { ...b.linhas?.[i], id } : (b.linhas?.[i] ?? {})));
   return { ...b, linhas };
 }
+
+/** A equação com o número da linha `linha` tirado, ou de volta. */
+export function comONumeroNaLinha(b: Equacao, linha: number, sim: boolean): Equacao {
+  const { linhas: antes = [], ...resto } = b;
+  const linhas = semLinhasVazias(
+    Array.from({ length: Math.max(antes.length, linha + 1) }, (_, i) => {
+      const { semNumero, ...l } = antes[i] ?? {};
+      return (i === linha ? !sim : semNumero) ? { ...l, semNumero: true as const } : l;
+    }),
+  );
+  return { ...resto, ...(linhas.length ? { linhas } : {}) };
+}

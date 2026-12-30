@@ -142,6 +142,14 @@ export const FUNCOES = {
   // R15e: o pop-up "Anotar lendo" (os do desenho da parte)
   "anotar-lendo": f("Anotar lendo", "iconoir:open-new-window"),
   "recolher-o-pop-up": f("Recolher o pop-up", "iconoir:minus"),
+  // R27a-2: as equações (os do desenho da parte)
+  equacao: f("Equação", "iconoir:sigma-function"),
+  "repetir-a-linha": f("Repetir a linha (da equação)", "iconoir:playlist-plus"),
+  "codigo-latex": f("Ver o código LaTeX", "iconoir:code"),
+  copiar: f("Copiar", "iconoir:copy"),
+  "por-na-frase": f("Pôr na frase (a equação)", "desenhado:por-na-frase"),
+  "por-em-linha-propria": f("Pôr em linha própria (a fórmula)", "desenhado:por-em-linha-propria"),
+  matriz: f("Matriz e contas em várias linhas", "desenhado:matriz"),
   // O ✓ do menu, do círculo de Selecionar e de quem marca (não é uma função da tabela: é o sinal de "marcado")
   marcado: f("O ✓ de marcado", "iconoir:check"),
 } as const satisfies Record<string, Funcao>;

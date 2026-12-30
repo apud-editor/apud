@@ -92,6 +92,7 @@ import type { Conferencia } from "../trazer/texto/tradutor";
 import type { NomeDeIcone } from "../pecas/funcoes";
 import { referenciaDoNo } from "./alvos-no-editor";
 import { codigoDaFormula } from "./equacoes-no-texto";
+import { porEquacao } from "./por-equacao";
 import { abrirReferenciaNoCursor, alvoComIdentificador, ControleDaReferenciaCruzada, grupoDoAlvo, SINAL_DA_REFERENCIA, type AlvoDaReferencia, type AlvosDeFora, type ItemDaReferencia } from "./referencia-cruzada";
 import { ReferenciasCruzadasNoTexto } from "./partes";
 import { inserirParteDoTrabalho } from "./partes-na-tela";
@@ -961,7 +962,8 @@ export default function Editor({
       else if (o === "tabela" || o === "quadro") {
         editor.view.dispatch(o === "quadro" ? inserirQuadro(editor.state) : inserirTabela(editor.state));
         editor.commands.focus();
-      } else if (o === "referencia") abrirReferenciaNoCursor(editor.view, listaDaReferencia, titulos);
+      } else if (o === "equacao") porEquacao(editor.view);
+      else if (o === "referencia") abrirReferenciaNoCursor(editor.view, listaDaReferencia, titulos);
       else if (o === "referencia-da-obra") pedirReferenciaDaObra();
       else escolherImagem();
     };

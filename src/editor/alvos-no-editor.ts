@@ -62,7 +62,8 @@ function comoBloco(no: NoPM): Bloco {
   }
 }
 
-function blocoDoNo(no: NoPM): Bloco {
+/** O bloco de um nó do texto com o que a numeração lê dele (o que não conta vira um bloco qualquer). */
+export function blocoParaAConta(no: NoPM): Bloco {
   let b = guardados.get(no);
   if (!b) guardados.set(no, (b = comoBloco(no)));
   return b;
@@ -81,7 +82,7 @@ export function alvosDoEditor(doc: NoPM, titulos: TitulosDoTrabalho): AlvoNoEdit
   const blocos: Bloco[] = [];
   doc.forEach((no, pos) => {
     lugares.push(pos);
-    blocos.push(blocoDoNo(no));
+    blocos.push(blocoParaAConta(no));
   });
   return alvosDasReferencias(blocos, titulos.modelo, titulos).map((a) => {
     const bloco = { pos: lugares[a.indice], no: doc.child(a.indice) };
@@ -104,7 +105,7 @@ export class TextosDosAlvos {
     const { modelo, tipo, titulo } = titulos;
     const blocos: Bloco[] = [];
     // Os blocos que não contam vão pelo mesmo objeto: só o que muda a conta faz a comparação falhar.
-    doc.forEach((no) => void blocos.push(blocoDoNo(no)));
+    doc.forEach((no) => void blocos.push(blocoParaAConta(no)));
     const contam = blocos.filter((b, i) => b !== QUALQUER && b !== ESCRITO && (b !== VAZIO || i === 0));
     const oComeco = blocos.find((b) => b !== VAZIO) ?? VAZIO;
     contam.push(oComeco);
