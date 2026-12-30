@@ -221,6 +221,9 @@ export function listaOuNenhuma(vocabulario?: readonly string[]): TipoValor {
   );
 }
 
+/** Vários de um vocabulário fechado, ou nenhum (R27c): a mesma lista, que a tela mostra com um ✓ em cada um que vale. */
+export const varios = (vocabulario: readonly string[]): TipoValor => ({ ...listaOuNenhuma(vocabulario), opcoes: vocabulario });
+
 // ---------------------------------------------------------------------------
 // O estilo importado (4a-3)
 

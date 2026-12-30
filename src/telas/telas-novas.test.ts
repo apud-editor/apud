@@ -66,8 +66,8 @@ function configuracoes(assunto: AssuntoDasConfiguracoes, norma: "ABNT" | "APA" =
 describe("Configurações do trabalho", () => {
   it("tem a lista de assuntos (17d-1), com o escolhido marcado e “O que mudou” separado embaixo", () => {
     const html = configuracoes("dados");
-    expect(ASSUNTOS.map((a) => a.nome)).toEqual(["Geral", "Trabalho", "Dados do trabalho", "Página e texto", "Títulos", "Abertura", "Citações", "Ilustrações", "Equações", "Notas", "Referências", "O que mudou"]);
-    for (const a of ASSUNTOS) expect(html).toContain(`>${a.nome}</span>`);
+    expect(ASSUNTOS.map((a) => a.nome)).toEqual(["Geral", "Trabalho", "Dados do trabalho", "Página e texto", "Títulos", "Abertura", "Citações", "Ilustrações", "Equações", "Teoremas e definições", "Notas", "Referências", "O que mudou"]);
+    for (const a of ASSUNTOS) expect(html).toContain(`>${a.naLista ?? a.nome}</span>`);
     expect(html).toContain('role="tablist"');
     expect(html).toMatch(/id="cfg-aba-dados"[^>]*aria-selected="true"/);
     expect(html).toMatch(/id="cfg-aba-mais-usadas"[^>]*aria-selected="false"/);
@@ -157,7 +157,7 @@ describe("Configurações do trabalho", () => {
     expect(html).not.toContain("pc-padrao");
     expect(html).not.toContain("Do modelo ABNT");
     expect(html).not.toContain(" · ABNT");
-    for (const secao of ["Página e texto", "Títulos", "Abertura", "Citações", "Ilustrações", "Equações", "Notas", "Referências"]) expect(html).toContain(`<h3 class="cfg-assunto-titulo">${secao}</h3>`);
+    for (const secao of ["Página e texto", "Títulos", "Abertura", "Citações", "Ilustrações", "Equações", "Teoremas e definições", "Notas", "Referências"]) expect(html).toContain(`<h3 class="cfg-assunto-titulo">${secao}</h3>`);
     for (const nivel of ["Nível 1", "Nível 5"]) expect(html).toContain(nivel);
     // Nunca “só este”: o que é de um bloco continua no ⚙ e no painel.
     expect(html).not.toContain("Só este");

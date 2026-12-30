@@ -59,7 +59,7 @@ export type OrigemNoPainel = "só este" | "este trabalho" | "modelo";
  *   - "destaque": maiúsculas, negrito, itálico e sublinhado, cada um com a sua chave;
  *   - "texto" e "lista": um campo de texto (a lista, com itens separados por vírgula).
  */
-export type ControleDaLinha = "botões" | "opções" | "chave" | "espaçamento" | "medida" | "quantidade" | "destaque" | "texto" | "lista";
+export type ControleDaLinha = "botões" | "opções" | "chave" | "espaçamento" | "medida" | "quantidade" | "destaque" | "texto" | "lista" | "vários";
 
 /** Mais de 4 opções, ou alguma com mais de 14 letras, não cabem lado a lado numa gaveta estreita. */
 const MAXIMO_DE_BOTOES = 4;
@@ -94,6 +94,8 @@ export function controleDoValor(valor: ValorNoModelo["valor"], opcoes: readonly 
     case "destaque":
       return "destaque";
     case "lista":
+      // R27c: um vocabulário fechado de que valem vários.
+      return opcoes?.length ? "vários" : "lista";
     case "meses":
     case "faixa":
       return "lista";

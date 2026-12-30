@@ -61,6 +61,7 @@ export type { AssuntoDasConfiguracoes } from "./configuracoes-assuntos";
 interface ItemDaLista {
   id: AssuntoDasConfiguracoes;
   nome: string;
+  naLista?: string;
   embaixo?: true;
   folha?: true;
 }
@@ -75,6 +76,7 @@ export const ICONE_DO_ASSUNTO: Record<string, NomeDeIcone> = {
   citacoes: "citacoes",
   ilustracoes: "ilustracoes",
   equacoes: "equacao",
+  enunciados: "enunciado",
   notas: "notas",
   referencias: "referencias-assunto",
   "fora-da-norma": "diferente-da-norma",
@@ -601,7 +603,7 @@ export default function Configuracoes(p: Props) {
                   onKeyDown={(ev) => moverAssunto(ev, i)}
                 >
                   {!a.folha && ICONE_DO_ASSUNTO[a.id] && <Icone nome={ICONE_DO_ASSUNTO[a.id]} tamanho={18} />}
-                  <span>{a.nome}</span>
+                  <span>{a.naLista ?? a.nome}</span>
                   {a.id === "fora-da-norma" && totalQueMudou > 0 && (
                     <span className="cfg-numero" role="img" aria-label={`${totalQueMudou} ${totalQueMudou === 1 ? "mudança" : "mudanças"}`}>
                       {totalQueMudou}

@@ -36,7 +36,7 @@ import { normalizar, sugerir } from "../perfis/texto";
 import { IDIOMAS_DO_APUD, PALAVRAS_DOS_IDIOMAS } from "./palavras-dos-idiomas";
 import { destaque, espacamento, lista, medida, opcao, quantidade, simNao, simNaoOuSoEmArtigo, simNaoOuMenosEmArtigo, texto, type TipoValor } from "../perfis/valores";
 import type { DefinicaoDeAtalho, DefinicaoDeElemento, DefinicaoDePropriedade, Grupo } from "./tipos";
-import { destaqueOuComoNoTitulo, distanciaLateral, espacoEmBranco, listaOuNenhuma, ou, ouComoNoTexto, recuo, recuoDaLista, recuoDaSubLista, textoOuNenhum } from "./valores";
+import { destaqueOuComoNoTitulo, distanciaLateral, espacoEmBranco, listaOuNenhuma, ou, ouComoNoTexto, recuo, recuoDaLista, recuoDaSubLista, textoOuNenhum, varios } from "./valores";
 
 // ---------------------------------------------------------------------------
 // As regras da versão 1 que ficam com o mesmo nome (grupo "norma")
@@ -697,7 +697,7 @@ export const ELEMENTOS: readonly DefinicaoDeElemento[] = [
     propriedades: [
       opcoes("contagem", opcao(...CONTAGENS_DOS_ENUNCIADOS)),
       opcoes("numeração", opcao(...NUMERACOES_DAS_ILUSTRACOES)),
-      opcoes("tipos sem número", listaOuNenhuma(TIPOS_DE_ENUNCIADO)),
+      opcoes("tipos sem número", varios(TIPOS_DE_ENUNCIADO)),
       aparencia("texto do teorema", opcao(...TEXTOS_DO_TEOREMA)),
       montagem("depois do número", opcao(...DEPOIS_DO_NUMERO_DO_ENUNCIADO)),
       montagem("fim da demonstração", opcao(...FINS_DA_DEMONSTRACAO)),

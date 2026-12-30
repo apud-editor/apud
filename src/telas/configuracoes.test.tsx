@@ -403,7 +403,7 @@ const apertar = (tecla: string, alvo: EventTarget = document.body) => act(() => 
 describe("a janela aberta", () => {
   it("abre em Geral, com a lista de assuntos e o assunto aberto marcado", () => {
     abrir();
-    expect(Array.from(document.body.querySelectorAll('[role="tablist"] [role="tab"]')).map((b) => b.querySelector("span")?.textContent)).toEqual(ASSUNTOS.map((a) => a.nome));
+    expect(Array.from(document.body.querySelectorAll('[role="tablist"] [role="tab"]')).map((b) => b.querySelector("span")?.textContent)).toEqual(ASSUNTOS.map((a) => a.naLista ?? a.nome));
     expect(aba("mais-usadas").getAttribute("aria-selected")).toBe("true");
     expect(document.body.querySelector('[role="tabpanel"]')?.getAttribute("aria-label")).toBe("Geral");
     // “Geral” vem primeiro; cada assunto leva o ícone dele (as folhas da Abertura, não).
@@ -519,6 +519,21 @@ describe("a janela aberta", () => {
     expect(linha.querySelector(".pc-fora-na-norma")?.getAttribute("data-dica")).toContain("sai da norma");
     expect(document.body.textContent!.split("sai da norma").length - 1).toBe(0);
     expect(document.body.querySelector(".pc-aviso")).toBeNull();
+  });
+
+  it("“Tipos sem número” (R27c): o campo diz os que valem, o menu marca e desmarca sem fechar, e nenhum também vale", () => {
+    const { gravacoes } = abrir({ assunto: "enunciados" });
+    const campo = () => document.body.querySelector<HTMLTextAreaElement>('.pc-linha[data-propriedade="tipos sem número"] .pc-controle :is(input, textarea)')!;
+    expect(campo().value).toBe("Observação, demonstração");
+    act(() => void campo().dispatchEvent(new MouseEvent("mousedown", { bubbles: true, cancelable: true })));
+    const tipo = (nome: string) => Array.from(document.body.querySelectorAll<HTMLElement>('[role="menuitemcheckbox"]')).find((b) => b.textContent === nome)!;
+    expect(tipo("Observação").getAttribute("aria-checked")).toBe("true");
+    act(() => tipo("Exemplo").click());
+    expect(gravacoes.at(-1)).toEqual(["enunciados", [["tipos sem número", "Exemplo, Observação, Demonstração"]]]);
+    expect(campo().value).toBe("Exemplo, observação, demonstração");
+    for (const nome of ["Exemplo", "Observação", "Demonstração"]) act(() => tipo(nome).click());
+    expect(gravacoes.at(-1)).toEqual(["enunciados", [["tipos sem número", "nenhuma"]]]);
+    expect(campo().value).toBe("Nenhum");
   });
 
   it("“Voltar ao modelo” grava o valor do modelo e o ponto some", () => {

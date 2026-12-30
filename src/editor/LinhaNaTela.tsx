@@ -26,6 +26,8 @@ import {
   escreveEmTodos,
   linhaSoParaLer,
   linhasNaTela,
+  marcadosDaLinha,
+  comOuSemUm,
   opcoesDaLinha,
   partesDoDestaqueNaLinha,
   podeVoltarAoDoModelo,
@@ -172,7 +174,7 @@ function comOValorDoEstilo(texto: string, e: ComoNoEstilo | null): string {
  * toda da coluna. As medidas, as quantidades, a entrelinha, o liga e desliga, o destaque e os ícones do alinhamento ficam à direita.
  */
 function comPalavras(l: LinhaDoPainel, controle: ReturnType<typeof linhasNaTela>[number]["controle"]): boolean {
-  if (controle === "texto" || controle === "lista") return true;
+  if (controle === "texto" || controle === "lista" || controle === "vários") return true;
   if (controle === "botões" || controle === "opções") return !soComIcones(opcoesDaLinha(l));
   return controle === "destaque" && ehDestaqueOuPalavra(l.tipo);
 }
@@ -241,6 +243,8 @@ function Controle({
       // Uma escolha que é uma frase ("sem recuo quando começa com letra minúscula") se lê inteira, no campo e na lista (R27a-2).
       return <ListaDeValores id={id} l={l} valores={opcoes} valor={valor} desligado={desligado} diferente={diferente} quebra={quebra || opcoes.some((o) => o.length > 28)} aoEscrever={aoEscrever} />;
     }
+    case "vários":
+      return <VariosDaLinha id={id} l={l} valor={valor} desligado={desligado} diferente={diferente} aoEscrever={aoEscrever} />;
     case "destaque": {
       const partes = partesDoDestaqueNaLinha(l);
       // 3n-4c: o destaque do sumário aceita "como no título" (3n-2b): um a mais, que desliga os outros.
@@ -471,6 +475,48 @@ function ListaDeValores({
         }
       />
       {personalizando && <Campo id={`${id}-personalizar`} l={l} valor={valor} desligado={desligado} diferente={diferente} quebra={quebra} aoEscrever={aoEscrever} aoFechar={() => setPersonalizando(false)} comFoco />}
+    </div>
+  );
+}
+
+/**
+ * Vários de uma lista fechada (R27c: os tipos sem número): o campo com lista de sempre, que diz os que valem, e o Menu com um ✓ em cada
+ * um deles. A lista fica aberta enquanto a pessoa marca, e a ordem é sempre a das opções.
+ */
+function VariosDaLinha({ id, l, valor, desligado, diferente, aoEscrever }: { id: string; l: LinhaDoPainel; valor: string; desligado: boolean; diferente: boolean; aoEscrever: (texto: string) => void }) {
+  const [aberta, setAberta] = useState(false);
+  const opcoes = opcoesDaLinha(l);
+  const valem = marcadosDaLinha(opcoes, valor);
+  return (
+    <div className="pc-lista-personalizar">
+      <CampoComLista
+        id={id}
+        rotulo={l.rotulo}
+        value={valem.length ? comMaiuscula(valem.map((o) => o.toLocaleLowerCase("pt-BR")).join(", ")) : "Nenhum"}
+        readOnly
+        semCaixa
+        quebra
+        disabled={desligado}
+        data-diferente={diferente ? "" : undefined}
+        onChange={() => {}}
+        aberta={aberta}
+        aoAlternar={setAberta}
+        tipoDaLista="menu"
+        lista={(idDaLista, ancora) => (
+          <Menu
+            papel="menu"
+            id={idDaLista}
+            rotulo={l.rotulo}
+            ancora={ancora}
+            aoFechar={() => setAberta(false)}
+            itens={opcoes.map((o) => ({ tipo: "item", id: o, rotulo: o, chave: true, marcado: valem.includes(o), manterAberto: true, aoEscolher: () => aoEscrever(comOuSemUm(opcoes, valor, o)) }))}
+          />
+        )}
+        onMouseDown={(ev) => {
+          ev.preventDefault();
+          if (!desligado) setAberta(!aberta);
+        }}
+      />
     </div>
   );
 }

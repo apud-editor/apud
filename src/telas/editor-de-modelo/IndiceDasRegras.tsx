@@ -27,6 +27,7 @@ export const ICONE_DO_ASSUNTO_NO_INDICE: Record<AssuntoDoIndice["id"], NomeDeIco
   citacoes: ICONE_DO_ASSUNTO.citacoes!,
   ilustracoes: ICONE_DO_ASSUNTO.ilustracoes!,
   equacoes: ICONE_DO_ASSUNTO.equacoes!,
+  enunciados: ICONE_DO_ASSUNTO.enunciados!,
   notas: ICONE_DO_ASSUNTO.notas!,
   referencias: ICONE_DO_ASSUNTO.referencias!,
   "depois-do-texto": "apendice",
