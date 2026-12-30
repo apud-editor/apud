@@ -27,6 +27,7 @@
 // - (R22) A letra que quase ninguém tem instalada (a Latin Modern): a tabela
 //   de letras (`fontTable.xml`) diz o que o Word põe no lugar dela.
 // - (R23) As marcas da hifenização (hifenizacao.ts), só quando ela está ligada.
+// - (R27b) As equações no lugar das caixas que o paginador mede (equacoes.ts).
 // - (R0c-6) Por último, em todas as partes de texto do arquivo, os caracteres
 //   que o XML não aceita (os de controle, o U+FFFE): com um deles, o Word diz
 //   que o arquivo está estragado. A entrada já os tira (R0c-1); este filtro
@@ -41,6 +42,7 @@ import { larguraDoTextoNaPagina } from "../forma/tabelas";
 import { meiosPontos, twipsDeCm, twipsDePontos } from "./medidas";
 import { semControles } from "../documento/texto-limpo";
 import { comAsMarcasDaHifenizacao } from "./hifenizacao";
+import { comAsEquacoes } from "./equacoes";
 import { comAsListasArrumadas, noXml, type ItemDaLista } from "./listas";
 import { comOSumarioArrumado } from "./sumario";
 
@@ -185,7 +187,7 @@ export function comAsLetrasDoApud(xml: string, forma: FormaResolvida): string {
 }
 
 /** O .docx pronto, com o filete das notas, o lugar das notas de fim, as margens espelhadas, o sumário e as listas arrumados. */
-export function depoisDeMontar(bytes: Uint8Array, forma: FormaResolvida, extras: { semNotasDeFim?: number[]; marcas?: string[]; itens?: ItemDaLista[] } = {}): Uint8Array {
+export function depoisDeMontar(bytes: Uint8Array, forma: FormaResolvida, extras: { semNotasDeFim?: number[]; marcas?: string[]; itens?: ItemDaLista[]; equacoes?: readonly string[] } = {}): Uint8Array {
   const arquivos = unzipSync(bytes);
   const trocar = (nome: string, f: (xml: string) => string) => {
     const xml = arquivos[nome];
@@ -200,6 +202,7 @@ export function depoisDeMontar(bytes: Uint8Array, forma: FormaResolvida, extras:
   trocar("word/fontTable.xml", (xml) => comAsLetrasDoApud(xml, forma));
   trocar("word/document.xml", (xml) => comAsListasArrumadas(xml, forma, extras.itens ?? []));
   trocar("word/document.xml", (xml) => comOSumarioArrumado(xml, forma));
+  if (extras.equacoes?.length) for (const nome of ["word/document.xml", "word/footnotes.xml", "word/endnotes.xml"]) trocar(nome, (xml) => comAsEquacoes(xml, extras.equacoes!));
   if (extras.semNotasDeFim?.length) trocar("word/document.xml", (xml) => comNotasDeFimAdiante(xml, extras.semNotasDeFim!));
   if (extras.marcas?.length) {
     const ids = idsDasNotasDasAfiliacoes(strFromU8(arquivos["word/document.xml"]), extras.marcas.length);

@@ -1,10 +1,11 @@
 import { pecasDe, textoDe } from "../documento/lista";
 import { ehFormula, ehNota, textoSimples, textosDosBlocos, type Bloco, type BlocoDaAbertura, type Documento, type Trecho } from "../documento/modelo";
 import { lerFormula, type No } from "./ler";
+import { equacaoDoWord } from "./omml";
 import { formulaEmTexto } from "./texto";
 
 // Os avisos das equações (R27a-1): a fórmula que o programa não entende, que sai como o código; a caixa que ficou vazia (R27a-2);
-// e a equação larga demais, que sai menor. Nenhum impede o arquivo.
+// a equação larga demais, que sai menor; e a que sai diferente no Word (R27b). Nenhum impede o arquivo.
 
 interface FormulaNoLugar {
   codigo: string;
@@ -112,6 +113,19 @@ export const avisosDasFormulasDoTexto = (blocos: readonly Bloco[]): string[] => 
 
 /** Os mesmos do trabalho inteiro, com os resumos. */
 export const avisosDasFormulas = (doc: Documento): string[] => avisosDas(doTrabalho(doc));
+
+/** As que saem diferentes no Word, por motivo: o que ele não sabe desenhar. */
+export function avisosDasFormulasNoWord(doc: Documento): string[] {
+  const porMotivo = new Map<string, string[]>();
+  for (const { codigo, lugar } of doTrabalho(doc)) {
+    const { formula } = lerFormula(codigo);
+    if (!formula) continue;
+    for (const motivo of equacaoDoWord(formula).mudou) porMotivo.set(motivo, [...(porMotivo.get(motivo) ?? []), `“${curto(formulaEmTexto(codigo))}”, ${lugar}`]);
+  }
+  return [...porMotivo].map(([motivo, quais]) =>
+    quais.length === 1 ? `No Word, a equação ${quais[0]}, sai ${motivo}.` : `No Word, ${quais.length} equações saem ${motivo}: ${asPrimeiras(quais)}.`,
+  );
+}
 
 /** Todas as fórmulas do trabalho, na ordem: dos resumos e do texto. */
 export const formulasDoTrabalho = (abertura: readonly BlocoDaAbertura[], texto: readonly Bloco[]): string[] => [

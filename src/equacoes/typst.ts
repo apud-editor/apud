@@ -533,7 +533,7 @@ export function ajudasDaFormula({ fonte, matematica }: Pick<AjudasDasEquacoes, "
 }
 
 /** Até quantas linhas a equação não se divide entre duas páginas. */
-const LINHAS_INTEIRAS = 4;
+export const LINHAS_INTEIRAS = 4;
 
 /**
  * A equação em linha própria. Cada linha dela é uma linha de texto que não se parte, com as células no lugar que o alinhamento

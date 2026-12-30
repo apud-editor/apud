@@ -35,7 +35,8 @@ import { pedacosDaLatina, pedacosDaNota, type LatinaDaNota, type NotaMontada, ty
 import { posicionarEnfase } from "../citacoes/enfase";
 import type { CitacoesDoTrabalho } from "../percurso/citacoes";
 import type { FormaDaNota } from "../forma/notas";
-import { semCifroes } from "../equacoes/ler";
+import { formulaVazia, lerFormula, semCifroes, type FormulaLida } from "../equacoes/ler";
+import { semLinhaPropria, type EquacoesDoWord } from "./equacoes";
 import { ESTILOS, idiomaNoWord } from "./estilos";
 import { entrelinha, meiosPontos } from "./medidas";
 import { marcadorDaNota, type NotasDoWord } from "./notas";
@@ -53,6 +54,8 @@ export interface Escrita {
   referenciasDasNotas?: ReferenciasDasNotas;
   /** O idioma do trabalho (o do trecho só muda quando é outro). */
   idioma: string | undefined;
+  /** As equações deste documento (R27b). */
+  equacoes: EquacoesDoWord;
   /** As notas: o lugar, a conta e as latinas (notas.ts). */
   notas: NotasDoWord;
   /** Os termos do índice remissivo (6b-2b), quando o trabalho tem o bloco do índice e o texto conta nele. */
@@ -75,7 +78,8 @@ export interface ReferenciaNoWord {
 /** Um pedaço do corrido antes de virar Word. */
 type Peca =
   | { tipo: "texto"; texto: string; marcas: Marcas; idioma?: string; endereco?: string }
-  /** O código de uma fórmula (R27a-1), até a equação do Word existir (R27b). */
+  | { tipo: "formula"; formula: FormulaLida }
+  /** O código de uma fórmula que o Apud não entende (R27a-1): sai como está, com aviso. */
   | { tipo: "codigo"; codigo: string }
   | ({ tipo: "referencia" } & ReferenciaNoWord)
   | { tipo: "nota"; numero: number; conteudo: Peca[]; latina?: { pecas: Peca[]; latina: LatinaDaNota }; propria?: FormaDaNota }
@@ -146,7 +150,7 @@ function notaDoApud(nota: NotaMontada, e: Escrita, pecas: Peca[]): void {
   pecas.push({ tipo: "nota", numero: nota.numero, conteudo, ...(latina ? { latina: { pecas: pecasDaNota(latina), latina: nota.latina! } } : {}) });
 }
 
-/** O código de uma fórmula em texto corrido: numa linha só, sem os cifrões. */
+/** O código de uma fórmula que não se entende, em texto corrido: numa linha só, sem os cifrões. */
 export const codigoDaFormulaNoWord = (formula: string): string => semCifroes(formula).replace(/\s+/g, " ");
 /** As maiúsculas de um título mudariam o comando, e o corretor sublinharia o código. */
 export const COMO_CODIGO: IRunOptions = { allCaps: false, smallCaps: false, noProof: true };
@@ -171,7 +175,9 @@ export function pecasDosTrechos(trechos: Trecho[], e: Escrita): Peca[] {
     } else if (ehReferenciaCruzada(t)) {
       pecas.push({ tipo: "referencia", ...e.referencia(t.referenciaCruzada) });
     } else if (ehFormula(t)) {
-      pecas.push({ tipo: "codigo", codigo: codigoDaFormulaNoWord(t.formula) });
+      const { formula } = lerFormula(t.formula);
+      if (!formula) pecas.push({ tipo: "codigo", codigo: codigoDaFormulaNoWord(t.formula) });
+      else if (!formulaVazia(t.formula)) pecas.push({ tipo: "formula", formula });
     } else if (ehTexto(t)) {
       const m = t.marcas ?? [];
       pecas.push({
@@ -204,8 +210,13 @@ function marcasDoWord(m: Marcas, extra: IRunOptions): IRunOptions {
 /** Os pedaços como filhos de um parágrafo do Word. */
 export function filhosDoWord(pecas: Peca[], e: Escrita, extra: IRunOptions = {}, aspas = new TrocaDeAspas()): ParagraphChild[] {
   const filhos: ParagraphChild[] = [];
-  for (const p of pecas) {
-    if (p.tipo === "termo") {
+  // R27b: sozinha no parágrafo, a equação do Word iria para o centro da linha; e duas coladas virariam uma só.
+  const soFormulas = pecas.some((p) => p.tipo === "formula") && pecas.every((p) => p.tipo === "formula" || p.tipo === "termo" || (p.tipo === "texto" && !p.texto.trim()));
+  for (const [i, p] of pecas.entries()) {
+    if (p.tipo === "formula") {
+      if (i && pecas[i - 1].tipo === "formula") filhos.push(semLinhaPropria());
+      filhos.push(e.equacoes.naFrase(p.formula, typeof extra.size === "number" ? extra.size : undefined));
+    } else if (p.tipo === "termo") {
       if (e.termos) filhos.push(...e.termos.ocorrencia(p.etiqueta, p.forma, p.sub, p.nome));
     } else if (p.tipo === "codigo") {
       if (p.codigo) filhos.push(new TextRun({ text: p.codigo, ...extra, ...COMO_CODIGO }));
@@ -230,6 +241,7 @@ export function filhosDoWord(pecas: Peca[], e: Escrita, extra: IRunOptions = {},
       filhos.push(endereco ? new ExternalHyperlink({ link: endereco, children: [run] }) : run);
     }
   }
+  if (soFormulas) filhos.push(semLinhaPropria());
   return filhos;
 }
 
