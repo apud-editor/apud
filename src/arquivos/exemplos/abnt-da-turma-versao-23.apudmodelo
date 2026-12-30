@@ -1,0 +1,50 @@
+{
+  "formato": "apud-modelo",
+  "versao": 23,
+  "modelo": {
+    "id": "m-3a2a3a2a3a2a",
+    "nome": "ABNT da turma",
+    "revisao": 1,
+    "dataDaRevisao": "30/12/2026",
+    "notaDaRevisao": "Feito a partir de ABNT 2025 (revisão 43).",
+    "herdaDe": {
+      "id": "abnt",
+      "nome": "ABNT",
+      "versao": "2025",
+      "revisao": 43
+    },
+    "valores": {
+      "ilustracoes.figura": {
+        "letra das partes": {
+          "valor": "A maiúscula",
+          "origem": "Manual da faculdade (teste)"
+        },
+        "lugar da letra e da legenda": {
+          "valor": "em cima",
+          "origem": "Manual da faculdade (teste)"
+        }
+      },
+      "texto": {
+        "fonte": {
+          "valor": "Arial",
+          "origem": "Manual da faculdade (teste)"
+        }
+      },
+      "equacoes": {
+        "forma do número": {
+          "valor": "[1]",
+          "origem": "Manual da faculdade (teste)"
+        },
+        "na referência": {
+          "valor": "equação (3)",
+          "origem": "Manual da faculdade (teste)"
+        },
+        "parágrafo depois da equação": {
+          "valor": "sempre sem recuo",
+          "origem": "Manual da faculdade (teste)"
+        }
+      }
+    },
+    "atalhos": {}
+  }
+}
