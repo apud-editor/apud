@@ -25,7 +25,7 @@ Só o que ainda está aberto, agrupado pela parte em que vai ser feito (na ordem
 1. **Os exemplos de verdade do Word e do Google Docs** (16a): `testes/colar/word.html` e `google-docs.html` foram refeitos à mão no formato deles (daqui não dá para copiar do Word). O Francisco grava os de verdade com `testes/colar/capturar.html` (guia em `testes/colar/LEIA-ME.md`), e eles entram no lugar dos refeitos, com os testes ajustados ao que mudar.
 2. **A imagem da internet no colar** (16a; a imagem colada do Word foi resolvida na 16b): o Google Docs põe na área de transferência o endereço da imagem na internet (`https://lh3.googleusercontent.com/…`), e ela fica em "não veio" ("Imagem (insira pela Figura)"). Buscar a imagem pede a internet, com aviso: fica para depois (com a busca, a pessoa precisa saber que o Apud vai buscar fora). Também fica em "não veio" a imagem colada do Word na prévia do navegador, que não pode ler arquivos do computador.
 3. **A pasta de imagens ao lado do .md** (16c): o navegador e a janela do programa só leem o que a pessoa escolhe, então o Markdown solto acha as imagens que vieram na mesma escolha, no .zip ou pelo botão "Procurar as imagens numa pasta…" da conferência. No programa instalado, o Tauri poderia ler a pasta ao lado do arquivo pelo caminho, sem a pessoa escolher nada (junto com a pendência 2, a imagem colada do Word).
-4. **A equação do Markdown (`$…$`, `$$…$$`) não vem** (16c): fica em "não veio", com a fórmula à vista (o .docx da 16b tem o mesmo caso: a equação do Word fica em "não veio"). Desde a R27a-1 o programa tem equação, e trazê-la é da **R27b**: no Markdown, o código já é o que o arquivo guarda.
+4. *(resolvida na R27b: está em `pendencias-resolvidas.md`)*
 5. **Os exemplos de verdade do Zotero e do Mendeley** (16b): `testes/docx/zotero.docx` e `mendeley.docx` foram feitos à mão no formato dos plugins (`scripts/exemplos-do-word.ts`), porque daqui não dá para usar o Word com eles. O Francisco manda um .docx de verdade de cada um (uma página com duas ou três citações), e eles entram em `testes/docx/` com um teste.
 6. **As citações do Zotero e do Mendeley no colar do Word** (16b; a 16f-2 não recebeu o exemplo, e ela continua): ao abrir o .docx, elas entram ligadas às obras; ao colar do Word, entram como texto. O HTML que o Word põe na área de transferência guarda os códigos dos campos em comentários próprios (`<!--[if supportFields]>`), e lê-los pede um exemplo de verdade (o `testes/colar/capturar.html`, pendência 1) e ligar as obras no meio do colar (cadastrar na biblioteca e no trabalho aberto, como a gaveta faz).
 7. **Os exemplos de verdade do LibreOffice com o Zotero e do Word salvo como .odt** (16e): as citações do Zotero do `testes/odt/` foram escritas à mão, no formato que o plugin grava (a marca de referência `ZOTERO_ITEM CSL_CITATION {…}` e a seção `ZOTERO_BIBL`), em `odt.test.ts`, porque daqui não dá para usar o plugin. O .odt salvo pelo Word (Arquivo › Salvar como › Texto OpenDocument) também não saiu daqui. O Francisco manda um .odt de verdade de cada um (uma página com duas ou três citações do Zotero), e eles entram em `testes/odt/` com um teste.
@@ -396,6 +396,10 @@ A etapa 7 não mudou código: entregou a lista dos problemas, com a prioridade. 
   - **apagar, no texto, com o cursor encostado numa fórmula da frase,** a tira inteira, como já faz com a citação. O Ctrl+Z a devolve;
   - **a distância escrita entre duas linhas (`\\[1ex]`)** some do código quando a fórmula muda. O programa já não a usava em nenhuma saída; importa para a R28a (.tex);
   - **escrever à mão ou por foto** não entrou, por decisão do prompt.
+- **A R27b deixou:**
+  - **colar uma equação do Word ou da internet dentro de uma fórmula aberta** põe só o texto dela. O campo da fórmula (`src/equacoes/campo.ts`) aceita LaTeX; falta ler ali o que `src/trazer/texto/html.ts` já lê;
+  - **o que se copia do Word com equação** foi escrito à mão no formato dele (`testes/colar/word-equacoes.html`). Um exemplo de verdade entra no lugar, como os da pendência 1 do item 16;
+  - **o LibreOffice estraga a equação de um .docx** ao abrir, também a de outros programas: troca o sinal que fecha e junta as linhas de uma conta. Quem usa o LibreOffice deve receber o PDF.
 
 ## A conferir no Windows pelo Francisco
 O que só dá para testar no instalador. **Se você já conferiu algum, diga, e ele vai para as resolvidas.**
@@ -700,3 +704,8 @@ O que só dá para testar no instalador. **Se você já conferiu algum, diga, e 
 93. **A figura com partes no Word (R26b)** (`documentos/estado/R26b.md`). O Claude faz no seu computador, junto com os outros, quando você pedir:
     1. Exportar em Word uma figura com três imagens: elas ficam lado a lado, sem fios, com as letras certas?
     2. Mudar a ordem das imagens no Apud e exportar de novo: o "Figura 3.1b" do texto acompanhou?
+94. **As equações no Word (R27b)** (`documentos/estado/R27b.md`). O Claude faz no seu computador, junto com os outros, quando você pedir, com o trabalho de prova de Física exportado em Word:
+    1. As equações abrem, e clicar numa mostra as ferramentas de equação do Word?
+    2. O "=" está alinhado, e o número, na margem, nas contas com um número só e nas com um por linha?
+    3. Ctrl+A e F9: os números e as referências continuam certos?
+    4. Copiar uma equação do Word e colar no Apud: ela entra como equação?
