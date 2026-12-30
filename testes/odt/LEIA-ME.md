@@ -6,6 +6,8 @@ Os arquivos que os testes do leitor do LibreOffice (`src/trazer/texto/odt.test.t
 - `revisoes-e-comentarios.odt`: o mesmo para o `revisoes-e-comentarios.docx`: o controle de alterações (inserido e apagado), um comentário, uma caixa de texto (que no LibreOffice é uma forma com texto), um cabeçalho e um rodapé.
 - `marco-univali-abnt.odt`, `marco-revista-apa.odt` e `marco-tcc-saude-vancouver.odt`: os três trabalhos do marco (`testes/artigos/`), exportados em .docx pelo próprio Apud e convertidos em .odt pelo LibreOffice. São a prova da ida e volta: o Apud escreve, o LibreOffice converte, o Apud lê, e a estrutura volta igual.
 - `pandoc.odt`: um texto em Markdown convertido pelo Pandoc, que grava o .odt de outro jeito (os estilos de legenda e de lista dele).
+- `equacoes.odt`: equações escritas no jeito do LibreOffice (o StarMath), uma por parágrafo, abertas e salvas por ele (R27b).
+- `equacoes-do-pandoc.odt`: o mesmo texto do `equacoes-do-pandoc.docx` (`testes/docx/`), gravado pelo Pandoc (R27b). Os dois são de `scripts/exemplos-das-equacoes.ts`.
 
 Para gravar de novo (precisa do `soffice` e do `pandoc`): `npx tsx scripts/exemplos-do-odt.ts`.
 

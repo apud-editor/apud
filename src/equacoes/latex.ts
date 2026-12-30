@@ -20,7 +20,10 @@ const PELO_PAPEL: Readonly<Record<string, string>> = { "| relacao": "\\mid", "| 
 
 /** O sinal em LaTeX. O que não tem comando vai como é: o leitor o aceita, e a letra de matemática o desenha. */
 export function sinalEmLatex(sinal: string, papel?: Papel): string {
-  return (papel && PELO_PAPEL[`${sinal} ${papel}`]) ?? DO_TECLADO[sinal] ?? (papel && COMANDOS.get(`${sinal} ${papel}`)) ?? COMANDOS.get(sinal) ?? sinal;
+  const comando = (papel && PELO_PAPEL[`${sinal} ${papel}`]) ?? DO_TECLADO[sinal] ?? (papel && COMANDOS.get(`${sinal} ${papel}`)) ?? COMANDOS.get(sinal);
+  // Um sinal riscado que não tem comando próprio (⊭): o risco e o sinal.
+  const semRisco = comando ? "" : (/^(.*)\u0338$/u.exec(sinal.normalize("NFD"))?.[1] ?? "");
+  return comando ?? (semRisco ? `\\not${sinalEmLatex(semRisco, papel)}` : sinal);
 }
 
 const DO_ALFABETO: Readonly<Record<Exclude<Alfabeto, "italico">, string>> = {

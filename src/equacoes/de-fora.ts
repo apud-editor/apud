@@ -1,6 +1,8 @@
 import { NEGADOS, SINAIS_SOLTOS, type Alfabeto } from "./catalogo";
 import { doUnicode, ehNomeDeFuncao, escreverFormula, umaLinha } from "./latex";
-import { lerFormula, type No } from "./ler";
+import { lerFormula, type No, type PedacoDoTexto } from "./ler";
+import { linhasDoCodigo } from "../documento/equacao";
+import type { Equacao } from "../documento/modelo";
 
 // O que a leitura das equações do Word (`do-word.ts`) e das páginas e do .odt (`do-mathml.ts`) tem em comum (R27b): as letras e os
 // sinais de um texto corrido, os acentos, as chaves e as tabelas, já nas peças da nossa árvore.
@@ -12,6 +14,8 @@ export interface EquacaoDeFora {
   codigo: string;
   /** O número que ela tinha escrito do lado ("3", "2.1"), sem os parênteses. */
   numero?: string;
+  /** Com um número em cada linha da conta: o de cada uma. */
+  numeros?: (string | undefined)[];
   /** Um jeito de letra que o Apud não tem: ela veio, mas a letra saiu diferente. */
   mudou?: true;
 }
@@ -32,7 +36,7 @@ const INVISIVEL = /[\u200b-\u200d\u2060-\u2064\ufeff\u00ad\ufe00-\ufe0f]/;
 const ACENTOS: Readonly<Record<string, string>> = {
   "^": "\u0302", "ˆ": "\u0302", "\u0302": "\u0302", "~": "\u0303", "˜": "\u0303", "∼": "\u0303", "\u0303": "\u0303",
   "¯": "\u0304", "‾": "\u0304", "ˉ": "\u0304", "_": "\u0304", "―": "\u0304", "−": "\u0304", "-": "\u0304", "\u0304": "\u0304", "\u0305": "\u0304", "˙": "\u0307", ".": "\u0307", "\u0307": "\u0307",
-  "¨": "\u0308", "..": "\u0308", "\u0308": "\u0308", "...": "\u20db", "\u20db": "\u20db", "ˇ": "\u030c", "\u030c": "\u030c", "˘": "\u0306", "\u0306": "\u0306", "´": "\u0301", "\u0301": "\u0301", "`": "\u0300", "\u0300": "\u0300",
+  "¨": "\u0308", "..": "\u0308", "\u0308": "\u0308", "...": "\u20db", "\u20db": "\u20db", "ˇ": "\u030c", "\u030c": "\u030c", "˘": "\u0306", "\u0306": "\u0306", "´": "\u0301", "ˊ": "\u0301", "ˋ": "\u0300", "\u0301": "\u0301", "`": "\u0300", "\u0300": "\u0300",
   "˚": "\u030a", "°": "\u030a", "∘": "\u030a", "\u030a": "\u030a", "→": "\u20d7", "⃗": "\u20d7", "⟶": "\u20d7", "\u20d1": "\u20d7", "⇀": "\u20d7", "←": "\u20d6", "\u20d6": "\u20d6", "⟵": "\u20d6", "\u20d0": "\u20d6", "↔": "\u20e1", "\u20e1": "\u20e1",
 };
 const CHAVES: Readonly<Record<string, "cima" | "baixo">> = { "⏞": "cima", "⏟": "baixo", "⎴": "cima", "⎵": "baixo" };
@@ -57,7 +61,7 @@ export function acentuado(marca: string, dentro: No[]): No {
 export const ehAcento = (marca: string): boolean => marca in ACENTOS;
 
 /** Os sinais que se escrevem com outro, igual no desenho. */
-const IGUAIS: Readonly<Record<string, string>> = { "-": "−", "–": "−", "‐": "−", "‑": "−", "*": "∗", "·": "⋅", "∶": ":", "ǁ": "‖", "〈": "⟨", "〉": "⟩", "⟶": "⟶", "Ω": "Ω", "µ": "μ", "~": "∼", "′": "'", "’": "'", "‘": "'" };
+const IGUAIS: Readonly<Record<string, string>> = { "-": "−", "–": "−", "‐": "−", "‑": "−", "*": "∗", "·": "⋅", "∶": ":", "ǁ": "‖", "〈": "⟨", "〉": "⟩", "⟶": "⟶", "Ω": "Ω", "µ": "μ", "~": "∼", "◻": "□", "∙": "•", "′": "'", "’": "'", "‘": "'" };
 const PLICAS: Readonly<Record<string, number>> = { "'": 1, "′": 1, "’": 1, "″": 2, "\"": 2, "‴": 3, "⁗": 4 };
 
 /** Põe a plica (′) na peça anterior. */
@@ -147,8 +151,8 @@ export function pecasDoTexto(pedacos: readonly Corrido[], leitura: Leitura, ante
       nos.push(sinal.papel === "letra" ? { tipo: "letra", letra: sinal.sinal, alfabeto: "italico", sinal: true } : { tipo: "sinal", ...sinal });
       continue;
     }
-    // A grega maiúscula é reta nas duas: não precisa de `\mathrm`.
-    if (letra === "reto" && (/[Α-Ω]/.test(c) || !/\p{L}/u.test(c))) letra = "italico";
+    // A grega maiúscula é reta nas duas, e o ℏ e o ℓ não têm outra: não precisam de `\mathrm`.
+    if (letra === "reto" && (/[Α-Ω]/.test(c) || !/[\p{Script=Latin}\p{Script=Greek}]/u.test(c) || /[ℏℎℓℜℑıȷϰ]/.test(c))) letra = "italico";
     nos.push({ tipo: "letra", letra: c, alfabeto: letra });
   }
   return nos;
@@ -210,10 +214,13 @@ export function comIndices(base: No[], { sobe, desce }: { sobe?: No[]; desce?: N
   if (!resto?.length && !desce?.length && !linhas) return [...cheias, ...(sobe || desce ? [{ tipo: "indices", ...(sobe ? { sobe: [] } : {}), ...(desce ? { desce: [] } : {}) } as No] : [])];
   const [primeira] = cheias;
   const ultima = cheias[cheias.length - 1];
-  if (cheias.length > 1 && primeira.tipo === "sinal" && primeira.papel === "abre" && ultima.tipo === "sinal" && ultima.papel === "fecha") return [...cheias.slice(0, -1), { tipo: "indices", base: ultima, ...indices }];
+  const barras = primeira?.tipo === "sinal" && ultima.tipo === "sinal" && primeira.sinal === ultima.sinal && /[|‖]/.test(primeira.sinal);
+  if (cheias.length > 1 && primeira.tipo === "sinal" && ultima.tipo === "sinal" && (barras || (primeira.papel === "abre" && ultima.papel === "fecha"))) return [...cheias.slice(0, -1), { tipo: "indices", base: ultima, ...indices }];
   const uma = umaPeca(cheias);
   // A plica que já estava na base ("f′" com um índice) junta com os índices de fora.
   if (uma?.tipo === "indices" && uma.linhas && !uma.sobe && !uma.desce && !linhas) return [{ ...uma, ...indices }];
+  // E a derivada de uma letra que já tem índice: "f₁′".
+  if (uma?.tipo === "indices" && uma.desce && !uma.sobe && !uma.linhas && linhas && !desce) return [{ ...uma, ...indices }];
   return [{ tipo: "indices", ...(uma ? { base: uma } : {}), ...indices }];
 }
 
@@ -252,6 +259,61 @@ export function tabelaEntre(abre: string, fecha: string, matriz: Extract<No, { t
   const prontas = ["()", "[]", "||", "‖‖", "{}"].includes(abre + fecha);
   if (prontas && !colunas && !matriz.tracos && !matriz.filetes) return { ...matriz, borda: [abre, fecha] };
   return { tipo: "cerca", abre, fecha, partes: [[matriz]], meios: [] };
+}
+
+export type Matriz = Extract<No, { tipo: "matriz" }>;
+export type JeitoDoTexto = Omit<Extract<PedacoDoTexto, { texto: string }>, "texto">;
+
+/** Os sinais que crescem com o que está dentro. */
+export const DE_CRESCER: ReadonlyMap<string, string> = new Map([
+  ...["(", ")", "[", "]", "{", "}", "|", "‖", "⟨", "⟩", "⌊", "⌋", "⌈", "⌉", "⟮", "⟯", "/", "↑", "↓", "↕", "⇑", "⇓", "⇕"].map((c) => [c, c] as const),
+  ["∣", "|"], ["∥", "‖"], ["〈", "⟨"], ["〉", "⟩"], ["<", "⟨"], [">", "⟩"],
+]);
+
+export const solto = (sinal: string, papel: "abre" | "fecha" | "relacao"): No[] => (sinal ? [{ tipo: "sinal", sinal, papel: /[|‖]/.test(sinal) ? "letra" : papel }] : []);
+
+/** As partes da fração escrita na linha ("a/b"): mais de uma peça vai entre parênteses, para não mudar a conta. */
+export function soltas(nos: No[]): No[] {
+  const uma = umaPeca(nos);
+  return uma && (uma.tipo === "letra" || uma.tipo === "numero" || uma.tipo === "indices" || uma.tipo === "cerca" || uma.tipo === "raiz") ? [uma] : nos.every((n) => n.tipo === "letra" || n.tipo === "numero") ? nos : [...solto("(", "abre"), ...nos, ...solto(")", "fecha")];
+}
+
+export function juntarTexto(nos: No[], texto: string, jeito: JeitoDoTexto): void {
+  const limpo = texto.replace(/[\u200b\ufeff]/g, "");
+  if (!limpo) return;
+  const ultimo = nos[nos.length - 1];
+  if (ultimo?.tipo !== "texto") return void nos.push({ tipo: "texto", pedacos: [{ texto: limpo, ...jeito }] });
+  const p = ultimo.pedacos[ultimo.pedacos.length - 1];
+  if (p && "texto" in p && !p.negrito === !jeito.negrito && !p.italico === !jeito.italico && p.letra === jeito.letra) nos[nos.length - 1] = { tipo: "texto", pedacos: [...ultimo.pedacos.slice(0, -1), { ...p, texto: p.texto + limpo }] };
+  else nos[nos.length - 1] = { tipo: "texto", pedacos: [...ultimo.pedacos, { texto: limpo, ...jeito }] };
+}
+
+/** A tabela solta que é a linha inteira: a conta alinhada e as linhas no centro, do jeito do Pandoc. */
+export function daLinha(nos: No[]): No[] {
+  const [so] = nos;
+  if (nos.length !== 1 || so.tipo !== "matriz" || so.borda[0] || so.borda[1] || so.tracos || so.filetes) return nos;
+  if (so.colunas && deConta(so.colunas)) return [{ tipo: "contas", alinhada: true, linhas: so.linhas }];
+  if (!so.colunas && so.linhas.every((l) => l.length === 1) && so.linhas.length > 1) return [{ tipo: "contas", alinhada: false, linhas: so.linhas }];
+  return nos;
+}
+
+/** O índice de um nome de função fica do lado dele: em linha própria, o do limite iria para baixo. */
+export function indicesDoLado(base: No[], quais: { sobe?: No[]; desce?: No[] }, propria: boolean): No[] {
+  const nos = comIndices(base, quais);
+  const [no] = nos;
+  if (nos.length !== 1 || no.tipo !== "indices" || !propria) return nos;
+  if (no.base?.tipo === "funcao" && no.base.limites) return [{ ...no, base: { ...no.base, limites: false } }];
+  if (no.base?.tipo === "sinal" && no.base.papel === "grande" && no.base.limites) return [{ ...no, base: { ...no.base, semLimites: true } }];
+  return nos;
+}
+
+/** Várias linhas num limite são as do `\\substack`. */
+export function linhasDoLimite(nos: No[]): No[] {
+  const [so] = nos;
+  if (nos.length !== 1) return nos;
+  if (so.tipo === "contas" && !so.alinhada) return [{ tipo: "linhasDoLimite", linhas: so.linhas.map((l) => l.flat()) }];
+  if (so.tipo === "matriz" && !so.borda[0] && !so.borda[1] && !so.colunas && so.linhas.length > 1 && so.linhas.every((l) => l.length === 1)) return [{ tipo: "linhasDoLimite", linhas: so.linhas.map((l) => l[0]) }];
+  return nos;
 }
 
 const ehLetraReta = (n: No | undefined, letra: string): boolean => n?.tipo === "letra" && n.letra === letra && n.alfabeto === "reto";
@@ -311,4 +373,64 @@ export function emCodigo(nos: No[], leitura: Leitura, numero?: string): EquacaoD
   const codigo = escreverFormula(formula);
   if (!codigo.trim() || lerFormula(codigo).erro) return null;
   return { codigo, ...(numero ? { numero } : {}), ...(leitura.mudou ? { mudou: true } : {}) };
+}
+
+/** O número escrito do lado da equação, sem os parênteses: "(3)", "[2.1]", "A.4b". */
+export const numeroEscrito = (texto: string): string | undefined => /^\s*[([]?\s*([\p{L}\d]+(?:[.\-−–][\p{L}\d]+)*)\s*[)\]]?\s*$/u.exec(texto)?.[1];
+
+/** Sem os espaços das pontas. O `\\ ` do fim é um espaço da fórmula: sem o dele, a barra ficaria solta. */
+export const semPontas = (codigo: string): string => {
+  const limpo = codigo.trim();
+  return /(?:^|[^\\])(?:\\\\)*\\$/.test(limpo) ? `${limpo} ` : limpo;
+};
+
+/** O número é o do Apud: o que está escrito no código sobre ele não vai junto. */
+export const semONumeroDoCodigo = (codigo: string): string => semPontas(codigo.replace(/\\(?:notag|nonumber)(?![A-Za-z])\s*|\\(?:tag\*?|label)\s*\{[^{}]*\}\s*/g, ""));
+const TAG = /\\tag\*?\s*\{([^{}]*)\}/;
+
+/**
+ * Um código em LaTeX que já veio pronto. Null: o nosso leitor não o entende. O tamanho que as páginas põem em volta de toda fórmula
+ * não é de quem escreveu, e não entra; num Markdown, o `\\displaystyle` sem as chaves da Wikipédia é da pessoa, e fica.
+ */
+export function doTex(tex: string, { daPagina = false } = {}): EquacaoDeFora | null {
+  let codigo = semPontas(tex);
+  for (;;) {
+    const sem = /^\{\s*\\(?:display|text)style(?![A-Za-z])([\s\S]*)\}$/.exec(codigo)?.[1] ?? (daPagina ? /^\\(?:display|text)style(?![A-Za-z])([\s\S]*)$/.exec(codigo)?.[1] : undefined);
+    if (sem === undefined) break;
+    codigo = semPontas(sem);
+  }
+  const { formula } = lerFormula(codigo);
+  if (!formula) return null;
+  const linhas = linhasDoCodigo(codigo);
+  if (linhas.length > 1 && formula.linhas.length === linhas.length) {
+    const daLinhas = linhas.map((l) => numeroEscrito(TAG.exec(l)?.[1] ?? ""));
+    const fora = numeroEscrito(TAG.exec(codigo.slice(codigo.lastIndexOf("\\end{") + 1))?.[1] ?? "");
+    const ambiente = formula.alinhada ? "aligned" : "gathered";
+    const inteira = `\\begin{${ambiente}}\n${linhas.map(semONumeroDoCodigo).join(" \\\\\n")}\n\\end{${ambiente}}`;
+    if (!lerFormula(inteira).formula) return null;
+    return { codigo: inteira, ...(fora ? { numero: fora } : daLinhas.some(Boolean) ? { numeros: daLinhas } : {}) };
+  }
+  const numero = numeroEscrito(TAG.exec(codigo)?.[1] ?? "");
+  const limpo = semONumeroDoCodigo(/^\\begin\s*\{(?:equation|align|gather|displaymath|math|eqnarray|multline)\*?\}/.test(codigo) && linhas.length === 1 && formula.linhas[0].celulas.length === 1 ? linhas[0] : codigo);
+  if (!limpo || !lerFormula(limpo).formula) return null;
+  return { codigo: limpo, ...(numero ? { numero } : {}) };
+}
+
+/** O código com a vírgula ou o ponto que vinha logo depois da equação. */
+export function comPontuacao(codigo: string, sinal: string): string {
+  if (!sinal) return codigo;
+  const fim = /\s*\\end\{(?:aligned|gathered)\}$/.exec(codigo)?.index ?? codigo.length;
+  const novo = codigo.slice(0, fim) + sinal + codigo.slice(fim);
+  return lerFormula(novo).formula ? novo : codigo;
+}
+
+/** Como a equação de fora se numera no trabalho: só ganha número a que tinha um. O número em si, quem conta é o Apud. */
+export function numeracaoDeFora({ numero, numeros }: EquacaoDeFora): Pick<Equacao, "numeracao" | "linhas"> {
+  if (numeros?.some(Boolean)) {
+    const letras = numeros.map((n) => /^(.*[^\p{L}])(\p{Ll}+)$/u.exec(n ?? ""));
+    const base = letras.find((m) => m)?.[1];
+    const comLetras = base !== undefined && numeros.every((n, k) => !n || letras[k]?.[1] === base);
+    return { numeracao: comLetras ? "letras" : "linhas", ...(numeros.every(Boolean) ? {} : { linhas: numeros.map((n) => (n ? {} : { semNumero: true as const })) }) };
+  }
+  return numero ? {} : { numeracao: "nenhuma" };
 }

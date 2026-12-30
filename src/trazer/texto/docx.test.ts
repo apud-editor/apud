@@ -133,11 +133,12 @@ describe("a estrutura do Word (os estilos em português, as listas, a tabela, a 
     expect(t.imagens[0]).toMatchObject({ formato: "png", nome: "Gráfico de barras" });
   });
 
-  it("o que não tem lugar: o endereço do link (o texto entra; o link que é o próprio endereço não avisa) e a equação", async () => {
+  it("o que não tem lugar: o endereço do link (o texto entra; o link que é o próprio endereço não avisa); a equação entra (R27b)", async () => {
     const t = await trazer("estrutura.docx");
     expect(texto(t.blocos.find((b) => texto(b).startsWith("Veja"))!)).toBe("Veja o site do projeto e https://exemplo.org/outro.");
     expect(linha(t.conferencia.naoVeio, "Endereço de um link (o texto entrou, o endereço não)")).toEqual([{ detalhe: "o site do projeto: https://exemplo.org/projeto", perto: "Veja o site do projeto e https://exemplo.org/outro." }]);
-    expect(linha(t.conferencia.naoVeio, "Equação")).toEqual([{ detalhe: "a=b+c", perto: "A conta fecha." }]);
+    expect(t.blocos).toContainEqual({ tipo: "paragrafo", trechos: [{ texto: "A conta " }, { formula: "a=b+c" }, { texto: " fecha." }] });
+    expect(rotulos(t.conferencia.naoVeio)).not.toContain("Equação");
   });
 
   it("sem o estilo “Título”, o título sugerido vem das propriedades do arquivo", () => {

@@ -1,10 +1,10 @@
 import type { Alfabeto } from "./catalogo";
 import {
-  acentuado, comIndices, comLimite, deConta, emCodigo, funcao, ladoDaChave, NaoSeTraz, nomeReto, pecasDoTexto, reconhecidas, SETAS, tabelaEntre, umaPeca,
-  type Corrido, type EquacaoDeFora, type Leitura,
+  acentuado, comIndices, comLimite, daLinha, DE_CRESCER, emCodigo, funcao, indicesDoLado, juntarTexto, ladoDaChave, linhasDoLimite, NaoSeTraz, nomeReto, numeroEscrito, pecasDoTexto, reconhecidas, SETAS, soltas, solto, tabelaEntre, umaPeca,
+  type Corrido, type EquacaoDeFora, type JeitoDoTexto, type Leitura, type Matriz,
 } from "./de-fora";
 import { funcaoTemLimites } from "./latex";
-import type { No, PedacoDoTexto } from "./ler";
+import type { No } from "./ler";
 
 // Da equação do Word (OMML) para a nossa árvore, e dela para o código (R27b). É o caminho de volta de `omml.ts`: o que o Apud
 // exportou volta igual, e o que o Word, o LibreOffice e o Pandoc escrevem entra pelo mesmo leitor.
@@ -107,14 +107,9 @@ class LeitorDoWord {
     return reconhecidas(nos);
   }
 
-  /** Um limite ou um índice. Várias linhas nele são as do `\substack`. */
+  /** Um limite ou um índice. */
   private indice(e: Element | undefined): No[] {
-    const nos = this.lista(e, false);
-    const [so] = nos;
-    if (nos.length !== 1) return nos;
-    if (so.tipo === "contas" && !so.alinhada) return [{ tipo: "linhasDoLimite", linhas: so.linhas.map((l) => l.flat()) }];
-    if (so.tipo === "matriz" && !so.borda[0] && !so.borda[1] && !so.colunas && so.linhas.length > 1 && so.linhas.every((l) => l.length === 1)) return [{ tipo: "linhasDoLimite", linhas: so.linhas.map((l) => l[0]) }];
-    return nos;
+    return linhasDoLimite(this.lista(e, false));
   }
 
   private peca(e: Element, nome: string, propria: boolean): No[] {
@@ -168,24 +163,14 @@ class LeitorDoWord {
       case "spre":
         return [...comIndices([], { sobe: this.indice(filho(e, "sup")), desce: this.indice(filho(e, "sub")) }), ...de("e")];
       case "ssub":
-        return this.indices(de("e"), { desce: this.indice(filho(e, "sub")) }, propria);
+        return indicesDoLado(de("e"), { desce: this.indice(filho(e, "sub")) }, propria);
       case "ssup":
-        return this.indices(de("e"), { sobe: this.indice(filho(e, "sup")) }, propria);
+        return indicesDoLado(de("e"), { sobe: this.indice(filho(e, "sup")) }, propria);
       case "ssubsup":
-        return this.indices(de("e"), { sobe: this.indice(filho(e, "sup")), desce: this.indice(filho(e, "sub")) }, propria);
+        return indicesDoLado(de("e"), { sobe: this.indice(filho(e, "sup")), desce: this.indice(filho(e, "sub")) }, propria);
       default:
         throw new NaoSeTraz(nome);
     }
-  }
-
-  /** O índice de um nome de função fica do lado dele: em linha própria, o do limite iria para baixo. */
-  private indices(base: No[], quais: { sobe?: No[]; desce?: No[] }, propria: boolean): No[] {
-    const nos = comIndices(base, quais);
-    const [no] = nos;
-    if (nos.length !== 1 || no.tipo !== "indices" || !propria) return nos;
-    if (no.base?.tipo === "funcao" && no.base.limites) return [{ ...no, base: { ...no.base, limites: false } }];
-    if (no.base?.tipo === "sinal" && no.base.papel === "grande" && no.base.limites) return [{ ...no, base: { ...no.base, semLimites: true } }];
-    return nos;
   }
 
   /** O traço em cima e embaixo. Em volta de uma tabela sem borda, é a linha horizontal dela. */
@@ -346,22 +331,6 @@ class LeitorDoWord {
   }
 }
 
-type Matriz = Extract<No, { tipo: "matriz" }>;
-
-/** Os sinais que crescem com o que está dentro. */
-const DE_CRESCER: ReadonlyMap<string, string> = new Map([
-  ...["(", ")", "[", "]", "{", "}", "|", "‖", "⟨", "⟩", "⌊", "⌋", "⌈", "⌉", "⟮", "⟯", "/", "↑", "↓", "↕", "⇑", "⇓", "⇕"].map((c) => [c, c] as const),
-  ["∣", "|"], ["∥", "‖"], ["〈", "⟨"], ["〉", "⟩"], ["<", "⟨"], [">", "⟩"],
-]);
-
-const solto = (sinal: string, papel: "abre" | "fecha" | "relacao"): No[] => (sinal ? [{ tipo: "sinal", sinal, papel: /[|‖]/.test(sinal) ? "letra" : papel }] : []);
-
-/** As partes da fração escrita na linha ("a/b"): mais de uma peça vai entre parênteses, para não mudar a conta. */
-function soltas(nos: No[]): No[] {
-  const uma = umaPeca(nos);
-  return uma && (uma.tipo === "letra" || uma.tipo === "numero" || uma.tipo === "indices" || uma.tipo === "cerca" || uma.tipo === "raiz") ? [uma] : nos.every((n) => n.tipo === "letra" || n.tipo === "numero") ? nos : [...solto("(", "abre"), ...nos, ...solto(")", "fecha")];
-}
-
 /** O único elemento de matemática de um lugar. */
 function sozinho(e: Element): Element | undefined {
   const dentro = Array.from(filhos(e)).filter((f) => daMatematica(f) && !nomeDoElemento(f).endsWith("pr"));
@@ -371,10 +340,10 @@ function sozinho(e: Element): Element | undefined {
 /** O número escrito do lado da equação: "(3)", "[2.1]". */
 function numeroDe(nos: No[]): string | undefined {
   const texto = nos.map((n) => (n.tipo === "cerca" ? numeroDe(n.partes.flat()) : n.tipo === "letra" ? n.letra : n.tipo === "numero" ? n.numero : n.tipo === "sinal" ? n.sinal : n.tipo === "texto" ? n.pedacos.map((p) => ("texto" in p ? p.texto : "")).join("") : "\u0000")).join("");
-  return /^\s*[([]?\s*([\p{L}\d]+(?:[.\-−–][\p{L}\d]+)*)\s*[)\]]?\s*$/u.exec(texto)?.[1];
+  return numeroEscrito(texto);
 }
 
-function jeitoDoTexto(r: Element): Omit<Extract<PedacoDoTexto, { texto: string }>, "texto"> {
+function jeitoDoTexto(r: Element): JeitoDoTexto {
   let rPr: Element | undefined;
   for (const f of filhos(r)) if (nomeDoElemento(f) === "w:rpr") rPr = f;
   const tem = (nome: string) => {
@@ -383,25 +352,6 @@ function jeitoDoTexto(r: Element): Omit<Extract<PedacoDoTexto, { texto: string }
   };
   const fonte = rPr && Array.from(rPr.children).find((f) => nomeDoElemento(f) === "w:rfonts");
   return { ...(tem("b") ? { negrito: true } : {}), ...(tem("i") ? { italico: true } : {}), ...(fonte?.getAttribute("w:ascii") === "Courier New" ? { letra: "maquina" } : {}) };
-}
-
-function juntarTexto(nos: No[], texto: string, jeito: Omit<Extract<PedacoDoTexto, { texto: string }>, "texto">): void {
-  const limpo = texto.replace(/[\u200b\ufeff]/g, "");
-  if (!limpo) return;
-  const ultimo = nos[nos.length - 1];
-  if (ultimo?.tipo !== "texto") return void nos.push({ tipo: "texto", pedacos: [{ texto: limpo, ...jeito }] });
-  const p = ultimo.pedacos[ultimo.pedacos.length - 1];
-  if (p && "texto" in p && !p.negrito === !jeito.negrito && !p.italico === !jeito.italico && p.letra === jeito.letra) nos[nos.length - 1] = { tipo: "texto", pedacos: [...ultimo.pedacos.slice(0, -1), { ...p, texto: p.texto + limpo }] };
-  else nos[nos.length - 1] = { tipo: "texto", pedacos: [...ultimo.pedacos, { texto: limpo, ...jeito }] };
-}
-
-/** A tabela solta que é a linha inteira: a conta alinhada e as linhas no centro, do jeito do Pandoc. */
-function daLinha(nos: No[]): No[] {
-  const [so] = nos;
-  if (nos.length !== 1 || so.tipo !== "matriz" || so.borda[0] || so.borda[1] || so.tracos || so.filetes) return nos;
-  if (so.colunas && deConta(so.colunas)) return [{ tipo: "contas", alinhada: true, linhas: so.linhas }];
-  if (!so.colunas && so.linhas.every((l) => l.length === 1) && so.linhas.length > 1) return [{ tipo: "contas", alinhada: false, linhas: so.linhas }];
-  return nos;
 }
 
 /** A primeira relação de uma linha: é nela que as linhas partidas se alinham. */
@@ -419,6 +369,17 @@ export function doWord(equacoes: readonly Element[], { propria = false } = {}): 
     const alinhar = linhas.map(naRelacao);
     const alinhada = alinhar.every((k) => k >= 0);
     return emCodigo([{ tipo: "contas", alinhada, linhas: linhas.map((l, k) => (alinhada ? [l.slice(0, alinhar[k]), l.slice(alinhar[k])] : [l])) }], leitor.leitura, leitor.numero);
+  } catch (e) {
+    if (e instanceof NaoSeTraz) return null;
+    throw e;
+  }
+}
+
+/** A conta que o Apud pôs numa tabela, uma linha em cada linha dela (word/equacoes.ts): cada célula é um pedaço da linha. */
+export function contaDoWord(linhas: readonly (Element | undefined)[][], alinhada: boolean): EquacaoDeFora | null {
+  const leitor = new LeitorDoWord();
+  try {
+    return emCodigo([{ tipo: "contas", alinhada, linhas: linhas.map((celulas) => celulas.map((c) => leitor.lista(c, true))) }], leitor.leitura);
   } catch (e) {
     if (e instanceof NaoSeTraz) return null;
     throw e;

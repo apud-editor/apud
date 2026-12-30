@@ -52,6 +52,7 @@ describe("os exemplos de fora", () => {
       "h2:Mapa",
       "lista",
       "h2:Equação",
+      "equacao",
       "paragrafo",
     ]);
     const textos = r.trazido.blocos.flatMap((b) => (b.tipo === "paragrafo" ? [textoSimples(b.trechos)] : []));
@@ -59,8 +60,9 @@ describe("os exemplos de fora", () => {
     expect(textos[0]).toBe("O acolhimento começa antes da consulta, como mostra Silva 2019 e o trabalho de Lima.");
     expect(textos[1]).toBe("Uma ideia importante aqui, com um bloco que dá para referenciar.");
     expect(rotulos(r, "naoVeio")).toEqual(
-      expect.arrayContaining(["Dado do alto do arquivo que o programa não tem", "Comentário", "Nota incorporada de outro arquivo", "Equação", "Imagem (insira pela Figura)"]),
+      expect.arrayContaining(["Dado do alto do arquivo que o programa não tem", "Comentário", "Nota incorporada de outro arquivo", "Imagem (insira pela Figura)"]),
     );
+    expect(rotulos(r, "naoVeio")).not.toContain("Equação");
     expect(rotulos(r, "simples")).toEqual(["Destaque do Obsidian (entrou como citação longa)"]);
   });
 

@@ -55,6 +55,7 @@ const ICONE_DO_QUE_VEIO: Record<keyof Reconhecido, NomeDeIcone> = {
   notas: "nota-de-rodape",
   tabelas: "tabela",
   figuras: "figura",
+  equacoes: "equacao",
   citacoes: "citacoes",
   listasDeReferencias: "lista-de-referencias",
   textosDaAbertura: "abertura",

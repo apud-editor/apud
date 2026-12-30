@@ -14,6 +14,8 @@
 //   estilo de cada <span>; as listas são <ul>/<ol>, e o nível vem em `aria-level`;
 // - **o LibreOffice** escreve as notas como `sdfootnote` (o mesmo par de links) e as listas de dentro às
 //   vezes direto dentro da lista de fora;
+// - **a equação** (R27b) vem do Word escondida num comentário (`[if gte msEquation 12]`), ao lado da imagem dela, e das páginas em
+//   MathML, visível ou escondido, com a imagem ou o desenho do lado (a Wikipédia, o KaTeX, o MathJax): só uma das duas entra;
 // - **uma página da web** traz <h1>…<h6>, <p>, <blockquote>, <ul>, <table>, <figure> com <figcaption>.
 //
 // A nota de qualquer um deles é achada pelo par de links: o número no texto aponta para a nota, e a nota
@@ -22,6 +24,10 @@
 //
 // Precisa do DOMParser (o do navegador, ou o do jsdom nos testes).
 
+import { doTex, type EquacaoDeFora } from "../../equacoes/de-fora";
+import { doMathml, textoDoMathml } from "../../equacoes/do-mathml";
+import { doWord, nomeDoElemento, textoDoWord } from "../../equacoes/do-word";
+import { equacoesDaTabela, numeroDoLado } from "./equacoes";
 import { comecoDoTexto, textoCorrido, type AvisoDeFora, type BlocoDeFora, type CelulaDeFora, type DocumentoDeFora, type ImagemDeFora, type ItemDeFora, type MarcaDeFora, type PedacoDeFora } from "./forma";
 
 export interface OpcoesDoHtml {
@@ -42,9 +48,21 @@ const SEM_LUGAR: Record<string, string> = {
   audio: "Áudio",
   object: "Conteúdo incorporado",
   embed: "Conteúdo incorporado",
-  math: "Equação",
   svg: "Desenho",
 };
+/**
+ * O que as páginas põem em volta de uma fórmula: a Wikipédia, o KaTeX e o MathJax (de todas as versões). Cada um deles a traz mais
+ * de uma vez (o desenho, o MathML para os leitores de tela, uma imagem de reserva), às vezes escondida: ela se lê uma vez só.
+ */
+const EM_VOLTA_DA_FORMULA = ".katex-display, .katex, mjx-container, .MathJax_Display, .MathJax_SVG_Display, .MathJax, .MathJax_SVG, .mwe-math-element";
+const FORMULA_EM_LINHA_PROPRIA = '.katex-display, mjx-container[display="true"], .MathJax_Display, .MathJax_SVG_Display, math[display="block"], math[mode="display"], .mwe-math-element-block, .mwe-math-fallback-image-display';
+/** A imagem que a Wikipédia põe no lugar da fórmula, com o código dela no texto alternativo. */
+const codigoDaImagem = (el: Element): string | null => {
+  const alt = el.tagName === "IMG" ? (el.getAttribute("alt") ?? "").trim() : "";
+  return alt && (/\bmwe-math-fallback/.test(el.className) || /^\{\\(?:display|text)style\b/.test(alt)) ? alt : null;
+};
+const ehDeFormula = (el: Element): boolean => el.tagName.toLowerCase() === "math" || el.matches(EM_VOLTA_DA_FORMULA) || codigoDaImagem(el) !== null;
+
 /** Elementos de bloco: começam um bloco novo e terminam o de antes. */
 const DE_BLOCO = new Set([
   "address", "article", "aside", "blockquote", "body", "center", "dd", "details", "dialog", "div", "dl", "dt", "fieldset", "figcaption", "figure",
@@ -135,8 +153,8 @@ class LeitorDeHtml {
   /**
    * Os comentários condicionais do Word (`<![if !supportLists]>` … `<![endif]>`): o marcador da lista sai
    * do texto (e fica guardado no parágrafo, para saber se a lista é numerada); no título, o número
-   * fica, como escrito ("1.1 Contexto"); a quebra de linha repetida sai; a imagem que o Word põe no
-   * lugar da equação vira um aviso.
+   * fica, como escrito ("1.1 Contexto"); a quebra de linha repetida sai. A equação vem num comentário (`[if gte msEquation 12]`),
+   * que os navegadores não leem, com uma imagem dela ao lado para eles: fica a equação, e a imagem só vira um aviso sem ela (R27b).
    */
   private limparComentariosCondicionais() {
     const comentarios: Comment[] = [];
@@ -144,6 +162,13 @@ class LeitorDeHtml {
     for (let n = andar.nextNode(); n; n = andar.nextNode()) comentarios.push(n as Comment);
     for (const c of comentarios) {
       if (!c.parentNode) continue;
+      const equacao = /^\[if gte msEquation \d+\]>([\s\S]*?)(?:<!\[endif\])?$/.exec(c.data)?.[1];
+      if (equacao !== undefined) {
+        const lugar = this.doc.createElement("span");
+        lugar.setAttribute("data-apud-equacao", String(this.doWord.push(equacao) - 1));
+        c.replaceWith(lugar);
+        continue;
+      }
       const condicao = /^\s*\[if ([^\]]+)\]\s*$/.exec(c.data)?.[1]?.trim();
       if (!condicao) continue;
       const faixa: ChildNode[] = [];
@@ -170,13 +195,62 @@ class LeitorDeHtml {
         faixa.forEach((s) => s.remove());
       } else if (condicao === "!msEquation") {
         faixa.forEach((s) => s.remove());
-        const aviso = this.doc.createElement("span");
-        aviso.setAttribute("data-apud-equacao", "");
-        c.replaceWith(aviso);
+        let antes = c.previousSibling;
+        while (antes && !(antes.textContent ?? "").trim() && !(antes.nodeType === 1 && ((antes as Element).hasAttribute("data-apud-equacao") || (antes as Element).querySelector("[data-apud-equacao]")))) antes = antes.previousSibling;
+        if (!antes || (antes.textContent ?? "").trim()) {
+          const aviso = this.doc.createElement("span");
+          aviso.setAttribute("data-apud-equacao", "");
+          c.replaceWith(aviso);
+        }
       }
       c.remove();
       fim.remove();
     }
+  }
+
+  /** As equações que o Word escondeu nos comentários, na ordem. */
+  private doWord: string[] = [];
+
+  /** A fórmula de um elemento da página, ou o aviso com o que deu para ler dela. */
+  private formula(el: Element): PedacoDeFora[] {
+    const math = el.tagName.toLowerCase() === "math" ? el : el.querySelector("math");
+    const propria = !!el.closest(FORMULA_EM_LINHA_PROPRIA) || !!math?.matches(FORMULA_EM_LINHA_PROPRIA) || !!el.querySelector(FORMULA_EM_LINHA_PROPRIA);
+    const imagem = [el, ...Array.from(el.querySelectorAll("img"))].map(codigoDaImagem).find((x) => x !== null);
+    const guardado = [el, ...Array.from(el.querySelectorAll("[data-mathml]"))].map((e) => e.getAttribute("data-mathml")).find(Boolean);
+    const doMathJax = guardado ? this.doc.createElement("template") : null;
+    if (doMathJax) doMathJax.innerHTML = guardado!;
+    const lido = math ?? doMathJax?.content.querySelector("math");
+    // O MathJax 2 deixa o código num <script> depois do desenho.
+    let ao = el.nextElementSibling;
+    while (ao && !/^math\/tex/.test(ao.getAttribute("type") ?? "") && ao.matches(EM_VOLTA_DA_FORMULA)) ao = ao.nextElementSibling;
+    const script = !lido && /^math\/tex/.test(ao?.getAttribute("type") ?? "") ? (ao!.textContent ?? "") : null;
+    const tex = imagem ?? script;
+    const achada: EquacaoDeFora | null = (lido ? doMathml(lido, { propria }) : null) ?? (tex ? doTex(tex, { daPagina: true }) : null);
+    if (achada) return [{ tipo: "formula", ...achada, ...(propria ? { propria: true } : {}) }];
+    const detalhe = (lido && textoDoMathml(lido)) || tex || (el.textContent ?? "").replace(/\s+/g, " ").trim();
+    if (detalhe) this.avisar({ grupo: "naoVeio", rotulo: "Equação", detalhe });
+    return [];
+  }
+
+  /** A equação colada do Word (o XML dela, que o leitor da página mistura com as etiquetas do HTML). */
+  private formulaDoWord(el: Element): PedacoDeFora[] {
+    const xml = this.doWord[Number(el.getAttribute("data-apud-equacao") || -1)];
+    if (xml === undefined) {
+      this.avisar({ grupo: "naoVeio", rotulo: "Equação" });
+      return [];
+    }
+    // No HTML, `<m:sty m:val="p"/>` não fecha a etiqueta, e o que vem depois entraria nela.
+    const corpo = new DOMParser().parseFromString(xml.replace(/<([a-z][\w:]*)((?:\s+[\w:-]+(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s"'>]+))?)*)\s*\/>/gi, "<$1$2></$1>"), "text/html").body;
+    const todos = Array.from(corpo.querySelectorAll("*"));
+    const equacoes = todos.filter((e) => nomeDoElemento(e) === "m:omath");
+    const bloco = el.closest("p, li, div, td, h1, h2, h3, h4, h5, h6");
+    const doLado = (bloco?.textContent ?? "").trim();
+    const propria = todos.some((e) => nomeDoElemento(e) === "m:omathpara");
+    const lida = doWord(equacoes, { propria: propria || (bloco?.querySelectorAll("[data-apud-equacao]").length === 1 && (!doLado || !!numeroDoLado(doLado))) });
+    if (lida) return [{ tipo: "formula", ...lida, ...(propria ? { propria } : {}) }];
+    const detalhe = equacoes.map(textoDoWord).join(" ").trim();
+    this.avisar({ grupo: "naoVeio", rotulo: "Equação", ...(detalhe ? { detalhe } : {}) });
+    return [];
   }
 
   /** Os pares de links das notas: o número no texto aponta para a nota, e a nota aponta de volta. */
@@ -295,7 +369,14 @@ class LeitorDeHtml {
       if (no.nodeType !== 1) continue;
       const el = no as Element;
       const tag = el.tagName.toLowerCase();
-      if (this.foraDoTexto.has(el) || this.escondido(el)) continue;
+      if (this.foraDoTexto.has(el)) continue;
+      if (ehDeFormula(el)) {
+        fecharLista();
+        fecharCitacao();
+        solto.push(...this.emLinha(el, []));
+        continue;
+      }
+      if (this.escondido(el)) continue;
       if (IGNORADOS.has(tag)) continue;
       // As listas vizinhas são uma lista só (o Google Docs e o LibreOffice põem cada nível numa lista própria).
       if (tag === "ul" || tag === "ol") {
@@ -312,7 +393,7 @@ class LeitorDeHtml {
       }
       if (!DE_BLOCO.has(tag) && !(tag === "img" && this.naCelula === 0)) {
         if (lista.length || citacao.length) {
-          if (!(el.textContent ?? "").trim() && !el.querySelector("img")) continue;
+          if (!(el.textContent ?? "").trim() && !el.querySelector("img, [data-apud-equacao]") && !el.hasAttribute("data-apud-equacao")) continue;
           fecharLista();
           fecharCitacao();
         }
@@ -411,7 +492,7 @@ class LeitorDeHtml {
     }
     const nivel = this.nivelDoTitulo(el);
     const conteudo = this.conteudoDoBloco(el);
-    if (!textoCorrido(conteudo) && !conteudo.some((p) => p.tipo === "nota")) {
+    if (!textoCorrido(conteudo) && !conteudo.some((p) => p.tipo === "nota" || p.tipo === "formula")) {
       this.soltarAvisos(saida);
       this.soltarPendentes(saida);
       return;
@@ -502,6 +583,11 @@ class LeitorDeHtml {
       })),
     );
     this.naCelula--;
+    const equacoes = equacoesDaTabela(grade);
+    if (equacoes) {
+      for (const { formula } of equacoes) this.porBloco(saida, { tipo: "paragrafo", conteudo: [formula] });
+      return;
+    }
     let cabecalho: number | null = null;
     if (tabela.tHead) cabecalho = Array.from(tabela.tHead.rows).length;
     else {
@@ -564,13 +650,13 @@ class LeitorDeHtml {
     if (no.nodeType !== 1) return [];
     const el = no as Element;
     const tag = el.tagName.toLowerCase();
-    if (IGNORADOS.has(tag) || this.foraDoTexto.has(el) || this.escondido(el) || this.linksDeVolta.has(el)) return [];
-    if (el.hasAttribute("data-apud-equacao")) {
-      this.avisar({ grupo: "naoVeio", rotulo: "Equação" });
-      return [];
-    }
+    if (this.foraDoTexto.has(el)) return [];
+    // Antes do que está escondido: a página esconde o MathML da fórmula, e mostra o desenho.
+    if (ehDeFormula(el)) return this.formula(el);
+    if (IGNORADOS.has(tag) || this.escondido(el) || this.linksDeVolta.has(el)) return [];
+    if (el.hasAttribute("data-apud-equacao")) return this.formulaDoWord(el);
     if (SEM_LUGAR[tag]) {
-      const detalhe = tag === "math" ? (el.textContent ?? "").replace(/\s+/g, " ").trim() : nomeDoEndereco(el.getAttribute("src") ?? el.getAttribute("data") ?? "");
+      const detalhe = nomeDoEndereco(el.getAttribute("src") ?? el.getAttribute("data") ?? "");
       this.avisar({ grupo: "naoVeio", rotulo: SEM_LUGAR[tag], ...(detalhe ? { detalhe } : {}) });
       return [];
     }

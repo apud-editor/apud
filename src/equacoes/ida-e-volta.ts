@@ -529,7 +529,8 @@ function nosIguais(costurados: readonly No[]): unknown[] {
 
 function objetoIgual(n: object): unknown {
   const no = n as No;
-  // Os algarismos e a grega maiúscula são retos nos dois jeitos.
+  // Um sinal (a barra, o ∞) não tem alfabeto; os algarismos e a grega maiúscula são retos nos dois jeitos.
+  if (no.tipo === "letra" && no.sinal && no.letra !== "-" && no.alfabeto !== "italico") return objetoIgual({ ...no, alfabeto: "italico" });
   if (no.tipo === "numero" && no.alfabeto === "reto") return objetoIgual({ ...no, alfabeto: "italico" });
   if (no.tipo === "letra" && no.alfabeto === "reto" && /[Α-Ω]/.test(no.letra)) return objetoIgual({ ...no, alfabeto: "italico" });
   const saida: Record<string, unknown> = {};

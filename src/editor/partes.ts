@@ -27,6 +27,7 @@ import {
   NO_DO_GLOSSARIO,
   NO_DO_TERMO,
 } from "../documento/tiptap";
+import { codigoNovo } from "../documento/codigo-novo";
 import { CODIGO_DA_EQUACAO, semLinhasVazias } from "../documento/equacao";
 import { CODIGO_DA_SECAO, textoDaReferenciaCruzada } from "../modelos/alvos";
 import { referenciaDoNo, TextosDosAlvos } from "./alvos-no-editor";
@@ -37,13 +38,6 @@ import type { TitulosDoTrabalho } from "./titulos";
 
 // ---------------------------------------------------------------------------
 // O identificador dos alvos da referência cruzada
-
-function codigoNovo(comeco: string): string {
-  const letras = "abcdefghijklmnopqrstuvwxyz0123456789";
-  const bytes = new Uint8Array(8);
-  globalThis.crypto.getRandomValues(bytes);
-  return `${comeco}${[...bytes].map((b) => letras[b % letras.length]).join("")}`;
-}
 
 /** Um identificador novo para uma figura ou tabela ("il-" e oito letras e números). */
 export const novoIdDeIlustracao = (): string => codigoNovo("il-");

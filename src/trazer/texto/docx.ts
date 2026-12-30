@@ -16,15 +16,18 @@
 // - as imagens (as do texto viram figuras), com a legenda pelo estilo de legenda ("caption", e os do
 //   Apud: "Legenda da ilustração", "Legenda da tabela") e a fonte pelo estilo "Fonte da ilustração" do Apud;
 // - as citações do Zotero (o campo ADDIN ZOTERO_ITEM) e do Mendeley (o campo ADDIN CSL_CITATION do
-//   Mendeley Desktop e o controle MENDELEY_CITATION_v3 do Mendeley Cite), com os dados das obras.
+//   Mendeley Desktop e o controle MENDELEY_CITATION_v3 do Mendeley Cite), com os dados das obras;
+// - as equações do Word (R27b), na frase e em linha própria, com o número que tinham do lado e os campos que o apontam.
 //
-// O que não vem vai para a conferência: os comentários, as caixas de texto (o texto entra como
-// parágrafo), as formas, os gráficos, as equações, os cabeçalhos e rodapés, a lista de referências que o
+// O que não vem vai para a conferência: as equações do MathType, os comentários, as caixas de texto (o texto entra como
+// parágrafo), as formas, os gráficos, os cabeçalhos e rodapés, a lista de referências que o
 // plugin escreveu (o Apud monta a dele), o sumário (idem). O controle de alterações entra com as alterações
 // aceitas (o texto que a pessoa vê em "Final"; decisão do Claude, 16b), e a conferência avisa.
 
 import { strFromU8 } from "fflate";
-import { autoresDasPropriedades, comecoDoTexto, formatoPelosBytes, textoCorrido, type AvisoDeFora, type BlocoDeFora, type CelulaDeFora, type DocumentoDeFora, type ImagemDeFora, type MarcaDeFora, type NotaDeFora, type PedacoDeFora } from "./forma";
+import { contaDoWord, doWord, textoDoWord } from "../../equacoes/do-word";
+import { equacoesDaTabela, numeroDoLado } from "./equacoes";
+import { autoresDasPropriedades, comecoDoTexto, formatoPelosBytes, textoCorrido, type AvisoDeFora, type BlocoDeFora, type CelulaDeFora, type DocumentoDeFora, type FormulaDeFora, type ImagemDeFora, type MarcaDeFora, type NotaDeFora, type PedacoDeFora } from "./forma";
 import { legendaEFonteDentroDaTabela, mesmoEndereco, montar, Saida, temConteudo, type ItemDoCorpo, type Papel } from "./corpo-comum";
 import { simboloDoWord } from "./simbolos-do-word";
 import { comOsPrefixosDoWord } from "./prefixos-do-word";
@@ -360,7 +363,7 @@ class Numeracao {
 // ---------------------------------------------------------------------------
 // Os campos do Word (o que o Zotero, o Mendeley, o sumário e os links usam)
 
-type TipoDeCampo = "citacao" | "suprimir" | "link" | "comum";
+type TipoDeCampo = "citacao" | "suprimir" | "link" | "referencia" | "comum";
 
 interface Campo {
   instrucao: string;
@@ -374,7 +377,7 @@ interface Campo {
 }
 
 /** O que a instrução de um campo é. */
-function tipoDoCampo(instrucao: string): { tipo: TipoDeCampo; aviso?: AvisoDeFora; citacao?: DadosDaCitacao | null; endereco?: string; listaDoPlugin?: true } {
+function tipoDoCampo(instrucao: string): { tipo: TipoDeCampo; aviso?: AvisoDeFora; citacao?: DadosDaCitacao | null; endereco?: string; marcador?: string; listaDoPlugin?: true } {
   const i = instrucao.trim();
   const zotero = /^ADDIN\s+ZOTERO_ITEM\b/i.test(i);
   const mendeley = !zotero && /^ADDIN\s+CSL_CITATION\b/i.test(i);
@@ -393,6 +396,8 @@ function tipoDoCampo(instrucao: string): { tipo: TipoDeCampo; aviso?: AvisoDeFor
   // O link para fora (o \l é um link para um lugar do próprio documento).
   const link = /^HYPERLINK\s+(\\l\s+)?"([^"]*)"/i.exec(i);
   if (link && !link[1]) return { tipo: "link", endereco: link[2] };
+  const marcador = /^REF\s+"?([^\s"\\]+)/i.exec(i)?.[1];
+  if (marcador) return { tipo: "referencia", marcador };
   return { tipo: "comum" };
 }
 
@@ -494,7 +499,7 @@ class LeitorDoDocx {
           break;
         case "w:tbl":
           if (this.naCelula || this.naNota) this.tabelaComoTexto(f, itens);
-          else itens.push(this.tabela(f));
+          else itens.push(...this.tabela(f));
           break;
         case "w:sdt":
           if (this.controleDaLista(f)) {
@@ -539,9 +544,14 @@ class LeitorDoDocx {
     this.doParagrafo = [];
     const tamanhoDeFora = this.tamanhoDoParagrafo;
     this.tamanhoDoParagrafo = this.estilos.tamanho(idDoEstilo, "paragraph");
+    const antesDele = this.soEquacao;
+    this.soEquacao = soComEquacao(p);
     for (const f of filhos(p)) this.emLinha(f, s);
+    this.soEquacao = antesDele;
     this.tamanhoDoParagrafo = tamanhoDeFora;
     const pedacos = s.pedacos();
+    const formulas = pedacos.filter((x) => x.tipo === "formula");
+    if (formulas.length === 1 && !formulas[0].marcadores) formulas[0].marcadores = marcadoresDe(p);
     const perto = comecoDoTexto(textoCorrido(pedacos));
     for (const a of this.doParagrafo) if (perto) a.perto = perto;
     this.doParagrafo = [];
@@ -627,11 +637,42 @@ class LeitorDoDocx {
         return;
       case "m:oMathPara":
       case "m:oMath":
-        if (this.gate() !== "nada") this.avisar({ grupo: "naoVeio", rotulo: "Equação", ...detalheDaEquacao(el) });
-        return;
+        return this.equacao(el, s);
       case "mc:AlternateContent":
         return this.alternativa(el, (f) => this.emLinha(f, s));
     }
+  }
+
+  /** O parágrafo de agora só tem uma equação (e talvez o número dela). */
+  private soEquacao = false;
+  private apontadas: ReadonlySet<string> | null = null;
+
+  /** A equação do Word (R27b). A que não dá para ler vai para a conferência, com o texto dela. */
+  private equacao(el: Element, s: Saida) {
+    const onde = this.gate();
+    if (onde === "nada") return;
+    const propria = el.nodeName === "m:oMathPara";
+    const lida = onde === "texto" ? doWord(propria ? filhos(el).filter((f) => f.nodeName === "m:oMath") : [el], { propria: propria || this.soEquacao }) : null;
+    if (lida) {
+      s.push({ tipo: "formula", ...lida, ...(propria ? { propria } : {}) });
+      return;
+    }
+    const detalhe = textoDoWord(el);
+    if (detalhe || propria) this.avisar({ grupo: "naoVeio", rotulo: "Equação", ...(detalhe ? { detalhe } : {}) });
+  }
+
+  /** O marcador é o de uma equação? (Os das figuras, das tabelas e dos títulos ficam como texto, como sempre.) */
+  private ehDeEquacao(marcador: string): boolean {
+    this.apontadas ??= new Set(
+      Array.from(this.pacote.xml(this.principal)?.getElementsByTagName("w:bookmarkStart") ?? []).flatMap((b) => {
+        let lugar = b.parentElement;
+        while (lugar && lugar.nodeName !== "w:p" && lugar.nodeName !== "w:tr") lugar = lugar.parentElement;
+        // O número pode estar noutra célula da mesma linha.
+        for (let l = lugar; l; l = l.parentElement) if (l.nodeName === "w:tr") lugar = l;
+        return lugar?.getElementsByTagName("m:oMath").length ? [b.getAttribute("w:name") ?? ""] : [];
+      }),
+    );
+    return this.apontadas.has(marcador);
   }
 
   private marcas(rPr: Element | null): MarcasDoRun {
@@ -733,6 +774,8 @@ class LeitorDoDocx {
     if (!t) return;
     const onde = this.gate();
     if (onde === "nada") return;
+    // O que o Apud põe depois de uma equação na frase para o Word não a pôr em linha própria.
+    if (t === "\u200b" && s.partes[s.partes.length - 1]?.tipo === "formula") return;
     if (onde === "citacao") {
       const c = [...this.campos].reverse().find((x) => x.tipo === "citacao" && x.fase === "resultado");
       if (c) c.resultado += t;
@@ -781,6 +824,12 @@ class LeitorDoDocx {
       else this.avisar(t.aviso);
     }
     if (t.tipo === "citacao") this.dadosDoCampo.set(c, t.citacao ?? null);
+    if (t.tipo === "referencia") {
+      if (this.gate() !== "texto" || !this.ehDeEquacao(t.marcador ?? "")) c.tipo = "comum";
+      c.saida = s;
+      c.inicio = s.partes.length;
+      c.instrucao = t.marcador ?? "";
+    }
     if (t.tipo === "link") {
       c.saida = s;
       c.inicio = s.partes.length;
@@ -795,6 +844,11 @@ class LeitorDoDocx {
       if (this.gate() !== "texto") return;
       this.citacao(dados, programa, c.resultado, s);
       return;
+    }
+    if (c.tipo === "referencia" && c.saida === s && c.inicio !== undefined) {
+      const escrito = s.partes.slice(c.inicio);
+      if (!escrito.every((p) => p.tipo === "texto")) return;
+      s.partes.splice(c.inicio, escrito.length, { tipo: "referencia", marcador: c.instrucao, escrito });
     }
     if (c.tipo === "link" && c.saida === s && c.inicio !== undefined) this.avisoDoLink(c.instrucao, s, c.inicio);
   }
@@ -972,7 +1026,7 @@ class LeitorDoDocx {
   private objeto(el: Element) {
     const ole = primeiroDescendente(el, "o:OLEObject");
     const programa = ole?.getAttribute("ProgID") ?? "";
-    if (/equation|mathtype/i.test(programa)) this.avisar({ grupo: "naoVeio", rotulo: "Equação", detalhe: "do MathType ou do Editor de Equações" });
+    if (/equation|mathtype/i.test(programa)) this.avisar({ grupo: "naoVeio", rotulo: "Equação do MathType (escreva-a de novo aqui)" });
     else this.avisar({ grupo: "naoVeio", rotulo: "Objeto de outro programa (insira como figura)", ...(programa ? { detalhe: programa } : {}) });
   }
 
@@ -987,7 +1041,9 @@ class LeitorDoDocx {
   // -------------------------------------------------------------------------
   // As tabelas
 
-  private tabela(tbl: Element): ItemDoCorpo {
+  private tabela(tbl: Element): ItemDoCorpo[] {
+    const conta = this.contaDoApud(tbl);
+    if (conta) return [paragrafoCom([conta])];
     const linhas: CelulaDeFora[][] = [];
     const papeis: Papel[][][] = [];
     /** A célula que começou uma junção para baixo, pela coluna da grade. */
@@ -1037,9 +1093,50 @@ class LeitorDoDocx {
       this.naCelula--;
       this.doParagrafo = doParagrafo;
     }
+    const equacoes = equacoesDaTabela(linhas);
+    if (equacoes) {
+      const trs = linhasDa(tbl).filter((tr) => !filho(filho(tr, "w:trPr"), "w:del"));
+      return equacoes.map(({ linha, formula }) => paragrafoCom([{ ...formula, marcadores: marcadoresDe(trs[linha]) }]));
+    }
     const bloco: Extract<BlocoDeFora, { tipo: "tabela" }> = { tipo: "tabela", linhas, cabecalho: cabecalho || null };
     legendaEFonteDentroDaTabela(bloco, papeis);
-    return { tipo: "tabela", bloco };
+    return [{ tipo: "tabela", bloco }];
+  }
+
+  /**
+   * A conta que o Apud exportou numa tabela, uma linha em cada linha dela (word/equacoes.ts): o marcador diz que é uma equação só.
+   * As colunas de antes do "=" encostam à direita, e as de depois, à esquerda.
+   */
+  private contaDoApud(tbl: Element): FormulaDeFora | null {
+    const trs = linhasDa(tbl);
+    const marcas = trs.map((tr) => marcadoresDe(tr));
+    if (trs.length < 2 || !marcas.flat().some((m) => /^_apud_(?:equacao|conta)_\d/.test(m))) return null;
+    const celulas = trs.map((tr) => celulasDa(tr).map((tc) => ({ mat: primeiroDescendente(tc, "m:oMathPara"), texto: textoDosT(tc).trim() })));
+    const quantas = Math.max(...celulas.map((l) => l.length));
+    const doNumero = [0, quantas - 1].find((c) => celulas.some((l) => l[c] && !l[c].mat && numeroDoLado(l[c].texto)));
+    // O que foi escrito na tabela depois, no Word, não se perde: aí ela entra como tabela.
+    if (celulas.some((l) => l.length !== quantas || l.some((x, c) => x.texto && (c !== doNumero || !numeroDoLado(x.texto))))) return null;
+    const corpo = celulas.map((l) => l.filter((_, c) => c !== doNumero).map((x) => x.mat));
+    const lado = (mat: Element | null | undefined) => valor(mat ? primeiroDescendente(mat, "m:jc") : null, "m:val");
+    let alinhada = false;
+    let primeira = 0;
+    for (const l of corpo)
+      l.forEach((mat, c) => {
+        const jc = lado(mat);
+        if (jc === "right" || (jc === "left" && l.length > 1)) {
+          alinhada = true;
+          primeira = jc === "right" ? c % 2 : (c + 1) % 2;
+        }
+      });
+    const linhas = corpo.map((l) => l.slice(alinhada ? primeira : 0).map((mat) => (mat && primeiroDescendente(mat, "m:oMath")) ?? undefined));
+    const lida = contaDoWord(alinhada ? linhas.map((l) => l.slice(0, 1 + Math.max(...linhas.map((x) => x.reduce((u, mat, c) => (mat ? c : u), 0))))) : linhas.map((l) => l.filter(Boolean)), alinhada);
+    if (!lida) return null;
+    const numeros = celulas.map((l) => (doNumero === undefined ? undefined : numeroDoLado(l[doNumero].texto)));
+    const escritos = numeros.filter(Boolean);
+    // Um número só, com o marcador da equação inteira: é o do conjunto, que a conta alta mostra na última linha.
+    const doConjunto = escritos.length === 1 && !/\p{L}$/u.test(escritos[0]!) && marcas.flat().some((m) => /^_apud_equacao_\d+$/.test(m));
+    const [inteira, dasLinhas] = [marcas.flat().filter((m) => !/^_apud_equacao_\d+_\d+$/.test(m)), marcas.map((ms) => ms.filter((m) => /^_apud_equacao_\d+_\d+$/.test(m)))];
+    return { tipo: "formula", propria: true, ...lida, ...(doConjunto ? { numero: escritos[0] } : escritos.length ? { numeros } : {}), marcadores: inteira, marcadoresDasLinhas: dasLinhas };
   }
 
   /** Os parágrafos de uma célula (e o papel de cada, para achar a legenda e a fonte dentro da tabela). */
@@ -1116,14 +1213,14 @@ function celulasDa(tr: Element): Element[] {
   return filhos(tr).flatMap((f) => (f.nodeName === "w:tc" ? [f] : f.nodeName === "w:sdt" || f.nodeName === "w:customXml" ? celulasDa(filho(f, "w:sdtContent") ?? f) : []));
 }
 
-/** O texto das equações do Word, para a pessoa refazer. */
-function detalheDaEquacao(el: Element): { detalhe?: string } {
-  const texto = Array.from(el.getElementsByTagName("m:t"))
-    .map((t) => t.textContent ?? "")
-    .join("")
-    .trim();
-  return texto ? { detalhe: texto } : {};
-}
+/** Um parágrafo comum com estes pedaços. */
+const paragrafoCom = (pedacos: PedacoDeFora[]): ItemDoCorpo => ({ tipo: "paragrafo", papel: "comum", pedacos });
+
+/** Os marcadores de um lugar do documento, fora o que o Word põe onde a pessoa parou. */
+const marcadoresDe = (el: Element): string[] => Array.from(el.getElementsByTagName("w:bookmarkStart")).map((b) => b.getAttribute("w:name") ?? "").filter((n) => n && n !== "_GoBack");
+
+/** O parágrafo só tem uma equação e, no máximo, o número dela? */
+const soComEquacao = (p: Element): boolean => p.getElementsByTagName("m:oMath").length === 1 && (!textoDosT(p).trim() || !!numeroDoLado(textoDosT(p)));
 
 function nomeDoPic(pic: Element): string {
   return (primeiroDescendente(pic, "pic:cNvPr")?.getAttribute("descr") ?? "").trim();

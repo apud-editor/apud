@@ -114,10 +114,11 @@ describe("a estrutura do Markdown", () => {
     ]);
   });
 
-  it("o bloco de código vira parágrafos; a equação em bloco e o comentário HTML não entram; a linha horizontal some", async () => {
+  it("o bloco de código vira parágrafos; a equação em bloco entra (R27b), o comentário HTML não; a linha horizontal some", async () => {
     const r = await ler("```\nlinha 1\nlinha 2\n```\n\n$$\nx = y\n$$\n\n<!-- lembrar de rever -->\n\n---\n\nFim.\n");
-    expect(resumoDosBlocos(r.trazido.blocos)).toEqual(["p: linha 1", "p: linha 2", "p: Fim."]);
-    expect(r.trazido.conferencia.naoVeio.map((l) => l.rotulo).sort()).toEqual(["Comentário", "Equação"]);
+    expect(resumoDosBlocos(r.trazido.blocos)).toEqual(["p: linha 1", "p: linha 2", "equacao", "p: Fim."]);
+    expect(r.trazido.blocos[2]).toEqual({ tipo: "equacao", formula: "x = y", numeracao: "nenhuma" });
+    expect(r.trazido.conferencia.naoVeio.map((l) => l.rotulo)).toEqual(["Comentário"]);
     expect(r.trazido.conferencia.simples.map((l) => l.rotulo)).toEqual(["Bloco de código (entrou como parágrafos)"]);
   });
 

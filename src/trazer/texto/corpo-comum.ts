@@ -6,6 +6,7 @@
 // à tabela e à figura. Esta parte é a mesma nos dois, então mora aqui. O que é de cada formato (os estilos,
 // a numeração, os campos, as notas) fica no leitor dele.
 
+import { separarEquacoes } from "./equacoes";
 import { textoCorrido, type AvisoDeFora, type BlocoDeFora, type ItemDeFora, type PedacoDeFora } from "./forma";
 
 /** O papel do parágrafo no texto, já com o estilo e o que o parágrafo muda. */
@@ -149,7 +150,8 @@ type ListaEmMontagem = { bloco: ListaDeFora; pilha: Array<{ nivel: number; itens
  */
 export function montar(itens: ItemDoCorpo[], ganchos: GanchosDaMontagem): BlocoDeFora[] {
   // Os parágrafos vazios (o espaço feito com Enter) saem antes de tudo: não separam a legenda da figura.
-  const cheios = itens.filter((i) => i.tipo !== "paragrafo" || temConteudo(i.pedacos));
+  // O número da equação é um campo, como o da legenda: o parágrafo que só tem a equação e ele não é uma legenda.
+  const cheios = itens.filter((i) => i.tipo !== "paragrafo" || temConteudo(i.pedacos)).map((i) => (i.tipo === "paragrafo" && i.papel === "legenda" && separarEquacoes(i.pedacos).every((p) => "equacao" in p) ? { ...i, papel: "comum" as const } : i));
   const usados = new Set<number>();
   const ehIlustracao = (i: number) => cheios[i]?.tipo === "figura" || cheios[i]?.tipo === "tabela";
   const comPapel = (i: number, papel: Papel) => {

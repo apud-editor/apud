@@ -7,6 +7,7 @@
 
 import type { AvisoDeFora } from "./forma";
 import { comecoDoTexto } from "./forma";
+import { FormulasDoMarkdown } from "./formulas-no-markdown";
 import { AVISO_DO_SUMARIO_ESCRITO } from "./reconhecer";
 
 /** O começo do código das notas escritas na linha (`^[assim]`), que viram notas comuns do Markdown (16f-2). */
@@ -124,6 +125,8 @@ function caixasDoPandoc(texto: string, comObras: boolean): string {
 
 export interface FontePreparada {
   texto: string;
+  /** As fórmulas que saíram do texto, uma por marca (R27b). */
+  formulas: FormulasDoMarkdown;
   avisos: AvisoDeFora[];
 }
 
@@ -149,7 +152,10 @@ export function prepararAFonte(texto: string, opcoes: { comObras: boolean; prote
   const avisos: AvisoDeFora[] = [];
   const unico = texto.replace(/\r\n?/g, "\n");
   // As caixas `:::` primeiro, sobre o texto inteiro (uma caixa vale por vários parágrafos).
-  const comCaixas = foraDoCodigo(unico, (t) => caixasDoPandoc(t, opcoes.comObras));
+  // As fórmulas antes de tudo: o resto as estragaria. Nas anotações, elas são texto.
+  const formulas = new FormulasDoMarkdown();
+  const semFormulas = opcoes.anotacoes ? unico : foraDoCodigo(unico, (t) => formulas.tirar(t));
+  const comCaixas = foraDoCodigo(semFormulas, (t) => caixasDoPandoc(t, opcoes.comObras));
   const definicoes: string[] = [];
   const pronto = foraDoCodigo(comCaixas, (trecho) => {
     let t = trecho;
@@ -194,7 +200,7 @@ export function prepararAFonte(texto: string, opcoes: { comObras: boolean; prote
     return opcoes.proteger(t);
   });
   const notas = definicoes.map((d, k) => `[^${NOTA_NA_LINHA}${k + 1}]: ${opcoes.proteger(d)}`);
-  return { texto: notas.length ? `${pronto}\n\n${notas.join("\n\n")}\n` : pronto, avisos };
+  return { texto: notas.length ? `${pronto}\n\n${notas.join("\n\n")}\n` : pronto, formulas, avisos: [...formulas.avisos, ...avisos.map((a) => (a.detalhe ? { ...a, detalhe: formulas.devolver(a.detalhe) } : a))] };
 }
 
 /** O começo de um texto para dizer onde estava (re-exportado para o leitor). */
