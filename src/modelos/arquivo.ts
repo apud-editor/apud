@@ -859,6 +859,16 @@ export function copiaDaVersao58(copia: ModeloResolvido, emBranco: ModeloResolvid
   return comAsDoEmBranco(copia, emBranco, PROPRIEDADES_NOVAS_DA_R26B);
 }
 
+/** As opções das equações em linha própria (R27a-1, versão 60 do .apud). */
+export const PROPRIEDADES_NOVAS_DA_R27A: ReadonlyArray<readonly [string, string]> = [
+  "equação nova", "numeração", "forma do número", "lado do número", "alinhamento da equação", "na referência",
+].map((p) => ["equacoes", p] as const);
+
+/** A cópia de um trabalho até a versão 59, com as opções das equações no valor do Em branco: nada nele as usa, e as saídas são as mesmas. */
+export function copiaDaVersao59(copia: ModeloResolvido, emBranco: ModeloResolvido | undefined): ModeloResolvido {
+  return comAsDoEmBranco(copia, emBranco, PROPRIEDADES_NOVAS_DA_R27A);
+}
+
 /**
  * O espaço antes e depois do Texto (3n-2c, ideia 15). Até a 3n-2c, ele não
  * valia nos parágrafos do texto e chegava, por herança, à citação longa (no Em

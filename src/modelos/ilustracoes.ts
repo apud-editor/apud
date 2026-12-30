@@ -120,20 +120,24 @@ export const numeracaoPorCapitulo = (modelo: ModeloResolvido): boolean => valorE
 /** A espécie da figura ou tabela: "figura", "tabela", o nome que o modelo lista ("Fotografia") ou, nos arquivos antigos, "grafico" e "quadro". */
 export const especieDoBloco = (b: Figura | Tabela) => b.especie ?? (b.tipo === "tabela" ? "tabela" : "figura");
 
-/** O número de cada figura e tabela, na ordem do texto. */
-export function numerarIlustracoes(blocos: Bloco[], modelo: ModeloResolvido): NumeroDaIlustracao[] {
-  const r = rotulosDasIlustracoes(modelo);
-  const noModelo = modelo.traducao ? rotulosDasIlustracoes(modeloOriginal(modelo)) : undefined;
-  const porCapitulo = numeracaoPorCapitulo(modelo);
+export interface ContagemPorCapitulo {
+  /** Anda pelo texto: chamada em cada bloco, na ordem, antes de contar o que há nele. */
+  passar(b: Bloco): void;
+  /** O próximo número da contagem `chave`, dentro do capítulo de agora quando a numeração é por capítulo. */
+  proximo(chave: string): { numero: number; escrito: string };
+}
+
+/** A contagem das ilustrações e, à parte, das equações (R27a-1): em sequência ou, por capítulo, com o número da seção primária ou a letra do apêndice. */
+export function contagemPorCapitulo(modelo: ModeloResolvido, porCapitulo: boolean): ContagemPorCapitulo {
   const { forma: formaDoCapitulo } = formaDoNumeroDosTitulos(modelo);
   const contagem = new Map<string, number>();
-  const saida: NumeroDaIlustracao[] = [];
-  // Por capítulo: de que seção primária ou apêndice/anexo a ilustração é.
+  // De que seção primária ou apêndice/anexo o bloco é.
   let capitulo = 0;
   let parte: { tipo: "apendice" | "anexo"; letra: string } | undefined;
   const letras = { apendice: 0, anexo: 0 };
-  blocos.forEach((b, indice) => {
-    if (porCapitulo) {
+  return {
+    passar(b) {
+      if (!porCapitulo) return;
       if (b.tipo === "titulo" && !parte && b.nivel === 1 && b.trechos.some((t) => !("texto" in t) || t.texto.trim()) && numeraSozinho(modelo, 1, b.excecoes)) {
         capitulo++;
       } else if (b.tipo === "apendice" || b.tipo === "anexo") {
@@ -143,22 +147,37 @@ export function numerarIlustracoes(blocos: Bloco[], modelo: ModeloResolvido): Nu
         // referências pode sair ao fim de cada capítulo (R17c).
         parte = undefined;
       }
-    }
+    },
+    proximo(chave) {
+      // Cada capítulo e cada apêndice ou anexo tem a contagem dele, e quem volta a um capítulo continua a dele.
+      const daVez = porCapitulo ? `${parte ? `${parte.tipo} ${parte.letra}` : capitulo} ${chave}` : chave;
+      const numero = (contagem.get(daVez) ?? 0) + 1;
+      contagem.set(daVez, numero);
+      const prefixo = parte?.letra ?? (capitulo === 0 ? "0" : numeroNaForma(capitulo, formaDoCapitulo));
+      return { numero, escrito: porCapitulo ? `${prefixo}.${numero}` : String(numero) };
+    },
+  };
+}
+
+/** O número de cada figura e tabela, na ordem do texto. */
+export function numerarIlustracoes(blocos: Bloco[], modelo: ModeloResolvido): NumeroDaIlustracao[] {
+  const r = rotulosDasIlustracoes(modelo);
+  const noModelo = modelo.traducao ? rotulosDasIlustracoes(modeloOriginal(modelo)) : undefined;
+  const contagem = contagemPorCapitulo(modelo, numeracaoPorCapitulo(modelo));
+  const saida: NumeroDaIlustracao[] = [];
+  blocos.forEach((b, indice) => {
+    contagem.passar(b);
     if (b.tipo !== "figura" && b.tipo !== "tabela") return;
     const especie = especieDoBloco(b);
     const chave = r.chave(especie, b.tipo === "tabela");
-    // Cada capítulo e cada apêndice ou anexo tem a contagem dele, e quem volta a um capítulo continua a dele.
-    const daVez = porCapitulo ? `${parte ? `${parte.tipo} ${parte.letra}` : capitulo} ${chave}` : chave;
-    const numero = (contagem.get(daVez) ?? 0) + 1;
-    contagem.set(daVez, numero);
-    const prefixo = parte?.letra ?? (capitulo === 0 ? "0" : numeroNaForma(capitulo, formaDoCapitulo));
+    const { numero, escrito } = contagem.proximo(chave);
     saida.push({
       bloco: b,
       indice,
       rotulo: r.rotulo(chave),
       ...(noModelo ? { rotuloNoModelo: noModelo.rotulo(chave) } : {}),
       numero,
-      numeroEscrito: porCapitulo ? `${prefixo}.${numero}` : String(numero),
+      numeroEscrito: escrito,
       lista: chave === "tabela" ? "tabelas" : "ilustracoes",
     });
   });

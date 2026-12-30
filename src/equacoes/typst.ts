@@ -1,0 +1,579 @@
+import type { Papel } from "./catalogo";
+import { letraMatematica } from "./letras-matematicas";
+import type { FormulaLida, Indices, No, PedacoDoTexto } from "./ler";
+
+// Da árvore da fórmula para o código do Typst (R27a-1).
+//
+// Nada do que a pessoa escreve chega ao Typst sem proteção: cada sinal sai pelo número dele no Unicode (`\u{1d465}`), e cada
+// palavra, dentro de aspas, com as aspas e as barras dela protegidas. O resto do código é todo nosso.
+//
+// O espaço entre os sinais é o do LaTeX. O Typst tem a mesma ideia (cada sinal tem um papel, e o espaço vem do encontro de
+// dois), mas difere em alguns encontros: a fração ao lado do parêntese que cresce, a barra do módulo, o menos no começo.
+// Onde os dois discordam, o espaço sai escrito.
+
+/** O papel na conta, com os nomes do TeX. "inteiro" é o que está entre `\left` e `\right`, e as reticências. */
+type Classe = "ord" | "op" | "bin" | "rel" | "abre" | "fecha" | "pontua" | "inteiro";
+/** Os papéis do Typst. */
+type ClasseDoTypst = "normal" | "large" | "binary" | "relation" | "opening" | "closing" | "punctuation";
+
+/** O tamanho em que a parte sai: linha própria, frase, índice e índice do índice. */
+type Tamanho = 0 | 1 | 2 | 3;
+const FUNCAO_DO_TAMANHO = ["display", "inline", "script", "sscript"] as const;
+const menor = (t: Tamanho): Tamanho => (t < 2 ? 2 : 3);
+const daFracao = (t: Tamanho): Tamanho => (t === 0 ? 1 : menor(t));
+
+interface Jeito {
+  tamanho: Tamanho;
+  /** O título pode sair em maiúsculas: aqui cada letra vai sozinha, porque as palavras o Typst mudaria. */
+  titulo: boolean;
+}
+
+/** Uma peça pronta: o código, os papéis das duas pontas no TeX, e o que o Typst acha das duas. */
+interface Atomo {
+  codigo: string;
+  esq: Classe;
+  dir: Classe;
+  typst: ClasseDoTypst;
+}
+/** Um espaço pedido pela pessoa, em `em` e em pontos. */
+interface Vao {
+  em: number;
+  pt: number;
+}
+
+const DO_PAPEL: Record<Papel, [Classe, ClasseDoTypst]> = {
+  letra: ["ord", "normal"],
+  grande: ["op", "large"],
+  conta: ["bin", "binary"],
+  relacao: ["rel", "relation"],
+  abre: ["abre", "opening"],
+  fecha: ["fecha", "closing"],
+  pontuacao: ["pontua", "punctuation"],
+  reticencias: ["inteiro", "normal"],
+};
+
+/** O espaço entre dois papéis no TeX (tabela do capítulo 18 do TeXbook), em dezoito avos de `em`. O negativo some nos índices. */
+const ESPACO: Record<Classe, Partial<Record<Classe, number>>> = {
+  ord: { op: 3, bin: -4, rel: -5, inteiro: -3 },
+  op: { ord: 3, op: 3, rel: -5, inteiro: -3 },
+  bin: { ord: -4, op: -4, abre: -4, inteiro: -4 },
+  rel: { ord: -5, op: -5, abre: -5, inteiro: -5 },
+  abre: {},
+  fecha: { op: 3, bin: -4, rel: -5, inteiro: -3 },
+  pontua: { ord: -3, op: -3, rel: -3, abre: -3, fecha: -3, pontua: -3, inteiro: -3 },
+  inteiro: { ord: -3, op: 3, bin: -4, rel: -5, abre: -3, pontua: -3, inteiro: -3 },
+};
+function espacoDoTex(a: Classe, b: Classe, indice: boolean): number {
+  const e = ESPACO[a][b] ?? 0;
+  return e < 0 ? (indice ? 0 : -e) : e;
+}
+
+/** O que o Typst põe sozinho entre os dois, na mesma medida. */
+function espacoDoTypst(a: ClasseDoTypst, b: ClasseDoTypst, indice: boolean): number {
+  if (b === "punctuation") return 0;
+  if (a === "punctuation") return indice ? 0 : 3;
+  if (a === "opening" || b === "closing") return 0;
+  if (a === "relation" && b === "relation") return 0;
+  if (a === "relation" || b === "relation") return indice ? 0 : 5;
+  if (a === "binary" || b === "binary") return indice ? 0 : 4;
+  if (a === "large") return b === "opening" ? 0 : 3;
+  return b === "large" ? 3 : 0;
+}
+
+/** Um sinal, pelo número dele. */
+const sinal = (s: string): string => [...s].map((c) => `\\u{${(c.codePointAt(0) as number).toString(16)}}`).join("");
+/** Uma palavra entre aspas: só as aspas, a barra e os sinais de controle precisam de proteção. */
+const aspas = (s: string): string => `"${s.replace(/["\\]/g, "\\$&").replace(/\p{Cc}/gu, " ")}"`;
+const numeroDe = (n: number): string => String(Math.round(n * 1e4) / 1e4);
+const espaco = (em: number, pt = 0): string => `#h(${pt ? `${numeroDe(em)}em + ${numeroDe(pt)}pt` : `${numeroDe(em)}em`})`;
+const comClasse = (classe: ClasseDoTypst, codigo: string): string => `class("${classe}", ${codigo})`;
+
+const atomo = (codigo: string, classe: Classe, typst: ClasseDoTypst): Atomo => ({ codigo, esq: classe, dir: classe, typst });
+/** Uma peça feita de várias: o Typst a vê como uma letra só. */
+const composto = (codigo: string, classe: Classe = "ord"): Atomo => atomo(comClasse("normal", codigo), classe, "normal");
+
+/** Uma palavra em letra reta. No título, letra por letra. */
+function palavra(texto: string, jeito: Jeito): string {
+  if (!jeito.titulo) return aspas(texto);
+  return [...texto].map((c) => (/\s/.test(c) ? espaco(0.25) : `upright(${sinal(c)})`)).join("");
+}
+
+/** A barra que abre, a que fecha e a que fica no meio: pela vizinhança e pelas que já abriram no mesmo parêntese. */
+function papeisDasBarras(nos: readonly No[]): Map<No, "abre" | "fecha"> {
+  const papeis = new Map<No, "abre" | "fecha">();
+  const ehBarra = (n: No | undefined): n is Extract<No, { tipo: "sinal" }> => n?.tipo === "sinal" && n.papel === "letra";
+  const base = (n: No): No | undefined => (n.tipo === "indices" ? n.base : n);
+  const ehExclamacao = (n: No | undefined): boolean => n?.tipo === "sinal" && n.sinal === "!";
+  /** Uma lista por parêntese aberto: as barras abertas ali. */
+  const niveis: { abertas: string[] }[] = [{ abertas: [] }];
+  // Quantas barras ainda vêm no mesmo nível: a que está só, entre duas letras, não é módulo ("P(A|B)").
+  const faltam = new Map<No, number>();
+  const pilha: No[][] = [[]];
+  const papelDe = (n: No | undefined): string | undefined => (n?.tipo === "sinal" ? n.papel : n?.tipo === "delimitador" ? n.lado : undefined);
+  for (const no of nos) {
+    const b = base(no);
+    if (ehBarra(b)) pilha[pilha.length - 1].push(b);
+    else if (papelDe(b) === "abre") pilha.push([]);
+    else if (papelDe(b) === "fecha" && !ehExclamacao(b) && pilha.length > 1) (pilha.pop() as No[]).forEach((n, i, l) => faltam.set(n, l.length - 1 - i));
+  }
+  for (const nivel of pilha) nivel.forEach((n, i, l) => faltam.set(n, l.length - 1 - i));
+  let antes: No | undefined;
+  for (const [k, no] of nos.entries()) {
+    const b = base(no);
+    const nivel = niveis[niveis.length - 1];
+    if (ehBarra(b)) {
+      const papelAntes = antes && (papeis.get(antes) ?? papelDe(antes));
+      const depoisDeLetra = !!antes && !(papelAntes === "abre" || papelAntes === "conta" || papelAntes === "relacao" || papelAntes === "pontuacao" || papelAntes === "grande");
+      const aberta = nivel.abertas.lastIndexOf(b.sinal);
+      if (!depoisDeLetra) {
+        papeis.set(b, "abre");
+        nivel.abertas.push(b.sinal);
+      } else if (aberta >= 0) {
+        papeis.set(b, "fecha");
+        nivel.abertas.splice(aberta, 1);
+      } else if ((faltam.get(b) ?? 0) > 0 && no === b) {
+        // Depois de uma letra, a barra abre outro módulo ("2|x|"), a não ser que venha uma conta em seguida ("|a|b|+").
+        const papelDepois = papelDe(base(nos.slice(k + 1).find((n) => n.tipo !== "espaco" && n.tipo !== "espacoMedido") ?? { tipo: "sinal", sinal: ")", papel: "fecha" }));
+        if (papelDepois && papelDepois !== "abre" && papelDepois !== "letra" && papelDepois !== "grande") papeis.set(b, "fecha");
+        else {
+          papeis.set(b, "abre");
+          nivel.abertas.push(b.sinal);
+        }
+      }
+    } else if (papelDe(b) === "abre") niveis.push({ abertas: [] });
+    else if (papelDe(b) === "fecha" && !ehExclamacao(b) && niveis.length > 1) niveis.pop();
+    if (no.tipo !== "espaco" && no.tipo !== "espacoMedido" && no.tipo !== "tamanho") antes = b ?? no;
+  }
+  return papeis;
+}
+
+/** Uma lista de peças. `antes` e `depois`: o que há fora dela, para o "=" que começa ou acaba uma célula. */
+function lista(nos: readonly No[], jeito: Jeito, vizinhos: { antes?: Classe; depois?: Classe } = {}): Atomo & { vazia: boolean } {
+  const barras = papeisDasBarras(nos);
+  const pecas: (Atomo | Vao)[] = [];
+  let i = 0;
+  for (; i < nos.length; i++) {
+    const no = nos[i];
+    if (no.tipo === "espaco") pecas.push({ em: no.em, pt: 0 });
+    else if (no.tipo === "espacoMedido") pecas.push({ em: 0, pt: no.pt });
+    else if (no.tipo === "tamanho") {
+      // Vale até o fim do grupo: o resto vai para dentro do tamanho novo.
+      const tamanho: Tamanho = no.como === "grande" ? 0 : no.como === "linha" ? 1 : 2;
+      const resto = lista(nos.slice(i + 1), { ...jeito, tamanho });
+      if (!resto.vazia) pecas.push({ codigo: comClasse("normal", `${FUNCAO_DO_TAMANHO[tamanho]}(${resto.codigo})`), esq: resto.esq, dir: resto.dir, typst: "normal" });
+      break;
+    } else if (retaSolta(no)) {
+      // As letras retas seguidas (`\mathrm{eV}`) formam uma palavra.
+      let j = i;
+      let texto = "";
+      while (j < nos.length && retaSolta(nos[j])) texto += conteudoReto(nos[j++]);
+      i = j - 1;
+      pecas.push(atomo(palavra(texto, jeito), "ord", "normal"));
+    } else pecas.push(peca(no, jeito, barras));
+  }
+  // O "+" sem nada para somar de um dos lados não é conta: "-x", "(+1)".
+  const ehVao = (p: Atomo | Vao): p is Vao => "pt" in p;
+  const atomos = pecas.filter((p): p is Atomo => !ehVao(p));
+  atomos.forEach((a, k) => {
+    if (a.esq !== "bin") return;
+    const antes = k ? atomos[k - 1].dir : (vizinhos.antes ?? "abre");
+    const depois = k + 1 < atomos.length ? atomos[k + 1].esq : (vizinhos.depois ?? "fecha");
+    if (["bin", "op", "rel", "abre", "pontua"].includes(antes) || ["rel", "fecha", "pontua"].includes(depois)) {
+      a.codigo = comClasse("normal", a.codigo);
+      a.esq = a.dir = "ord";
+      a.typst = "normal";
+    }
+  });
+  const indice = jeito.tamanho >= 2;
+  let codigo = "";
+  let ultimo: Atomo | null = null;
+  let vao: Vao | null = null;
+  /** O espaço até a peça seguinte. O escrito desliga o do Typst, e por isso leva os dois. */
+  const separar = (a: Classe | undefined, b: Classe | undefined, doTypst: number) => {
+    const certo = a && b ? espacoDoTex(a, b, indice) : 0;
+    if (vao) codigo += espaco(vao.em + certo / 18, vao.pt);
+    else if (certo !== doTypst) codigo += espaco(certo / 18);
+    vao = null;
+  };
+  for (const p of pecas) {
+    if (ehVao(p)) {
+      vao = vao ? { em: (vao as Vao).em + p.em, pt: (vao as Vao).pt + p.pt } : { ...p };
+      continue;
+    }
+    if (ultimo) separar(ultimo.dir, p.esq, espacoDoTypst(ultimo.typst, p.typst, indice));
+    else separar(vizinhos.antes, p.esq, 0);
+    codigo += p.codigo;
+    ultimo = p;
+  }
+  if (ultimo) separar((ultimo as Atomo).dir, vizinhos.depois, 0);
+  else if (vao) codigo += espaco((vao as Vao).em, (vao as Vao).pt);
+  return {
+    codigo: codigo || '""',
+    vazia: !codigo,
+    esq: atomos[0]?.esq ?? "ord",
+    dir: atomos[atomos.length - 1]?.dir ?? "ord",
+    typst: atomos.length === 1 && pecas.length === 1 ? atomos[0].typst : "normal",
+  };
+}
+
+const retaSolta = (no: No): boolean => (no.tipo === "letra" || no.tipo === "numero") && no.alfabeto === "reto" && !(no.tipo === "letra" && no.sinal && no.letra !== "-") && !(no.tipo === "letra" && /[^\p{L}-]/u.test(no.letra));
+const conteudoReto = (no: No): string => (no.tipo === "letra" ? no.letra : no.tipo === "numero" ? no.numero : "");
+
+/** O código de uma lista, para ficar dentro de outra peça. */
+const dentro = (nos: readonly No[], jeito: Jeito): string => lista(nos, jeito).codigo;
+const noTamanho = (tamanho: Tamanho, codigo: string): string => `${FUNCAO_DO_TAMANHO[tamanho]}(${codigo})`;
+
+function peca(no: No, jeito: Jeito, barras: Map<No, "abre" | "fecha">): Atomo {
+  switch (no.tipo) {
+    case "letra": {
+      const s = sinal(letraMatematica(no.letra, no.alfabeto));
+      if (no.sinal) return atomo(comClasse("normal", s), "ord", "normal");
+      return atomo(no.alfabeto === "reto" ? `upright(${s})` : s, "ord", "normal");
+    }
+    case "numero":
+      return atomo(aspas([...no.numero].map((c) => letraMatematica(c, no.alfabeto)).join("")), "ord", "normal");
+    case "sinal": {
+      const papel = barras.get(no) ?? no.papel;
+      const [classe, typst] = DO_PAPEL[papel];
+      if (no.sinal.length > 2) return atomo(comClasse(typst, palavra(no.sinal, jeito)), classe, typst);
+      let codigo = papel === "grande" ? sinal(no.sinal) : comClasse(typst, sinal(no.sinal));
+      if (no.forcado) codigo = `limits(${codigo})`;
+      else if (no.semLimites) codigo = `scripts(${codigo})`;
+      return atomo(codigo, classe, typst);
+    }
+    case "funcao": {
+      const so = no.nome.every((n) => (n.tipo === "letra" && (!n.sinal || n.letra === "-") && n.alfabeto === "reto") || (n.tipo === "numero" && n.alfabeto === "reto"));
+      const nome = so ? palavra(no.nome.map(conteudoReto).join(""), jeito) : dentro(no.nome, jeito);
+      const op = `op(${nome}, limits: #${no.limites})`;
+      return atomo(no.forcado ? `limits(${op})` : op, "op", "large");
+    }
+    case "grupo": {
+      const l = lista(no.nos, jeito);
+      if (l.typst === "normal" && no.nos.length === 1 && no.nos[0].tipo !== "tamanho") return { ...l, esq: "ord", dir: "ord" };
+      return composto(l.codigo);
+    }
+    case "texto":
+      return composto(no.pedacos.map((p) => pedaco(p, jeito)).join("") || '""');
+    case "indices":
+      return comIndices(no, jeito, barras);
+    case "fracao": {
+      const tamanho: Tamanho = no.tamanho === "grande" ? 0 : no.tamanho === "pequeno" ? 1 : jeito.tamanho;
+      const j = { ...jeito, tamanho: daFracao(tamanho) };
+      const codigo = `${no.combinacao ? "binom" : "frac"}(${dentro(no.cima, j)}, ${dentro(no.baixo, j)})`;
+      return composto(no.tamanho ? noTamanho(tamanho, codigo) : codigo);
+    }
+    case "raiz":
+      return composto(no.grau ? `root(${dentro(no.grau, { ...jeito, tamanho: 3 })}, ${dentro(no.dentro, jeito)})` : `sqrt(${dentro(no.dentro, jeito)})`);
+    case "acento":
+      // O pingo do "i" fica, como no LaTeX: quem não o quer escreve \imath.
+      return composto(`accent(${dentro(no.dentro, jeito)}, ${sinal(no.sinal)}, dotless: #false${no.largo ? "" : ", size: #0pt"})`);
+    case "traco":
+      return composto(`${no.onde === "cima" ? "overline" : "underline"}(${dentro(no.dentro, jeito)})`);
+    case "chave":
+      return composto(chave(no, [], jeito), "op");
+    case "seta": {
+      const j = { ...jeito, tamanho: menor(jeito.tamanho) };
+      const partes = [no.cima.length ? `, t: ${dentro(no.cima, j)}` : "", no.baixo.length ? `, b: ${dentro(no.baixo, j)}` : ""].join("");
+      return atomo(comClasse("relation", `attach(limits(stretch(${sinal(no.sinal)}, size: #(100% + 1.2em)))${partes})`), "rel", "relation");
+    }
+    case "empilhar": {
+      const base = lista(no.base, jeito);
+      const [classe, typst] = no.base.length === 1 ? [base.esq, base.typst] : (["ord", "normal"] as const);
+      const nota = dentro(no.nota, { ...jeito, tamanho: menor(jeito.tamanho) });
+      return atomo(comClasse(typst, `attach(limits(${base.codigo}), ${no.onde === "cima" ? "t" : "b"}: ${nota})`), classe, typst);
+    }
+    case "linhasDoLimite":
+      return composto(`mat(delim: #none, row-gap: #0.2em, ${no.linhas.map((l) => noTamanho(jeito.tamanho, dentro(l, jeito))).join("; ")})`);
+    case "riscar":
+      return composto(`cancel(${dentro(no.dentro, jeito)}${no.como === "desce" ? ", inverted: #true" : no.como === "xis" ? ", cross: #true" : ""})`);
+    case "caixa":
+      return composto(`#apud-formula-caixa($${noTamanho(jeito.tamanho, dentro(no.dentro, jeito))}$)`);
+    case "esconder": {
+      const conteudo = noTamanho(jeito.tamanho, dentro(no.dentro, jeito));
+      if (no.largura && no.altura) return composto(`#hide($${conteudo}$)`);
+      return composto(`#box(${no.largura ? "height" : "width"}: 0pt, hide($${conteudo}$))`);
+    }
+    case "papel": {
+      const [classe, typst] = DO_PAPEL[no.papel];
+      const codigo = dentro(no.dentro, jeito);
+      if (no.papel === "grande") return atomo(`op(${codigo}, limits: #${!no.semLimites})`, classe, typst);
+      return atomo(comClasse(typst, codigo), classe, typst);
+    }
+    case "negar": {
+      const base = lista([no.dentro], jeito);
+      return atomo(comClasse(base.typst, `cancel(${base.codigo})`), base.esq, base.typst);
+    }
+    case "cerca": {
+      const ponta = (s: string, classe: ClasseDoTypst) => (s ? comClasse(classe, sinal(s)) : "#h(0pt)");
+      const miolo = no.partes.map((p, k) => (k ? `mid(${comClasse("normal", sinal(no.meios[k - 1]))})` : "") + dentro(p, jeito)).join("");
+      return composto(`lr(${ponta(no.abre, "opening")}${miolo}${ponta(no.fecha, "closing")})`, "inteiro");
+    }
+    case "delimitador": {
+      const [classe, typst] = DO_PAPEL[no.lado];
+      return atomo(comClasse(typst, `stretch(${sinal(no.sinal)}, size: #${no.em}em)`), classe, typst);
+    }
+    case "matriz":
+      return matriz(no, jeito);
+    case "casos": {
+      const tamanho: Tamanho = no.grande ? 0 : 1;
+      const linhas = tabela(no.linhas, { ...jeito, tamanho }, { altura: 1.01, fundo: 0.43 });
+      return composto(`mat(delim: #${no.lado === "abre" ? '("{", none)' : '(none, "}")'}, align: #left, column-gap: #1em, row-gap: #0.05em, ${linhas})`, "inteiro");
+    }
+    case "contas":
+      return composto(`mat(delim: #none, column-gap: #0pt, row-gap: #0.3em, ${contas(no.linhas, no.alinhada, jeito)})`);
+    case "modulo": {
+      const antes = espaco(jeito.tamanho === 0 ? 1 : 8 / 18);
+      const mod = `${palavra("mod", jeito)}${espaco(6 / 18)}${dentro(no.dentro, jeito)}`;
+      return composto(antes + (no.comParenteses ? `${sinal("(")}${mod}${sinal(")")}` : mod));
+    }
+    case "espaco":
+      return composto(espaco(no.em));
+    case "espacoMedido":
+      return composto(espaco(0, no.pt));
+    case "tamanho":
+      return composto('""');
+  }
+}
+
+/** Um pedaço de `\text{…}`, na letra do trabalho; no título, na letra da matemática (ver `Jeito`). */
+function pedaco(p: PedacoDoTexto, jeito: Jeito): string {
+  if ("espaco" in p) return espaco(p.espaco);
+  if ("formula" in p) return noTamanho(jeito.tamanho === 0 ? 1 : jeito.tamanho, dentro(p.formula, { ...jeito, tamanho: jeito.tamanho === 0 ? 1 : jeito.tamanho }));
+  if (jeito.titulo) {
+    const alfabeto = p.letra ? p.letra : p.negrito && p.italico ? "negritoItalico" : p.negrito ? "negrito" : p.italico ? "italico" : "reto";
+    return [...p.texto].map((c) => (/\s/.test(c) ? espaco(0.25) : alfabeto === "reto" ? `upright(${sinal(c)})` : sinal(letraMatematica(c, alfabeto)))).join("");
+  }
+  const jeitos = [p.negrito ? ", negrito: true" : "", p.italico ? ", italico: true" : "", p.letra ? `, letra: "${p.letra}"` : ""].join("");
+  return `#apud-formula-texto(${aspas(p.texto)}${jeitos})`;
+}
+
+/** `\underbrace{…}_{…}`: o que está do lado da chave é a nota dela. */
+function chave(no: Extract<No, { tipo: "chave" }>, nota: readonly No[], jeito: Jeito): string {
+  const funcao = { "⏞": "overbrace", "⏟": "underbrace", "⎴": "overbracket", "⎵": "underbracket" }[no.sinal] as string;
+  return `${funcao}(${dentro(no.dentro, jeito)}${nota.length ? `, ${dentro(nota, { ...jeito, tamanho: menor(jeito.tamanho) })}` : ""})`;
+}
+
+function comIndices(no: Indices, jeito: Jeito, barras: Map<No, "abre" | "fecha">): Atomo {
+  const j = { ...jeito, tamanho: menor(jeito.tamanho) };
+  let { sobe, desce } = no;
+  let base: Atomo;
+  if (no.base?.tipo === "chave") {
+    const nota = no.base.onde === "cima" ? sobe : desce;
+    base = composto(chave(no.base, nota ?? [], jeito), "op");
+    if (no.base.onde === "cima") sobe = undefined;
+    else desce = undefined;
+  } else base = no.base ? peca(no.base, jeito, barras) : atomo('""', "ord", "normal");
+  const cima = (no.linhas ? `primes(#${no.linhas})` : "") + (sobe ? dentro(sobe, j) : "");
+  const partes = [cima ? `, t: ${cima}` : "", desce ? `, b: ${dentro(desce, j)}` : ""].join("");
+  if (!partes) return base;
+  return { ...base, codigo: `attach(${base.codigo}${partes})` };
+}
+
+/** A altura de uma linha, para as de letras baixas não ficarem coladas (o `\strut` do LaTeX). */
+interface Escora {
+  altura: number;
+  fundo: number;
+}
+const escora = (e: Escora): string => `#box(width: 0pt, height: ${numeroDe(e.altura + e.fundo)}em, baseline: ${e.fundo}em)`;
+
+function tabela(linhas: readonly No[][][], jeito: Jeito, e: Escora, lados?: readonly ("l" | "c" | "r")[], beirada = { esq: false, dir: false }): string {
+  const colunas = Math.max(...linhas.map((l) => l.length), 1);
+  return linhas
+    .map((l) =>
+      Array.from({ length: colunas }, (_, k) => {
+        const folga = (sim: boolean) => (sim ? espaco(0.4) : "");
+        const celula = folga(beirada.esq && !k) + noTamanho(jeito.tamanho, dentro(l[k] ?? [], jeito) + (k ? "" : escora(e))) + folga(beirada.dir && k === colunas - 1);
+        const lado = lados?.[k] ?? "c";
+        return lado === "l" ? `&${celula}` : lado === "r" ? `${celula}&` : celula;
+      }).join(", "),
+    )
+    .join("; ");
+}
+
+function matriz(no: Extract<No, { tipo: "matriz" }>, jeito: Jeito): Atomo {
+  const tamanho: Tamanho = no.pequena ? 2 : jeito.tamanho >= 2 ? jeito.tamanho : 1;
+  const total = no.linhas.length;
+  const colunas = Math.max(...no.linhas.map((l) => l.length), 1);
+  const tracos = no.tracos ?? [];
+  const filetes = no.filetes ?? [];
+  // O traço da beirada é a borda; o do meio, o da matriz aumentada.
+  let [abre, fecha] = no.borda;
+  if (tracos.includes(0)) abre ||= "|";
+  if (tracos.some((t) => t >= colunas)) fecha ||= "|";
+  const meio = [...new Set(tracos.filter((t) => t > 0 && t < colunas))];
+  const entre = [...new Set(filetes.filter((f) => f > 0 && f < total))];
+  const aumento = [entre.length ? `hline: (${entre.join(", ")},)` : "", meio.length ? `vline: (${meio.join(", ")},)` : ""].filter(Boolean).join(", ");
+  const ponta = (s: string) => (s ? aspas(s) : "none");
+  const delim = abre || fecha ? `(${ponta(abre)}, ${ponta(fecha)})` : "none";
+  const corpo = tabela(no.linhas, { ...jeito, tamanho }, no.pequena ? { altura: 0.7, fundo: 0.2 } : { altura: 0.76, fundo: 0.3 }, no.colunas, { esq: tracos.includes(0), dir: tracos.some((t) => t >= colunas) });
+  let codigo = `mat(delim: #${delim}, column-gap: #${no.pequena ? "0.5em" : "1em"}, row-gap: #0.2em${aumento ? `, augment: #(${aumento}, stroke: 0.4pt)` : ""}, ${corpo})`;
+  if (filetes.includes(0)) codigo = `overline(${codigo})`;
+  if (filetes.includes(total)) codigo = `underline(${codigo})`;
+  return composto(codigo, no.borda[0] ? "inteiro" : "ord");
+}
+
+/** As linhas de `aligned` dentro de outra coisa: a coluna à direita encosta na seguinte, e o "=" fica alinhado. */
+function contas(linhas: readonly No[][][], alinhada: boolean, jeito: Jeito): string {
+  const j: Jeito = { ...jeito, tamanho: jeito.tamanho === 1 ? 0 : jeito.tamanho };
+  const colunas = Math.max(...linhas.map((l) => l.length), 1);
+  return linhas
+    .map((l) =>
+      Array.from({ length: colunas }, (_, k) => {
+        const celula = noTamanho(j.tamanho, codigoDaCelula(l[k] ?? [], k, alinhada, j) + (k ? "" : escora({ altura: 0.84, fundo: 0.36 })));
+        return !alinhada ? celula : k % 2 ? `&${celula}` : `${k ? espaco(2) : ""}${celula}&`;
+      }).join(", "),
+    )
+    .join("; ");
+}
+
+/** Uma célula de uma conta alinhada: o "=" da ponta leva o espaço de quem tem vizinho. */
+function codigoDaCelula(nos: readonly No[], coluna: number, alinhada: boolean, jeito: Jeito): string {
+  if (!alinhada || !nos.length) return dentro(nos, jeito);
+  return lista(nos, jeito, coluna % 2 ? { antes: "ord" } : { depois: "ord" }).codigo;
+}
+
+/** Os nós da fórmula inteira: as várias linhas, dentro da frase, viram um bloco delas. */
+export function nosDaFormula(formula: FormulaLida): No[] {
+  const { linhas } = formula;
+  return linhas.length === 1 && linhas[0].celulas.length === 1 ? linhas[0].celulas[0] : [{ tipo: "contas", alinhada: formula.alinhada, linhas: linhas.map((l) => l.celulas) }];
+}
+
+/** A fórmula na frase, sem os cifrões. */
+export function formulaNaFrase(formula: FormulaLida, titulo = false): string {
+  return dentro(nosDaFormula(formula), { tamanho: 1, titulo });
+}
+
+/** Uma célula de uma linha da equação em linha própria, sem os cifrões. */
+export function celulaDaEquacao(nos: readonly No[], coluna: number, alinhada: boolean): string {
+  return `display(${codigoDaCelula(nos, coluna, alinhada, { tamanho: 0, titulo: false })})`;
+}
+
+/** O código da fórmula que não se entende, para sair como está: em letra de largura fixa, podendo quebrar a linha entre os pedaços. */
+export const codigoComoTexto = (codigo: string): string => {
+  const pedacos = codigo.replace(/\s+/g, " ").trim().match(/[^\\{}&=+,\s]*[\\{}&=+,\s]?/gu) ?? [];
+  return `#apud-formula-codigo(${pedacos.filter(Boolean).map(aspas).join(" + sym.zws + ")})`;
+};
+
+/** O mesmo num título, que pode sair todo em maiúsculas: sinal por sinal, para as letras do código não mudarem. */
+export const codigoNoTitulo = (codigo: string): string =>
+  `$${[...codigo.replace(/\s+/g, " ").trim()].map((c) => (c === " " ? espaco(0.5) : `upright(${sinal(letraMatematica(c, "maquina"))})`)).join("")}$`;
+
+/** A letra de largura fixa: a do código que não se entende e a do `\texttt`. Vem com as de matemática, e só com elas. */
+export const LETRA_DE_CODIGO = "Latin Modern Mono";
+/** As duas letras de matemática. A outra entra atrás: a Latin Modern Math não tem todas as letras (a caligráfica minúscula, a estrela). */
+export const LETRAS_DE_MATEMATICA = ["STIX Two Math", "Latin Modern Math"] as const;
+
+/** O que o código das equações precisa saber do trabalho. */
+export interface AjudasDasEquacoes {
+  /** A letra do texto, já como código do Typst. */
+  fonte: string;
+  /** A letra de matemática que combina com ela. */
+  matematica: (typeof LETRAS_DE_MATEMATICA)[number];
+  /** O espaço antes e depois da equação em linha própria. */
+  fora: string;
+  numeroNaEsquerda: boolean;
+  aEsquerda: boolean;
+}
+
+/** As ajudas da fórmula na frase, que a equação em linha própria também usa. Só entram no trabalho que tem fórmula. */
+export function ajudasDaFormula({ fonte, matematica }: Pick<AjudasDasEquacoes, "fonte" | "matematica">): string[] {
+  const letras = [matematica, ...LETRAS_DE_MATEMATICA.filter((l) => l !== matematica)].map((l) => `"${l}"`).join(", ");
+  return [
+    // O negrito do título e o itálico da legenda não chegam à fórmula: mudariam o sentido dela.
+    `#show math.equation: set text(font: (${letras}), weight: "regular", style: "normal")`,
+    `#let apud-formula-texto(corpo, negrito: false, italico: false, letra: none) = text(font: if letra == "maquina" { "${LETRA_DE_CODIGO}" } else if letra == "semSerifa" { "Liberation Sans" } else { ${fonte} }, weight: if negrito { "bold" } else { "regular" }, style: if italico { "italic" } else { "normal" }, corpo)`,
+    `#let apud-formula-caixa(corpo) = box(stroke: 0.4pt, inset: 0.3em, text(top-edge: "bounds", bottom-edge: "bounds", corpo))`,
+    `#let apud-formula(codigo, corpo) = math.equation(block: false, alt: codigo, corpo.body)`,
+    `#let apud-formula-codigo(codigo) = text(font: "${LETRA_DE_CODIGO}", weight: "regular", style: "normal", hyphenate: false, codigo)`,
+  ];
+}
+
+/**
+ * A equação em linha própria. Cada linha dela é uma linha de texto que não se parte, com as células no lugar que o alinhamento
+ * pede; entre duas linhas, a página pode acabar.
+ *
+ * - A equação fica no centro da largura toda, como no LaTeX. Se o número encostaria nela, ela anda para o lado; se nem assim os
+ *   dois cabem, o número desce para baixo dela; e se nem sozinha ela cabe, encolhe até caber e deixa a marca do aviso.
+ * - O número só do conjunto fica no meio da altura. Quando a equação passa de uma página (ou coluna) para a outra, na última linha:
+ *   ele é escrito a partir dela e sobe até o meio só quando a primeira está na mesma coluna.
+ */
+export function ajudaDaEquacao({ fora, numeroNaEsquerda, aEsquerda }: AjudasDasEquacoes): string {
+  const lado = numeroNaEsquerda ? "left" : "right";
+  return String.raw`#let apud-equacao(marca, linhas, numero: none, alinhada: true, bloco: 0) = block(width: 100%, above: ${fora}, below: ${fora}, breakable: true, {
+  set par(first-line-indent: 0pt, hanging-indent: 0pt, justify: false, leading: 0pt, spacing: 0pt)
+  set align(left)
+  set text(hyphenate: false)
+  layout(tamanho => {
+    let cabe = tamanho.width
+    // Numa linha só, o número do conjunto é o dela.
+    let (linhas, numero) = if linhas.len() == 1 and numero != none { (((..linhas.first(), numero: numero),), none) } else { (linhas, numero) }
+    let folga = 1em.to-absolute()
+    let entre = 0.25em.to-absolute()
+    // A largura de cada célula, a de cada coluna e onde cada linha começa e acaba.
+    let medidas = linhas.map(l => l.celulas.map(c => measure(c).width))
+    let colunas = ()
+    for m in medidas { for (i, x) in m.enumerate() { if i < colunas.len() { colunas.at(i) = calc.max(colunas.at(i), x) } else { colunas.push(x) } } }
+    let total = colunas.sum(default: 0pt)
+    let vaos = medidas.map(m => m.enumerate().map(((i, x)) => {
+      let antes = if i > 0 and calc.even(i - 1) { 0pt } else if i > 0 { colunas.at(i - 1) - m.at(i - 1) } else { 0pt }
+      let meu = if not alinhada { if ${aEsquerda} { 0pt } else { (total - x) / 2 } } else if calc.even(i) { colunas.at(i) - x } else { 0pt }
+      antes + meu
+    }))
+    let larguras = medidas.zip(vaos).map(((m, v)) => m.sum(default: 0pt) + v.sum(default: 0pt))
+    let escala = if total > cabe { cabe / total } else { 1 }
+    let dos-numeros = linhas.map(l => if l.numero == none { 0pt } else { measure(l.numero).width })
+    let do-conjunto = if numero == none { 0pt } else { measure(numero).width }
+    let coluna-do-numero = calc.max(do-conjunto, ..dos-numeros)
+    // Até onde vai o que tem número ao lado: a equação toda, ou só as linhas numeradas.
+    let com-numero = if numero != none { total } else { calc.max(0pt, ..larguras.zip(dos-numeros).map(((w, n)) => if n > 0pt { w } else { 0pt })) }
+    let recuo = ${aEsquerda ? "0pt" : "(cabe - total * escala) / 2"}
+    if coluna-do-numero > 0pt and escala == 1 {
+${
+  numeroNaEsquerda
+    ? `      if total + coluna-do-numero + folga <= cabe and recuo < coluna-do-numero + folga { recuo = ${aEsquerda ? "coluna-do-numero + folga" : "coluna-do-numero + (cabe - coluna-do-numero - total) / 2"} }`
+    : `      if com-numero + coluna-do-numero + folga <= cabe and recuo + com-numero + coluna-do-numero + folga > cabe { recuo = calc.max(0pt, calc.min(cabe - total, (cabe - coluna-do-numero - com-numero) / 2)) }`
+}
+    }
+    let ao-lado(w, n) = escala == 1 and ${numeroNaEsquerda ? "recuo >= n + folga" : "recuo + w + folga + n <= cabe + 0.01pt"}
+    let conjunto-ao-lado = numero != none and ao-lado(total, do-conjunto)
+    if escala < 1 [#metadata(bloco) <apud-equacao-larga>]
+    // O número não é uma linha do texto: a numeração das linhas não o conta.
+    let sozinho(n) = { set par.line(numbering: none); n }
+    let embaixo(n) = block(width: 100%, above: entre, below: 0pt, breakable: false, align(${lado}, n))
+    for (k, l) in linhas.enumerate() {
+      let ultima = k == linhas.len() - 1
+      let formula = box(width: larguras.at(k) + 0.01pt, math.equation(block: false, alt: l.codigo, {
+        for (i, c) in l.celulas.enumerate() { h(vaos.at(k).at(i)); c.body }
+      }))
+      if escala < 1 { formula = box(scale(x: escala * 100%, y: escala * 100%, origin: bottom + left, reflow: true, formula)) }
+      let n = l.numero
+      let junto = n != none and ao-lado(larguras.at(k), dos-numeros.at(k))
+      let desce = (n != none and not junto) or (ultima and numero != none and not conjunto-ao-lado)
+      let no-conjunto = ultima and conjunto-ao-lado
+      // A haste dá a cada linha a altura de uma linha de texto, como o LaTeX faz.
+      let conteudo = { box(width: 0pt, height: 1.2em, baseline: 0.36em); formula }
+      let altura = measure(conteudo).height
+      // Se a equação toda está na mesma coluna: a primeira linha dela e esta.
+      let juntas(resultado) = context {
+        let primeira = query(label(marca + "-0")).first().location().position()
+        let aqui = query(label(marca + "-" + str(k))).first().location().position()
+        resultado(primeira.page == aqui.page and calc.abs(primeira.x - aqui.x) < 1pt, aqui.y - primeira.y)
+      }
+      // O número que a linha leva: o dela ou, se a equação se partiu, o do conjunto.
+      let da-linha = if junto { n } else if no-conjunto { juntas((sim, _) => if not sim { sozinho(numero) }) }
+      let espaco-dele = if junto { dos-numeros.at(k) } else if no-conjunto { do-conjunto } else { 0pt }
+      block(width: 100%, above: if k == 0 { 0pt } else { entre }, below: 0pt, breakable: false, sticky: desce, {
+        place(top + left)[#metadata(k)#label(marca + "-" + str(k))]
+        if no-conjunto {
+          juntas((sim, caminho) => if sim { sozinho(place(top + ${lado}, dy: (altura - caminho) / 2 - 0.55em, numero)) })
+        }
+        ${numeroNaEsquerda ? "if da-linha != none { box(width: espaco-dele, da-linha); h(recuo - espaco-dele) } else { h(recuo) }" : "h(recuo)"}
+        conteudo
+        ${numeroNaEsquerda ? "" : "if da-linha != none { h(1fr); box(width: espaco-dele, da-linha) }"}
+      })
+      if n != none and not junto { embaixo(n) }
+      if ultima and numero != none and not conjunto-ao-lado { embaixo(numero) }
+    }
+  })
+})`;
+}

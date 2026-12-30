@@ -53,6 +53,7 @@ import {
   ehCitacao,
   ehNota,
   ehParteDepoisDoTexto,
+  ehFormula,
   ehReferenciaCruzada,
   ehTexto,
   type Epigrafe,
@@ -81,6 +82,8 @@ import {
   termosEmOrdem,
   textosDosBlocos,
   type ReferenciaCruzada,
+  type TrechoDeFormula,
+  type Equacao,
   type TipoDeTrabalho,
   type NivelDeTitulo,
   type Tabela,
@@ -120,7 +123,7 @@ import type { FormaDaCitacaoLonga } from "../forma/citacoes";
 import type { FormaDaLegenda, FormaDasIlustracoes, FormaDaTabela } from "../forma/ilustracoes";
 import { formaDeitada } from "../forma/pagina-deitada";
 import type { FormaDaLista } from "../forma/listas";
-import { nomeNoTypst } from "../forma/letras";
+import { LATIN_MODERN, letraDoApud, nomeNoTypst } from "../forma/letras";
 import type { FormaDasNotas } from "../forma/notas";
 import type { FormaDaBanca, FormaDaNotaDoAutor } from "../forma/folhas";
 import { avisoDoBlocoQueNaoSai, BLOCOS_DO_TYPST, type AvisoDoConversor } from "../forma/blocos";
@@ -142,6 +145,10 @@ import {
   type NumeroDaIlustracao,
 } from "../modelos/ilustracoes";
 import { alvosDoTrabalho, semOAlvo } from "../modelos/alvos";
+import { formaDasEquacoes, numerarEquacoes, numeroNaEquacao, type FormaDasEquacoes, type NumeroDaEquacao } from "../modelos/equacoes";
+import { formulaVazia, lerFormula, semCifroes } from "../equacoes/ler";
+import { formulaEmTexto } from "../equacoes/texto";
+import { ajudaDaEquacao, ajudasDaFormula, celulaDaEquacao, codigoComoTexto, codigoNoTitulo, formulaNaFrase } from "../equacoes/typst";
 import { arranjoDasPartes, proporcao, type ArranjoDasPartes } from "../forma/figura-com-partes";
 import { letraNaFigura } from "../modelos/partes-da-figura";
 import { letrasDasPartes, type LetraDaParte } from "../documento/partes";
@@ -339,6 +346,9 @@ interface Medidas {
   notasComExcecao: Map<NotaDeRodape, string>;
   /** O número de cada figura e tabela, na ordem do texto (modelos/ilustracoes.ts, a mesma conta do editor). */
   numeros: Map<Bloco, NumeroDaIlustracao>;
+  /** O número de cada equação em linha própria e a marca dela (R27a-1). */
+  equacoes: Map<Bloco, NumeroDaEquacao & { marca: string }>;
+  formaDasEquacoes: FormaDasEquacoes;
   /** O nome da marca de cada tabela, sem repetir (`marcasDasTabelas`). */
   marcasDasTabelas: Map<Bloco, string>;
   /**
@@ -444,6 +454,8 @@ export function documentoParaTypst(doc: Documento, modeloDoTrabalho: ModeloResol
   const doTexto = textoDe(doc);
   // Figuras e tabelas: o número de cada uma, na ordem do texto (etapa 3g). Uma lista sem nada não sai.
   const numeros = numerarIlustracoes(doTexto, modelo);
+  // As equações em linha própria (R27a-1): o número e a marca de cada uma.
+  const equacoes = new Map(numerarEquacoes(doTexto, modelo).map((n, k) => [n.bloco as Bloco, { ...n, marca: `apud-equacao-${k + 1}` }]));
   const elementos = elementosQueSaem(doc, modelo);
   // ABNT: o número só aparece a partir da primeira folha do texto. APA: desde a página de título.
   const esconderAteOTexto = elementos.length > 0 && forma.pagina.numeroSoNoTexto;
@@ -561,6 +573,8 @@ export function documentoParaTypst(doc: Documento, modeloDoTrabalho: ModeloResol
     etiquetasDasSecoes: new Map([...alvos.secoesApontadas].map(([b, k]) => [b, comDestaque.get(b) ?? `apud-secao-${k}`])),
     notasComExcecao: notasComExcecao(doc),
     numeros: new Map(numeros.map((n) => [n.bloco, n])),
+    equacoes,
+    formaDasEquacoes: formaDasEquacoes(modelo),
     marcasDasTabelas: marcasDasTabelas(numeros),
     etiquetas,
     letras: letrasDasPartes(doTexto),
@@ -610,11 +624,14 @@ export function documentoParaTypst(doc: Documento, modeloDoTrabalho: ModeloResol
     notas: medidas.notasComExcecao,
     formaDasNotas,
     notasDeFim: { contagem: 0, numeros: new Map(), entradas: [] },
+    formulasDosTitulos: [],
     ...(doTexto.some((b) => b.tipo === "indice") ? { termos: etiquetasDoIndice(doTexto) } : {}),
     referencia: (r) => {
       const { texto: escrito, alvo } = alvos.daReferencia(r);
       const t = escaparTexto(escrito);
-      const etiqueta = alvo && (medidas.etiquetasDasSecoes.get(alvo.bloco) ?? etiquetas.get(alvo.bloco));
+      // A equação sem fórmula não sai e não tem marca. Cada linha da equação tem a sua.
+      const daEquacao = alvo && equacoes.get(alvo.bloco)?.marca;
+      const etiqueta = daEquacao ? `${daEquacao}-${alvo.equacao?.linha ?? 0}` : alvo && (medidas.etiquetasDasSecoes.get(alvo.bloco) ?? etiquetas.get(alvo.bloco));
       // Um link para a figura, a tabela ou o título (a etiqueta pode se repetir na tabela que passa de página: vale a primeira).
       return etiqueta ? `#context link(query(<${etiqueta}>).first().location())[${t}]` : t;
     },
@@ -798,6 +815,16 @@ export function documentoParaTypst(doc: Documento, modeloDoTrabalho: ModeloResol
     linhas.splice(depoisDasRegrasDoTexto, 0, ...REGRAS_DO_SUBLINHADO, ...(usa(SUBLINHADO_BAIXO) ? [REGRA_DO_SUBLINHADO_BAIXO] : []));
   }
   if (usa(SUBSCRITO)) linhas.splice(depoisDasRegrasDoTexto, 0, REGRA_DO_SUBSCRITO);
+  // R27a-1: as letras de matemática e as ajudas só entram no trabalho que tem fórmula (o motor carrega as letras por elas).
+  if (equacoes.size || linhas.some((x) => x.includes("apud-formula"))) {
+    const ajudas = {
+      fonte: fontes(fonte.familia),
+      matematica: letraDoApud(fonte.familia) === LATIN_MODERN ? ("Latin Modern Math" as const) : ("STIX Two Math" as const),
+      fora: `${entre} + ${FOLGA_DA_EQUACAO}`,
+      ...medidas.formaDasEquacoes,
+    };
+    linhas.splice(depoisDasRegrasDoTexto, 0, ...ajudasDaFormula(ajudas), ...(equacoes.size ? [ajudaDaEquacao(ajudas)] : []), ...escrita.formulasDosTitulos);
+  }
   return linhas.join("\n") + "\n";
 }
 
@@ -1812,7 +1839,7 @@ function listaDeIlustracoesParaTypst(qual: ListaDaIlustracao, m: Medidas, e: Esc
   const itens = [...m.numeros.values()].filter((n) => (qual === "tabelas" ? n.lista === "tabelas" : entraNaListaDeIlustracoes(n, especie)));
   const tituloDaLista = especie ? palavraNoIdioma(m.modelo, tituloDaListaDaEspecie(especie)) : qual === "tabelas" ? f.tituloDasTabelas : f.tituloDasIlustracoes;
   const prefixo = (n: NumeroDaIlustracao) => `[${escaparTexto(`${n.rotulo} ${n.numeroEscrito}`)}${escaparTexto(m.ilustracoes.separador)}]`;
-  const titulo = (n: NumeroDaIlustracao) => trechosParaTypst(n.bloco.titulo.filter(ehTexto), { ...e, termos: undefined });
+  const titulo = (n: NumeroDaIlustracao) => trechosParaTypst(n.bloco.titulo.filter((t) => ehTexto(t) || ehFormula(t)), { ...e, termos: undefined });
   return [
     rotuloDeSecao(tituloDaLista, m),
     `#{`,
@@ -2124,6 +2151,10 @@ interface Escrita {
   /** A numeração e o lugar das notas, e as notas de fim que ainda não saíram (14d-2). */
   formaDasNotas: FormaDasNotas;
   notasDeFim: NotasDeFim;
+  /** O trecho está num título (R27a-1): as maiúsculas e os marcadores do PDF pedem cuidado com a fórmula. */
+  noTitulo?: boolean;
+  /** Por fórmula de título, na ordem: a regra que a desenha no lugar do texto legível. */
+  formulasDosTitulos: string[];
 }
 
 /** As notas de fim (14d-2): o conversor as numera e junta até o fim do capítulo ou do trabalho. */
@@ -2254,7 +2285,7 @@ function blocoParaTypst(b: Bloco, m: Medidas, e: Escrita): string {
       const etiqueta = m.titulosComDestaque.get(b) ?? m.etiquetasDasSecoes.get(b);
       // Dentro de um apêndice ou anexo, o título não entra no sumário (etapa 3g); o do trabalho no começo do texto também não.
       const fora = m.dentroDeParte.has(b) || b === m.doComeco ? ", outlined: false" : "";
-      const titulo = `#heading(level: ${b.nivel}, numbering: ${numeracao}${fora})[${b === m.doComeco && soOTituloEscrito(b) ? m.tituloDoTrabalho : trechosParaTypst(semFinal ?? trechos, { ...e, semNota: true })}${fim}]${etiqueta ? ` <${etiqueta}>` : ""}`;
+      const titulo = `#heading(level: ${b.nivel}, numbering: ${numeracao}${fora})[${b === m.doComeco && soOTituloEscrito(b) ? m.tituloDoTrabalho : trechosParaTypst(semFinal ?? trechos, { ...e, semNota: true, noTitulo: true })}${fim}]${etiqueta ? ` <${etiqueta}>` : ""}`;
       // 3n-2b: os termos do índice do título deixam a marca depois do heading (dentro dele, o sumário a repetiria).
       const termos = e.termos ? [...marcasDosTermos(b.trechos, e.termos).values()].join("") : "";
       const regra = regraDoTituloComExcecao(b.nivel, b.excecoes, m);
@@ -2279,6 +2310,8 @@ function blocoParaTypst(b: Bloco, m: Medidas, e: Escrita): string {
       return b.paragrafos.some(temConteudo) ? citacaoLongaParaTypst(b, m, e) : "";
     case "figura":
       return nasDuasColunas(b, semPartir(figuraParaTypst(b, m, e), m), m);
+    case "equacao":
+      return equacaoParaTypst(b, m);
     case "tabela":
       return nasDuasColunas(b, semPartir(tabelaParaTypst(b, m, e), m), m);
     case "apendice":
@@ -2289,6 +2322,43 @@ function blocoParaTypst(b: Bloco, m: Medidas, e: Escrita): string {
     case "indice":
       return indiceParaTypst(b, m, e);
   }
+}
+
+/** O que a equação em linha própria tem de espaço em volta, além do que há entre dois parágrafos. */
+const FOLGA_DA_EQUACAO = "0.6em";
+
+/** A equação em linha própria (R27a-1; equacoes/typst.ts tem o desenho). A sem fórmula não sai, como um parágrafo vazio. */
+function equacaoParaTypst(b: Equacao, m: Medidas): string {
+  const n = m.equacoes.get(b);
+  if (!n) return "";
+  const comParenteses = (numero: string | undefined) => (numero === undefined ? "none" : `[${escaparTexto(numeroNaEquacao(numero, m.formaDasEquacoes))}]`);
+  const { formula } = n.leitura;
+  if (!formula) {
+    // O código, como a pessoa o escreveu, com o número que a equação já tinha.
+    const codigo = `[${codigoComoTexto(b.formula)}]`;
+    const naEsquerda = m.formaDasEquacoes.numeroNaEsquerda;
+    const celulas = n.numero === undefined ? [codigo] : naEsquerda ? [comParenteses(n.numero), codigo] : [codigo, comParenteses(n.numero)];
+    const colunas = n.numero === undefined ? "1" : naEsquerda ? "(auto, 1fr)" : "(1fr, auto)";
+    const fora = `${m.entre} + ${FOLGA_DA_EQUACAO}`;
+    return `#block(width: 100%, above: ${fora}, below: ${fora})[#metadata(none)#label("${n.marca}-0")#set par(justify: false, first-line-indent: 0pt); #grid(columns: ${colunas}, column-gutter: 1em, ${celulas.join(", ")})]\n`;
+  }
+  const { alinhada } = formula;
+  const linhas = formula.linhas.map((l, i) => `(codigo: ${texto(l.codigo)}, numero: ${comParenteses(n.linhas?.[i]?.numero)}, celulas: (${l.celulas.map((c, k) => `$${celulaDaEquacao(c, k, alinhada)}$, `).join("")}))`);
+  const doConjunto = n.linhas || n.numero === undefined ? "" : `, numero: ${comParenteses(n.numero)}`;
+  return `#apud-equacao(${texto(n.marca)}, (${linhas.map((l) => `${l}, `).join("")})${doConjunto}${alinhada ? "" : ", alinhada: false"}, bloco: ${n.indice})\n`;
+}
+
+/** A fórmula na frase (R27a-1): desenhada, ou o código dela quando o Apud não a entende. */
+function formulaParaTypst(t: TrechoDeFormula, e: Escrita): string {
+  if (formulaVazia(t.formula)) return "";
+  const { formula } = lerFormula(t.formula);
+  if (!e.noTitulo) return formula ? `#apud-formula(${texto(semCifroes(t.formula))}, $${formulaNaFrase(formula)}$)` : codigoComoTexto(t.formula);
+  // Num título, o que se escreve é o texto legível: os marcadores do PDF só aceitam texto. Uma regra põe a fórmula no lugar dele em
+  // todo canto em que o título aparece (o texto, o sumário, o cabeçalho). A letra dela volta ao tamanho do título: a do `raw` é menor.
+  const marca = `apud-formula-${e.formulasDosTitulos.length + 1}`;
+  const desenho = formula ? `apud-formula(${texto(semCifroes(t.formula))}, $${formulaNaFrase(formula, true)}$)` : codigoNoTitulo(t.formula);
+  e.formulasDosTitulos.push(`#show <${marca}>: it => text(size: 1.25em, ${desenho})`);
+  return `#[#raw(${texto(formulaEmTexto(t.formula))}) <${marca}>]`;
 }
 
 // ---------------------------------------------------------------------------
@@ -2320,7 +2390,7 @@ function parteParaTypst(b: ParteDepoisDoTexto, m: Medidas, e: Escrita): string {
   const { letra, quantas } = m.letras.get(b) ?? { letra: "A", quantas: 1 };
   const comLetra = quantas > 1 || f.letraQuandoHaUmSo;
   const rotulo = escaparTexto(`${f.rotulo}${comLetra ? ` ${letra}` : ""}`);
-  const titulo = temConteudo(b.trechos) ? trechosParaTypst(b.trechos, { ...e, semNota: true }) : "";
+  const titulo = temConteudo(b.trechos) ? trechosParaTypst(b.trechos, { ...e, semNota: true, noTitulo: true }) : "";
   const corpo = !titulo ? rotulo : f.tituloNaLinhaDeBaixo ? `${rotulo} \\ ${titulo}` : `${rotulo}${escaparTexto(f.separador)}${titulo}`;
   // R0c-11 (B-D18): os termos do índice do título deixam a marca depois dele, como os dos outros títulos (dentro, o
   // sumário a repetiria).
@@ -2813,7 +2883,7 @@ function finalDoTitulo(trechos: Trecho[], m: Medidas): string {
  */
 function tituloNaMesmaLinha(titulo: Titulo, paragrafo: Paragrafo, m: Medidas, e: Escrita): string {
   const { trechos } = numeroETexto(titulo, m);
-  const doTitulo = `${trechosParaTypst(trechos, { ...e, semNota: true })}${finalDoTitulo(trechos, m)}`;
+  const doTitulo = `${trechosParaTypst(trechos, { ...e, semNota: true, noTitulo: true })}${finalDoTitulo(trechos, m)}`;
   // Com exceção de destaque ou de maiúsculas, o destaque é o do título; senão, o do nível.
   const ex = titulo.excecoes;
   const nivel: FormaDoNivel = m.forma.titulos.doNivel(titulo.nivel, ex);
@@ -2835,7 +2905,7 @@ function tituloNaMesmaLinha(titulo: Titulo, paragrafo: Paragrafo, m: Medidas, e:
   // sumário com a página do parágrafo (como o Word, onde o título é um parágrafo de título com a marca escondida).
   const fora = m.dentroDeParte.has(titulo) ? ", outlined: false" : "";
   const noSumario = m.noSumario.has(titulo.nivel)
-    ? `#place(hide(heading(level: ${titulo.nivel}, numbering: none${fora})[${trechosParaTypst(semOFinal(trechos, m.finalNaMesmaLinha) ?? trechos, { ...e, semNota: true })}]))`
+    ? `#place(hide(heading(level: ${titulo.nivel}, numbering: none${fora})[${trechosParaTypst(semOFinal(trechos, m.finalNaMesmaLinha) ?? trechos, { ...e, semNota: true, noTitulo: true })}]))`
     : "";
   // R23: a referência cruzada leva ao título que se vê, e não ao escondido.
   const etiqueta = m.etiquetasDasSecoes.get(titulo);
@@ -2935,6 +3005,7 @@ function trechosParaTypst(trechos: Trecho[], e: Escrita): string {
         return notaParaTypst(numero, trechosParaTypst(t.nota.trechos, { ...e, naNota: true }), e, { propria: e.notas?.get(t.nota) });
       }
       if (ehReferenciaCruzada(t)) return e.referencia ? e.referencia(t.referenciaCruzada) : escaparTexto(semOAlvo(t.referenciaCruzada.alvo));
+      if (ehFormula(t)) return formulaParaTypst(t, e);
       return textoComMarcas(t) + (termos?.get(i) ?? "");
     });
   return comOsIdiomas(lista, partes);
