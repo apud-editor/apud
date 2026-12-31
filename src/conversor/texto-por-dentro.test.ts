@@ -269,4 +269,11 @@ describe("o texto justificado vai até a margem direita (R27k)", () => {
     const lugar = async (excecoes: Record<string, string>) => Math.round(linhaDoTexto(await lerPdf(montarNoModeloDaPessoa("abnt.txt", [], soParagrafos(["Alfa um.", excecoes]))), "Alfa").x);
     for (const alinhamento of ["centralizado", "à direita"]) expect(await lugar({ alinhamento, "espaço antes": "6 pt" })).toBe(await lugar({ alinhamento }));
   });
+
+  it("o recuo da primeira linha fica, com o espaço, a letra ou a entrelinha próprios, como no Word", async () => {
+    const comeco = async (excecoes?: Record<string, string>) => linhaDoTexto(await lerPdf(montarNoModeloDaPessoa("abnt.txt", [], soParagrafos(excecoes ? [FRASE, excecoes] : FRASE))), "Alfa").x;
+    const comum = await comeco();
+    const casos: Record<string, string>[] = [{ "espaço antes": "6 pt" }, { "espaço depois": "6 pt" }, { tamanho: "11 pt" }, { tamanho: "14 pt" }, { entrelinha: "1" }, { "espaço antes": "6 pt", tamanho: "11 pt" }, { "espaço antes": "6 pt", tamanho: "14 pt" }, { "espaço antes": "6 pt", entrelinha: "1" }];
+    for (const c of casos) expect([JSON.stringify(c), Math.round(await comeco(c))]).toEqual([JSON.stringify(c), Math.round(comum)]);
+  });
 });

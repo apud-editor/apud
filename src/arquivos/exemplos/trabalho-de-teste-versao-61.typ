@@ -395,6 +395,7 @@ Aos colegas de estágio e à equipe do serviço\, que abriram as portas para est
 
 #block(above: 0.575em, below: 0.575em + 6pt, width: 100%)[
 #text(lang: "fr")[le soin] e #text(lang: "pt", region: "BR")[a nota]#footnote[#text(lang: "en")[#emph[care]]]Este trabalho#metadata(none)<apud-termo-0-0> existe para testar o Apud\. Cada parte usa um elemento diferente do programa\: títulos de cinco níveis\, listas\, notas de rodapé\, figuras\, quadros\, gráficos\, tabelas\, citações de todos os jeitos e a lista de referências\. O texto conta uma experiência de estágio em saúde mental\, com obras fictícias\.
+
 ]
 
 #[
@@ -414,10 +415,12 @@ Aos colegas de estágio e à equipe do serviço\, que abriram as portas para est
 #set align(center)
 Este parágrafo está #strong[centralizado só aqui]\, como uma exceção “só este”\: os outros parágrafos seguem o alinhamento do modelo\.
 ]
+
 ]
 
 #block(above: 0.575em + 6pt, below: 0.575em + 6pt, width: 100%)[
 A massa e a energia\, com #apud-formula("c^2", $attach(\u{1d450}, t: "2")$) na frase\, dão
+
 ]
 
 #apud-equacao("apud-equacao-1", ((codigo: "E = mc^2", numero: none, celulas: ($display(\u{1d438}class("relation", \u{3d})\u{1d45a}attach(\u{1d450}, t: "2"))$, )), ), numero: [\(1\)], alinhada: false, bloco: 6)
@@ -427,12 +430,14 @@ A massa e a energia\, com #apud-formula("c^2", $attach(\u{1d450}, t: "2")$) na f
 #set par(justify: true, leading: 0.575em, spacing: 0.575em, first-line-indent: (amount: 0pt, all: true))
 onde #apud-formula("c", $\u{1d450}$) é a velocidade da luz\, como na #context link(query(<apud-equacao-1-0>).first().location())[Equation 1]\.#footnote[Na nota\, #apud-formula-alta("\\frac{1}{2}", $class("normal", frac("1", "2"))$)\.]
 ]
+
 ]
 
 #apud-equacao("apud-equacao-2", ((codigo: "a &= b + c", numero: [\(2a\)], celulas: ($display(\u{1d44e})$, $display(#h(0.2778em)class("relation", \u{3d})\u{1d44f}class("binary", \u{2b})\u{1d450})$, )), (codigo: "&= d", numero: none, celulas: ($display("")$, $display(#h(0.2778em)class("relation", \u{3d})\u{1d451})$, )), ), bloco: 8)
 
 #block(above: 0.575em, below: 0.575em + 6pt, width: 100%)[
 A #context link(query(<apud-equacao-2-0>).first().location())[2a] fecha a conta\.
+
 ]
 
 #apud-equacao("apud-equacao-3", ((codigo: "\\begin{pmatrix} 1 & 0 \\\\ 0 & 1 \\end{pmatrix}", numero: none, celulas: ($display(class("normal", mat(delim: #("(", ")"), column-gap: #1em, row-gap: #0.2em, inline("1"#box(width: 0pt, height: 1.06em, baseline: 0.3em)), inline("0") ; inline("0"#box(width: 0pt, height: 1.06em, baseline: 0.3em)), inline("1"))))$, )), ), alinhada: false, bloco: 10)
@@ -445,6 +450,7 @@ A #context link(query(<apud-equacao-2-0>).first().location())[2a] fecha a conta\
 
 #block(above: 0.575em, below: 0.575em + 6pt, width: 100%)[
 O acolhimento é a primeira forma de cuidado oferecida a quem chega a um serviço de saúde mental #metadata("apud-obra")#h(0pt, weak: true)#footnote[#"SILVA, João Pedro. "#strong[#"Psicologia clínica"]#": fundamentos e prática. 2. ed. Petrópolis: Vozes, 2019."#" p. 15"#"."]\. Segundo #metadata("apud-obra")Lima\, Costa and Reis#h(0pt, weak: true)#footnote[#"LIMA, Ana; COSTA, Bruno; REIS, Carla. "#strong[#"Saúde mental na atenção básica"]#". Porto Alegre: Artmed, 2018."]\, ele começa antes da primeira consulta\. A Lei da Reforma Psiquiátrica redirecionou o modelo assistencial para serviços abertos #metadata("apud-obra")#h(0pt, weak: true)#footnote[#"BRASIL. "#strong[#"Lei nº 10.216, de 6 de abril de 2001"]#". Dispõe sobre a proteção e os direitos das pessoas portadoras de transtornos mentais e redireciona o modelo assistencial em saúde mental. Brasília, DF: Presidência da República, 2001. Available at: "#link("https://www.planalto.gov.br/ccivil_03/leis/leis_2001/l10216.htm")[#box[#"https:"]#box[#"//"]#box[#"www"]#box[#".planalto"]#box[#".gov"]#box[#".br"]#box[#"/ccivil"]#box[#"_03"]#box[#"/leis"]#box[#"/leis"]#box[#"_2001"]#box[#"/l10216"]#box[#".htm"]]#". Accessed on: 15 May 2025."]\. A ideia de cuidado em liberdade também aparece em textos de formação \(Silva\, 2019\)\, e Lima\, Costa e Reis \(2018\) chamam a atenção para a atenção básica\.
+
 ]
 
 #block(above: 0.575em + 1 * 1.725em, below: 0.575em + 1 * 1.725em, width: 100%, pad(left: 4cm)[
@@ -459,12 +465,14 @@ I \- ter acesso ao melhor tratamento do sistema de saúde\, consentâneo às sua
 
 #block(above: 0.575em, below: 0.575em + 6pt, width: 100%)[
 Neste trabalho\, palavras em #emph[itálico] marcam termos estrangeiros\, como #emph[setting]\, e o #strong[negrito] marca o que é mais importante\. Fórmulas simples usam o sobrescrito\, como m#super[2] ou o 1#super[o] atendimento\.#footnote[As atividades descritas foram #strong[autorizadas] pela coordenação do serviço \(o #emph[caps] da 2#super[a] região\) e pelo supervisor de estágio\. Ver #metadata("apud-obra")#"SILVA, 2019, p. 8"\.]
+
 ]
 
 #heading(level: 2, numbering: (..n) => "1.1")[Objetivos]
 
 #block(above: 0.575em, below: 0.575em + 6pt, width: 100%)[
 O trabalho tem três objetivos\, nesta ordem\:
+
 ]
 
 #alinea(1.25cm, [a\)], [descrever o serviço e as atividades do estágio\;])
@@ -485,6 +493,7 @@ Inclui a escuta inicial e o encaminhamento para a rede\.])
 
 #block(above: 0.575em, below: 0.575em + 6pt, width: 100%)[
 O relato está dividido em partes que não dependem da ordem de leitura\:
+
 ]
 
 #alinea(2cm, [•], [a descrição do serviço\;])
@@ -500,6 +509,7 @@ O relato está dividido em partes que não dependem da ordem de leitura\:
 
 #block(above: 0.575em, below: 0.575em + 6pt, width: 100%)[
 A rede de atenção psicossocial depende da articulação entre serviços #metadata("apud-obra")#h(0pt, weak: true)#footnote[#"COSTA, Helena. O acolhimento no serviço de saúde mental. "#emph[#"In"]#": MELO, Rui; NUNES, Sara (eds.). "#strong[#"Psicologia e saúde coletiva"]#": práticas no SUS. Porto Alegre: Artmed, 2021. p. 9-30."#" p. 12"#"."]\. O conceito de pulsão já aparecia nos primeiros textos metapsicológicos #metadata("apud-obra")#h(0pt, weak: true)#footnote[#"Freud, 1915 "#emph[#"apud"]#" COSTA, 2021, p. 12"#"."]\. A diferença entre psicopatologia e psicoterapia também é discutida por autores com o mesmo sobrenome #metadata("apud-obra")#metadata("apud-obra")#h(0pt, weak: true)#footnote[#"SILVA, José. "#strong[#"Psicopatologia descritiva"]#". Barueri: Manole, 2021"#"; "#"SILVA, Marta. "#strong[#"Psicoterapia breve"]#". Barueri: Manole, 2021."]\.
+
 ]
 
 #block(above: 0.575em + 1 * 1.725em, below: 0.575em + 1 * 1.725em, width: 100%, pad(left: 4cm)[
@@ -512,18 +522,21 @@ O acolhimento não é uma etapa\, um lugar ou uma pessoa\: é uma postura ética
 
 #block(above: 0.575em, below: 0.575em + 6pt, width: 100%)[
 Para #metadata("apud-obra")Dias and Lopes#h(0pt, weak: true)#footnote[#"DIAS, Eva; LOPES, Ivo. Vínculo terapêutico na atenção psicossocial. "#strong[#"Psicologia em Estudo"]#", Maringá, vol. 10, no. 2, p. 1-15, Mar. 2025. DOI: "#link("https://doi.org/10.0000/pe.2025.0102")[#box[#"10"]#box[#".0000"]#box[#"/pe"]#box[#".2025"]#box[#".0102"]]#". Available at: "#link("https://doi.org/10.0000/pe.2025.0102")[#box[#"https:"]#box[#"//"]#box[#"doi"]#box[#".org"]#box[#"/10"]#box[#".0000"]#box[#"/pe"]#box[#".2025"]#box[#".0102"]]#". Accessed on: 15 May 2025."#" p. 4"#"."]\, o vínculo terapêutico se constrói “na regularidade do encontro e na confiança de que o serviço estará lá” #metadata("apud-obra")#h(0pt, weak: true)#footnote[#"DIAS; LOPES, 2025, p. 4"#"."]\. Grupos terapêuticos também favorecem esse vínculo #metadata("apud-obra")#h(0pt, weak: true)#footnote[#"FERRAZ, Lia. Grupos terapêuticos com adolescentes. "#strong[#"Revista Brasileira de Psicoterapia"]#", Porto Alegre, vol. 26, e2024017, 2024."]\.
+
 ]
 
 #heading(level: 4, numbering: (..n) => "2.1.1.1")[A supervisão clínica]
 
 #block(above: 0.575em, below: 0.575em + 6pt, width: 100%)[
 A supervisão ajuda o estagiário a “sustentar o não saber diante do sofrimento do outro” #metadata("apud-obra")#h(0pt, weak: true)#footnote[#"SMITH, John. "#strong[#"Clinical supervision in practice"]#". New York: Northfield Press, 2019."#" p. 4, our translation"#"."]\. Técnicas cognitivas podem complementar a escuta #metadata("apud-obra")#h(0pt, weak: true)#footnote[#"GARCIA, Paulo. "#strong[#"Terapia cognitiva"]#". Novo Hamburgo: Sinopsys, 2015."#" local. 7"#"."]\.
+
 ]
 
 #heading(level: 5, numbering: (..n) => "2.1.1.1.1")[O lugar do estagiário]
 
 #block(above: 0.575em, below: 0.575em + 6pt, width: 100%)[
 O estagiário aprende a escutar antes de intervir #metadata("apud-obra")#metadata("apud-obra")#h(0pt, weak: true)#footnote[#"RUDIO, Franz. "#strong[#"Introdução ao projeto de pesquisa"]#". Petrópolis: Vozes, 2002"#"; "#"RUDIO, Franz. "#strong[#"Orientação não diretiva"]#". Petrópolis: Vozes, 2003."]\. Nos primeiros contatos\, a escuta qualificada orienta a conduta da equipe #metadata("apud-obra")#metadata("apud-obra")#h(0pt, weak: true)#footnote[#"SOUZA, Maria. "#strong[#"Clínica ampliada"]#". São Paulo: Hucitec, 2020a"#"; "#"SOUZA, Maria. "#strong[#"Escuta qualificada"]#". São Paulo: Hucitec, 2020b."]\.
+
 ]
 
 #pagebreak(weak: true)
@@ -531,6 +544,7 @@ O estagiário aprende a escutar antes de intervir #metadata("apud-obra")#metadat
 
 #block(above: 0.575em, below: 0.575em + 6pt, width: 100%)[
 O estágio aconteceu num serviço que atende adultos com sofrimento psíquico intenso e segue as diretrizes da formação em psicologia #metadata("apud-obra")#h(0pt, weak: true)#footnote[#"ASSOCIAÇÃO BRASILEIRA DE ENSINO DE PSICOLOGIA. "#strong[#"Diretrizes para o estágio em psicologia"]#". Brasília: ABEP, 2023."]\. Dados nacionais mostram a distribuição dos profissionais pelo país #metadata("apud-obra")#h(0pt, weak: true)#footnote[#"INPSI. "#strong[#"Censo da psicologia no Brasil"]#". Rio de Janeiro: INPSI, 2011."]\.
+
 ]
 
 #block(above: 0.575em + 6pt, below: 0.575em + 6pt, width: 100%)[
@@ -538,6 +552,7 @@ O estágio aconteceu num serviço que atende adultos com sofrimento psíquico in
 #set par(justify: true, leading: 0em, spacing: 0em, first-line-indent: (amount: 1.25cm, all: true))
 Este parágrafo está com entrelinha simples só aqui\, como uma nota de método\: os registros de campo foram feitos ao fim de cada turno e revistos na supervisão semanal\.
 ]
+
 ]
 
 #page(flipped: true, columns: 1)[
@@ -575,6 +590,7 @@ align(top + center)[\(c\)], [],
 ]
 #block(above: 0.575em, below: 0.575em + 6pt, width: 100%)[
 Veja a #context link(query(<apud-ilustracao-2>).first().location())[Photograph 3\.2a] e a #context link(query(<apud-ilustracao-2>).first().location())[3\.2]\.
+
 ]
 
 #[
@@ -591,6 +607,7 @@ Veja a #context link(query(<apud-ilustracao-2>).first().location())[Photograph 3
 
 #block(above: 0.575em, below: 0.575em + 6pt, width: 100%)[
 O caminho de quem chega está na #context link(query(<apud-ilustracao-1>).first().location())[Photograph 3\.1]\, e as demandas mais comuns aparecem no #context link(query(<apud-ilustracao-3>).first().location())[Box 3\.1]\. A #context link(query(<apud-ilustracao-4>).first().location())[Table 3\.1] resume os atendimentos de acolhimento nos dois primeiros meses\, e o #context link(query(<apud-ilustracao-7>).first().location())[Graph 4\.1] mostra os seis meses do estágio\.
+
 ]
 
 #page(flipped: true, columns: 1)[
@@ -677,6 +694,7 @@ let grade(colunas, topo: true) = layout(lugar => {
 
 #block(above: 0.575em, below: 0.575em + 6pt, width: 100%)[
 A #context link(query(<apud-ilustracao-6>).first().location())[Table 3\.2] tem uma linha por semana do estágio e ocupa mais de uma página\: no PDF\, o título e o cabeçalho se repetem em cada página\. \(Esta referência aponta para uma tabela que foi apagada\: \[ilustração apagada\]\.\)
+
 ]
 
 #[
@@ -735,6 +753,7 @@ pad(left: 7.5%, right: 7.5%)[
 
 #block(above: 0.575em, below: 0.575em + 6pt, width: 100%)[
 Uma usuária descreveu assim a chegada ao serviço\: “aqui ninguém me apressou” \(Usuária A\)\. O supervisor lembrou que o primeiro atendimento define o vínculo \(R\. Melo\, comunicação pessoal\, 3 de março de 2026\)\.
+
 ]
 
 #block(above: 0.575em + 6pt, below: 0.575em + 6pt, width: 100%)[
@@ -742,6 +761,7 @@ Uma usuária descreveu assim a chegada ao serviço\: “aqui ninguém me apresso
 #set par(justify: true, leading: 0.575em, spacing: 0.575em, first-line-indent: (amount: 0pt, all: true))
 Este parágrafo começa sem recuo só aqui\, para testar a exceção do recuo da primeira linha\.
 ]
+
 ]
 
 #block(above: 0.575em, below: 0.575em, width: 100%, pad(left: 2cm)[
@@ -756,12 +776,14 @@ Quem chega ao serviço em sofrimento precisa\, antes de qualquer encaminhamento\
 
 #block(above: 0.575em, below: 0.575em + 6pt, width: 100%)[
 A avaliação inicial pode usar instrumentos padronizados #metadata("apud-obra")#h(0pt, weak: true)#footnote[#"ALVES, Ana Maria; BRITO, Bruno; CUNHA, Carla; DIAS, Davi. "#strong[#"Avaliação psicológica"]#". São Paulo: Summus, 2022."]\, com cuidado para não reduzir o sujeito ao diagnóstico\, como lembram #metadata("apud-obra")Alves\, Brito\, Cunha and Dias#h(0pt, weak: true)#footnote[#"ALVES; BRITO; CUNHA; DIAS, 2022, p. 40"#"."]\. Na universidade\, o sofrimento psíquico de estudantes tem crescido #metadata("apud-obra")#h(0pt, weak: true)#footnote[#"MORAIS, Tânia. "#strong[#"Saúde mental de estudantes universitários"]#". São Paulo: Portal Psicologia Hoje, 2 May 2024. Available at: "#link("https://psicologiahoje.example.org/saude-mental-estudantes")[#box[#"https:"]#box[#"//"]#box[#"psicologiahoje"]#box[#".example"]#box[#".org"]#box[#"/saude"]#box[#"-mental"]#box[#"-estudantes"]]#". Accessed on: 15 May 2025."]\. As normas de trabalhos acadêmicos também orientam como relatar essas experiências #metadata("apud-obra")#h(0pt, weak: true)#footnote[#"GUIA de normalização de trabalhos acadêmicos. Curitiba: Editora Universitária, 2025."#" p. 3"#"."]\.#footnote[O guia citado é o da própria instituição\; outras instituições podem pedir regras diferentes\. Esta nota está em letra menor só aqui\. Segundo #metadata("apud-obra")Lima\, Costa and Reis#" ("#"LIMA; COSTA; REIS, 2018"#")"\, é assim\.]<apud-nota-1>
+
 ]
 
 #v(2 * 1.725em)
 
 #block(above: 0.575em, below: 0.575em + 6pt, width: 100%)[
 Relatos antigos de internação ajudam a entender o modelo que a reforma superou #metadata("apud-obra")#h(0pt, weak: true)#footnote[#"MOURA, Lúcia. "#strong[#"Memórias do hospício"]#". "#emph[#"[S. l.]"]#": Livraria Central, [201-?]."]\, assim como cartas e diários de profissionais #metadata("apud-obra")#metadata("apud-obra")#h(0pt, weak: true)#footnote[#"NUNES, Teresa. "#strong[#"Diário de campo"]#". "#emph[#"[S. l.: s. n.]"]#", 2016"#"; "#"PINTO, Rosa. "#strong[#"Cartas a uma jovem terapeuta"]#". Recife: "#emph[#"[s. n.]"]#", 2017."]\. A população em situação de rua cresceu na última década #metadata("apud-obra")#h(0pt, weak: true)#footnote[#"NOGUEIRA, Marcos. "#strong[#"Estimativa da população em situação de rua no Brasil"]#". Brasília: Instituto de Pesquisa Social, 2023. (Nota Técnica, no. 103)."]\, e a proteção social a esse grupo ainda é frágil #metadata("apud-obra")#h(0pt, weak: true)#footnote[#"FREITAS, Lucas Moreira de. "#strong[#"A proteção social à população em situação de rua"]#": entre o direito e a tutela. 2017. 312 f. Tese (Doutorado em Serviço Social) – Universidade Estadual de Londrina, Londrina, 2017. Available at: "#link("https://repositorio.example.org/freitas2017")[#box[#"https:"]#box[#"//"]#box[#"repositorio"]#box[#".example"]#box[#".org"]#box[#"/freitas2017"]]#". Accessed on: 20 May 2026."]\. Discursos de gestores circulam em redes sociais #metadata("apud-obra")#h(0pt, weak: true)#footnote[#"PRADO, Juliana. "#strong[#"Acolhimento na orla: nossa equipe está nas ruas"]#". "#emph[#"[S. l.]"]#", 16 Feb. 2025. Instagram: @juprado. Available at: "#link("https://www.instagram.com/reel/exemplo/")[#box[#"https:"]#box[#"//"]#box[#"www"]#box[#".instagram"]#box[#".com"]#box[#"/reel"]#box[#"/exemplo"]#box[#"/"]]#". Accessed on: 20 May 2026."] e na imprensa #metadata("apud-obra")#h(0pt, weak: true)#footnote[#"ABRIGO municipal amplia vagas no inverno. "#strong[#"Jornal do Litoral"]#", Itajaí, 3 July 2024. Available at: "#link("https://jornaldolitoral.example.org/abrigo")[#box[#"https:"]#box[#"//"]#box[#"jornaldolitoral"]#box[#".example"]#box[#".org"]#box[#"/abrigo"]]#". Accessed on: 3 July 2024."]\, e já foram estudados em eventos científicos #metadata("apud-obra")#h(0pt, weak: true)#footnote[#"TELES, Luísa; ANDRADE, Marcos. Categorizações de pessoas em situação de rua. "#emph[#"In"]#": SEMINÁRIO DE POLÍTICAS PÚBLICAS, 20., 2024, Diamantina. "#strong[#"Anais"]#" [...]. Belo Horizonte: Editora do Seminário, 2024. p. 15-30. Available at: "#link("https://anais.example.org/teles2024.pdf")[#box[#"https:"]#box[#"//"]#box[#"anais"]#box[#".example"]#box[#".org"]#box[#"/teles2024"]#box[#".pdf"]]#". Accessed on: 20 May 2026."]\.
+
 ]
 
 #pagebreak(weak: true)
@@ -771,6 +793,7 @@ Relatos antigos de internação ajudam a entender o modelo que a reforma superou
 
 #block(above: 0.575em, below: 0.575em + 6pt, width: 100%)[
 O estágio mostrou que o acolhimento é uma prática de toda a equipe #metadata("apud-obra")#metadata("apud-obra")#h(0pt, weak: true)#footnote[#"LIMA; COSTA; REIS, 2018; SILVA, 2019"#"."]\. A escuta\, o vínculo e a articulação com a rede dependem uns dos outros\.
+
 ]
 
 #pagebreak(weak: true)
@@ -778,6 +801,7 @@ O estágio mostrou que o acolhimento é uma prática de toda a equipe #metadata(
 
 #block(above: 0.575em, below: 0.575em + 6pt, width: 100%)[
 Aqui\, #apud-sublinhado[parágrafo liso]\, #apud-sublinhado[#strong[parágrafo forte]]\, #apud-sublinhado[#emph[parágrafo leve]] e #apud-sublinhado[#strong[#emph[parágrafo total]]]\. A área tem 5 m#apud-sublinhado-alto[#super[2]] e uma nota#footnote[Aqui\, #apud-sublinhado[nota liso]\, #apud-sublinhado[#strong[nota forte]]\, #apud-sublinhado[#emph[nota leve]] e #apud-sublinhado[#strong[#emph[nota total]]]\.] no meio\.
+
 ]
 
 #heading(level: 2, numbering: (..n) => "6.1")[Uma seção #apud-sublinhado[#emph[de leve]]]
@@ -832,10 +856,12 @@ let grade(colunas, topo: true) = layout(lugar => {
 
 #block(above: 0.575em, below: 0.575em + 6pt, width: 100%)[
 O fim do texto\.
+
 ]
 
 #block(above: 0.575em + 6pt, below: 0.575em + 6pt, width: 100%)[
 Como mostra a #context link(query(<apud-ilustracao-8>).first().location())[Table 6\.1]\, o dado confere#footnote[Ver também a #context link(query(<apud-ilustracao-8>).first().location())[Table 6\.1]\.]\. A que sumiu\: \[ilustração apagada\]\.
+
 ]
 
 #pagebreak(weak: true)
@@ -901,6 +927,7 @@ Como mostra a #context link(query(<apud-ilustracao-8>).first().location())[Table
 
 #block(above: 0.575em, below: 0.575em + 6pt, width: 100%)[
 O roteiro abaixo foi usado nas primeiras conversas com as pessoas que chegavam ao serviço\.
+
 ]
 
 #alinea(1.25cm, [a\)], [O que trouxe você ao serviço hoje\?])
@@ -911,6 +938,7 @@ O roteiro abaixo foi usado nas primeiras conversas com as pessoas que chegavam a
 
 #block(above: 0.575em, below: 0.575em + 6pt, width: 100%)[
 No fim da conversa\, a pessoa podia acrescentar o que quisesse\. Este título fica sem número automático e fora do sumário \(o número escrito à mão fica\)\.
+
 ]
 
 #[
@@ -958,6 +986,7 @@ let grade(colunas, topo: true) = layout(lugar => {
 
 #block(above: 0.575em, below: 0.575em + 6pt, width: 100%)[
 Cada turno terminava com uma página do diário\: data\, atendimentos\, o que chamou atenção e o que levar para a supervisão\.
+
 ]
 
 #pagebreak(weak: true)
@@ -965,6 +994,7 @@ Cada turno terminava com uma página do diário\: data\, atendimentos\, o que ch
 
 #block(above: 0.575em, below: 0.575em + 6pt, width: 100%)[
 Texto do termo usado pelo serviço\, reproduzido com autorização da coordenação\. A água é H#apud-subscrito[2]O \(ver #context link(query(<apud-secao-1>).first().location())[“Trabalho de teste do Apud\: o acolhimento em saúde mental num relato de estágio”]\, isto é\, #context link(query(<apud-secao-1>).first().location())[“Trabalho de teste do Apud\: o acolhimento em saúde mental num relato de estágio”]\)\.
+
 ]
 
 #pagebreak(weak: true)

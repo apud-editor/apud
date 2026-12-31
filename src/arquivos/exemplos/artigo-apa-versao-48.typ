@@ -102,6 +102,7 @@ Centro de Atenção Psicossocial \(CAPS II\) de Itajaí], [], {
 #set align(center)
 Este parágrafo está #strong[centralizado só aqui]\, como uma exceção “só este”\: os outros parágrafos seguem o alinhamento do modelo\.
 ]
+
 ]
 
 #[

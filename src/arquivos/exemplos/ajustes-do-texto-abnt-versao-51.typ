@@ -168,6 +168,7 @@ Este relato está dividido em três partes\:
 #set par(justify: true, leading: 0.575em, spacing: 0.575em, first-line-indent: (amount: 2cm, all: true))
 O serviço atende adultos com sofrimento psíquico intenso e segue as diretrizes da formação em psicologia #metadata("apud-obra")\(Associação Brasileira de Ensino de Psicologia\, 2023\)\. Dados nacionais mostram a distribuição dos profissionais pelo país #metadata("apud-obra")\(INPSI\, 2011\)\.#footnote[As atividades descritas foram autorizadas pela coordenação do serviço e pelo supervisor de estágio\.]
 ]
+
 ]
 
 #heading(level: 3, numbering: (..n) => "2.1.1")[Atividades realizadas]

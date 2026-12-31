@@ -3268,11 +3268,12 @@ function tituloNaMesmaLinha(titulo: Titulo, paragrafo: Paragrafo, m: Medidas, e:
  * espaço; com letra própria (R6k-3), o bloco com o espaço da linha em pontos (`linhasEmVolta`), o mesmo do Word.
  * Sem nenhum dos dois, o parágrafo sai como está.
  * R27k: os blocos têm a largura toda (`width: 100%`). Sem ela, o Typst dá ao bloco a largura da linha natural mais
- * comprida, e o texto justificado para antes da margem direita.
+ * comprida, e o texto justificado para antes da margem direita. E a linha vazia no fim faz do texto um parágrafo: um
+ * bloco só com texto corrido não é parágrafo para o Typst, e perde o recuo da primeira linha.
  */
 function noBlocoDoParagrafo(b: Paragrafo, forma: FormaDoParagrafo, corpo: string, m: Medidas): string {
   const espaco = m.espacosDosParagrafos.get(b);
-  if (espaco) return `#block(above: ${espaco.acima}, below: ${espaco.abaixo}, width: 100%)[\n${corpo}${comSobra(espaco.sobra)}]\n`;
+  if (espaco) return `#block(above: ${espaco.acima}, below: ${espaco.abaixo}, width: 100%)[\n${corpo}\n${comSobra(espaco.sobra)}]\n`;
   return comLinhasEmVolta(b, forma, corpo, m);
 }
 
