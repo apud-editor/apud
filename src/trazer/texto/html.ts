@@ -24,6 +24,7 @@
 //
 // Precisa do DOMParser (o do navegador, ou o do jsdom nos testes).
 
+import { linguagemDeFora } from "../../codigo/linguagens";
 import { doTex, type EquacaoDeFora } from "../../equacoes/de-fora";
 import { doMathml, textoDoMathml } from "../../equacoes/do-mathml";
 import { doWord, nomeDoElemento, textoDoWord } from "../../equacoes/do-word";
@@ -97,6 +98,8 @@ interface ItemPlano {
   nivel: number;
   numerada: boolean;
   paragrafos: PedacoDeFora[][];
+  /** Os códigos que estavam no item (R27d-1): a lista se parte neles. */
+  codigos?: BlocoDeFora[];
 }
 
 class LeitorDeHtml {
@@ -348,7 +351,7 @@ class LeitorDeHtml {
       solto = [];
     };
     const fecharLista = () => {
-      if (lista.length) this.porBloco(saida, { tipo: "lista", numerada: lista[0].numerada, itens: arvore(lista) });
+      this.porLista(saida, lista);
       lista = [];
     };
     const fecharCitacao = () => {
@@ -432,6 +435,30 @@ class LeitorDeHtml {
     if (b.tipo !== "figura") this.soltarPendentes(saida);
   }
 
+  /** Uma lista, partida nos códigos que há dentro dela. */
+  private porLista(saida: BlocoDeFora[], itens: ItemPlano[]) {
+    let grupo: ItemPlano[] = [];
+    const fechar = () => {
+      if (grupo.some((i) => i.paragrafos.length) || (grupo.length && !grupo.some((i) => i.codigos))) this.porBloco(saida, { tipo: "lista", numerada: grupo[0].numerada, itens: arvore(grupo) });
+      grupo = [];
+    };
+    for (const item of itens) {
+      grupo.push(item);
+      if (!item.codigos) continue;
+      fechar();
+      for (const c of item.codigos) this.porBloco(saida, c);
+    }
+    fechar();
+  }
+
+  /** O código de um <pre> (R27d-1), linha por linha como a página o mostra; a linguagem vem da classe. */
+  private codigo(pre: Element, saida: BlocoDeFora[], numerado = /\b(?:line-?numbers|linenums|numberSource|numberLines)\b/i.test(classesEmVolta(pre))) {
+    const codigo = textoDoPre(pre);
+    if (!codigo.trim()) return;
+    const linguagem = linguagemDaPagina(pre);
+    this.porBloco(saida, { tipo: "codigo", codigo, ...(linguagem ? { linguagem } : {}), ...(numerado ? { numerarLinhas: true } : {}) });
+  }
+
   /** Os avisos de um bloco que não ficou (só tinha um vídeo, por exemplo): o lugar é depois do bloco de antes. */
   private soltarAvisos(saida: BlocoDeFora[]) {
     if (!this.avisosDoBloco.length) return;
@@ -458,7 +485,7 @@ class LeitorDeHtml {
     if (tag === "table") return this.tabela(el as HTMLTableElement, saida);
     if (tag === "ul" || tag === "ol") {
       const itens = this.itensDaLista(el, 0);
-      if (itens.length) this.porBloco(saida, { tipo: "lista", numerada: itens[0].numerada, itens: arvore(itens) });
+      this.porLista(saida, itens);
       return;
     }
     if (tag === "img") return this.figura(el as HTMLImageElement, saida);
@@ -471,14 +498,25 @@ class LeitorDeHtml {
       }
     }
     if (tag === "blockquote") {
-      const paragrafos = this.paragrafosDe(el);
-      if (paragrafos.length) this.porBloco(saida, { tipo: "citacaoLonga", paragrafos });
+      let grupo: BlocoDeFora[] = [];
+      const fechar = () => {
+        const paragrafos = this.paragrafosDe(grupo);
+        if (paragrafos.length) this.porBloco(saida, { tipo: "citacaoLonga", paragrafos });
+        grupo = [];
+      };
+      for (const b of this.blocos(el)) {
+        if (b.tipo !== "codigo") {
+          grupo.push(b);
+          continue;
+        }
+        fechar();
+        this.porBloco(saida, b);
+      }
+      fechar();
       return;
     }
     if (tag === "pre") {
-      // Cada linha, um parágrafo.
-      const texto = (el.textContent ?? "").replace(/\r\n?/g, "\n");
-      for (const linha of texto.split("\n")) if (linha.trim()) this.porBloco(saida, { tipo: "paragrafo", conteudo: [{ tipo: "texto", texto: linha.trim() }] });
+      this.codigo(el, saida);
       return;
     }
     // A caixa de texto do Word: o texto entra no lugar dela.
@@ -508,10 +546,10 @@ class LeitorDeHtml {
     this.porBloco(saida, { tipo: "paragrafo", conteudo });
   }
 
-  /** Os parágrafos de dentro de um elemento (a citação longa): títulos e listas viram parágrafos. */
-  private paragrafosDe(el: Element): PedacoDeFora[][] {
+  /** Os parágrafos de uns blocos (a citação longa): títulos e listas viram parágrafos. */
+  private paragrafosDe(blocos: readonly BlocoDeFora[]): PedacoDeFora[][] {
     const paragrafos: PedacoDeFora[][] = [];
-    for (const b of this.blocos(el)) {
+    for (const b of blocos) {
       if (b.tipo === "paragrafo" || b.tipo === "titulo") paragrafos.push(b.conteudo);
       else if (b.tipo === "citacaoLonga") paragrafos.push(...b.paragrafos);
       else if (b.tipo === "lista") paragrafos.push(...b.itens.flatMap(paragrafosDoItem));
@@ -559,6 +597,8 @@ class LeitorDeHtml {
         else if (b.tipo === "citacaoLonga") item.paragrafos.push(...b.paragrafos);
         else if (b.tipo === "lista") item.paragrafos.push(...b.itens.flatMap(paragrafosDoItem));
         else if (b.tipo === "tabela") item.paragrafos.push(...b.linhas.flatMap((l) => l.flatMap((c) => c.conteudo)));
+        // O código parte a lista: ele fica no lugar dele, entre os itens (R27d-1).
+        else if (b.tipo === "codigo") (item.codigos ??= []).push(b);
         // A figura não cabe no item: entra logo depois da lista.
         else this.pendentes.push(b);
       }
@@ -575,6 +615,9 @@ class LeitorDeHtml {
       for (const celula of celulas.flat()) saida.push(...this.blocos(celula));
       return;
     }
+    // Os números das linhas numa célula e o código na outra: é como muitas páginas mostram um código.
+    const pres = celulas.length === 1 && celulas[0].length === 2 ? celulas[0].map((c) => c.querySelector("pre")) : [];
+    if (pres[0] && pres[1] && /^\s*\d+(?:\s+\d+)*\s*$/.test(textoDoPre(pres[0]))) return this.codigo(pres[1], saida, true);
     this.naCelula++;
     const grade: CelulaDeFora[][] = celulas.map((linha) =>
       linha.map((td) => ({
@@ -613,7 +656,7 @@ class LeitorDeHtml {
       } else if (b.tipo === "tabela") {
         this.avisos.push({ grupo: "simples", rotulo: "Tabela dentro de uma tabela (entrou como texto)", perto });
         paragrafos.push(...b.linhas.flatMap((l) => l.flatMap((c) => c.conteudo)));
-      }
+      } else if (b.tipo === "codigo") paragrafos.push(...linhasComoTexto(b.codigo));
     }
     return paragrafos;
   }
@@ -770,6 +813,7 @@ function marcasDoElemento(el: Element, tag: string, de: MarcaDeFora[]): MarcaDeF
   if (tag === "b" || tag === "strong") marcas.add("negrito");
   if (tag === "i" || tag === "em" || tag === "cite" || tag === "dfn" || tag === "var") marcas.add("italico");
   if (tag === "u") marcas.add("sublinhado");
+  if (tag === "code" || tag === "samp" || tag === "tt") marcas.add("codigo");
   // Um exclui o outro (R23): vale o de dentro.
   if (tag === "sup") {
     marcas.add("sobrescrito");
@@ -824,6 +868,58 @@ function lugarDaNota(volta: Element): Element | null {
   return volta.closest("p");
 }
 
+/** As linhas de um código onde só cabe texto (uma célula, uma nota), cada uma um parágrafo. */
+export const linhasComoTexto = (codigo: string): PedacoDeFora[][] =>
+  codigo.split("\n").flatMap((l) => (l.trim() ? [[{ tipo: "texto" as const, texto: l.trim(), marcas: ["codigo" as const] }]] : []));
+
+/** Os números das linhas e o botão de copiar, que as páginas põem dentro do código e não são dele. */
+const FORA_DO_CODIGO = "button, style, script, .lineno, .linenos, .line-number, .line-numbers-rows, .hljs-ln-numbers, .gutter";
+
+/** O texto de um <pre>, com as linhas que a página mostra: as de texto, as de <br> e as que vêm uma em cada bloco. */
+function textoDoPre(pre: Element): string {
+  let texto = "";
+  const comecarLinha = () => {
+    if (texto && !texto.endsWith("\n")) texto += "\n";
+  };
+  const ler = (no: Node) => {
+    if (no.nodeType === 3) {
+      texto += (no.textContent ?? "").replace(/\r\n?/g, "\n");
+      return;
+    }
+    if (no.nodeType !== 1) return;
+    const el = no as Element;
+    const tag = el.tagName.toLowerCase();
+    if (el.matches(FORA_DO_CODIGO)) return;
+    if (tag === "br") {
+      texto += "\n";
+      return;
+    }
+    const bloco = tag !== "code" && tag !== "pre" && DE_BLOCO.has(tag);
+    if (bloco) comecarLinha();
+    el.childNodes.forEach(ler);
+    if (bloco) comecarLinha();
+  };
+  pre.childNodes.forEach(ler);
+  // No recuo, o espaço que não quebra é só o jeito de a página o mostrar: num programa, ele seria um erro.
+  return texto.replace(/^[ \t\u00a0]+/gm, (r) => r.replace(/\u00a0/g, " ")).replace(/\n$/, "");
+}
+
+/** As classes do <pre>, do <code> dentro dele e das caixas em volta: é onde as páginas dizem a linguagem. */
+function classesEmVolta(pre: Element): string {
+  const code = pre.querySelector("code");
+  const emVolta: Element[] = [];
+  for (let el: Element | null = pre, i = 0; el && i < 3 && !(i && el.querySelectorAll("pre").length > 1); el = el.parentElement, i++) emVolta.push(el);
+  return [...(code ? [code] : []), ...emVolta].map((el) => el.getAttribute("class") ?? "").join(" ");
+}
+
+/** A linguagem que a página diz: `language-python`, `lang-r`, `highlight-source-js`, `brush: sql`, `sourceCode python`. */
+function linguagemDaPagina(pre: Element): string | undefined {
+  const escrita = [pre.querySelector("code"), pre, pre.parentElement].map((el) => el?.getAttribute("data-lang") ?? el?.getAttribute("data-language")).find(Boolean);
+  const classes = classesEmVolta(pre);
+  const m = /(?:^|\s)(?:language-|lang-|highlight-source-|highlight-(?!text)|brush:\s*|sourceCode\s+(?!sourceCode))([\w+#.-]+)/.exec(classes);
+  return linguagemDeFora(escrita ?? m?.[1]);
+}
+
 const temBlocoDentro = (el: Element) => Array.from(el.children).some((c) => DE_BLOCO.has(c.tagName.toLowerCase()));
 
 /** Os itens planos em árvore, pelo nível. */
@@ -861,6 +957,8 @@ function textoDeBlocoDeFora(b: BlocoDeFora): string {
       return b.linhas.flatMap((l) => l.flatMap((c) => c.conteudo.map(textoCorrido))).join(" ");
     case "figura":
       return b.titulo ? textoCorrido(b.titulo) : "";
+    case "codigo":
+      return b.codigo;
     case "listaDeReferencias":
     case "enunciado":
       return "";

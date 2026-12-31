@@ -16,7 +16,7 @@ import type { EquacaoDeFora } from "../../equacoes/de-fora";
 import { formulaEmTexto } from "../../equacoes/texto";
 
 /** As marcas que o texto de fora pode ter. O sublinhado (R15a) é o que a pessoa pôs: o leitor de cada formato não conta o de um link. */
-export type MarcaDeFora = "negrito" | "italico" | "sublinhado" | "sobrescrito" | "subscrito";
+export type MarcaDeFora = "negrito" | "italico" | "sublinhado" | "sobrescrito" | "subscrito" | "codigo";
 
 /** Um pedaço de texto com as mesmas marcas. */
 export interface TextoDeFora {
@@ -167,8 +167,23 @@ export type BlocoDeFora = (
        */
       caminho?: string;
     }
+  | CodigoDeFora
 ) &
   NoEnunciado;
+
+/** Um código de programação (R27d-1), linha por linha como estava, com os espaços, as tabulações e as linhas em branco. */
+export interface CodigoDeFora {
+  tipo: "codigo";
+  codigo: string;
+  /** O nome da linguagem, já como o programa o guarda (codigo/linguagens.ts). */
+  linguagem?: string;
+  numerarLinhas?: true;
+  /** A legenda e a fonte que o arquivo liga ao código, como na tabela. */
+  titulo?: PedacoDeFora[];
+  fonte?: PedacoDeFora[];
+  /** Os marcadores do Word das linhas que alguém aponta, com a linha de cada um (a primeira é a 0). */
+  marcadores?: { linha: number; marcador: string }[];
+}
 
 /** Só o .docx do programa o traz: um "Teorema 1." escrito à mão é texto. */
 export interface EnunciadoDeFora {

@@ -23,7 +23,7 @@ import { equacaoDoWord } from "../equacoes/omml";
 import { codigoDaFormulaNoWord } from "./corrido";
 import type { FormaResolvida } from "../forma";
 import { emPontos } from "../forma/medidas";
-import { ESTILO_DO_CODIGO_NO_TEXTO } from "./codigo";
+import { ESTILO_DO_CODIGO_NO_TEXTO } from "./marcadores-do-codigo";
 import { ESTILOS, estiloDoSumario, NIVEL_DA_LISTA } from "./estilos";
 import { larguraDoTexto } from "./largura-do-texto";
 import { NOME_DA_LISTA } from "./abertura";

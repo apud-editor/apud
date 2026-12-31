@@ -212,7 +212,8 @@ import type { PaginaDoWord, TituloDaSecao } from "./cabecalho";
 import { imagemNoWord } from "./imagens";
 import { tituloEmTrechos, type ItemDaLista } from "./listas";
 import { destaquesDoTrabalho, temLetraDeCodigo } from "../codigo/destaque";
-import { marcadorDaLinha, numeracaoDoCodigo } from "./codigo";
+import { numeracaoDoCodigo } from "./codigo";
+import { marcadorDaLinha } from "./marcadores-do-codigo";
 import { codigoNoWord, espacador, figuraNoWord, sequenciaDoRotulo, tabelaNoWord, type CapituloDaIlustracao, type ContextoDasIlustracoes, type PecaDaIlustracao } from "./ilustracoes";
 import {
   ehBlocoPronto,

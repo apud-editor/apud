@@ -16,32 +16,15 @@ import { aspectoDoPedaco, linhasDestacadas, type DestaqueDoCodigo, type PedacoDo
 import { AVANCO_DA_LETRA, COLUNAS_DA_TABULACAO, LARGURA_DA_SETA } from "../codigo/linhas-da-pagina";
 import { DIFERENCA_DO_CODIGO, tamanhoDoCodigo } from "../codigo/typst";
 import type { Codigo } from "../documento/modelo";
-import { nomeDaLinguagem } from "../documento/codigo";
 import type { FormaResolvida } from "../forma";
 import { emPontos } from "../forma/medidas";
+import { ESTILO_DO_CODIGO, ESTILO_DO_CODIGO_NO_TEXTO, NOME_DO_CODIGO, NOME_DO_CODIGO_NO_TEXTO, marcadorDaLinha, marcadorDoCodigo } from "./marcadores-do-codigo";
 import { twipsDePontos } from "./medidas";
 import type { ParagrafoDoWord } from "./secoes";
 
-export const ESTILO_DO_CODIGO = "Codigo";
-export const ESTILO_DO_CODIGO_NO_TEXTO = "CodigoNoTexto";
 /** A letra de largura fixa que todo Word tem; a do PDF tem as medidas dela. */
 export const LETRA_DO_CODIGO = "Courier New";
 const NUMERACAO = "linhas-do-codigo";
-
-const COMECO = "_apud_codigo_";
-/** O marcador do código `k` (a partir de 1, na ordem do texto), com a linguagem: "_apud_codigo_2_python". */
-export const marcadorDoCodigo = (k: number, linguagem?: string): string => {
-  const nome = nomeDaLinguagem(linguagem) && /^[a-z0-9-]{1,24}$/.test(linguagem!) ? `_${linguagem!.replace(/-/g, "_")}` : "";
-  return `${COMECO}${k}${nome}`;
-};
-/** O que um marcador diz: se é de um código, e de que linguagem. */
-export function doMarcadorDoCodigo(nome: string): { linguagem?: string } | undefined {
-  const m = nome.match(/^_apud_codigo_\d+(?:_([a-z0-9_]+))?$/);
-  const linguagem = nomeDaLinguagem(m?.[1]?.replace(/_/g, "-"));
-  return m ? (linguagem ? { linguagem } : {}) : undefined;
-}
-/** O marcador da linha `linha` (a partir de 0) do código `k`, que uma referência aponta. */
-export const marcadorDaLinha = (k: number, linha: number): string => `_apud_linha_${k}_${linha + 1}`;
 
 const FIO = { style: BorderStyle.SINGLE, size: 4, color: "auto" } as const;
 const SEM_FIO = { style: BorderStyle.NONE, size: 0, color: "auto" } as const;
@@ -64,7 +47,7 @@ export function estilosDoCodigo(forma: FormaResolvida): { paragrafo: IParagraphS
   return {
     paragrafo: {
       id: ESTILO_DO_CODIGO,
-      name: "Código",
+      name: NOME_DO_CODIGO,
       basedOn: "Normal",
       next: ESTILO_DO_CODIGO,
       quickFormat: true,
@@ -77,7 +60,7 @@ export function estilosDoCodigo(forma: FormaResolvida): { paragrafo: IParagraphS
         ...tabulacoes(tamanho),
       },
     },
-    letra: { id: ESTILO_DO_CODIGO_NO_TEXTO, name: "Código no texto", basedOn: "DefaultParagraphFont", quickFormat: true, run: letra },
+    letra: { id: ESTILO_DO_CODIGO_NO_TEXTO, name: NOME_DO_CODIGO_NO_TEXTO, basedOn: "DefaultParagraphFont", quickFormat: true, run: letra },
   };
 }
 

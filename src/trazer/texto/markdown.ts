@@ -24,16 +24,17 @@
 //   outras ficam parágrafos, como no HTML, para a 16f sugerir;
 // - o título "Referências" antes de um `{#refs}` sai, porque a lista do Apud tem o próprio título.
 
-import type { Blockquote, Heading, List, ListItem, Nodes, Paragraph, PhrasingContent, Root, RootContent, Table } from "mdast";
+import type { Blockquote, Code, Heading, List, ListItem, Nodes, Paragraph, PhrasingContent, Root, RootContent, Table } from "mdast";
 import { fromMarkdown } from "mdast-util-from-markdown";
 import { gfmFromMarkdown } from "mdast-util-gfm";
 import { gfm } from "micromark-extension-gfm";
+import { linguagemDeFora } from "../../codigo/linguagens";
 import { formatoDaImagem } from "../../editor/imagens";
 import { acharNoApoio, caminhoDoEndereco, nomeDoCaminho, pastaDoCaminho, type ArquivoDeApoio } from "./apoio";
 import { lerArquivoDeFora } from "../arquivo";
 import { lerOCabecalho, separarOCabecalho } from "./cabecalho";
 import { prepararAFonte, semOsLiterais, MARCA_DA_LISTA_DE_REFERENCIAS } from "./fonte";
-import { lerHtml } from "./html";
+import { lerHtml, linhasComoTexto } from "./html";
 import { comecoDoTexto, textoCorrido, type AvisoDeFora, type CitacaoDeFora, type BlocoDeFora, type CelulaDeFora, type DadosDeFora, type DocumentoDeFora, type ImagemDeFora, type ItemDeFora, type MarcaDeFora, type ObraDeFora, type PedacoDeFora, type TextoDeFora } from "./forma";
 import { MARCA_DA_FORMULA, type FormulasDoMarkdown } from "./formulas-no-markdown";
 import { criarProtetor, MARCA_DA_CITACAO, temCitacaoDoPandoc } from "./pandoc";
@@ -283,6 +284,11 @@ class LeitorDeMarkdown {
       case "blockquote":
         return this.citacaoLonga(n, saida);
       case "list": {
+        const partes = this.contexto.anotacoes ? [n] : partirNosCodigos(n);
+        if (partes.length > 1 || partes[0] !== n) {
+          for (const p of partes) await this.bloco(p, saida);
+          return;
+        }
         const itens = await this.itens(n);
         if (itens.length) saida.push({ tipo: "lista", numerada: !!n.ordered, itens });
         return;
@@ -290,6 +296,7 @@ class LeitorDeMarkdown {
       case "table":
         return this.tabela(n, saida);
       case "code": {
+        if (!this.contexto.anotacoes) return this.codigo(n, saida);
         const linhas = this.formulas.devolver(n.value).split("\n").filter((l) => l.trim());
         if (!linhas.length) return;
         this.avisos.push({ grupo: "simples", rotulo: "Bloco de código (entrou como parágrafos)", perto: comecoDoTexto(linhas[0]) });
@@ -307,6 +314,15 @@ class LeitorDeMarkdown {
       default:
         return;
     }
+  }
+
+  /** O código entre as crases (R27d-1), com a linguagem que vem depois delas. */
+  private codigo(n: Code, saida: BlocoDeFora[]) {
+    const codigo = this.formulas.devolver(n.value);
+    if (!codigo.trim()) return;
+    const linguagem = linguagemDeFora(n.lang);
+    const numerarLinhas = /\b(?:numberLines|linenos|number-lines)\b/i.test(`${n.lang ?? ""} ${n.meta ?? ""}`);
+    saida.push({ tipo: "codigo", codigo, ...(linguagem ? { linguagem } : {}), ...(numerarLinhas ? { numerarLinhas: true } : {}) });
   }
 
   private titulo(n: Heading, saida: BlocoDeFora[]) {
@@ -370,14 +386,27 @@ class LeitorDeMarkdown {
   }
 
   private async citacaoLonga(n: Blockquote, saida: BlocoDeFora[]) {
-    const paragrafos: PedacoDeFora[][] = [];
+    let paragrafos: PedacoDeFora[][] = [];
     const juntar = (filhos: RootContent[]) => {
       for (const f of filhos) {
         if (f.type === "blockquote") juntar(f.children);
+        // O código parte a citação: ele fica no lugar dele (R27d-1).
+        else if (f.type === "code" && !this.contexto.anotacoes) {
+          fechar();
+          this.codigo(f, saida);
+        }
         else paragrafos.push(...this.paragrafosDeNo([f], "paragrafo"));
       }
     };
+    const fechar = () => {
+      this.fecharCitacao(paragrafos, saida);
+      paragrafos = [];
+    };
     juntar(n.children);
+    fechar();
+  }
+
+  private fecharCitacao(paragrafos: PedacoDeFora[][], saida: BlocoDeFora[]) {
     // O destaque do Obsidian (`> [!note] Título`): a marca não é texto.
     const primeiro = paragrafos[0]?.[0];
     if (primeiro?.tipo === "texto") {
@@ -408,7 +437,8 @@ class LeitorDeMarkdown {
           saida.push(...this.paragrafosDeNo(f.children, contexto));
           break;
         case "code":
-          for (const l of this.formulas.devolver(f.value).split("\n")) if (l.trim()) saida.push([{ tipo: "texto", texto: l }]);
+          if (this.contexto.anotacoes) for (const l of this.formulas.devolver(f.value).split("\n")) if (l.trim()) saida.push([{ tipo: "texto", texto: l }]);
+          if (!this.contexto.anotacoes) saida.push(...linhasComoTexto(this.formulas.devolver(f.value)));
           break;
         case "table":
           this.avisos.push({ grupo: "simples", rotulo: "Tabela dentro de outro bloco (entrou como texto)" });
@@ -540,7 +570,9 @@ class LeitorDeMarkdown {
           this.inline(f.children, this.contexto.anotacoes ? { ...estado, riscado: estado.riscado + 1 } : estado, onde, saida);
           break;
         case "inlineCode":
-          texto(this.formulas.devolver(f.value));
+          // Nas anotações, o código é texto (R27d-1). Fora delas, nada dentro dele muda.
+          if (this.contexto.anotacoes) texto(this.formulas.devolver(f.value));
+          else saida.push(pedacoDeTexto(this.formulas.devolver(f.value), [...marcasAgora(), "codigo"], {}));
           break;
         case "break":
           saida.push({ tipo: "quebra" });
@@ -633,6 +665,44 @@ class LeitorDeMarkdown {
       else estado.realces.push(/green|verde/i.test(valor) ? "verde" : /pink|rosa/i.test(valor) ? "rosa" : "mel");
     }
   }
+}
+
+/** O item tem um código dentro, em qualquer fundo. */
+const temCodigo = (n: RootContent): boolean => n.type === "code" || ("children" in n && (n.type === "list" || n.type === "listItem") && (n.children as RootContent[]).some(temCodigo));
+
+/** A lista partida nos códigos que há dentro dela (R27d-1): cada um fica no lugar dele, entre os itens. Sem nenhum, ela mesma. */
+function partirNosCodigos(lista: List): RootContent[] {
+  if (!temCodigo(lista)) return [lista];
+  const saida: RootContent[] = [];
+  let itens: ListItem[] = [];
+  const fechar = () => {
+    if (itens.length) saida.push({ ...lista, children: itens });
+    itens = [];
+  };
+  for (const item of lista.children) {
+    let filhos: ListItem["children"] = [];
+    let partido = false;
+    const porItem = () => {
+      if (filhos.length) itens.push({ ...item, children: filhos });
+      filhos = [];
+    };
+    for (const f of item.children) {
+      if (!partido && !temCodigo(f)) {
+        filhos.push(f);
+        continue;
+      }
+      const partes = f.type === "list" ? partirNosCodigos(f) : [f];
+      // A primeira parte da lista de dentro ainda é deste item.
+      if (!partido && partes[0].type === "list") filhos.push(partes.shift() as List);
+      porItem();
+      fechar();
+      partido = true;
+      saida.push(...partes);
+    }
+    porItem();
+  }
+  fechar();
+  return saida;
 }
 
 function pedacoDeTexto(texto: string, marcas: MarcaDeFora[], destaques: Pick<TextoDeFora, "riscado" | "marcaTexto">): PedacoDeFora {

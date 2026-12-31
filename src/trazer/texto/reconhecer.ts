@@ -25,7 +25,7 @@
 // de importar e refaz as citações e a bibliografia depois; aqui, o Apud leva esses pedaços para o lugar certo
 // e avisa o que não veio, só no fim.
 
-import { ehTexto, novoIdDeReferencia, textoSimples, type Bloco, type BlocoDaAbertura, type Citacao, type ItemDeLista, type Marca, type NivelDeTitulo, type Referencia, type Trecho, type TrechoDeTexto, type TrechoDoResumo } from "../../documento/modelo";
+import { ehIlustracao, ehTexto, novoIdDeReferencia, textoSimples, type Bloco, type BlocoDaAbertura, type Citacao, type ItemDeLista, type Marca, type NivelDeTitulo, type Referencia, type Trecho, type TrechoDeTexto, type TrechoDoResumo } from "../../documento/modelo";
 import { criarReconhecedor, type CitacaoReconhecida } from "../../citacoes/rapida";
 import { numeroEscritoNoTitulo } from "../../modelos/titulos";
 import { trazerParaOTrabalho, type ObraDaBiblioteca } from "../../biblioteca/biblioteca";
@@ -60,7 +60,7 @@ interface Base {
 /** Uma sugestão a confirmar na conferência (16f). Os números de bloco são os de `TextoTrazido.blocos`. */
 export type SugestaoDaConferencia =
   | (Base & { tipo: "titulo"; bloco: number; nivel: NivelDeTitulo; texto: string })
-  | (Base & { tipo: "legenda"; bloco: number; /** O parágrafo do título que vem depois do rótulo sozinho ("Tabela 1" / "Título"). */ outro?: number; alvo: number; parte: "titulo" | "fonte"; ilustracao: "tabela" | "figura"; texto: string; especie?: string })
+  | (Base & { tipo: "legenda"; bloco: number; /** O parágrafo do título que vem depois do rótulo sozinho ("Tabela 1" / "Título"). */ outro?: number; alvo: number; parte: "titulo" | "fonte"; ilustracao: "tabela" | "figura" | "codigo"; texto: string; especie?: string })
   | (Base & { tipo: "tituloDoTrabalho"; bloco: number; texto: string })
   | (Base & { tipo: "ignorar"; /** O último bloco ignorado (do primeiro até ele). */ ate: number; /** Os pontos que a pessoa pode escolher: o bloco e o começo do texto dele. */ pontos: Array<{ ate: number; texto: string }> })
   | (Base & { tipo: "abertura"; de: number; ate: number; bloco: BlocoDaAbertura; texto: string })
@@ -88,7 +88,8 @@ interface Peca {
 /** O texto de uma lista de trechos, com um caractere por peça que não é texto (como o editor conta). */
 const OBJETO = "￼";
 function textoDaLista(trechos: readonly Trecho[]): string {
-  return trechos.map((t) => (ehTexto(t) ? t.texto : OBJETO)).join("");
+  // O código na frase (R27d-1) não é procurado: `f(Silva, 2020)` não é uma citação.
+  return trechos.map((t) => (!ehTexto(t) ? OBJETO : t.marcas?.includes("codigo") ? OBJETO.repeat(t.texto.length) : t.texto)).join("");
 }
 
 /** O texto que se lê de um bloco de uma linha (parágrafo ou título): sem as notas e as citações, e com as fórmulas como se leem. */
@@ -205,6 +206,8 @@ function letraMaior(p: Peca, corpo: number | null): boolean {
 const ROTULOS_DE_ILUSTRACAO = String.raw`figura|figure|tabela|table|quadro|gr[aá]fico|chart|graph|imagem|fotografia|foto|mapa|ilustra[cç][aã]o|desenho|esquema|fluxograma|organograma|planta|diagrama|retrato|prancha|lâmina|lamina`;
 /** "Tabela 1 – Título", "Figura 2: Título", "Quadro 3. Título", ou só "Tabela 1" (o título vem no parágrafo de baixo, como na APA). */
 const LEGENDA = new RegExp(String.raw`^(${ROTULOS_DE_ILUSTRACAO})\s+(\d+(?:[.-]\d+)?)\s*(?:[–—:.-]\s*)?`, "iu");
+/** O mesmo, em cima de um código (R27d-1), que muitos trabalhos também chamam de figura ou de quadro. */
+const LEGENDA_DO_CODIGO = new RegExp(String.raw`^(${ROTULOS_DE_ILUSTRACAO}|c[oó]digo(?:[ -]fonte)?|code|listagem|listing|programa|script)\s+(\d+(?:[.-]\d+)?)\s*(?:[–—:.-]\s*)?`, "iu");
 /** "Fonte: …", "Fontes: …", "Source: …", "Nota: …" (a nota da tabela vai junto com a fonte, como no .docx). */
 const FONTE = /^(?:fontes?|source|sources|notas?|notes?)\s*[:.–—-]\s*/iu;
 
@@ -430,6 +433,7 @@ function textoDeUmBloco(b: Bloco): string {
   if (b.tipo === "lista") return b.itens.map((i) => textoSimples(i.trechos)).join(" ");
   if (b.tipo === "tabela") return b.linhas.flat().map(textoSimples).join(" ");
   if (b.tipo === "figura") return "Figura";
+  if (b.tipo === "codigo") return "Código";
   return "";
 }
 
@@ -657,11 +661,11 @@ function legendas(pecas: readonly Peca[], usados: Set<number>): SugestaoDaConfer
     return b && ehParagrafo(b) && !usados.has(i) ? b : null;
   };
   /** O rótulo no parágrafo `i`: o comprimento do rótulo, o nome da espécie e se o título vem junto. */
-  const rotulo = (i: number) => {
+  const rotulo = (i: number, doQue = LEGENDA) => {
     const b = paragrafo(i);
     if (!b) return null;
     const texto = textoDaLista(b.trechos).replace(/^\s+/, "");
-    const m = LEGENDA.exec(texto);
+    const m = doQue.exec(texto);
     if (!m) return null;
     const espacos = textoDaLista(b.trechos).length - texto.length;
     const resto = texto.slice(m[0].length).trim();
@@ -669,31 +673,32 @@ function legendas(pecas: readonly Peca[], usados: Set<number>): SugestaoDaConfer
   };
   pecas.forEach((p, alvo) => {
     const b = p.bloco;
-    if (b.tipo !== "tabela" && b.tipo !== "figura") return;
+    if (!ehIlustracao(b)) return;
     const ilustracao = b.tipo;
+    const LEGENDA_DELE = ilustracao === "codigo" ? LEGENDA_DO_CODIGO : LEGENDA;
     // A legenda: em cima (a ABNT e a APA) ou embaixo (o padrão do Word para a figura).
     if (!textoDaLista(b.titulo).trim()) {
       const achar = (): { i: number; outro?: number } | null => {
-        const acima = rotulo(alvo - 1);
+        const acima = rotulo(alvo - 1, LEGENDA_DELE);
         if (acima && !acima.soRotulo) return { i: alvo - 1 };
-        const doisAcima = rotulo(alvo - 2);
-        if (doisAcima?.soRotulo && paragrafo(alvo - 1) && !LEGENDA.test(textoLido(paragrafo(alvo - 1)!))) return { i: alvo - 2, outro: alvo - 1 };
-        const abaixo = rotulo(alvo + 1);
+        const doisAcima = rotulo(alvo - 2, LEGENDA_DELE);
+        if (doisAcima?.soRotulo && paragrafo(alvo - 1) && !LEGENDA_DELE.test(textoLido(paragrafo(alvo - 1)!))) return { i: alvo - 2, outro: alvo - 1 };
+        const abaixo = rotulo(alvo + 1, LEGENDA_DELE);
         if (abaixo && !abaixo.soRotulo) return { i: alvo + 1 };
         if (abaixo?.soRotulo && paragrafo(alvo + 2) && !FONTE.test(textoLido(paragrafo(alvo + 2)!))) return { i: alvo + 1, outro: alvo + 2 };
         // R0d-3 (12): o rótulo sozinho, sem título (o que o Apud escreve na tabela sem título: "Tabela 1"). Em cima
         // vale sempre; embaixo, só se o parágrafo seguinte não for a ilustração a que ele pertence.
         if (acima?.soRotulo) return { i: alvo - 1 };
-        if (abaixo?.soRotulo && !["tabela", "figura"].includes(pecas[alvo + 2]?.bloco.tipo ?? "")) return { i: alvo + 1 };
+        if (abaixo?.soRotulo && !["tabela", "figura", "codigo"].includes(pecas[alvo + 2]?.bloco.tipo ?? "")) return { i: alvo + 1 };
         return null;
       };
       const achada = achar();
       if (achada) {
-        const r = rotulo(achada.i)!;
+        const r = rotulo(achada.i, LEGENDA_DELE)!;
         const titulo = achada.outro !== undefined ? paragrafo(achada.outro)!.trechos : semOComeco(r.b.trechos, r.corte);
         usados.add(achada.i);
         if (achada.outro !== undefined) usados.add(achada.outro);
-        const especie = ilustracao === "figura" ? especieDoRotulo(r.especie) : paraComparar(r.especie) === "quadro" ? "quadro" : undefined;
+        const especie = ilustracao === "codigo" ? undefined : ilustracao === "figura" ? especieDoRotulo(r.especie) : paraComparar(r.especie) === "quadro" ? "quadro" : undefined;
         saida.push({
           id: `legenda:${achada.i}`,
           tipo: "legenda",
@@ -941,8 +946,8 @@ export function aplicarSugestoes(t: TextoTrazido, escolhidas: readonly SugestaoD
     }
     // A legenda e a fonte.
     for (const l of legendasDe.get(i) ?? []) {
-      if (b.tipo !== "tabela" && b.tipo !== "figura") break;
-      const doParagrafo = l.outro !== undefined ? (t.blocos[l.outro] as Extract<Bloco, { tipo: "paragrafo" }>).trechos : trechosDaLegenda(t.blocos[l.bloco], l.parte);
+      if (!ehIlustracao(b)) break;
+      const doParagrafo = l.outro !== undefined ? (t.blocos[l.outro] as Extract<Bloco, { tipo: "paragrafo" }>).trechos : trechosDaLegenda(t.blocos[l.bloco], l.parte, l.ilustracao);
       const trechos = aparar(semAMarca(doParagrafo, "negrito"));
       if (l.parte === "titulo") {
         b = { ...b, titulo: trechos };
@@ -963,11 +968,11 @@ export function aplicarSugestoes(t: TextoTrazido, escolhidas: readonly SugestaoD
 }
 
 /** Os trechos da legenda ou da fonte, sem o rótulo ("Tabela 1 –", "Fonte:"). */
-function trechosDaLegenda(b: Bloco, parte: "titulo" | "fonte"): Trecho[] {
+function trechosDaLegenda(b: Bloco, parte: "titulo" | "fonte", de: "tabela" | "figura" | "codigo"): Trecho[] {
   if (!ehParagrafo(b)) return [];
   const texto = textoDaLista(b.trechos);
   const espacos = texto.length - texto.trimStart().length;
-  const m = (parte === "titulo" ? LEGENDA : FONTE).exec(texto.trimStart());
+  const m = (parte === "titulo" ? (de === "codigo" ? LEGENDA_DO_CODIGO : LEGENDA) : FONTE).exec(texto.trimStart());
   if (!m || (parte === "fonte" && /^not/i.test(m[0]))) return b.trechos;
   return semOComeco(b.trechos, m[0].length + espacos);
 }

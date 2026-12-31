@@ -16,6 +16,7 @@ const NOMES: Array<[keyof Reconhecido, string, string]> = [
   ["notas", "nota", "notas"],
   ["tabelas", "tabela", "tabelas"],
   ["figuras", "figura", "figuras"],
+  ["codigos", "código", "códigos"],
   ["equacoes", "equação", "equações"],
   ["enunciados", "teorema ou definição", "teoremas e definições"],
   ["citacoes", "citação ligada a uma obra", "citações ligadas às obras"],
@@ -74,6 +75,7 @@ export interface SugestaoNaTela {
 }
 
 const NOME_DA_ILUSTRACAO = (s: Extract<SugestaoDaConferencia, { tipo: "legenda" }>) => {
+  if (s.ilustracao === "codigo") return "do código";
   if (s.ilustracao === "tabela") return s.especie === "quadro" ? "do quadro" : "da tabela";
   return s.especie ? `de ${s.especie.toLocaleLowerCase("pt-BR")}` : "da figura";
 };
