@@ -10,8 +10,8 @@
 // - a lista de uma espécie só (`\c "Fotografia"`, o "Índice de ilustrações" do
 //   Word) fica só com as legendas daquele rótulo, e o campo perde o `\t`;
 // - a lista sai do controle em volta (o `w:sdt` que a `docx` põe em todo
-//   sumário): no Word, o índice de ilustrações é um campo solto, e só o
-//   sumário fica com o botão "Atualizar sumário".
+//   sumário): no Word, o índice de ilustrações é um campo solto, e o sumário
+//   também (sumario.ts).
 //
 // "Atualizar apenas os números de página" no Word troca só as páginas: a
 // coluna fica. "Atualizar o índice inteiro" o Word escreve de novo, pelas

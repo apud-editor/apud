@@ -113,9 +113,10 @@ describe("as afiliações", () => {
     ]);
     // R0d-1 (84): a chamada repetida é um campo completo, para o sobrescrito sobreviver à atualização (F9): com
     // \* CHARFORMAT, o Word dá ao resultado a forma do primeiro caractere da instrução, que está em sobrescrito.
+    // R27j: o espaço no fim da instrução; sem ele, o Word em português põe um erro no lugar da marca.
     const campo = documento.match(/<w:r>(?:(?!<w:r>)[\s\S])*?<w:fldChar w:fldCharType="begin"\/>[\s\S]*?<w:fldChar w:fldCharType="end"\/><\/w:r>/g)!
       .find((c) => c.includes("NOTEREF _apud_afiliacao_"))!;
-    expect(campo).toMatch(/<w:vertAlign w:val="superscript"\/><\/w:rPr><w:instrText xml:space="preserve">NOTEREF _apud_afiliacao_\w+_1 \\f \\h \\\* CHARFORMAT<\/w:instrText>/);
+    expect(campo).toMatch(/<w:vertAlign w:val="superscript"\/><\/w:rPr><w:instrText xml:space="preserve"> NOTEREF _apud_afiliacao_\w+_1 \\f \\h \\\* CHARFORMAT <\/w:instrText>/);
     expect(campo).toMatch(/<w:fldChar w:fldCharType="separate"\/>[\s\S]*?<w:vertAlign w:val="superscript"\/><\/w:rPr><w:t xml:space="preserve">\*<\/w:t>[\s\S]*?<w:fldChar w:fldCharType="end"\/>/);
     expect(documento).not.toContain('<w:fldSimple w:instr="NOTEREF _apud_afiliacao_');
     // Dentro da nota, a marca no lugar do número automático; a nota do texto segue com o número do Word.
@@ -273,7 +274,7 @@ describe("a errata e as listas de siglas", () => {
 describe("sem uma folha vazia a mais", () => {
   it("o sumário (6b-1c) numa seção só para ele, com o rótulo e o campo; nenhuma folha da Abertura vazia", async () => {
     const { documento } = await daProva("abnt.txt");
-    const sumario = secoes(documento).filter((s) => s.corpo.includes(`<w:docPartGallery w:val="Table of Contents"/>`));
+    const sumario = secoes(documento).filter((s) => s.corpo.includes(">TOC "));
     expect(sumario).toHaveLength(1);
     expect(texto(sumario[0].corpo)).toMatch(/^SUMÁRIO1Introdução/);
     const vazias = secoes(documento).filter((s) => !texto(s.corpo) && !s.corpo.includes("<w:drawing>"));
