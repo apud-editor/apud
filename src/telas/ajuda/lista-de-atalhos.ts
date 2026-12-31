@@ -78,6 +78,8 @@ export const GRUPOS_DE_ATALHOS: readonly GrupoDeAtalhos[] = [
       { acao: "Outro parágrafo na citação ou no item da lista", teclas: ["Shift+Enter"] },
       { acao: "Sair do bloco para o parágrafo de baixo", teclas: ["Alt+Enter"], buscas: ["tabela", "figura", "citação"] },
       { acao: "Levar o bloco para cima ou para baixo", teclas: ["Alt+↑", "Alt+↓"], buscas: ["mover"] },
+      { acao: "No algoritmo: entrar um nível, sair um nível e levar o passo", teclas: ["Tab", "Shift+Tab", "Alt+↑", "Alt+↓"], comoSeMostra: "Tab, Shift+Tab, Alt+↑ e Alt+↓", buscas: ["pseudocódigo", "recuo", "linha", "mover"] },
+      { acao: "Sair do algoritmo ou do código", teclas: ["Ctrl+Enter"], buscas: ["pseudocódigo", "programa"] },
       { acao: "Levar a imagem selecionada da figura para o lado", teclas: ["Alt+←", "Alt+→"], buscas: ["mover", "ordem", "letra", "partes"] },
       { acao: "Mudar a aparência do bloco do cursor (o ⚙)", teclas: [ATALHO_DOS_AJUSTES.texto], buscas: ["engrenagem", "só este", "ajustes"] },
       { acao: "Todas as opções desse tipo de bloco", teclas: [ATALHOS_DOS_PAINEIS.ajustes.texto], buscas: ["opções do bloco", "configurações"] },

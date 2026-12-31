@@ -164,7 +164,7 @@ html[data-largura="larga"] .pf-amostra {
 /* A letra: no texto, no que se escreve na Abertura e nas partes da ilustração e da tabela, que dizem a letra delas. */
 html[data-letra] .na-tela > .folha :is(.texto, .ab-corpo),
 html[data-letra] .na-tela .copia-do-arrasto .texto,
-html[data-letra] .na-tela > .folha .texto :is(.titulo-da-ilustracao, .legenda-da-parte, .fonte-da-ilustracao, .nota-da-ilustracao, .tabela th, .tabela td),
+html[data-letra] .na-tela > .folha .texto :is(.titulo-da-ilustracao, .legenda-da-parte, .fonte-da-ilustracao, .nota-da-ilustracao, .tabela th, .tabela td, .algoritmo-linha),
 html[data-letra] .pf-amostra {
   font-family: var(--na-tela-letra);
 }
@@ -188,7 +188,7 @@ html[data-letra] .na-tela > .folha .texto > .epigrafe-no-texto {
 html[data-letra] .na-tela > .folha .texto :is(.legenda-da-parte, .fonte-da-ilustracao, .nota-da-ilustracao) {
   font-size: calc(var(--texto-fonte) * var(--na-tela-fator, 1));
 }
-html[data-letra] .na-tela > .folha :is(.texto .titulo-da-ilustracao, .texto .tabela th, .texto .tabela td, .ab-tabela) {
+html[data-letra] .na-tela > .folha :is(.texto .titulo-da-ilustracao, .texto .tabela th, .texto .tabela td, .texto .algoritmo-linha, .ab-tabela) {
   font-size: calc(var(--texto-tabela) * var(--na-tela-fator, 1));
 }
 /* A amostra das Preferências, com os mesmos fatores (o Tamanho é o zoom do parágrafo dela). */

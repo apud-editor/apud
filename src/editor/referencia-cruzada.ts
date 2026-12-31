@@ -22,7 +22,7 @@ import Suggestion, { type SuggestionProps } from "@tiptap/suggestion";
 import type { Node as NoPM } from "@tiptap/pm/model";
 import { NodeSelection, Plugin, PluginKey, Selection, type EditorState, type Transaction } from "@tiptap/pm/state";
 import type { EditorView } from "@tiptap/pm/view";
-import { atributosDaEquacao, equacaoDosAtributos, NO_DA_EQUACAO, NO_DO_ENUNCIADO, NO_DA_FIGURA, NO_DA_PARTE, NO_DA_PARTE_DA_FIGURA, NO_DA_REFERENCIA_CRUZADA, NO_DA_TABELA, NO_DO_CODIGO } from "../documento/tiptap";
+import { atributosDaEquacao, equacaoDosAtributos, NO_DA_EQUACAO, NO_DO_ENUNCIADO, NO_DA_FIGURA, NO_DA_PARTE, NO_DA_PARTE_DA_FIGURA, NO_DA_REFERENCIA_CRUZADA, NO_DA_TABELA, NO_DO_ALGORITMO, NO_DO_CODIGO } from "../documento/tiptap";
 import { comOCodigo, linhasDoCodigo } from "../documento/equacao";
 import { alvoSeOferece } from "../modelos/alvos";
 import { ehFormula, type LinhaCitada, type ReferenciaCruzada, type Trecho } from "../documento/modelo";
@@ -30,6 +30,7 @@ import { alvosDoEditor, referenciaDoNo } from "./alvos-no-editor";
 import { simplificar } from "./blocos";
 import { novoIdDeEnunciado, novoIdDeEquacao, novoIdDeIlustracao, novoIdDeItem, novoIdDeLinha, novoIdDeSecao } from "./partes";
 import { lugarNaLegenda } from "./partes-da-figura";
+import { linhasDoBloco } from "./algoritmo-no-texto";
 import { cursorNoCodigo } from "./codigo-no-texto";
 import type { Posicao } from "./posicao";
 import type { TitulosDoTrabalho } from "./titulos";
@@ -38,7 +39,7 @@ import type { TitulosDoTrabalho } from "./titulos";
 export interface AlvoDaReferencia {
   /** A posição do bloco no documento. */
   pos: number;
-  tipo: "figura" | "parte" | "tabela" | "equacao" | "titulo" | "apendice" | "anexo" | "enunciado" | "item" | "codigo" | "linha";
+  tipo: "figura" | "parte" | "tabela" | "equacao" | "titulo" | "apendice" | "anexo" | "enunciado" | "item" | "codigo" | "algoritmo" | "linha";
   /** Numa equação com um número em cada linha, ou letras (R27a-1), e num código de programação (R27d-1): qual linha é, a partir de 0. */
   linha?: number;
   /** O identificador; null no que ninguém apontou ainda (ganha um quando alguém aponta). */
@@ -57,8 +58,8 @@ export interface AlvoDaReferencia {
 }
 
 /** A ordem dos grupos da lista: as figuras primeiro, como sempre foi; depois os códigos de programação (R27d-1), as equações, os enunciados (R27c), as seções, os apêndices e os anexos. */
-const GRUPO: Record<AlvoDaReferencia["tipo"], number> = { figura: 0, parte: 0, tabela: 0, codigo: 1, linha: 1, equacao: 2, enunciado: 3, item: 3, titulo: 4, apendice: 5, anexo: 5 };
-export const NOMES_DOS_GRUPOS = ["Figuras e tabelas", "Códigos", "Equações", "Teoremas e definições", "Seções", "Apêndices e anexos"] as const;
+const GRUPO: Record<AlvoDaReferencia["tipo"], number> = { figura: 0, parte: 0, tabela: 0, codigo: 1, algoritmo: 1, linha: 1, equacao: 2, enunciado: 3, item: 3, titulo: 4, apendice: 5, anexo: 5 };
+export const NOMES_DOS_GRUPOS = ["Figuras e tabelas", "Códigos e algoritmos", "Equações", "Teoremas e definições", "Seções", "Apêndices e anexos"] as const;
 export const grupoDoAlvo = (alvo: AlvoDaReferencia): (typeof NOMES_DOS_GRUPOS)[number] => NOMES_DOS_GRUPOS[GRUPO[alvo.tipo]];
 
 /** O que o texto tem para apontar, por grupo e, em cada grupo, na ordem do texto. */
@@ -118,7 +119,13 @@ export function semOQueSeDigita(doc: NoPM, alvos: AlvoDaReferencia[], cursor: nu
   };
   // Sem número (como na APA), o título de uma seção está também no texto da referência. Já o "#" de dentro de um código é do programa.
   const sem = (t: string) => t.replace(digitado, "").trim();
-  return alvos.map((a) => (a.tipo !== "linha" && cursor > a.pos && cursor < fim(a) ? { ...a, texto: sem(a.texto), titulo: sem(a.titulo), trechos: undefined } : a));
+  // R27d-2: num passo de um algoritmo, o "#" é do texto dele, e só dele.
+  const noPasso = (a: AlvoDaReferencia) => {
+    const no = doc.nodeAt(a.pos);
+    const passo = no?.type.name === NO_DO_ALGORITMO ? linhasDoBloco(no, a.pos)[a.linha!] : undefined;
+    return !!passo && cursor > passo.pos && cursor < passo.pos + passo.no.nodeSize;
+  };
+  return alvos.map((a) => ((a.tipo === "linha" ? noPasso(a) : cursor > a.pos && cursor < fim(a)) ? { ...a, texto: sem(a.texto), titulo: sem(a.titulo), trechos: undefined } : a));
 }
 
 /**
@@ -170,7 +177,7 @@ export function referenciaSelecionada(estado: EditorState): { pos: number; alvo:
   return { pos: s.from, alvo: String(s.node.attrs.alvo ?? "") };
 }
 
-const CODIGO_NOVO: Record<AlvoDaReferencia["tipo"], () => string> = { figura: novoIdDeIlustracao, parte: novoIdDeIlustracao, tabela: novoIdDeIlustracao, codigo: novoIdDeIlustracao, linha: novoIdDeLinha, equacao: novoIdDeEquacao, enunciado: novoIdDeEnunciado, item: novoIdDeItem, titulo: novoIdDeSecao, apendice: novoIdDeSecao, anexo: novoIdDeSecao };
+const CODIGO_NOVO: Record<AlvoDaReferencia["tipo"], () => string> = { figura: novoIdDeIlustracao, parte: novoIdDeIlustracao, tabela: novoIdDeIlustracao, codigo: novoIdDeIlustracao, algoritmo: novoIdDeIlustracao, linha: novoIdDeLinha, equacao: novoIdDeEquacao, enunciado: novoIdDeEnunciado, item: novoIdDeItem, titulo: novoIdDeSecao, apendice: novoIdDeSecao, anexo: novoIdDeSecao };
 const idDoAlvo = (alvo: AlvoDaReferencia) => (alvo.id ? { valor: alvo.id, novo: false } : { valor: CODIGO_NOVO[alvo.tipo](), novo: true });
 
 /**
@@ -194,14 +201,21 @@ export interface AlvosDeFora {
   identificar: (alvo: AlvoDaReferencia) => AlvoDaReferencia | null;
 }
 
-const NO_DO_ALVO: Record<AlvoDaReferencia["tipo"], string> = { figura: NO_DA_FIGURA, parte: NO_DA_PARTE_DA_FIGURA, tabela: NO_DA_TABELA, codigo: NO_DO_CODIGO, linha: NO_DO_CODIGO, equacao: NO_DA_EQUACAO, enunciado: NO_DO_ENUNCIADO, item: "listItem", titulo: "heading", apendice: NO_DA_PARTE, anexo: NO_DA_PARTE };
+const NO_DO_ALVO: Record<Exclude<AlvoDaReferencia["tipo"], "linha">, string> = { figura: NO_DA_FIGURA, parte: NO_DA_PARTE_DA_FIGURA, tabela: NO_DA_TABELA, codigo: NO_DO_CODIGO, algoritmo: NO_DO_ALGORITMO, equacao: NO_DA_EQUACAO, enunciado: NO_DO_ENUNCIADO, item: "listItem", titulo: "heading", apendice: NO_DA_PARTE, anexo: NO_DA_PARTE };
 
 /** Dá o identificador novo ao alvo, quando ele ainda não tinha. Falso se o alvo não está mais onde estava. */
 function comIdentificador(estado: EditorState, tr: Transaction, alvo: AlvoDaReferencia, id: { valor: string; novo: boolean }): boolean {
   const no = estado.doc.nodeAt(alvo.pos);
-  if (!no || no.type.name !== NO_DO_ALVO[alvo.tipo]) return false;
+  // A linha é de um programa ou de um algoritmo.
+  if (!no || (alvo.tipo === "linha" ? no.type.name !== NO_DO_CODIGO && no.type.name !== NO_DO_ALGORITMO : no.type.name !== NO_DO_ALVO[alvo.tipo])) return false;
   if (!id.novo) return true;
   // O código de uma linha da equação fica na linha: a referência a acompanha quando outra entra antes dela.
+  if (alvo.tipo === "linha" && no.type.name === NO_DO_ALGORITMO) {
+    const linha = linhasDoBloco(no, alvo.pos)[alvo.linha!];
+    if (!linha) return false;
+    tr.setNodeAttribute(linha.pos, "id", id.valor);
+    return true;
+  }
   if (alvo.tipo === "linha") {
     const linhasCitadas = [...((no.attrs.linhasCitadas as LinhaCitada[] | null) ?? []), { id: id.valor, linha: alvo.linha! }].sort((a, b) => a.linha - b.linha);
     tr.setNodeMarkup(alvo.pos, undefined, { ...no.attrs, linhasCitadas });

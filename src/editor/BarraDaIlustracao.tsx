@@ -12,7 +12,7 @@
 // estreita, só o "Figura ▾" e o apagar: "Trocar…", a largura e a fonte vão para o menu.
 //
 // O código de programação (R27d-1): "Código ▾" (a fonte e as duas colunas), a linguagem, "Numerar as linhas" e apagar. Na janela
-// estreita, "Numerar as linhas" vai para o "Código ▾".
+// estreita, "Numerar as linhas" vai para o "Código ▾". O algoritmo (R27d-2) tem a mesma barra, sem a linguagem.
 //
 // R26b: antes do apagar, também na janela estreita, "Adicionar imagem" e, com duas imagens ou mais, a arrumação delas. Com
 // uma imagem selecionada, "Trocar…" e o apagar valem só para ela, e as dicas dizem qual é.
@@ -55,6 +55,7 @@ const ESPECIES_SEM_MODELO = ["Figura", "Gráfico", "Quadro"];
 
 const NUMERAR_AS_LINHAS = "Numerar as linhas";
 const DICA_DE_NUMERAR = "Um número ao lado de cada linha. Com ele, dá para apontar para uma linha no texto: digite # e o número dela.";
+const DICA_DE_NUMERAR_OS_PASSOS = "Um número ao lado de cada passo. A entrada e a saída não se numeram. Para apontar para um deles no texto, digite # e o número.";
 
 /** As linguagens do código (R27d-1): "Nenhuma", as mais usadas daqui e as outras. Quem procura acha também pelos outros nomes ("py", "js"). */
 export function itensDaLinguagem(atual: string | undefined, aoEscolher: (linguagem: string | null) => void): ItemDoMenu[] {
@@ -162,9 +163,10 @@ export default function BarraDaIlustracao({
     editor.commands.focus();
   };
   const eTabela = estado.tipo === "tabela";
-  const eCodigo = estado.tipo === "codigo";
+  const eAlgoritmo = estado.tipo === "algoritmo";
+  const eCodigo = estado.tipo === "codigo" || eAlgoritmo;
   const quadro = estado.especie === "quadro";
-  const nome = eCodigo ? "código" : eTabela ? (quadro ? "quadro" : "tabela") : "figura";
+  const nome = eAlgoritmo ? "algoritmo" : eCodigo ? "código" : eTabela ? (quadro ? "quadro" : "tabela") : "figura";
   const artigo = quadro || eCodigo ? "o" : "a";
   const chave = (id: string, rotulo: string, marcado: boolean, dica: string, fazer: () => void): ItemDoMenu => ({ tipo: "item", id, rotulo, marcado, chave: true, dica, aoEscolher: voltar(fazer) });
   /** O que se mexe uma vez só, nas duas barras: a fonte, "elaborado pelo próprio autor" e as duas colunas. */
@@ -218,38 +220,42 @@ export default function BarraDaIlustracao({
     };
     const numerar = () => mudarComoPasso({ numerarLinhas: !estado.numerarLinhas });
     const linguagem = estado.linguagem ?? undefined;
+    const rotulo = eAlgoritmo ? "Algoritmo" : "Código";
+    const dicaDeNumerar = eAlgoritmo ? DICA_DE_NUMERAR_OS_PASSOS : DICA_DE_NUMERAR;
     const doCodigo = (): ItemDoMenu[] => {
       const [, ...fonte] = daFonte();
-      return estreita ? [chave("numerar-linhas", NUMERAR_AS_LINHAS, estado.numerarLinhas, DICA_DE_NUMERAR, numerar), { tipo: "separador", id: "sep-numerar" }, ...fonte] : fonte;
+      return estreita ? [chave("numerar-linhas", NUMERAR_AS_LINHAS, estado.numerarLinhas, dicaDeNumerar, numerar), { tipo: "separador", id: "sep-numerar" }, ...fonte] : fonte;
     };
     const menuDoCodigo = (
       <span ref={ancoraDoMenu} className="md-contexto__menu">
-        <BotaoDeMenu texto="Código" nome="Código: mais opções" largura={LARGURA_DO_MENU} itens={doCodigo} />
+        <BotaoDeMenu texto={rotulo} nome={`${rotulo}: mais opções`} largura={LARGURA_DO_MENU} itens={doCodigo} />
       </span>
     );
     if (parte === "menu")
       return (
-        <span className="md-contexto md-contexto--tipo" role="group" aria-label="Código">
+        <span className="md-contexto md-contexto--tipo" role="group" aria-label={rotulo}>
           {menuDoCodigo}
           {janelinhas}
         </span>
       );
     return (
-      <span className="md-contexto" role="group" aria-label="Opções do código">
+      <span className="md-contexto" role="group" aria-label={`Opções do ${nome}`}>
         {parte === "barra" ? null : menuDoCodigo}
-        <span className="md-contexto__linguagem">
-          <BotaoDeMenu
-            texto={nomeQueSeLe(linguagem) || "Linguagem"}
-            nome="Linguagem do código"
-            largura={264}
-            alturaMaxima={420}
-            busca={{ rotulo: "Buscar a linguagem", semNada: "Nenhuma linguagem com esse nome" }}
-            itens={() => itensDaLinguagem(linguagem, (l) => voltar(() => mudarComoPasso({ linguagem: l }))())}
-          />
-        </span>
+        {eAlgoritmo ? null : (
+          <span className="md-contexto__linguagem">
+            <BotaoDeMenu
+              texto={nomeQueSeLe(linguagem) || "Linguagem"}
+              nome="Linguagem do código"
+              largura={264}
+              alturaMaxima={420}
+              busca={{ rotulo: "Buscar a linguagem", semNada: "Nenhuma linguagem com esse nome" }}
+              itens={() => itensDaLinguagem(linguagem, (l) => voltar(() => mudarComoPasso({ linguagem: l }))())}
+            />
+          </span>
+        )}
         {estreita ? null : (
           <span className="md-contexto__liga" data-ligado={estado.numerarLinhas ? "" : undefined}>
-            <Botao variante="quieto" aria-pressed={estado.numerarLinhas} data-dica={DICA_DE_NUMERAR} onMouseDown={semTirarOFoco} onClick={voltar(numerar)}>
+            <Botao variante="quieto" aria-pressed={estado.numerarLinhas} data-dica={dicaDeNumerar} onMouseDown={semTirarOFoco} onClick={voltar(numerar)}>
               {NUMERAR_AS_LINHAS}
             </Botao>
           </span>

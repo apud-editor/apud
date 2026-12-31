@@ -147,6 +147,7 @@ export const FUNCOES = {
   // R27c: teorema, definição, demonstração
   enunciado: f("Teorema, definição…", "desenhado:enunciado"),
   // R27d-1: o código, o bloco e o trecho na frase
+  algoritmo: f("Algoritmo (o bloco)", "desenhado:algoritmo"),
   codigo: f("Código (o bloco)", "iconoir:code-brackets-square"),
   "codigo-na-frase": f("Código (na frase)", "iconoir:code"),
   "repetir-a-linha": f("Repetir a linha (da equação)", "iconoir:playlist-plus"),

@@ -12,6 +12,7 @@ import { Extension } from "@tiptap/core";
 import { Plugin, PluginKey, TextSelection, type EditorState } from "@tiptap/pm/state";
 import { Decoration, DecorationSet, type EditorView } from "@tiptap/pm/view";
 import type { Node as NoPM } from "@tiptap/pm/model";
+import { ehLinhaDoAlgoritmo } from "./algoritmo-no-texto";
 import { MARCA_DA_PECA, fraseDoCursor } from "./frases";
 import { semMovimento } from "../tema/movimento";
 import { lerTextoNaTela } from "../tema/texto-na-tela";
@@ -79,8 +80,8 @@ export function marcasDoFoco(estado: EditorState): Decoration[] {
   const inicio = $cursor.start();
   const marcas = [Decoration.inline(inicio, inicio + pai.content.size, { class: "foco-paragrafo" })];
   const { texto, posicoes, tamanhos } = textoDoParagrafo(pai);
-  // Num programa (R27d-1), o que se escreve por vez é a linha.
-  const frase = pai.type.spec.code ? linhaDoCursor(texto, $cursor.parentOffset) : fraseDoCursor(texto, $cursor.parentOffset);
+  // Num programa (R27d-1) e num algoritmo (R27d-2), o que se escreve por vez é a linha.
+  const frase = pai.type.spec.code || ehLinhaDoAlgoritmo(pai) ? linhaDoCursor(texto, $cursor.parentOffset) : fraseDoCursor(texto, $cursor.parentOffset);
   if (frase) {
     const de = inicio + posicoes[frase.de]!;
     const ate = inicio + posicoes[frase.ate - 1]! + tamanhos[frase.ate - 1]!;

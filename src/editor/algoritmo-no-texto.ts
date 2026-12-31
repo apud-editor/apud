@@ -343,12 +343,13 @@ export function linhasDoTexto(texto: string, estado: EditorState): LinhaQueChega
 export function linhasDoPedaco(pedaco: Fragment): LinhaQueChega[] | null {
   const saida: LinhaQueChega[] = [];
   let cabe = true;
-  const ler = (no: NoPM, nivel: number) => {
-    if (ehLinhaDoAlgoritmo(no)) return void saida.push({ nivel: no.attrs.nivel, conteudo: no.content });
-    if (no.type.name === NO_DO_ALGORITMO) return no.forEach((f) => void (ehLinhaDoAlgoritmo(f) && ler(f, 0)));
+  const ler = (no: NoPM, nivel: number): void => {
+    const { name } = no.type;
+    if (name === NO_DA_LINHA_DO_ALGORITMO) return void saida.push({ nivel: no.attrs.nivel, conteudo: no.content });
+    if (name === NO_DO_ALGORITMO) return no.forEach((f) => void (ehLinhaDoAlgoritmo(f) && ler(f, 0)));
     if (no.isTextblock && !no.type.spec.code) return void (no.content.size && saida.push({ nivel, conteudo: no.content }));
-    if (!["bulletList", "orderedList", "listItem", "blockquote", "citacaoLonga"].includes(no.type.name)) return void (cabe = false);
-    no.forEach((f) => ler(f, nivel + (no.type.name === "listItem" && f.type.name !== "paragraph" ? 1 : 0)));
+    if (!["bulletList", "orderedList", "listItem", "blockquote", "citacaoLonga"].includes(name)) return void (cabe = false);
+    no.forEach((f) => ler(f, nivel + (name === "listItem" && f.type.name !== "paragraph" ? 1 : 0)));
   };
   pedaco.forEach((no) => ler(no, 0));
   return cabe && saida.length ? saida : null;

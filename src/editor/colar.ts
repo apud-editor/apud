@@ -40,6 +40,7 @@ import { obrasNoHtmlColado, trocarObrasNoHtml } from "./copiar-e-colar";
 import { semControles } from "../documento/texto-limpo";
 import { linguagemDeFora } from "../codigo/linguagens";
 import { codigoDeFora, semAQuebraDoFim } from "../documento/codigo";
+import { algoritmoDoCursor, ehLinhaDoAlgoritmo, linhasDoPedaco, linhasDoTexto, porLinhas, type LinhaQueChega } from "./algoritmo-no-texto";
 import { blocoDeCodigoNovo, codigoDoCursor, ehTextoDoCodigo, inserirCodigo } from "./codigo-no-texto";
 import { MARCA_DE_CODIGO } from "./marca-de-codigo";
 import { colarNaGrade, cursorNaGrade, planilhaColada, tabelaDaPlanilha } from "./ilustracoes";
@@ -422,6 +423,8 @@ export interface OpcoesDoColar {
   aoColar?: () => ((c: Conferencia, colagem?: ColagemComSugestoes) => void) | null | undefined;
   /** As obras do trabalho e as da biblioteca, para as citações escritas à mão virarem sugestão (16f-2). */
   contexto?: () => ContextoDoReconhecimento | null | undefined;
+  /** O idioma das palavras-chave do algoritmo (R27d-2). Sem isto, o português. */
+  idioma?: () => string;
   /** Para os testes, que não têm como abrir imagem. */
   prepararImagem?: (i: ImagemDeFora) => Promise<Imagem | null>;
   /**
@@ -512,6 +515,58 @@ function colarNoPrograma(editor: Editor, texto: string): void {
   if (limpo) editor.view.dispatch(editor.state.tr.insertText(limpo).setMeta("paste", true).setMeta("uiEvent", "paste").scrollIntoView());
 }
 
+/** Põe linhas no algoritmo do cursor, como um colar ou como um soltar. */
+function porNoAlgoritmo(editor: Editor, linhas: readonly LinhaQueChega[], idioma: string, tr = editor.state.tr, evento: "paste" | "drop" = "paste"): void {
+  const nova = porLinhas(tr, linhas, idioma);
+  // Um passo só do Ctrl+Z, mesmo logo depois de escrever.
+  if (nova) editor.view.dispatch(closeHistory(evento === "paste" ? nova.setMeta("paste", true) : nova).setMeta("uiEvent", evento));
+}
+
+/**
+ * Várias linhas de fora coladas num algoritmo (R27d-2): cada uma vira um passo, com o nível contado dos espaços do começo dela. As fórmulas
+ * de uma página ou do Word entram como fórmulas. Nulo com uma linha só: ela entra na linha do cursor, como numa célula.
+ */
+function colarNoAlgoritmo(editor: Editor, o: { html: string; texto: string; soTexto: boolean }, opcoes: OpcoesDoColar): Promise<void> | null {
+  const idioma = opcoes.idioma?.() ?? "pt-BR";
+  const porTexto = () => porNoAlgoritmo(editor, linhasDoTexto(codigoDeFora(semMarcasDasNotas(o.texto, o.html)), editor.state), idioma);
+  if (linhasDoTexto(codigoDeFora(o.texto), editor.state).length < 2) return null;
+  if (o.soTexto || !TEM_FORMULA.test(o.html)) {
+    porTexto();
+    return Promise.resolve();
+  }
+  const lugar = lugarDoColar(editor);
+  return traduzirColado(o.html, async () => null)
+    .then((lido) => {
+      if (editor.isDestroyed) return;
+      const { paragrafos, conferencia } = limitarAoCampo(lido.blocos, lido.conferencia, "paragrafos", true);
+      irAoLugar(editor, lugar);
+      const linhas = paragrafos.length ? linhasDoPedaco(editor.schema.nodeFromJSON(editorDosBlocos(paragrafos.map((trechos) => ({ tipo: "paragrafo", trechos })))).content) : null;
+      if (!linhas) return porTexto();
+      porNoAlgoritmo(editor, linhas, idioma);
+      opcoes.aoColar?.()?.(conferencia);
+    })
+    .catch(() => !editor.isDestroyed && porTexto())
+    .then(lugar.parar);
+}
+
+/** Várias linhas arrastadas para um algoritmo (R27d-2). Falso: quem cuida é o soltar de sempre. */
+function soltarNoAlgoritmo(editor: Editor, evento: DragEvent, pos: number, solto: Slice, daqui: boolean, idioma: string): boolean {
+  const { state } = editor;
+  const { from, to } = state.selection;
+  const linhas = daqui ? (solto.content.childCount && !solto.content.firstChild!.isInline ? linhasDoPedaco(solto.content) : null) : linhasDoTexto(codigoDeFora(evento.dataTransfer?.getData("text/plain") ?? ""), state);
+  // Com algo que não cabe entre os parágrafos (uma tabela, uma figura), nada sai de onde está. Um bloco sozinho cai fora do algoritmo.
+  if (!linhas) return daqui && solto.content.childCount > 1;
+  if (linhas.length < 2) return false;
+  if (daqui && pos >= from && pos <= to) return true;
+  const tr = state.tr;
+  if (daqui) tr.deleteSelection();
+  const onde = tr.mapping.map(pos);
+  if (!ehLinhaDoAlgoritmo(tr.doc.resolve(onde).parent)) return true;
+  porNoAlgoritmo(editor, linhas, idioma, tr.setSelection(TextSelection.create(tr.doc, onde)), "drop");
+  editor.view.focus();
+  return true;
+}
+
 /** Um espaço (de qualquer tipo, ou a marca de uma nota) entre uma letra e a pontuação: pode ser o lugar de uma nota. */
 const ESPACO_ANTES_DA_PONTUACAO = /\S(?:[^\S\r\n\v]|[\u200b-\u200d\u2060\ufffc])+[.,;:!?…)\]]/u;
 
@@ -532,6 +587,11 @@ export function colarNoEditor(
   }
   const naGrade = cursorNaGrade(estado);
   const jeito = jeitoDeColar({ ...o, naGrade });
+  if (algoritmoDoCursor(estado)) {
+    if (jeito === "apud") return { tratado: false, pronto: Promise.resolve() };
+    const pronto = colarNoAlgoritmo(editor, o, opcoes);
+    if (pronto) return { tratado: true, pronto };
+  }
   if (jeito !== "apud" && !o.soTexto && !soUmaLinha(estado)) {
     const codigo = codigoColado(o);
     const tr = codigo && colarCodigo(estado, codigo);
@@ -726,7 +786,7 @@ export function colarDoApud(opcoes: OpcoesDoColar = {}) {
               const doVsCode = event.clipboardData?.getData(DADOS_DO_VS_CODE) ?? "";
               if (colarNoEditor(editor, { html, texto, soTexto, doVsCode }, { lerHtml: lerHtmlCopiado, ...opcoes }).tratado) return true;
               // O que veio do próprio programa: o colar do editor, menos onde ele estragaria o lugar.
-              const tr = colarACopia(view.state, slice, soUmaLinha(view.state));
+              const tr = colarACopia(view.state, slice, soUmaLinha(view.state), opcoes.idioma?.());
               if (tr === "texto") colarTexto(editor, texto, html);
               else if (tr) view.dispatch(tr.setMeta("paste", true).setMeta("uiEvent", "paste"));
               return tr !== null;
@@ -767,7 +827,7 @@ export function colarDoApud(opcoes: OpcoesDoColar = {}) {
             },
             // Texto arrastado de fora entra sem formatação.
             // Ele cai onde a pessoa solta, e entra como texto: um "<" escrito é um "<" (R17b).
-            handleDrop: (view, event, _slice, moved) => {
+            handleDrop: (view, event, slice, moved) => {
               const alvo = view.posAtCoords({ left: event.clientX, top: event.clientY });
               // Dentro de um programa (R27d-1) cai só o texto, com as linhas dele.
               if (alvo && !event.dataTransfer?.files.length && ehTextoDoCodigo(view.state.doc.resolve(alvo.pos).parent)) {
@@ -786,6 +846,7 @@ export function colarDoApud(opcoes: OpcoesDoColar = {}) {
                 }
                 return true;
               }
+              if (alvo && !event.dataTransfer?.files.length && ehLinhaDoAlgoritmo(view.state.doc.resolve(alvo.pos).parent) && soltarNoAlgoritmo(editor, event, alvo.pos, slice, moved, opcoes.idioma?.() ?? "pt-BR")) return true;
               if (moved) return false;
               // R26b: arquivos de imagem. Em cima de uma figura, entram nela; fora, viram figuras novas ali.
               const arquivos = Array.from(event.dataTransfer?.files ?? []);

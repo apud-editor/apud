@@ -22,6 +22,7 @@ import { marcadorDaListaNoTexto } from "./marcador-da-lista";
 import { MARCAS_DA_ALTURA } from "./marcas-da-altura";
 import { MarcaDeCodigo } from "./marca-de-codigo";
 import { codigoNoEditor, cursorNoCodigo, DICA_DO_CODIGO_VAZIO } from "./codigo-no-texto";
+import { algoritmoNoEditor, ehLinhaDoAlgoritmo, idiomaDasPalavras } from "./algoritmo-no-texto";
 import { SublinhadoSoNasLetras } from "./sublinhado-so-nas-letras";
 import { especieDaOpcao, type OpcaoDeInserir } from "./lista-de-inserir";
 import type { PecaDaAbertura, PedidoDaAbertura } from "../telas/pecas-da-abertura";
@@ -337,8 +338,8 @@ function barraDeBlocos(controle: ControleDaBarra) {
           startOfLine: false,
           // Só no começo da linha (R24): no meio, a barra é texto ("e/ou", "km /h"), e o Enter seguinte mudaria o parágrafo.
           // O que entra no meio da frase tem a sua tecla: "@", "#", Alt+N, Alt+I e Alt+L.
-          // No nome de um teorema (R27c), ela também é texto.
-          allow: ({ state, range }) => state.doc.resolve(range.from).parentOffset === 0 && !ehRotulo(state.doc.resolve(range.from).parent) && !cursorNoCodigo(state),
+          // No nome de um teorema (R27c) e num passo de um algoritmo (R27d-2), ela também é texto.
+          allow: ({ state, range }) => state.doc.resolve(range.from).parentOffset === 0 && !ehRotulo(state.doc.resolve(range.from).parent) && !ehLinhaDoAlgoritmo(state.doc.resolve(range.from).parent) && !cursorNoCodigo(state),
           items: ({ query, editor }) => {
             const achados = buscarBlocos(query, controle.pecasDaAbertura?.() ?? []);
             return cabeEnunciado(editor.state) ? achados : achados.filter((t) => !especieDaOpcao(t.inserir ?? ""));
@@ -1115,7 +1116,7 @@ export function extensoesDoApud(
         }
       },
     }),
-    colarDoApud({ imagens: () => controles?.imagens, aoColar: () => controle.aoColar, contexto: () => controle.contextoDoColar?.(), levarObras: () => controle.levarObras, soltarImagens: () => controle.aoSoltarImagens }),
+    colarDoApud({ imagens: () => controles?.imagens, aoColar: () => controle.aoColar, contexto: () => controle.contextoDoColar?.(), idioma: () => idiomaDasPalavras(titulos), levarObras: () => controle.levarObras, soltarImagens: () => controle.aoSoltarImagens }),
     ListasFaceis,
     barraDeBlocos(controle),
     arrobaRapido(rapido.arroba, janela),
@@ -1135,6 +1136,7 @@ export function extensoesDoApud(
     ...nosDaFase3(controles, { citacoes, referencias }),
     partesDaFiguraNoTexto(titulos),
     ...codigoNoEditor(titulos),
+    ...algoritmoNoEditor(titulos),
     // R27a-1: a fórmula na frase e a equação em linha própria.
     formulaNoEditor(),
     EquacaoNoEditor,

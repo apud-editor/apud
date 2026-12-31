@@ -25,6 +25,7 @@ import {
   NO_DA_PARTE_DA_FIGURA,
   NO_DA_REFERENCIA_CRUZADA,
   NO_DA_TABELA,
+  NO_DO_ALGORITMO,
   NO_DO_CODIGO,
   NO_DO_GLOSSARIO,
   NO_DO_TERMO,
@@ -36,6 +37,7 @@ import { CODIGO_DO_ENUNCIADO, CODIGO_DO_ITEM } from "../documento/enunciados";
 import { CODIGO_DA_EQUACAO, semLinhasVazias } from "../documento/equacao";
 import { CODIGO_DA_SECAO, textoDaReferenciaCruzada } from "../modelos/alvos";
 import { referenciaDoNo, TextosDosAlvos } from "./alvos-no-editor";
+import { ehLinhaDoAlgoritmo, linhasDoBloco } from "./algoritmo-no-texto";
 import { idNaCopia, simNaoNaCopia } from "./copia-do-apud";
 import { partesDaFigura } from "./partes-da-figura";
 import { acrescentarTermo, backspaceNoGlossario } from "./partes-na-tela";
@@ -89,7 +91,7 @@ function apontados(doc: NoPM): Set<string> {
  * ficou vazio. E o título colado que ninguém deste trabalho aponta perde o que
  * trouxe do outro. A parte de uma figura (R26b), a equação e cada linha dela
  * (R27a-1) seguem a mesma regra do título, e também o enunciado, o item de lista (R27c) e a linha
- * citada de um código (R27d-1).
+ * citada de um código (R27d-1) ou de um algoritmo (R27d-2).
  */
 export function identificadoresUnicos(trs: readonly Transaction[], estado: EditorState): Transaction | null {
   if (!trs.some((t) => t.docChanged)) return null;
@@ -108,6 +110,8 @@ export function identificadoresUnicos(trs: readonly Transaction[], estado: Edito
     if (no.type.name === NO_DA_FIGURA) for (const p of partesDaFigura(no, pos)) anotar(idDoNo(p.no), { pos: p.pos });
     if (ehEquacao(no)) linhasDaEquacaoDoNo(no.attrs.linhas).forEach((l, linha) => anotar(l.id, { pos, linha }));
     for (const l of linhasCitadasDoNo(no)) anotar(l.id, { pos, citada: l.id });
+    // R27d-2: a linha de um algoritmo é um nó, com o código nela.
+    if (no.type.name === NO_DO_ALGORITMO) for (const l of linhasDoBloco(no, pos)) anotar(idDoNo(l.no), { pos: l.pos });
     // R27c: os itens de uma lista, também os de dentro de outro item.
     if (no.type.name === "bulletList" || no.type.name === "orderedList")
       no.descendants((filho, desloc) => {
@@ -141,7 +145,7 @@ export function identificadoresUnicos(trs: readonly Transaction[], estado: Edito
   const noEm = (pos: number) => estado.doc.nodeAt(pos)!;
   // (O item de lista dividido no começo, como o título: o texto dele é o de baixo.)
   const temConteudo = (pos: number) =>
-    ehItem(noEm(pos)) ? temAlgo(noEm(pos).firstChild!) : !ehSecao(noEm(pos)) || temAlgo(noEm(pos));
+    ehItem(noEm(pos)) ? temAlgo(noEm(pos).firstChild!) : !(ehSecao(noEm(pos)) || ehLinhaDoAlgoritmo(noEm(pos))) || temAlgo(noEm(pos));
   const temAlgo = (no: NoPM) => no.content.content.some((f) => !f.isText || f.text!.trim());
   const usados = colou ? apontados(estado.doc) : null;
   let tr: Transaction | null = null;
@@ -164,7 +168,7 @@ export function identificadoresUnicos(trs: readonly Transaction[], estado: Edito
     const fica = candidatas.find((l) => !escrita(l.pos)) ?? candidatas[0];
     for (const lugar of osDoId) {
       const no = noEm(lugar.pos);
-      const soQuemEApontado = !!lugar.citada || ehSecao(no) || ehParteDaFigura(no) || ehEquacao(no) || ehEnunciado(no) || ehItem(no);
+      const soQuemEApontado = !!lugar.citada || ehSecao(no) || ehParteDaFigura(no) || ehEquacao(no) || ehEnunciado(no) || ehItem(no) || ehLinhaDoAlgoritmo(no);
       if (lugar !== fica) trocar(lugar, soQuemEApontado ? null : novoIdDeIlustracao());
       else if (usados && !usados.has(id) && soQuemEApontado && escrita(lugar.pos)) trocar(lugar, null);
     }
@@ -192,6 +196,8 @@ export function ilustracoesDoEditor(doc: NoPM): Bloco[] {
       blocos.push({ tipo: "tabela", linhas: [], cabecalho: 0, titulo: [], fonte: [], ...(no.attrs.especie === "quadro" ? { especie: "quadro" as const } : {}), ...(no.attrs.id ? { id: no.attrs.id } : {}) });
     } else if (no.type.name === NO_DO_CODIGO) {
       blocos.push({ tipo: "codigo", codigo: "", titulo: [], fonte: [], ...(no.attrs.id ? { id: no.attrs.id } : {}) });
+    } else if (no.type.name === NO_DO_ALGORITMO) {
+      blocos.push({ tipo: "algoritmo", linhas: [], titulo: [], fonte: [], ...(no.attrs.id ? { id: no.attrs.id } : {}) });
     } else if (no.type.name === "heading" && no.attrs.level === 1 && (no.textContent.trim().length > 0 || no.content.content.some((f) => !f.isText))) {
       blocos.push({ tipo: "titulo", nivel: 1, trechos: [{ texto: "x" }], ...(no.attrs.excecoes ? { excecoes: no.attrs.excecoes } : {}) });
     } else if (no.type.name === NO_DA_PARTE) {

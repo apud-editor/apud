@@ -125,6 +125,7 @@ const tamanho: Destino = { elemento: "bloco", propriedade: "tamanho" };
 const entrelinha: Destino = { elemento: "bloco", propriedade: "entrelinha" };
 
 const SEM_EFEITO_NO_CODIGO = { semEfeito: "O código tem letra e espaço próprios, os mesmos em todos os códigos do trabalho." };
+const SEM_EFEITO_NO_ALGORITMO = { semEfeito: "O algoritmo tem letra e espaço próprios, os mesmos em todos os algoritmos do trabalho." };
 const SEM_EFEITO_DAS_PARTES = { semEfeito: "Esta parte segue o texto do trabalho." };
 
 /** O destino dos campos, por tipo de bloco. A letra é sempre a do trabalho todo (o Texto). */
@@ -143,6 +144,7 @@ export const DESTINOS: Record<BlocoAjustavel["tipo"], Tabela> = {
   },
   // O código (R27d-1) sai sempre um pouco menor que o texto, e cada linha dele é uma linha: nada aqui se escolhe bloco a bloco.
   código: { tamanho: SEM_EFEITO_NO_CODIGO, entrelinha: SEM_EFEITO_NO_CODIGO, alinhamento: SEM_EFEITO_NO_CODIGO },
+  algoritmo: { tamanho: SEM_EFEITO_NO_ALGORITMO, entrelinha: SEM_EFEITO_NO_ALGORITMO, alinhamento: SEM_EFEITO_NO_ALGORITMO },
   glossário: { tamanho: SEM_EFEITO_DAS_PARTES, entrelinha: SEM_EFEITO_DAS_PARTES, alinhamento: SEM_EFEITO_DAS_PARTES },
   índice: { tamanho: SEM_EFEITO_DAS_PARTES, entrelinha: SEM_EFEITO_DAS_PARTES, alinhamento: SEM_EFEITO_DAS_PARTES },
   apêndice: { tamanho: SEM_EFEITO_DAS_PARTES, entrelinha: SEM_EFEITO_DAS_PARTES, alinhamento: SEM_EFEITO_DAS_PARTES },

@@ -127,6 +127,7 @@
 /* A folha é o cartão: a tabela e a figura dela perdem o delas (o contorno do bloco, a alça e o ⚙ continuam). */
 .texto > figure.figura.na-folha,
 .texto > div.codigo.na-folha,
+.texto > div.algoritmo.na-folha,
 .texto > div.tabela.na-folha {
   padding: var(--esp-4) var(--esp-8);
   border: 0;
@@ -134,6 +135,7 @@
   background: none;
 }
 .texto > div.codigo.na-folha.folha-ultima,
+.texto > div.algoritmo.na-folha.folha-ultima,
 .texto > div.tabela.na-folha.folha-ultima,
 .texto > figure.figura.na-folha.folha-ultima {
   padding-bottom: 0;

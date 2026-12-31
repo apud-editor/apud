@@ -9,7 +9,7 @@ import { linhasQueSaem } from "../algoritmo/linhas";
 import { comecoDoComentario, papelDaLinha, textoDasPecas } from "../algoritmo/palavras";
 import { NO_DO_ALGORITMO } from "../documento/tiptap";
 import { fimDosBlocos } from "../modelos/algoritmo";
-import { idiomaDasPalavras, linhasDoBloco, pecasDoNo, semNadaEscrito } from "./algoritmo-no-texto";
+import { DICA_DO_ALGORITMO_VAZIO, idiomaDasPalavras, linhasDoBloco, pecasDoNo, semNadaEscrito } from "./algoritmo-no-texto";
 import type { TitulosDoTrabalho } from "./titulos";
 
 interface JeitoDoDesenho {
@@ -41,6 +41,9 @@ export function desenhoDoAlgoritmo(no: NoPM, pos: number, { idioma, fim }: Jeito
   const maior = Math.max(1, ...saem.map((s) => s.numero ?? 0));
   const saida: Decoration[] = [];
   if (numerar) saida.push(Decoration.node(pos, pos + no.nodeSize, { "data-numeradas": "", style: `--algarismos: ${String(maior).length}` }));
+
+  // O convite, com a classe das outras dicas do texto.
+  if (linhas.length === 1 && !linhas[0].no.content.size) saida.push(Decoration.node(linhas[0].pos, linhas[0].pos + 2, { class: "is-empty", "data-placeholder": DICA_DO_ALGORITMO_VAZIO }));
 
   // O "fim" vem depois da última linha escrita do bloco e das vazias que ainda estão dentro dele: é ali que se continua a escrever.
   const fins: { onde: number; nivel: number; numero?: number }[] = [];

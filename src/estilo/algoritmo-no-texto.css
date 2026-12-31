@@ -13,18 +13,18 @@
    cada bloco é o fundo, e não uma borda: uma linha tem tantos traços quantos são os níveis, e eles se emendam com os da linha de baixo. */
 .texto .algoritmo-linha {
   position: relative;
-  min-height: 1.5em;
+  min-height: calc(var(--texto-tabela) * var(--texto-tabela-linha));
   margin: 0;
   padding: 0.08em 0 0.08em calc(var(--coluna-dos-numeros) + var(--nivel, 0) * var(--recuo-do-algoritmo));
-  background-image: repeating-linear-gradient(to right, transparent 0 0.4em, var(--texto-3) 0.4em calc(0.4em + 1px), transparent calc(0.4em + 1px) var(--recuo-do-algoritmo));
+  background-image: repeating-linear-gradient(to right, transparent 0 0.4em, var(--borda) 0.4em calc(0.4em + 1px), transparent calc(0.4em + 1px) var(--recuo-do-algoritmo));
   background-repeat: no-repeat;
   background-position: var(--coluna-dos-numeros) 0;
   background-size: calc(var(--nivel, 0) * var(--recuo-do-algoritmo)) 100%;
   color: var(--texto);
-  font-family: var(--fonte-do-texto);
+  font-family: var(--fonte-interface);
   font-size: var(--texto-tabela);
   font-style: normal;
-  line-height: 1.5;
+  line-height: var(--texto-tabela-linha);
   text-align: left;
   text-indent: 0;
   hyphens: none;

@@ -20,6 +20,7 @@ import {
   NO_DA_PAGINA_EM_BRANCO,
   NO_DA_REFERENCIA_DA_OBRA,
   NO_DA_TABELA,
+  NO_DO_ALGORITMO,
   NO_DO_CODIGO,
   NO_DO_ENUNCIADO,
   NO_DO_ESPACO,
@@ -40,6 +41,7 @@ export const NOS_DO_ENUNCIADO = [
   NO_DA_CITACAO_LONGA,
   NO_DA_FIGURA,
   NO_DA_TABELA,
+  NO_DO_ALGORITMO,
   NO_DO_CODIGO,
   NO_DA_EQUACAO,
 ];
@@ -119,7 +121,7 @@ export function cabeEnunciado(estado: EditorState): boolean {
     return ehRotulo(no) || ["paragraph", "bulletList", "orderedList", NO_DA_CITACAO_LONGA].includes(no.type.name);
   }
   // Um trecho de uma célula ou da legenda não é um bloco do texto.
-  if (primeiro === ultimo && $from.depth > 1 && [NO_DA_FIGURA, NO_DA_TABELA, NO_DO_CODIGO, NO_DA_EPIGRAFE].includes(estado.doc.child(primeiro).type.name)) return false;
+  if (primeiro === ultimo && $from.depth > 1 && [NO_DA_FIGURA, NO_DA_TABELA, NO_DO_CODIGO, NO_DO_ALGORITMO, NO_DA_EPIGRAFE].includes(estado.doc.child(primeiro).type.name)) return false;
   for (let i = primeiro; i <= ultimo; i++) if (estaDentro(estado.doc.child(i)) || PODEM_SER.has(estado.doc.child(i).type.name)) return true;
   return false;
 }
