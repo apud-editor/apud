@@ -211,7 +211,10 @@ async function prova() {
   const salvar = await exportarTudo(em("Tudo, 1ª vez.apudnotas"));
   conferir("o nome sugerido é “Anotações do Apud (data)”", /^Anotações do Apud \(\d{4}-\d\d-\d\d\)(\.apudnotas)?$/.test(salvar.sugerido), salvar.sugerido);
   conferir("o aviso tem “Mostrar na pasta”", (await aviso()).includes("Mostrar na pasta"));
-  conferir("o arquivo diz o mesmo que o de onde veio", readFileSync(em("Tudo, 1ª vez.apudnotas"), "utf8") === readFileSync(EXEMPLO, "utf8").replace(/\r\n/g, "\n"));
+  // O exemplo é de um programa antigo e não muda; o exportado diz a versão de hoje da biblioteca. O resto é igual, letra por letra.
+  const daBiblioteca = /VERSAO_DA_BIBLIOTECA = (\d+);/.exec(readFileSync(join(import.meta.dirname, "..", "src", "biblioteca", "arquivo.ts"), "utf8"))[1];
+  const deOnde = readFileSync(EXEMPLO, "utf8").replace(/\r\n/g, "\n").replace(/"biblioteca": \d+/, `"biblioteca": ${daBiblioteca}`);
+  conferir("o arquivo diz o mesmo que o de onde veio", readFileSync(em("Tudo, 1ª vez.apudnotas"), "utf8") === deOnde);
   await fecharOAviso();
   const antesDeVoltar = noDisco();
   await importar([em("Tudo, 1ª vez.apudnotas")]);
