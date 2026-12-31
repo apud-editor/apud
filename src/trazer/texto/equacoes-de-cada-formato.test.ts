@@ -25,6 +25,7 @@ const trechos = (ts: readonly Trecho[]): string =>
 const ler = (blocos: readonly Bloco[]): string[] =>
   blocos.map((b) => {
     if (b.tipo === "equacao") return `$$${b.formula}$$${b.numeracao === "nenhuma" ? "" : ` #${b.numeracao ?? ""}`}`;
+    if (b.tipo === "codigo") return `\`${b.codigo}\``;
     if (b.tipo === "titulo") return `h${b.nivel} ${trechos(b.trechos)}`;
     if (b.tipo === "lista") return `- ${b.itens.map((i) => trechos(i.trechos)).join(" / ")}`;
     if (b.tipo === "citacaoLonga") return `> ${b.paragrafos.map(trechos).join(" / ")}`;
@@ -294,7 +295,7 @@ describe("o Markdown", () => {
   it("entre crases é código, e não fórmula", async () => {
     const lido = await markdown("O código `$x$` fica.\n\n```\n$$y$$\n```\n\nE ![Gráfico de $x$](falta.png) e [link](http://a.b/$c$d$).");
     expect(JSON.stringify(lido.blocos)).not.toContain('"formula"');
-    expect(ler(lido.blocos)).toEqual(["O código $x$ fica.", "$$y$$", "E", "e link."]);
+    expect(ler(lido.blocos)).toEqual(["O código $x$ fica.", "`$$y$$`", "E", "e link."]);
     expect(JSON.stringify(lido.conferencia.naoVeio)).toContain("http://a.b/$c$d$");
   });
 

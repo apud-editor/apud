@@ -11,6 +11,9 @@
 // A figura (R3b): "Figura ▾" (como chamar: as espécies do modelo), "Trocar…", "Largura ▾", "Fonte…" e apagar. Na janela
 // estreita, só o "Figura ▾" e o apagar: "Trocar…", a largura e a fonte vão para o menu.
 //
+// O código de programação (R27d-1): "Código ▾" (a fonte e as duas colunas), a linguagem, "Numerar as linhas" e apagar. Na janela
+// estreita, "Numerar as linhas" vai para o "Código ▾".
+//
 // R26b: antes do apagar, também na janela estreita, "Adicionar imagem" e, com duas imagens ou mais, a arrumação delas. Com
 // uma imagem selecionada, "Trocar…" e o apagar valem só para ela, e as dicas dizem qual é.
 
@@ -27,6 +30,8 @@ import type { NomeDeIcone } from "../pecas/funcoes";
 import { useLarguraDaJanela } from "../telas/moldura/useLarguraDaJanela";
 import { JANELA_ESTREITA } from "../telas/moldura/lugar-do-texto";
 import { JanelinhaDaFonte } from "./FonteDaObra";
+import { LINGUAGENS, LINGUAGENS_MAIS_USADAS, nomeQueSeLe } from "../codigo/linguagens";
+import { despacharComoPasso } from "./historico-unico";
 import { apagarIlustracao, ilustracaoDoCursor, mudarIlustracao } from "./ilustracoes";
 import { apagarParte, arrumarPartes, imagensQueCabem, partesDaFigura, parteSelecionada } from "./partes-da-figura";
 import { JanelinhaDasPropriedades } from "./PropriedadesDaTabela";
@@ -47,6 +52,24 @@ export const LARGURA_DO_MENU_DA_TABELA = 248;
 
 /** As espécies quando não há modelo (o documento de exemplo): as da ABNT de antes da 3n-2a. */
 const ESPECIES_SEM_MODELO = ["Figura", "Gráfico", "Quadro"];
+
+const NUMERAR_AS_LINHAS = "Numerar as linhas";
+const DICA_DE_NUMERAR = "Um número ao lado de cada linha. Com ele, dá para apontar para uma linha no texto: digite # e o número dela.";
+
+/** As linguagens do código (R27d-1): "Nenhuma", as mais usadas daqui e as outras. Quem procura acha também pelos outros nomes ("py", "js"). */
+export function itensDaLinguagem(atual: string | undefined, aoEscolher: (linguagem: string | null) => void): ItemDoMenu[] {
+  const item = (id: string, rotulo: string, outros: readonly string[] = []): ItemDoMenu => ({ tipo: "item", id: `linguagem-${id}`, rotulo, textoDeBusca: [rotulo, id, ...outros].join(" "), marcado: atual === id, aoEscolher: () => aoEscolher(id) });
+  const usadas = LINGUAGENS_MAIS_USADAS.map((id) => LINGUAGENS.find((l) => l.id === id)!);
+  return [
+    { tipo: "item", id: "sem-linguagem", rotulo: "Nenhuma", marcado: !atual, aoEscolher: () => aoEscolher(null) },
+    // Uma linguagem que veio de fora e não está na lista ("mermaid") continua à vista.
+    ...(atual && !LINGUAGENS.some((l) => l.id === atual) ? [item(atual, atual)] : []),
+    { tipo: "grupo", id: "mais-usadas", rotulo: "Mais usadas" },
+    ...usadas.map((l) => item(l.id, l.nome, l.outros)),
+    { tipo: "grupo", id: "outras", rotulo: "Outras" },
+    ...LINGUAGENS.filter((l) => !LINGUAGENS_MAIS_USADAS.includes(l.id)).map((l) => item(l.id, l.nome, l.outros)),
+  ];
+}
 
 /** Mousedown sem foco: o editor não perde a seleção quando se clica num botão da barra. */
 const semTirarOFoco = (ev: React.MouseEvent) => ev.preventDefault();
@@ -89,6 +112,8 @@ export default function BarraDaIlustracao({
         especie: (il.no.attrs.especie as string | null) ?? "figura",
         largura: il.no.attrs.largura ? Number(il.no.attrs.largura) : 0,
         fontePropria: !!il.no.attrs.fontePropria,
+        linguagem: (il.no.attrs.linguagem as string | null | undefined) ?? null,
+        numerarLinhas: il.no.attrs.numerarLinhas === true,
         duasColunas: !!il.no.attrs.duasColunas,
         // As imagens de uma figura com partes (R26b), e a que está selecionada.
         quantas: il.tipo === "figura" ? partesDaFigura(il.no, il.pos).length : 0,
@@ -137,17 +162,18 @@ export default function BarraDaIlustracao({
     editor.commands.focus();
   };
   const eTabela = estado.tipo === "tabela";
+  const eCodigo = estado.tipo === "codigo";
   const quadro = estado.especie === "quadro";
-  const nome = eTabela ? (quadro ? "quadro" : "tabela") : "figura";
-  const artigo = nome === "quadro" ? "o" : "a";
+  const nome = eCodigo ? "código" : eTabela ? (quadro ? "quadro" : "tabela") : "figura";
+  const artigo = quadro || eCodigo ? "o" : "a";
   const chave = (id: string, rotulo: string, marcado: boolean, dica: string, fazer: () => void): ItemDoMenu => ({ tipo: "item", id, rotulo, marcado, chave: true, dica, aoEscolher: voltar(fazer) });
   /** O que se mexe uma vez só, nas duas barras: a fonte, "elaborado pelo próprio autor" e as duas colunas. */
   const daFonte = (): ItemDoMenu[] => [
     { tipo: "separador", id: "sep-fonte" },
-    ...(lerReferencias && (eTabela || estreita)
+    ...(lerReferencias && (eTabela || eCodigo || estreita)
       ? [{ tipo: "item", id: "fonte-da-obra", rotulo: "Fonte da obra…", dica: `Escolher uma obra cadastrada para a fonte d${artigo} ${nome}. A citação acompanha a obra e entra na lista de referências.`, aoEscolher: () => setJanelinha({ qual: "fonte", ancora: ancoraDoMenu }) } as ItemDoMenu]
       : []),
-    chave("fonte-propria", "Elaborado pelo próprio autor", estado.fontePropria, `Marque quando ${artigo} ${nome} é sua. A norma escolhe como mostrar (na ABNT, “Fonte: Elaborado pelo próprio autor”).`, () => mudar({ fontePropria: !estado.fontePropria })),
+    chave("fonte-propria", "Elaborado pelo próprio autor", estado.fontePropria, `Marque quando ${artigo} ${nome} é ${artigo === "o" ? "seu" : "sua"}. A norma escolhe como mostrar (na ABNT, “Fonte: Elaborado pelo próprio autor”).`, () => mudar({ fontePropria: !estado.fontePropria })),
     // 3n-4b: em largura cheia, no alto ou no pé da página. Só com duas colunas no modelo; se o bloco já a tem ligada e o
     // modelo voltou a uma coluna, o item fica, para a pessoa poder desligar.
     ...(emDuasColunas || estado.duasColunas
@@ -184,6 +210,55 @@ export default function BarraDaIlustracao({
       ) : null}
     </>
   );
+
+  if (eCodigo) {
+    const mudarComoPasso = (parcial: Record<string, unknown>) => {
+      const tr = mudarIlustracao(editor.state, estado.pos, parcial);
+      if (tr) despacharComoPasso(editor.view, tr);
+    };
+    const numerar = () => mudarComoPasso({ numerarLinhas: !estado.numerarLinhas });
+    const linguagem = estado.linguagem ?? undefined;
+    const doCodigo = (): ItemDoMenu[] => {
+      const [, ...fonte] = daFonte();
+      return estreita ? [chave("numerar-linhas", NUMERAR_AS_LINHAS, estado.numerarLinhas, DICA_DE_NUMERAR, numerar), { tipo: "separador", id: "sep-numerar" }, ...fonte] : fonte;
+    };
+    const menuDoCodigo = (
+      <span ref={ancoraDoMenu} className="md-contexto__menu">
+        <BotaoDeMenu texto="Código" nome="Código: mais opções" largura={LARGURA_DO_MENU} itens={doCodigo} />
+      </span>
+    );
+    if (parte === "menu")
+      return (
+        <span className="md-contexto md-contexto--tipo" role="group" aria-label="Código">
+          {menuDoCodigo}
+          {janelinhas}
+        </span>
+      );
+    return (
+      <span className="md-contexto" role="group" aria-label="Opções do código">
+        {parte === "barra" ? null : menuDoCodigo}
+        <span className="md-contexto__linguagem">
+          <BotaoDeMenu
+            texto={nomeQueSeLe(linguagem) || "Linguagem"}
+            nome="Linguagem do código"
+            largura={264}
+            alturaMaxima={420}
+            busca={{ rotulo: "Buscar a linguagem", semNada: "Nenhuma linguagem com esse nome" }}
+            itens={() => itensDaLinguagem(linguagem, (l) => voltar(() => mudarComoPasso({ linguagem: l }))())}
+          />
+        </span>
+        {estreita ? null : (
+          <span className="md-contexto__liga" data-ligado={estado.numerarLinhas ? "" : undefined}>
+            <Botao variante="quieto" aria-pressed={estado.numerarLinhas} data-dica={DICA_DE_NUMERAR} onMouseDown={semTirarOFoco} onClick={voltar(numerar)}>
+              {NUMERAR_AS_LINHAS}
+            </Botao>
+          </span>
+        )}
+        {apagarBotao}
+        {janelinhas}
+      </span>
+    );
+  }
 
   if (!eTabela) {
     const atual = estado.especie === "figura" ? undefined : estado.especie;

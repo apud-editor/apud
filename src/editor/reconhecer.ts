@@ -12,6 +12,7 @@ import type { Node as NoPM } from "@tiptap/pm/model";
 import type { Citacao, Referencia } from "../documento/modelo";
 import { criarReconhecedor, type CitacaoReconhecida } from "../citacoes/rapida";
 import { inserirCitacao } from "./citar";
+import { MARCA_DE_CODIGO } from "./marca-de-codigo";
 import type { Posicao } from "./posicao";
 import { aoMudarDeTamanho } from "../pecas/zoom";
 
@@ -33,7 +34,10 @@ function noBloco(no: NoPM, reconhecer: Reconhecedor): CitacaoReconhecida[] {
   let achadas = porNo.get(no);
   if (!achadas) {
     // Cada peça que não é texto (a citação já feita, a nota) vale um caractere, como no documento.
-    achadas = reconhecer(no.textBetween(0, no.content.size, undefined, "￼"));
+    // Um trecho de código (R27d-1) também: o que se escreve nele não é citação.
+    let texto = "";
+    no.forEach((f) => void (texto += f.isText && !f.marks.some((m) => m.type.name === MARCA_DE_CODIGO) ? f.text : "￼".repeat(f.nodeSize)));
+    achadas = reconhecer(texto);
     porNo.set(no, achadas);
   }
   return achadas;

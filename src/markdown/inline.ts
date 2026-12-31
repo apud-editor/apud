@@ -15,6 +15,8 @@ import { enderecoQueAbre } from "../documento/texto-limpo";
 
 /** As marcas de um pedaço. */
 export interface MarcasDoMarkdown {
+  /** R27d-1: código de programação, entre crases; nada dele leva escape. */
+  codigo?: boolean;
   negrito?: boolean;
   italico?: boolean;
   sobrescrito?: boolean;
@@ -32,6 +34,16 @@ export interface Peca {
   bruto?: true;
   /** O pedaço é uma fórmula (R27a-1): ela em texto legível, para onde só cabe texto (o texto alternativo da imagem). */
   formula?: string;
+}
+
+/** Uma crase a mais do que as que o texto tem seguidas, e nunca menos que `minimo`. */
+export const crasesPara = (texto: string, minimo: number): string => "`".repeat(Math.max(minimo, ...[...texto.matchAll(/`+/g)].map((m) => m[0].length + 1)));
+
+/** O texto entre crases. O espaço de folga separa as crases dele; quem lê tira um de cada lado, e por isso ele também guarda os do texto. */
+export function entreCrases(texto: string): string {
+  const crases = crasesPara(texto, 1);
+  const folga = /^`|`$/.test(texto) || (/^ [\s\S]* $/.test(texto) && texto.trim()) ? " " : "";
+  return `${crases}${folga}${texto}${folga}${crases}`;
 }
 
 export const pecaBruta = (texto: string): Peca => ({ texto, bruto: true });
@@ -100,7 +112,7 @@ export function linhaSegura(linha: string): string {
 /** A linha de título (`#` a `#####`): um ` #` no fim do texto seria lido como o fim do título, e leva a barra. */
 export const linhaDeTitulo = (nivel: number, texto: string): string => `${"#".repeat(nivel)} ${texto.replace(/(^|[ \t])(#+)$/, (_, antes: string, marcas: string) => `${antes}${marcas.replace(/#/g, "\\#")}`)}`;
 
-const MARCAS: (keyof MarcasDoMarkdown)[] = ["negrito", "italico", "sobrescrito", "subscrito", "sublinhado"];
+const MARCAS: (keyof MarcasDoMarkdown)[] = ["codigo", "negrito", "italico", "sobrescrito", "subscrito", "sublinhado"];
 const mesmasMarcas = (a: Peca, b: Peca) => MARCAS.every((m) => !!a.marcas?.[m] === !!b.marcas?.[m]);
 
 /** Os pedaços vizinhos com as mesmas marcas viram um só (`*a**b*` não vale). */
@@ -166,6 +178,8 @@ export interface OpcoesDaEscrita {
   quebra?: string;
   /** Os pedaços de um parágrafo têm o escape do começo da linha; o de um título ou de uma célula, não. */
   comecoDeLinha?: boolean;
+  /** Numa célula, a barra em pé leva a de escape também dentro do código: o leitor de tabelas a tira. */
+  naCelula?: boolean;
   /** O que vai no começo de cada linha depois da primeira, já depois do escape (o recuo do item de uma lista). */
   recuo?: string;
 }
@@ -174,7 +188,8 @@ export interface OpcoesDaEscrita {
 export function escrever(pecas: Peca[], opcoes: OpcoesDaEscrita = {}): string {
   const quebra = opcoes.quebra ?? "\\\n";
   const juntas = juntar(pecas).filter((p) => p.texto);
-  const escritos = juntas.map((p) => (p.bruto || enderecoQueAbre(p.endereco) ? p.texto : escapar(p.texto).replace(/\r?\n/g, quebra)));
+  const doCodigo = (t: string) => entreCrases(t.replace(/\r?\n/g, " ")).replace(opcoes.naCelula ? /\|/g : /(?!)/g, "\\|");
+  const escritos = juntas.map((p) => (!p.bruto && p.marcas?.codigo ? doCodigo(p.texto) : p.bruto || enderecoQueAbre(p.endereco) ? p.texto : escapar(p.texto).replace(/\r?\n/g, quebra)));
   // A letra vizinha de um pedaço. O link e o pedaço com `<u>`, `<sup>` ou `<sub>` começam e acabam num sinal, e não numa letra.
   const vizinha = (k: number, borda: (s: string) => string): string => {
     const p = juntas[k];

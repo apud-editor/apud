@@ -36,6 +36,19 @@ function entradas(sumario: string) {
 }
 
 describe("o sumário no Word", () => {
+  it("o código no meio de um título fica fora das maiúsculas da entrada: o comando em maiúsculas é outro (R27d-1)", async () => {
+    const pedido = pedidoDoCaso("prova-abnt");
+    const titulo = textoDe(pedido.doc).find((b) => b.tipo === "titulo")!;
+    Object.assign(titulo, { trechos: [{ texto: "O comando " }, { texto: "gitPush", marcas: ["codigo"] }, { texto: " <hoje>" }] });
+    const { documento } = await montar(pedido);
+    const entrada = entradas(sumarioDe(documento)).find((e) => e.texto.includes("gitPush"))!;
+    expect(entrada.texto).toBe("1→O comando gitPush &lt;hoje&gt;→");
+    const doCodigo = [...entrada.xml.matchAll(/<w:r>(?:(?!<\/w:r>)[\s\S])*<\/w:r>/g)].map((m) => m[0]).filter((r) => r.includes(`w:val="CodigoNoTexto"`));
+    expect(doCodigo).toHaveLength(1);
+    expect(doCodigo[0]).toContain(">gitPush<");
+    expect(doCodigo[0]).toContain(`<w:caps w:val="0"/>`);
+  });
+
   it("o campo TOC dos níveis do modelo, já com as entradas e as páginas que o paginador calculou, sem o Word pedir para atualizar", async () => {
     const { documento, configuracoes } = await montar(pedidoDoCaso("prova-abnt"));
     const sumario = sumarioDe(documento);

@@ -872,6 +872,18 @@ export const PROPRIEDADES_NOVAS_DA_R27C: ReadonlyArray<readonly [string, string]
   "contagem", "numeração", "tipos sem número", "texto do teorema", "depois do número", "fim da demonstração",
 ].map((p) => ["enunciados", p] as const);
 
+/** O código de programação (R27d-1, versão 63 do .apud): o elemento dele e as palavras em cada idioma. */
+export const PROPRIEDADES_NOVAS_DA_R27D: ReadonlyArray<readonly [string, string]> = [
+  ["ilustracoes.codigo", "rótulo"],
+  ["ilustracoes.codigo", "destaque do código"],
+  ...IDIOMAS_DO_APUD.flatMap((i) => (i.elemento ? ["Código", "Lista de códigos"].map((p) => [i.elemento!, p] as const) : [])),
+];
+
+/** A cópia de um trabalho até a versão 62, com o código de programação no valor do Em branco: nada nele o usa, e as saídas são as mesmas. */
+export function copiaDaVersao62(copia: ModeloResolvido, emBranco: ModeloResolvido | undefined): ModeloResolvido {
+  return comAsDoEmBranco(copia, emBranco, PROPRIEDADES_NOVAS_DA_R27D);
+}
+
 /** A cópia de um trabalho até a versão 61, com as opções dos teoremas no valor do Em branco: nada nele as usa, e as saídas são as mesmas. */
 export function copiaDaVersao61(copia: ModeloResolvido, emBranco: ModeloResolvido | undefined): ModeloResolvido {
   return comAsDoEmBranco(copia, emBranco, PROPRIEDADES_NOVAS_DA_R27C);

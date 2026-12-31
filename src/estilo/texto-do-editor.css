@@ -122,6 +122,9 @@
 .texto > figure.figura {
   --etiqueta-do-bloco: "Figura";
 }
+.texto > div.codigo {
+  --etiqueta-do-bloco: "Código";
+}
 .texto > div.tabela {
   --etiqueta-do-bloco: "Tabela";
 }

@@ -650,6 +650,13 @@ As regras de comportamento e de desenho de cada peça comum. A estrutura (o que 
   - **O fim da demonstração** (□) fica na margem direita da última linha e desce com ela quando não cabe.
   - **Várias escolhas numa opção só** ("Tipos sem número"): um campo que diz as escolhidas e abre um menu com ✓, que fica aberto (`manterAberto`).
   - **No código:** `src/editor/enunciado-no-texto.ts` e `src/estilo/enunciados.css`. O ícone é `enunciado`: linhas de texto, a primeira mais grossa, com o quadradinho no fim.
+- **O código (R27d-1; desenho do Francisco):** o cartão, o título, a fonte e a nota são os da tabela. O programa fica entre dois fios de 1 px em `tabela-linha`, em `fonte-maquina` e `texto-tabela`, sem corretor. A linha comprida continua na de baixo.
+  - **Os números das linhas:** em `texto-2`, alinhados à direita, numa coluna à esquerda que cresce com os algarismos. Não se selecionam nem se copiam.
+  - **O destaque:** as palavras da linguagem em peso 700 e os comentários em itálico. No colorido, só a cor: os seis tons `codigo-*` do `tema.css`, a 62% com a cor do texto, para se lerem nos dois temas e em "Mais contraste".
+  - **A barra:** "Código ▾", a linguagem (menu com busca, as mais usadas no alto) e "Numerar as linhas", que na janela estreita vai para o menu.
+  - **Na frase:** `fonte-maquina` a 0,9 do texto, com fundo `etiqueta` e `canto-4`.
+  - **Vazio,** a dica é "Cole ou escreva o código. Ctrl+Enter sai dele".
+  - **No código:** `src/editor/codigo-no-texto.ts`, `marca-de-codigo.ts` e `src/estilo/codigo-no-texto.css`. O ícone do bloco é um quadro com chaves; o do trecho na frase, "</>".
 - **O número das figuras, tabelas e quadros** (R18c) vem antes do título, na mesma linha, em `texto-2` e peso 400, posto pelo programa: não se seleciona nem se apaga, e não entra na cópia, na contagem nem no Localizar. Palavra, número e separador são os do PDF; se o modelo põe o título na linha de baixo, fica sem traço. Com o título vazio, a dica é "Título".
 - O número da nota de rodapé e a referência cruzada: fundo `etiqueta`, letra em `texto` (no texto, o âmbar (mel no escuro) quer dizer só "citação").
 

@@ -188,7 +188,7 @@ export const ASSUNTOS: readonly AssuntoDoIndice[] = [
   {
     id: "ilustracoes",
     nome: "Ilustrações",
-    itens: [item("ilustracoes.figura", "Figura"), item("ilustracoes.tabela", "Tabela"), item("ilustracoes.tabela.quadro", "Quadro")],
+    itens: [item("ilustracoes.figura", "Figura"), item("ilustracoes.tabela", "Tabela"), item("ilustracoes.tabela.quadro", "Quadro"), item("ilustracoes.codigo", "Código")],
   },
   { id: "equacoes", nome: "Equações", itens: [item("equacoes")] },
   { id: "enunciados", nome: "Teoremas e definições", itens: [item("enunciados")] },

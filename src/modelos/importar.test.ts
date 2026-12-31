@@ -62,7 +62,7 @@ describe("os dados da instituição no modelo (decisão 5)", () => {
   const m = daUniversidade();
 
   it("ficam no arquivo do modelo (versão 4), com a logo inteira, e voltam iguais", () => {
-    expect(VERSAO_DO_ARQUIVO_DE_MODELO).toBe(24);
+    expect(VERSAO_DO_ARQUIVO_DE_MODELO).toBe(25);
     const json = JSON.parse(escreverArquivoDeModelo(m));
     expect(json.modelo.dadosDaInstituicao).toEqual({ instituicao: "Universidade Y", curso: "Psicologia", cidade: "Itajaí", logo: LOGO });
     const lido = lerArquivoDeModelo(escreverArquivoDeModelo(m));
@@ -107,7 +107,7 @@ describe("os dados da instituição no modelo (decisão 5)", () => {
     const r = resolvidoDe(m)(m.identificacao.id);
     const t = trabalhoNovo({ dados: { ...documentoVazio().dados, titulo: "Teste", autores: ["Ana"] }, resumo: null }, r);
     const texto = escreverArquivo(t);
-    expect(JSON.parse(texto).versao).toBe(62);
+    expect(JSON.parse(texto).versao).toBe(63);
     expect(JSON.parse(texto).modelo.dadosDaInstituicao.logo.id).toBe(LOGO.id);
     expect(JSON.parse(texto).documento.imagens).toEqual([]);
     const lido = lerArquivo(texto, () => undefined);
@@ -448,6 +448,27 @@ describe("o modelo da turma, da versão 23 do .apudmodelo (R27c)", () => {
       const enunciados = lido.modelo.diferencas.get("enunciados");
       expect([enunciados?.get("tipos sem número")?.texto, enunciados?.get("fim da demonstração")?.texto]).toEqual([semNumero, "C.Q.D."]);
     }
+  });
+});
+
+describe("o modelo da turma, da versão 24 do .apudmodelo (R27d-1)", () => {
+  // O da 23, com as opções dos teoremas em uso, gravado antes de a R27d-1 subir a versão.
+  const texto = readFileSync(join(raiz, "src", "arquivos", "exemplos", "abnt-da-turma-versao-24.apudmodelo"), "utf8");
+
+  it("abre como está, com as opções do código da ABNT de agora, e volta igual", () => {
+    expect(JSON.parse(texto).versao).toBe(24);
+    const lido = lerArquivoDeModelo(texto);
+    if (!lido.ok) throw new Error(lido.erro);
+    const codigo = resolvidoDe(lido.modelo)(lido.modelo.identificacao.id).valores.get("ilustracoes.codigo");
+    expect(["rótulo", "destaque do código"].map((x) => codigo?.get(x)?.texto)).toEqual(["Código", "negrito e itálico"]);
+    expect(JSON.parse(escreverArquivoDeModelo(lido.modelo))).toEqual({ ...JSON.parse(texto), versao: VERSAO_DO_ARQUIVO_DE_MODELO });
+  });
+
+  it("um modelo com o destaque colorido volta igual", () => {
+    const m = modeloAPartirDe(abnt, "Colorido", { codigo: "m-333333333333", data: "31/12/2026", diferencas: new Map([["ilustracoes.codigo", new Map([["destaque do código", valor("ilustracoes.codigo", "destaque do código", "colorido", "Colorido")]])]]) });
+    const lido = lerArquivoDeModelo(escreverArquivoDeModelo(m));
+    if (!lido.ok) throw new Error(lido.erro);
+    expect(lido.modelo.diferencas.get("ilustracoes.codigo")?.get("destaque do código")?.texto).toBe("colorido");
   });
 });
 

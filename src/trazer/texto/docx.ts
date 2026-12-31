@@ -30,7 +30,8 @@ import { strFromU8 } from "fflate";
 import { contaDoWord, doWord, textoDoWord } from "../../equacoes/do-word";
 import { especieDaPalavra } from "../../modelos/enunciados";
 import { equacoesDaTabela, numeroDoLado } from "./equacoes";
-import { autoresDasPropriedades, comecoDoTexto, formatoPelosBytes, textoCorrido, type AvisoDeFora, type BlocoDeFora, type CelulaDeFora, type DocumentoDeFora, type EnunciadoDeFora, type FormulaDeFora, type ImagemDeFora, type MarcaDeFora, type NotaDeFora, type PedacoDeFora } from "./forma";
+import { doMarcadorDoCodigo, ESTILO_DO_CODIGO, ESTILO_DO_CODIGO_NO_TEXTO, NOMES_DO_CODIGO } from "../../word/marcadores-do-codigo";
+import { autoresDasPropriedades, comecoDoTexto, formatoPelosBytes, textoCorrido, type AvisoDeFora, type BlocoDeFora, type CelulaDeFora, type CodigoDeFora, type DocumentoDeFora, type EnunciadoDeFora, type FormulaDeFora, type ImagemDeFora, type MarcaDeFora, type NotaDeFora, type PedacoDeFora } from "./forma";
 import { legendaEFonteDentroDaTabela, mesmoEndereco, montar, Saida, temConteudo, type ItemDoCorpo, type Papel } from "./corpo-comum";
 import { simboloDoWord } from "./simbolos-do-word";
 import { comOsPrefixosDoWord } from "./prefixos-do-word";
@@ -314,6 +315,11 @@ class Estilos {
     return tipo === "paragraph" ? this.tamanhoPadrao : null;
   }
 
+  /** É um dos estilos do código do programa (word/codigo.ts), o do bloco ou o da frase? */
+  doCodigo(id: string | null): boolean {
+    return !!id && (id === ESTILO_DO_CODIGO || id === ESTILO_DO_CODIGO_NO_TEXTO || NOMES_DO_CODIGO.has(this.porId.get(id)?.nome ?? ""));
+  }
+
   /** O estilo põe o parágrafo inteiro em itálico? */
   emItalico(id: string | null): boolean {
     return this.cadeia(id).find((e) => e.italico !== null)?.italico ?? false;
@@ -435,13 +441,15 @@ interface MarcasDoRun {
   sublinhado: boolean;
   posicao: "sobrescrito" | "subscrito" | null;
   tamanho: number | null;
+  /** O estilo de letra do código na frase (R27d-1). */
+  codigo: boolean;
 }
 
 /** Os marcadores que o programa põe em cada enunciado (word/enunciados.ts): em volta dele, do rótulo, do nome, do número e do sinal do fim. */
 const MARCADOR_DO_ENUNCIADO = /^_apud_enunciado_\d+(?:_(rotulo|nome|numero|fim))?$/;
 const MARCADOR_DO_ITEM = /^_apud_item_\d+$/;
-/** O número de um enunciado e o item de uma lista: um campo que os mostra é uma referência cruzada. */
-const APONTADO_DO_APUD = /^_apud_(?:enunciado_\d+_numero|item_\d+)$/;
+/** O número de um enunciado, o item de uma lista e a linha de um código: um campo que os mostra é uma referência cruzada. */
+const APONTADO_DO_APUD = /^_apud_(?:enunciado_\d+_numero|item_\d+|linha_\d+_\d+)$/;
 
 /** O enunciado que está sendo lido (R27c). */
 interface EnunciadoAberto {
@@ -549,13 +557,28 @@ class LeitorDoDocx {
   }
 
   private blocosDe(el: Element, itens: ItemDoCorpo[]) {
+    /** Os parágrafos que já entraram num código (R27d-1). */
+    const doCodigo = new Set<Element>();
     for (const f of filhos(el)) {
       const antes = itens.length;
+      if (doCodigo.has(f)) continue;
       switch (f.nodeName) {
-        case "w:p":
+        case "w:p": {
+          const linhas = this.linhasDoCodigo(f);
+          if (linhas) {
+            const dono = this.enunciado;
+            itens.push({ tipo: "codigo", bloco: this.codigoDosParagrafos(linhas) });
+            for (const p of linhas) {
+              doCodigo.add(p);
+              for (const m of Array.from(p.children)) if (/^w:bookmark/.test(m.nodeName)) this.marcador(m);
+            }
+            if (dono?.lido) itens[antes].dono = dono;
+            break;
+          }
           this.paragrafo(f, itens);
           if (this.listaAqui) this.porALista(itens);
           break;
+        }
         case "w:tbl": {
           const dono = this.enunciado;
           if (this.naCelula || this.naNota) this.tabelaComoTexto(f, itens);
@@ -585,6 +608,47 @@ class LeitorDoDocx {
           break;
       }
     }
+  }
+
+  // -------------------------------------------------------------------------
+  // O código de programação (R27d-1)
+
+  private ehDoCodigo(p: Element | null | undefined): p is Element {
+    return p?.nodeName === "w:p" && this.estilos.doCodigo(valor(filho(filho(p, "w:pPr"), "w:pStyle")));
+  }
+
+  /** Os parágrafos do código que começa neste: vão até o último seguido com o estilo dele, ou até o começo de outro código. */
+  private linhasDoCodigo(p: Element): Element[] | null {
+    if (this.naCelula || this.naNota || !this.ehDoCodigo(p)) return null;
+    const linhas = [p];
+    // Um marcador que acaba entre dois parágrafos (o Word os põe ali sozinho, como o `_GoBack`) não parte o código.
+    const depoisDosMarcadores = (e: Element | null): Element | null => {
+      while (e && /^w:(?:bookmark(?:Start|End)|proofErr)$/.test(e.nodeName)) e = e.nextElementSibling;
+      return e;
+    };
+    for (let q = depoisDosMarcadores(p.nextElementSibling); this.ehDoCodigo(q) && !marcadoresDe(q).some(doMarcadorDoCodigo); q = depoisDosMarcadores(q.nextElementSibling)) linhas.push(q);
+    return linhas;
+  }
+
+  private codigoDosParagrafos(linhas: readonly Element[]): CodigoDeFora {
+    const doMarcador = marcadoresDe(linhas[0]).map(doMarcadorDoCodigo).find(Boolean);
+    return { tipo: "codigo", codigo: linhas.map(linhaDoCodigo).join("\n"), ...doMarcador };
+  }
+
+  /** A tabela com os números das linhas numa coluna e o código na outra. */
+  private codigoDaTabela(tbl: Element): CodigoDeFora | null {
+    const linhas = linhasDa(tbl)
+      .filter((tr) => !filho(filho(tr, "w:trPr"), "w:del"))
+      .map((tr) => celulasDa(tr).map((tc) => filhos(tc).filter((f) => f.nodeName !== "w:tcPr")));
+    if (!linhas.length || !linhas.every((l) => l.length === 2 && l.every((c) => c.length > 0 && c.every((p) => this.ehDoCodigo(p))))) return null;
+    const codigo: string[] = [];
+    const marcadores: CodigoDeFora["marcadores"] = [];
+    for (const [numero, dela] of linhas) {
+      for (const marcador of numero.flatMap(marcadoresDe)) if (/^_apud_linha_\d+_\d+$/.test(marcador)) marcadores.push({ linha: codigo.length, marcador });
+      codigo.push(...dela.map(linhaDoCodigo));
+    }
+    const doMarcador = marcadoresDe(tbl).map(doMarcadorDoCodigo).find(Boolean);
+    return { tipo: "codigo", codigo: codigo.join("\n"), ...doMarcador, numerarLinhas: true, ...(marcadores.length ? { marcadores } : {}) };
   }
 
   /** O controle do Mendeley Cite com a lista de referências: não entra (a do Apud entra no lugar), e a conferência avisa. */
@@ -844,7 +908,7 @@ class LeitorDoDocx {
     const sublinhado = !this.noLink && (sublinhadoDoRPr(rPr) ?? doEstilo.sublinhado ?? false);
     const pos = valor(filho(rPr, "w:vertAlign")) ?? doEstilo.posicao;
     const tamanho = tamanhoDoRPr(rPr) ?? this.estilos.tamanho(valor(filho(rPr, "w:rStyle")), "character") ?? this.tamanhoDoParagrafo;
-    return { negrito, italico: italicoEscrito ?? false, italicoEscrito, sublinhado, posicao: pos === "superscript" ? "sobrescrito" : pos === "subscript" ? "subscrito" : null, tamanho };
+    return { codigo: this.estilos.doCodigo(valor(filho(rPr, "w:rStyle"))), negrito, italico: italicoEscrito ?? false, italicoEscrito, sublinhado, posicao: pos === "superscript" ? "sobrescrito" : pos === "subscript" ? "subscrito" : null, tamanho };
   }
 
   private run(r: Element, s: Saida) {
@@ -856,7 +920,8 @@ class LeitorDoDocx {
           break;
         case "w:tab":
         case "w:ptab":
-          this.texto(" ", marcas, s);
+          // A tabulação de um código na frase é dele.
+          this.texto(marcas.codigo ? "\t" : " ", marcas, s);
           break;
         case "w:sym": {
           // Inserir › Símbolo (α, °): o Word guarda o código da fonte, não a letra (A-D13).
@@ -945,9 +1010,10 @@ class LeitorDoDocx {
     }
     const lista: MarcaDeFora[] = [];
     if (marcas.negrito) lista.push("negrito");
-    if (this.italicoDoPrograma ? marcas.italicoEscrito === false && /\p{L}/u.test(t) : marcas.italico) lista.push("italico");
+    if (this.italicoDoPrograma && !marcas.codigo ? marcas.italicoEscrito === false && /\p{L}/u.test(t) : marcas.italico) lista.push("italico");
     if (marcas.sublinhado) lista.push("sublinhado");
     if (marcas.posicao) lista.push(marcas.posicao);
+    if (marcas.codigo) lista.push("codigo");
     s.push({ tipo: "texto", texto: t, ...(lista.length ? { marcas: lista } : {}), ...(marcas.tamanho ? { tamanho: marcas.tamanho } : {}) });
   }
 
@@ -1213,6 +1279,8 @@ class LeitorDoDocx {
   private tabela(tbl: Element): ItemDoCorpo[] {
     const conta = this.contaDoApud(tbl);
     if (conta) return [paragrafoCom([conta])];
+    const codigo = this.codigoDaTabela(tbl);
+    if (codigo) return [{ tipo: "codigo", bloco: codigo }];
     const linhas: CelulaDeFora[][] = [];
     const papeis: Papel[][][] = [];
     /** A célula que começou uma junção para baixo, pela coluna da grade. */
@@ -1384,6 +1452,22 @@ function linhasDa(tbl: Element): Element[] {
 
 function celulasDa(tr: Element): Element[] {
   return filhos(tr).flatMap((f) => (f.nodeName === "w:tc" ? [f] : f.nodeName === "w:sdt" || f.nodeName === "w:customXml" ? celulasDa(filho(f, "w:sdtContent") ?? f) : []));
+}
+
+/** Uma linha de um código, como está escrita: as tabulações são dela, e a quebra feita à mão no Word é uma linha a mais. */
+function linhaDoCodigo(p: Element): string {
+  let texto = "";
+  const ler = (el: Element) => {
+    for (const f of filhos(el)) {
+      if (f.nodeName === "w:t") texto += f.textContent ?? "";
+      else if (f.nodeName === "w:tab") texto += "\t";
+      else if (f.nodeName === "w:br" || f.nodeName === "w:cr") texto += "\n";
+      else if (f.nodeName === "w:noBreakHyphen") texto += "-";
+      else if (f.nodeName !== "w:pPr" && f.nodeName !== "w:rPr" && f.nodeName !== "w:del" && f.nodeName !== "mc:Fallback") ler(f);
+    }
+  };
+  ler(p);
+  return texto;
 }
 
 /** Um parágrafo comum com estes pedaços. */

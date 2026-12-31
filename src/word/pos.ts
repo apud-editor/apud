@@ -42,6 +42,7 @@ import { larguraDoTextoNaPagina } from "../forma/tabelas";
 import { meiosPontos, twipsDeCm, twipsDePontos } from "./medidas";
 import { semControles } from "../documento/texto-limpo";
 import { comAsMarcasDaHifenizacao } from "./hifenizacao";
+import { comOTamanhoDoCodigo } from "./codigo";
 import { comAsEquacoes } from "./equacoes";
 import { comAsListasArrumadas, noXml, type ItemDaLista } from "./listas";
 import { comOSumarioArrumado } from "./sumario";
@@ -203,6 +204,8 @@ export function depoisDeMontar(bytes: Uint8Array, forma: FormaResolvida, extras:
   trocar("word/document.xml", (xml) => comAsListasArrumadas(xml, forma, extras.itens ?? []));
   trocar("word/document.xml", (xml) => comOSumarioArrumado(xml, forma));
   if (extras.equacoes?.length) for (const nome of ["word/document.xml", "word/footnotes.xml", "word/endnotes.xml"]) trocar(nome, (xml) => comAsEquacoes(xml, extras.equacoes!));
+  const estilos = strFromU8(arquivos["word/styles.xml"]);
+  for (const nome of ["word/document.xml", "word/footnotes.xml", "word/endnotes.xml"]) trocar(nome, (xml) => comOTamanhoDoCodigo(xml, estilos));
   if (extras.semNotasDeFim?.length) trocar("word/document.xml", (xml) => comNotasDeFimAdiante(xml, extras.semNotasDeFim!));
   if (extras.marcas?.length) {
     const ids = idsDasNotasDasAfiliacoes(strFromU8(arquivos["word/document.xml"]), extras.marcas.length);

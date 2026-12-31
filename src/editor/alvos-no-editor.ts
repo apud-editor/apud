@@ -16,6 +16,7 @@ import {
   NO_DA_LISTA_DE_REFERENCIAS,
   NO_DA_PARTE,
   NO_DA_TABELA,
+  NO_DO_CODIGO,
   NO_DO_ENUNCIADO,
   NO_DO_GLOSSARIO,
   NO_DO_INDICE,
@@ -60,6 +61,7 @@ function semAMarca(no: NoPM): Bloco {
   switch (no.type.name) {
     case "heading":
     case NO_DO_ENUNCIADO:
+    case NO_DO_CODIGO:
     case NO_DA_PARTE:
       return blocosDoNo(no.toJSON())[0];
     case NO_DA_FIGURA:
@@ -159,7 +161,7 @@ export class TextosDosAlvos {
     this.contados = contam;
     this.com = { modelo, tipo, titulo };
     // Sem ninguém para apontar, não há conta a fazer.
-    const alguem = contam.some((b) => ("id" in b && b.id) || (b.tipo === "figura" && b.partes?.some((p) => p.id)) || (b.tipo === "equacao" && b.linhas?.some((l) => l.id)) || (b.tipo === "lista" && todosOsItens(b.itens).some((i) => i.id)));
+    const alguem = contam.some((b) => ("id" in b && b.id) || (b.tipo === "figura" && b.partes?.some((p) => p.id)) || (b.tipo === "equacao" && b.linhas?.some((l) => l.id)) || (b.tipo === "lista" && todosOsItens(b.itens).some((i) => i.id)) || (b.tipo === "codigo" && !!b.linhasCitadas));
     this.textos = alguem && modelo ? new Map([...alvosPeloId(alvosDasReferencias(blocos, modelo, titulos))].map(([id, a]) => [id, { texto: a.texto, ...(a.numero ? { numero: a.numero } : {}), ...(a.equacao?.semNumero || a.enunciado?.semNumero || (a.item && !a.numero) ? { semNumero: true as const } : {}) }])) : new Map();
     return this.textos;
   }

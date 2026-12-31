@@ -37,6 +37,7 @@ import type { CitacoesDoTrabalho } from "../percurso/citacoes";
 import type { FormaDaNota } from "../forma/notas";
 import { formulaVazia, lerFormula, semCifroes, type FormulaLida } from "../equacoes/ler";
 import { semLinhaPropria, type EquacoesDoWord } from "./equacoes";
+import { comoCodigoNoTexto, comTabulacoes } from "./codigo";
 import { campoDoWord, chamadaReta, pedacosEmItalico } from "./enunciados";
 import { ESTILOS, idiomaNoWord } from "./estilos";
 import { entrelinha, meiosPontos } from "./medidas";
@@ -90,6 +91,8 @@ type Peca =
   | { tipo: "termo"; etiqueta: string; forma: string; sub?: string; nome: boolean };
 
 interface Marcas {
+  /** R27d-1: código de programação no meio da frase. */
+  codigo?: boolean;
   negrito?: boolean;
   italico?: boolean;
   /** R27c: reto no meio de um texto em itálico. */
@@ -158,7 +161,7 @@ function notaDoApud(nota: NotaMontada, e: Escrita, pecas: Peca[]): void {
 /** O código de uma fórmula que não se entende, em texto corrido: numa linha só, sem os cifrões. */
 export const codigoDaFormulaNoWord = (formula: string): string => semCifroes(formula).replace(/\s+/g, " ");
 /** As maiúsculas de um título mudariam o comando, e o corretor sublinharia o código. */
-export const COMO_CODIGO: IRunOptions = { allCaps: false, smallCaps: false, noProof: true };
+export const COMO_CODIGO: IRunOptions = { allCaps: false, noProof: true };
 
 /** Os pedaços de um texto (parágrafo, título, item), com as citações montadas na norma. */
 export function pecasDosTrechos(trechos: Trecho[], e: Escrita): Peca[] {
@@ -188,7 +191,7 @@ export function pecasDosTrechos(trechos: Trecho[], e: Escrita): Peca[] {
       pecas.push({
         tipo: "texto",
         texto: t.texto,
-        marcas: { ...(m.includes("negrito") ? { negrito: true } : {}), ...(m.includes("italico") ? { italico: true } : {}), ...(m.includes("sublinhado") ? { sublinhado: true } : {}), ...(m.includes("sobrescrito") ? { sobrescrito: true } : {}), ...(m.includes("subscrito") ? { subscrito: true } : {}) },
+        marcas: { ...(m.includes("negrito") ? { negrito: true } : {}), ...(m.includes("italico") ? { italico: true } : {}), ...(m.includes("sublinhado") ? { sublinhado: true } : {}), ...(m.includes("sobrescrito") ? { sobrescrito: true } : {}), ...(m.includes("subscrito") ? { subscrito: true } : {}), ...(m.includes("codigo") ? { codigo: true } : {}) },
         ...(t.idioma ? { idioma: t.idioma } : {}),
       });
       const o = termos?.get(i);
@@ -209,6 +212,7 @@ function marcasDoWord(m: Marcas, extra: IRunOptions): IRunOptions {
     ...(m.subscrito ? { subScript: true } : {}),
     ...(m.versalete ? { smallCaps: true } : {}),
     ...(m.sublinhado ? { underline: { type: UnderlineType.SINGLE } } : {}),
+    ...(m.codigo ? comoCodigoNoTexto(!!m.italico) : {}),
   };
 }
 
@@ -219,7 +223,8 @@ export type ComItalico = "no estilo" | "escrito";
 function emItalico(pecas: Peca[], como: ComItalico): Peca[] {
   return pecas.flatMap((p): Peca[] => {
     if (p.tipo === "nota") return [{ ...p, reta: true }];
-    if (p.tipo !== "texto") return [p];
+    // O código não muda com o itálico de um enunciado.
+    if (p.tipo !== "texto" || p.marcas.codigo) return [p];
     const { italico, ...marcas } = p.marcas;
     if (italico) return [{ ...p, marcas: { ...marcas, reto: true } }];
     return pedacosEmItalico(p.texto, como === "no estilo").map((x) => ({ ...p, texto: x.texto, marcas: { ...marcas, ...(x.italico === undefined ? {} : x.italico ? { italico: true } : { reto: true }) } }));
@@ -270,6 +275,12 @@ export function filhosDoWord(daPessoa: Peca[], e: Escrita, extra: IRunOptions = 
     } else {
       if (!p.texto) continue;
       const idioma = p.idioma && idiomaNoWord(p.idioma) !== idiomaNoWord(e.idioma) ? { language: { value: idiomaNoWord(p.idioma) } } : {};
+      if (p.marcas.codigo) {
+        // As aspas de dentro ficam retas; as de fora, que podem se fechar logo depois, contam só com a última letra.
+        aspas.trocar(p.texto.replace(/["']/g, "x"), e.idioma);
+        filhos.push(new TextRun({ children: comTabulacoes(p.texto), ...marcasDoWord(p.marcas, extra) }));
+        continue;
+      }
       const run = new TextRun({ text: aspas.trocar(p.texto, p.idioma ?? e.idioma), ...marcasDoWord(p.marcas, extra), ...idioma });
       const endereco = enderecoQueAbre(p.endereco);
       filhos.push(endereco ? new ExternalHyperlink({ link: endereco, children: [run] }) : run);

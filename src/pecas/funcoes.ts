@@ -146,6 +146,9 @@ export const FUNCOES = {
   equacao: f("Equação", "iconoir:sigma-function"),
   // R27c: teorema, definição, demonstração
   enunciado: f("Teorema, definição…", "desenhado:enunciado"),
+  // R27d-1: o código, o bloco e o trecho na frase
+  codigo: f("Código (o bloco)", "iconoir:code-brackets-square"),
+  "codigo-na-frase": f("Código (na frase)", "iconoir:code"),
   "repetir-a-linha": f("Repetir a linha (da equação)", "iconoir:playlist-plus"),
   "codigo-latex": f("Ver o código LaTeX", "iconoir:code"),
   copiar: f("Copiar", "iconoir:copy"),

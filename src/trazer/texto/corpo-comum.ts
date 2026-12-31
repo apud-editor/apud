@@ -7,7 +7,7 @@
 // a numeração, os campos, as notas) fica no leitor dele.
 
 import { fonteDeTabela, legendaDeTabela, rotuloDeTabela, separarEquacoes } from "./equacoes";
-import { textoCorrido, type AvisoDeFora, type BlocoDeFora, type EnunciadoDeFora, type ItemDeFora, type PedacoDeFora } from "./forma";
+import { textoCorrido, type AvisoDeFora, type BlocoDeFora, type CodigoDeFora, type EnunciadoDeFora, type ItemDeFora, type PedacoDeFora } from "./forma";
 
 /** O papel do parágrafo no texto, já com o estilo e o que o parágrafo muda. */
 export type Papel = "titulo" | "citacao" | "legenda" | "fonte" | "tituloDoDocumento" | "comum";
@@ -22,6 +22,8 @@ export type ItemDoCorpo = (
   | { tipo: "listaDeReferencias" }
   | { tipo: "paragrafo"; papel: Papel; nivel?: number; lista?: { numerada: boolean; nivel: number; continuacao?: boolean; marcador?: string }; pedacos: PedacoDeFora[] }
   | { tipo: "figura"; bloco: FiguraDeFora }
+  /** Só o .docx do programa o traz (R27d-1). */
+  | { tipo: "codigo"; bloco: CodigoDeFora }
   /** `equacoes`: ela só põe o número do lado de cada equação (equacoes.ts). Com legenda ou fonte, é uma tabela de verdade. */
   | { tipo: "tabela"; bloco: TabelaDeFora; equacoes?: PedacoDeFora[][] }
 ) & {
@@ -160,7 +162,7 @@ export function montar(itens: ItemDoCorpo[], ganchos: GanchosDaMontagem): BlocoD
   // O número da equação é um campo, como o da legenda: o parágrafo que só tem a equação e ele não é uma legenda.
   const cheios = itens.filter((i) => i.tipo !== "paragrafo" || temConteudo(i.pedacos)).map((i) => (i.tipo === "paragrafo" && i.papel === "legenda" && separarEquacoes(i.pedacos).every((p) => "equacao" in p) ? { ...i, papel: "comum" as const } : i));
   const usados = new Set<number>();
-  const ehIlustracao = (i: number) => cheios[i]?.tipo === "figura" || cheios[i]?.tipo === "tabela";
+  const ehIlustracao = (i: number) => ["figura", "tabela", "codigo"].includes(cheios[i]?.tipo ?? "");
   const comPapel = (i: number, papel: Papel) => {
     const item = cheios[i];
     return item?.tipo === "paragrafo" && item.papel === papel && !usados.has(i);

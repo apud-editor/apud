@@ -139,7 +139,7 @@ describe("menus do cabeçalho", () => {
     const itens = menu("inserir").itens;
     expect(grupos(itens)).toEqual([
       ["Texto", ["Lista", "Lista em sequência", "Citação longa", "Citação (@)", "Equação", "Teorema, definição…", "Epígrafe"]],
-      ["Tabelas e figuras", ["Tabela", "Quadro", "Figura", "Cronograma…"]],
+      ["Tabelas e figuras", ["Tabela", "Quadro", "Figura", "Código", "Cronograma…"]],
       ["Notas e remissões", ["Nota de rodapé", "Referência cruzada…", "Referência da obra…", "Marcar no índice…", "Idioma do trecho…"]],
       ["Página", ["Quebra de página", "Página em branco", "Página deitada", "Espaço"]],
       ["Partes do trabalho", ["Lista de referências", "Glossário", "Apêndice", "Anexo", "Índice remissivo"]],
@@ -195,7 +195,7 @@ describe("menus do cabeçalho", () => {
     for (const i of menu("inserir", { inserir }).itens) if (i.tipo === "acao") i.aoEscolher();
     expect(inserir.mock.calls.map((c) => c[0])).toEqual([
       "lista", "lista-em-sequencia", "citacao-longa", "citacao", "equacao", "enunciado", "epigrafe",
-      "tabela", "quadro", "imagem", "cronograma",
+      "tabela", "quadro", "imagem", "codigo", "cronograma",
       "nota", "referencia", "referencia-da-obra", "marcar-no-indice", "marcar-idioma",
       "quebra", "pagina-em-branco", "pagina-deitada", "espaco",
       "lista-de-referencias", "glossario", "apendice", "anexo", "indice-remissivo",

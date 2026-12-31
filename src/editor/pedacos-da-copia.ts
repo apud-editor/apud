@@ -8,19 +8,22 @@ import { Selection, type EditorState, type Transaction } from "@tiptap/pm/state"
 import {
   NO_DA_CITACAO_LONGA,
   NO_DA_EPIGRAFE,
-  NO_DA_FIGURA,
   NO_DA_FONTE_DA_ILUSTRACAO,
   NO_DA_NOTA_DA_ILUSTRACAO,
   NO_DA_PARTE_DA_FIGURA,
   NO_DA_TABELA,
+  NO_DO_CODIGO,
   NO_DO_GLOSSARIO,
   NO_DO_TITULO_DA_ILUSTRACAO,
+  NOS_DAS_ILUSTRACOES,
 } from "../documento/tiptap";
 import { comEquacoesNaFrase, comFormulasEmTexto, semFormulaAqui } from "./equacoes-no-texto";
+import { ehTextoDoCodigo } from "./codigo-no-texto";
+import { MARCA_DE_CODIGO } from "./marca-de-codigo";
 import { figuraDaParte } from "./partes-da-figura";
 
 /** Os blocos feitos de partes: só vão como bloco quando copiados inteiros. */
-const FEITOS_DE_PARTES = new Set([NO_DA_FIGURA, NO_DA_TABELA, NO_DO_GLOSSARIO, NO_DA_EPIGRAFE]);
+const FEITOS_DE_PARTES = new Set([...NOS_DAS_ILUSTRACOES, NO_DO_GLOSSARIO, NO_DA_EPIGRAFE]);
 
 /** Os textos (parágrafos, títulos, partes) de dentro de um pedaço, na ordem. */
 function textosDe(pedaco: Fragment | NoPM): NoPM[] {
@@ -32,6 +35,14 @@ function textosDe(pedaco: Fragment | NoPM): NoPM[] {
     return false;
   });
   return textos;
+}
+
+/** Um programa pego pela metade (R27d-1): com mais de uma linha, um código com elas; numa linha, o trecho, com a letra de código. */
+function pedacoDoPrograma(texto: NoPM, bloco: NoPM | null): NoPM {
+  const { nodes, marks } = texto.type.schema;
+  if (!texto.textContent.includes("\n")) return nodes.paragraph.create(null, texto.textContent ? texto.type.schema.text(texto.textContent, [marks[MARCA_DE_CODIGO].create()]) : null);
+  const { linguagem = null, numerarLinhas = false } = bloco?.attrs ?? {};
+  return nodes[NO_DO_CODIGO].create({ linguagem, numerarLinhas }, [nodes[NO_DO_TITULO_DA_ILUSTRACAO].create(), texto, nodes[NO_DA_FONTE_DA_ILUSTRACAO].create(), nodes[NO_DA_NOTA_DA_ILUSTRACAO].create()]);
 }
 
 const inteiro = (no: NoPM): boolean => {
@@ -59,12 +70,17 @@ export function acertarACopia(slice: Slice): Slice {
   let no = content.firstChild!;
   let fundo = 1;
   let um = content.childCount === 1;
+  const deCodigo = no.type.name === NO_DO_CODIGO ? no : null;
   while (um && !no.isTextblock) {
     um = no.childCount === 1;
     if (um) no = no.firstChild!;
     fundo++;
   }
   if (um && no.isTextblock && openStart === fundo && openEnd === fundo) {
+    if (ehTextoDoCodigo(no)) {
+      const pedaco = pedacoDoPrograma(no, deCodigo);
+      return pedaco.type === paragrafo ? new Slice(Fragment.from(pedaco), 1, 1) : new Slice(Fragment.from(pedaco), 0, 0);
+    }
     if (fundo === 1 && (no.type === paragrafo || no.type.name === "heading")) return slice;
     return new Slice(Fragment.from(paragrafo.create(null, no.content)), 1, 1);
   }
@@ -82,9 +98,10 @@ export function acertarACopia(slice: Slice): Slice {
       return;
     }
     const textos = textosDe(bloco).filter((t) => t.content.size);
-    blocos.push(...(textos.length ? textos.map((t) => paragrafo.create(null, t.content)) : [paragrafo.create()]));
-    if (comeco) abreNoComeco = 1;
-    if (fim) abreNoFim = 1;
+    const soltos = textos.length ? textos.map((t) => (ehTextoDoCodigo(t) ? pedacoDoPrograma(t, bloco) : paragrafo.create(null, t.content))) : [paragrafo.create()];
+    blocos.push(...soltos);
+    if (comeco) abreNoComeco = soltos[0].isTextblock ? 1 : 0;
+    if (fim) abreNoFim = soltos[soltos.length - 1].isTextblock ? 1 : 0;
   });
   return new Slice(Fragment.from(blocos), abreNoComeco, abreNoFim);
 }
@@ -108,6 +125,8 @@ export function colarACopia(estado: EditorState, colado: Slice, umaLinha: boolea
     if (deGrade && $from.depth > 1 && $from.node(1).type.name === NO_DA_TABELA && $from.node(-1).type.spec.tableRole) return null;
     const textos = slice.content.firstChild!.isInline ? [schema.nodes.paragraph.create(null, slice.content)] : textosDe(slice.content).filter((t) => t.content.size);
     if (textos.length < 2 && !slice.content.firstChild!.isTextblock && !textos.length) return null;
+    // Um programa não tem quebra que caiba numa linha (R27d-1): entra o texto simples, que as troca por espaços.
+    if (textos.some((t) => t.textContent.includes("\n"))) return "texto";
     let linha = Fragment.empty;
     textos.forEach((t, i) => (linha = linha.append(i ? Fragment.from(schema.text(" ")).append(t.content) : t.content)));
     if (!$from.parent.type.validContent(linha)) return "texto";

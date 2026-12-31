@@ -23,6 +23,7 @@ import type { FormaResolvida } from "../forma";
 import { letraDoApud } from "../forma/letras";
 import { emPontos } from "../forma/medidas";
 import { larguraDoTexto } from "./largura-do-texto";
+import { ESTILO_DO_CODIGO_NO_TEXTO } from "./marcadores-do-codigo";
 import { twips } from "./medidas";
 
 /** A largura de cada letra de um número de título, em milésimos da letra (o maior entre o normal e o negrito). */
@@ -83,6 +84,37 @@ function destaquesProprios(xml: string): Map<string, string> {
     if (marcas) saida.set(marcador, marcas);
   }
   return saida;
+}
+
+const ehCodigo = (trecho: string) => trecho.includes(`<w:rStyle w:val="${ESTILO_DO_CODIGO_NO_TEXTO}"/>`);
+
+/** Os títulos com um código no meio (R27d-1), pelo marcador `_TocN`: os pedaços do texto, e quais são código. */
+function titulosComCodigo(xml: string): Map<string, { texto: string; codigo: boolean }[]> {
+  const saida = new Map<string, { texto: string; codigo: boolean }[]>();
+  for (const [p] of ehCodigo(xml) ? xml.matchAll(PARAGRAFO) : []) {
+    const marcador = p.match(/<w:bookmarkStart\b[^>]*w:name="(_Toc\d+)"/)?.[1];
+    if (!marcador || !ehCodigo(p)) continue;
+    saida.set(marcador, [...p.matchAll(/<w:r>(?:(?!<\/w:r>)[\s\S])*<\/w:r>/g)].map(([r]) => ({ texto: [...r.matchAll(/<w:t(?: [^>]*)?>([^<]*)<\/w:t>/g)].map((t) => t[1]).join(""), codigo: ehCodigo(r) })));
+  }
+  return saida;
+}
+
+/** A entrada com o código na letra dele, e fora das maiúsculas do nível: um comando em maiúsculas é outro comando. */
+function comOCodigo(entrada: string, pedacos: { texto: string; codigo: boolean }[]): string {
+  const titulo = pedacos.map((p) => p.texto).join("");
+  return entrada.replace(/<w:r>(<w:rPr>(?:(?!<\/w:rPr>)[\s\S])*<\/w:rPr>)?<w:t xml:space="preserve">([^<]+)<\/w:t><\/w:r>/g, (inteiro, rPr: string | undefined, escrito: string) => {
+    // Num nível que corre no parágrafo, o ponto do fim já saiu da entrada.
+    if (!titulo.startsWith(escrito) || titulo.length - escrito.length > 3) return inteiro;
+    let resta = escrito.length;
+    return pedacos
+      .map(({ texto, codigo }) => {
+        const parte = texto.slice(0, resta);
+        resta -= parte.length;
+        const como = codigo ? `<w:rPr><w:rStyle w:val="${ESTILO_DO_CODIGO_NO_TEXTO}"/><w:caps w:val="0"/></w:rPr>` : (rPr ?? "");
+        return parte ? `<w:r>${como}<w:t xml:space="preserve">${parte}</w:t></w:r>` : "";
+      })
+      .join("");
+  });
 }
 
 /** A entrada com o destaque do título: as marcas em cada trecho do número e do título (a ligação e a página ficam sem). */
@@ -148,11 +180,16 @@ export function comOSumarioArrumado(xml: string, forma: FormaResolvida): string 
   const fora = marcadoresDeFora(xml);
   const final = forma.titulos.finalNaMesmaLinha;
   const proprios = destaquesProprios(xml);
+  const comCodigo = titulosComCodigo(xml);
   return xml.replace(SUMARIO, (_inteiro, abre: string, conteudo: string, fecha: string) => {
     const { entradas, fim } = entradasQueFicam(conteudo, fora);
     const larguras = entradas.flatMap((e) => (e.numero ? [larguraDoNumero(e.numero, fonte, tamanho)] : []));
     const coluna = larguras.length ? Math.round((Math.max(...larguras) + tamanho / 2) * 20) : 0;
-    const paragrafos = entradas.map(({ xml: p, nivel, numero, alvo }) => {
+    const paragrafos = entradas.map((e) => {
+      const pedacos = e.alvo ? comCodigo.get(e.alvo) : undefined;
+      return pedacos ? comOCodigo(arrumada(e), pedacos) : arrumada(e);
+    });
+    function arrumada({ xml: p, nivel, numero, alvo }: Entrada): string {
       let novo = semDestaqueNaPagina(final && forma.titulos.niveis[nivel - 1]?.naMesmaLinha ? semOFinal(p, final) : p);
       const marcas = alvo && !f.destaquesPorNivel.has(nivel) ? proprios.get(alvo) : undefined;
       if (!coluna) return marcas ? comODestaque(novo, marcas) : novo;
@@ -170,7 +207,7 @@ export function comOSumarioArrumado(xml: string, forma: FormaResolvida): string 
         : resto.replace(/^(<w:hyperlink\b[^>]*>)?/, `$1<w:r><w:tab/></w:r>`);
       const pronta = antes + campo + comColuna;
       return marcas ? comODestaque(pronta, marcas) : pronta;
-    });
+    }
     return abre + paragrafos.join("") + fim + fecha;
   });
 }

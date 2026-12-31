@@ -43,6 +43,7 @@
 /* A tabela e a figura no texto: um cartão na cor `superficie`, com a legenda em cima e a fonte embaixo. */
 
 .texto > figure.figura,
+.texto > div.codigo,
 .texto > div.tabela {
   box-sizing: content-box;
   width: calc(100% - 2px - 2 * var(--esp-12));

@@ -1,0 +1,95 @@
+/* O código de programação no texto (R27d-1): o bloco, com o título em cima e a fonte embaixo, como a tabela, e o trecho no meio da
+   frase. O cartão, o título e a fonte são os de tabela-e-figura.css. Regra da peça: documentos/consulta/sistema-de-design.md, "O código". */
+
+/* O programa, entre dois fios finos, como sai no PDF. A linha comprida continua na de baixo. */
+.texto .codigo-texto {
+  position: relative;
+  min-height: calc(var(--texto-tabela) * var(--texto-tabela-linha));
+  margin: var(--esp-8) 0;
+  padding: var(--esp-6) var(--esp-2);
+  border: solid var(--tabela-linha);
+  border-width: 1px 0;
+  color: var(--texto);
+  font-family: var(--fonte-maquina);
+  font-size: var(--texto-tabela);
+  font-weight: 400;
+  font-style: normal;
+  font-variant-ligatures: none;
+  line-height: var(--texto-tabela-linha);
+  letter-spacing: normal;
+  word-spacing: normal;
+  text-align: left;
+  text-indent: 0;
+  tab-size: 4;
+  hyphens: none;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* Os números das linhas, numa coluna à esquerda. São só desenho: não se selecionam nem se copiam. */
+.texto .codigo-texto[data-numeradas] {
+  padding-left: calc(var(--algarismos, 1) * 1ch + var(--esp-20));
+  counter-reset: linha-do-codigo;
+}
+.texto .codigo-numero {
+  counter-increment: linha-do-codigo;
+  position: absolute;
+  left: 0;
+  width: calc(var(--algarismos, 1) * 1ch + var(--esp-2));
+  color: var(--texto-2);
+  font-weight: 400;
+  font-style: normal;
+  text-align: right;
+  pointer-events: none;
+  user-select: none;
+}
+.texto .codigo-numero::before {
+  content: counter(linha-do-codigo);
+}
+
+/* O destaque em negrito e itálico, o que o modelo traz de início. */
+.texto .codigo-texto:not([data-colorido]) .cod-palavra {
+  font-weight: 700;
+}
+.texto .codigo-texto:not([data-colorido]) .cod-comentario {
+  font-style: italic;
+}
+/* O destaque colorido. O tom é um só nos dois temas (tema.css), e a mistura com a cor do texto o clareia no fundo escuro e o
+   escurece no claro, em qualquer fundo de "Texto na tela" e em "Mais contraste". */
+.texto [data-colorido] .cod-palavra {
+  color: color-mix(in oklab, var(--codigo-palavra) 62%, var(--texto));
+}
+.texto [data-colorido] .cod-comentario {
+  color: color-mix(in oklab, var(--codigo-comentario) 62%, var(--texto));
+}
+.texto [data-colorido] .cod-texto {
+  color: color-mix(in oklab, var(--codigo-texto) 62%, var(--texto));
+}
+.texto [data-colorido] .cod-numero {
+  color: color-mix(in oklab, var(--codigo-numero) 62%, var(--texto));
+}
+.texto [data-colorido] .cod-nome {
+  color: color-mix(in oklab, var(--codigo-nome) 62%, var(--texto));
+}
+.texto [data-colorido] .cod-outro {
+  color: color-mix(in oklab, var(--codigo-outro) 62%, var(--texto));
+}
+
+/* O trecho no meio da frase: a letra de máquina de escrever, um pouco menor, e um fundo leve que mostra onde ele acaba. */
+.codigo-na-frase {
+  padding: 0.08em 0.24em;
+  border-radius: var(--canto-4);
+  background: var(--etiqueta);
+  font-family: var(--fonte-maquina);
+  font-size: 0.9em;
+  font-style: normal;
+  font-variant-ligatures: none;
+  hyphens: none;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+/* Num texto que já é itálico (um teorema), o código fica reto, a menos que a pessoa o tenha posto em itálico. */
+em .codigo-na-frase,
+.codigo-na-frase em {
+  font-style: italic;
+}

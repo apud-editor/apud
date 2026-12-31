@@ -191,6 +191,8 @@ function nomeDoTipo(b: Bloco): [string, string] {
       return b.especie === "quadro" ? ["quadro", "quadros"] : ["tabela", "tabelas"];
     case "figura":
       return ["figura", "figuras"];
+    case "codigo":
+      return ["código", "códigos"];
     case "referencias":
       return ["lista de referências", "listas de referências"];
     case "glossario":
@@ -235,6 +237,7 @@ function parteQueFica(elemento: string): string {
     "ilustracoes.tabela": "as tabelas",
     "ilustracoes.tabela.quadro": "os quadros",
     "ilustracoes.figura": "as figuras",
+    "ilustracoes.codigo": "os códigos",
     ilustracoes: "as ilustrações",
     titulos: "os títulos",
     listas: "as listas",

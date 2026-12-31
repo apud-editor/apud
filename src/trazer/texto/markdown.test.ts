@@ -36,6 +36,8 @@ const resumoDosBlocos = (blocos: Bloco[]) =>
         return `tabela ${b.linhas.length}x${b.linhas[0]?.length} cab=${b.cabecalho}`;
       case "figura":
         return `figura: ${texto(b.titulo)}`;
+      case "codigo":
+        return `codigo: ${b.codigo}`;
       default:
         return b.tipo;
     }
@@ -114,12 +116,12 @@ describe("a estrutura do Markdown", () => {
     ]);
   });
 
-  it("o bloco de código vira parágrafos; a equação em bloco entra (R27b), o comentário HTML não; a linha horizontal some", async () => {
+  it("o bloco de código entra como código (R27d-1), sem aviso; a equação em bloco entra (R27b), o comentário HTML não; a linha horizontal some", async () => {
     const r = await ler("```\nlinha 1\nlinha 2\n```\n\n$$\nx = y\n$$\n\n<!-- lembrar de rever -->\n\n---\n\nFim.\n");
-    expect(resumoDosBlocos(r.trazido.blocos)).toEqual(["p: linha 1", "p: linha 2", "equacao", "p: Fim."]);
-    expect(r.trazido.blocos[2]).toEqual({ tipo: "equacao", formula: "x = y", numeracao: "nenhuma" });
+    expect(resumoDosBlocos(r.trazido.blocos)).toEqual(["codigo: linha 1\nlinha 2", "equacao", "p: Fim."]);
+    expect(r.trazido.blocos[1]).toEqual({ tipo: "equacao", formula: "x = y", numeracao: "nenhuma" });
     expect(r.trazido.conferencia.naoVeio.map((l) => l.rotulo)).toEqual(["Comentário"]);
-    expect(r.trazido.conferencia.simples.map((l) => l.rotulo)).toEqual(["Bloco de código (entrou como parágrafos)"]);
+    expect(r.trazido.conferencia.simples.map((l) => l.rotulo)).toEqual([]);
   });
 
   it("o HTML solto entre os blocos passa pelo leitor do HTML", async () => {
@@ -200,7 +202,7 @@ describe("o que faltava do Markdown (16f-2)", () => {
 
   it("o [TOC] sai, como o sumário escrito, e a conferência diz; dentro do código, fica", async () => {
     const r = await ler("# Título\n\n[TOC]\n\nTexto.\n\n[[_TOC_]]\n\n```\n[TOC]\n```\n");
-    expect(resumoDosBlocos(r.trazido.blocos)).toEqual(["h1: Título", "p: Texto.", "p: [TOC]"]);
+    expect(resumoDosBlocos(r.trazido.blocos)).toEqual(["h1: Título", "p: Texto.", "codigo: [TOC]"]);
     expect(r.trazido.conferencia.naoVeio).toEqual([{ rotulo: AVISO_DO_SUMARIO_ESCRITO, ocorrencias: [{ detalhe: "[TOC]" }, { detalhe: "[[_TOC_]]" }] }]);
   });
 

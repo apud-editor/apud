@@ -68,6 +68,15 @@ describe("a amostra da página", () => {
     expect(amostraDoBloco(d, 1, "paragrafo")).toBeUndefined();
   });
 
+  it("um código de programação guarda as linhas e o recuo dele, e só as primeiras (R27d-1)", () => {
+    const cod = (codigo: string): Bloco => ({ tipo: "codigo", codigo, titulo: [{ texto: "Média" }], fonte: [] });
+    const d = doc([paragrafo("Antes."), cod("for i in x:\n    y  = 1"), cod(Array.from({ length: 30 }, (_, i) => `a${i}`).join("\n"))]);
+    const a = amostraDoBloco(d, 1, "ilustracoes.codigo")!;
+    expect(a).toMatchObject({ este: "for i in x:\n    y  = 1", codigo: true, antes: { texto: "Antes." } });
+    expect(a.antes).not.toHaveProperty("codigo");
+    expect(a.depois).toMatchObject({ texto: "a0\na1\na2\na3\na4\n…", codigo: true });
+  });
+
   it("desenha o parágrafo como o modelo pede, e com a exceção em “Só este”", () => {
     const todos = jeitoDaAmostra(abnt, "paragrafo");
     expect(todos.alinhamento).toBe("justify");

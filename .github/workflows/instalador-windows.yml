@@ -110,7 +110,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        prova: [instalador, pop-up, anotacoes, zoom, touchpad, equacoes]
+        prova: [instalador, pop-up, anotacoes, zoom, touchpad, equacoes, codigo]
     env:
       PROVA: ${{ matrix.prova }}
       NUMERO: ${{ needs.montar.outputs.numero }}
@@ -148,6 +148,7 @@ jobs:
       # R20b (zoom): o Ctrl com a roda, os atalhos e dois dedos na tela aumentam só o texto, e o tamanho continua ao fechar e abrir.
       # R20b (touchpad): a mesma prova num Windows 11, com a pinça do touchpad.
       # R27a-2 (equacoes): o Alt+= e a tecla \ num teclado ABNT2, a fórmula no disco ao fechar o programa com ela aberta, e o PDF.
+      # R27d-1 (codigo): as crases de um teclado ABNT2, o Ctrl+E, o programa no disco e a letra dele no PDF.
       - name: Prova com o programa aberto
         if: matrix.prova != 'instalador'
         shell: pwsh
@@ -158,7 +159,7 @@ jobs:
             # O Windows 11 do GitHub nasce com as boas-vindas da conta Microsoft por cima de tudo: nada chegaria ao programa.
             for ($i = 0; $i -lt 5; $i++) { Get-Process WWAHost -ErrorAction SilentlyContinue | Stop-Process -Force; Start-Sleep 1 }
           }
-          $script = @{ 'pop-up' = 'prova-do-pop-up.mjs'; 'anotacoes' = 'prova-das-anotacoes.mjs'; 'zoom' = 'prova-do-zoom.mjs'; 'touchpad' = 'prova-do-zoom.mjs'; 'equacoes' = 'prova-das-equacoes.mjs' }[$env:PROVA]
+          $script = @{ 'pop-up' = 'prova-do-pop-up.mjs'; 'anotacoes' = 'prova-das-anotacoes.mjs'; 'zoom' = 'prova-do-zoom.mjs'; 'touchpad' = 'prova-do-zoom.mjs'; 'equacoes' = 'prova-das-equacoes.mjs'; 'codigo' = 'prova-do-codigo.mjs' }[$env:PROVA]
           node "scripts/$script" montado/apud.exe fotos
 
       - name: Guardar as fotos

@@ -5,6 +5,7 @@ import type { NumeroDaFolha, PosicaoDoBloco } from "../telas/acompanhar";
 import type { Pedido, Resposta } from "./motor.worker";
 import type { PadraoDoPdf } from "./padrao-do-pdf";
 import type { ArquivoDoTypst } from "./elementos";
+import { AJUDA_DO_CODIGO } from "../codigo/typst";
 import { armazenamento } from "../arquivos/armazenamento";
 
 /**
@@ -43,8 +44,26 @@ export const FONTES_DO_APUD = [
  */
 export const FONTES_DAS_EQUACOES = ["STIXTwoMath-Regular.otf", "latinmodern-math.otf", "lmmono10-regular.otf"].map((f) => `matematica/${f}`);
 
-/** O código do Typst usa as letras das equações? O conversor só escreve esta ajuda no trabalho que tem fórmula. */
-const usaAsEquacoes = (typst: string): boolean => typst.includes("#let apud-formula(");
+/**
+ * As letras do código de programação (R27d-1): a Liberation Mono (licença OFL), com as medidas da Courier New, e, para o trabalho em
+ * Latin Modern, a letra de largura fixa dela (licença GUST). Também só para o trabalho que tem código.
+ */
+export const FONTES_DO_CODIGO = [
+  ...["LiberationMono-Regular.ttf", "LiberationMono-Bold.ttf", "LiberationMono-Italic.ttf", "LiberationMono-BoldItalic.ttf", "lmmono10-italic.otf", "lmmonolt10-bold.otf"].map((f) => `codigo/${f}`),
+  "matematica/lmmono10-regular.otf",
+];
+
+/** As letras que não vêm no começo: cada trabalho pede as que usa. */
+export interface LetrasAMais {
+  equacoes: boolean;
+  codigo: boolean;
+}
+
+/** As letras a mais que o código do Typst usa: o conversor só escreve estas ajudas no trabalho que tem fórmula, ou código de programação. */
+const letrasAMais = (typst: string): LetrasAMais => ({ equacoes: typst.includes("#let apud-formula("), codigo: typst.includes(AJUDA_DO_CODIGO) });
+const asDuas = (a: LetrasAMais, b: LetrasAMais): LetrasAMais => ({ equacoes: a.equacoes || b.equacoes, codigo: a.codigo || b.codigo });
+const faltaAlguma = (tem: LetrasAMais, quer: LetrasAMais) => (quer.equacoes && !tem.equacoes) || (quer.codigo && !tem.codigo);
+const NENHUMA_A_MAIS: LetrasAMais = { equacoes: false, codigo: false };
 
 type Espera = { resolver: (r: Resposta) => void; rejeitar: (erro: Error) => void };
 
@@ -60,16 +79,16 @@ interface FontesDoMotor {
 /** O que o motor pede de fora: o worker e as fontes (os testes passam os de mentira). */
 export interface PecasDoMotor {
   criarWorker: () => Worker;
-  /** `comAsDasEquacoes`: também as letras de matemática. */
-  fontes: (comAsDasEquacoes: boolean) => Promise<FontesDoMotor>;
+  /** `aMais`: também as letras de matemática, ou as do código. */
+  fontes: (aMais: LetrasAMais) => Promise<FontesDoMotor>;
 }
 
 const PECAS_DO_PROGRAMA: PecasDoMotor = {
   criarWorker: () => new Worker(new URL("./motor.worker.ts", import.meta.url), { type: "module" }),
-  fontes: async (comAsDasEquacoes) => {
+  fontes: async (aMais) => {
     const [reserva, doComputador] = await Promise.all([
       Promise.all(
-        [...FONTES_DO_APUD, ...(comAsDasEquacoes ? FONTES_DAS_EQUACOES : [])].map(async (nome) => {
+        [...new Set([...FONTES_DO_APUD, ...(aMais.equacoes ? FONTES_DAS_EQUACOES : []), ...(aMais.codigo ? FONTES_DO_CODIGO : [])])].map(async (nome) => {
           const r = await fetch(`/fontes/${nome}`);
           if (!r.ok) throw new Error(`não encontrei a fonte ${nome}`);
           return new Uint8Array(await r.arrayBuffer());
@@ -84,8 +103,9 @@ const PECAS_DO_PROGRAMA: PecasDoMotor = {
 export class Motor {
   private worker: Worker | null = null;
   private iniciado: Promise<void> | null = null;
-  /** As letras das equações já estão no motor (ou a caminho). */
-  private equacoes: Promise<void> | null = null;
+  /** As letras a mais que já estão no motor (ou a caminho), e quando elas chegam. */
+  private aMais: LetrasAMais = NENHUMA_A_MAIS;
+  private letras: Promise<void> | null = null;
   private aoTrocarAsLetras: Espera | null = null;
   private proximoId = 1;
   private esperando = new Map<number, Espera>();
@@ -99,10 +119,10 @@ export class Motor {
 
   constructor(private readonly pecas: PecasDoMotor = PECAS_DO_PROGRAMA) {}
 
-  private iniciar(comAsDasEquacoes: boolean): Promise<void> {
-    if (this.iniciado) return comAsDasEquacoes ? this.levarAsDasEquacoes(this.iniciado) : this.iniciado;
+  private iniciar(aMais: LetrasAMais): Promise<void> {
+    if (this.iniciado) return aMais.equacoes || aMais.codigo ? this.levarAsLetras(aMais) : this.iniciado;
     const inicio = (async () => {
-      const { reserva, doComputador } = await this.pecas.fontes(comAsDasEquacoes);
+      const { reserva, doComputador } = await this.pecas.fontes(aMais);
       this.fontesDoComputador = doComputador.map((f) => f.nome);
       const worker = this.pecas.criarWorker();
       this.worker = worker;
@@ -136,21 +156,28 @@ export class Motor {
       });
     })();
     this.iniciado = inicio;
-    this.equacoes = comAsDasEquacoes ? inicio : null;
+    this.aMais = aMais;
+    this.letras = inicio;
     // Se falhar, deixa tentar de novo na próxima vez.
     inicio.catch(() => {
       this.iniciado = null;
-      this.equacoes = null;
+      this.letras = null;
+      this.aMais = NENHUMA_A_MAIS;
     });
     return inicio;
   }
 
-  /** O motor já andava sem as letras das equações, e o trabalho ganhou a primeira fórmula: as letras vão todas de novo, com elas. */
-  private levarAsDasEquacoes(inicio: Promise<void>): Promise<void> {
-    if (this.equacoes) return this.equacoes;
+  /** O motor já andava sem as letras das equações ou do código, e o trabalho ganhou o primeiro: as letras vão todas de novo, com elas. */
+  private levarAsLetras(quer: LetrasAMais): Promise<void> {
+    const inicio = this.iniciado!;
+    const antes = this.letras!;
+    if (!faltaAlguma(this.aMais, quer)) return antes;
+    const todas = asDuas(this.aMais, quer);
+    // Uma troca por vez: a seguinte espera a de antes, e leva também as dela.
     const levar = (async () => {
       await inicio;
-      const { reserva, doComputador } = await this.pecas.fontes(true);
+      await antes.catch(() => undefined);
+      const { reserva, doComputador } = await this.pecas.fontes(todas);
       const worker = this.worker;
       if (!worker) throw new Error(MOTOR_PAROU);
       const r = await new Promise<Resposta>((resolver, rejeitar) => {
@@ -160,9 +187,13 @@ export class Motor {
       });
       if (r.tipo === "letras" && r.erro) throw new Error(r.erro);
     })();
-    this.equacoes = levar;
+    this.aMais = todas;
+    this.letras = levar;
     levar.catch(() => {
-      if (this.equacoes === levar) this.equacoes = null;
+      if (this.letras !== levar) return;
+      // Não chegaram: o próximo que precisar pede tudo de novo.
+      this.aMais = NENHUMA_A_MAIS;
+      this.letras = this.iniciado;
     });
     return levar;
   }
@@ -176,7 +207,8 @@ export class Motor {
     worker.terminate();
     this.worker = null;
     this.iniciado = null;
-    this.equacoes = null;
+    this.letras = null;
+    this.aMais = NENHUMA_A_MAIS;
     this.enviadas.clear();
     this.aoTrocarAsLetras?.rejeitar(erro);
     this.aoTrocarAsLetras = null;
@@ -186,7 +218,7 @@ export class Motor {
   }
 
   private async pedir(tipo: "previa" | "pdf", typst: string, arquivos: ArquivoDoTypst[], padrao?: PadraoDoPdf): Promise<Resposta> {
-    await this.iniciar(usaAsEquacoes(typst));
+    await this.iniciar(letrasAMais(typst));
     const id = this.proximoId++;
     const novos = arquivos.filter((a) => !this.enviadas.has(a.caminho));
     novos.forEach((a) => this.enviadas.add(a.caminho));

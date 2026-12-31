@@ -77,7 +77,7 @@ describe("os exemplos de fora", () => {
     const com = await abrir("typora.md", doDisco("typora.md"), [apoioDe("assets/pixel.png", doDisco("pixel.png"))]);
     expect(com.trazido.imagens).toHaveLength(1);
     expect(com.trazido.conferencia.naoVeio).toEqual([{ rotulo: AVISO_DO_SUMARIO_ESCRITO, ocorrencias: [{ detalhe: "[TOC]" }] }]);
-    expect(tipos(com.trazido.blocos)).toEqual(["h1:Relatório de estágio", "paragrafo", "lista", "tabela", "figura", "paragrafo", "paragrafo"]);
+    expect(tipos(com.trazido.blocos)).toEqual(["h1:Relatório de estágio", "paragrafo", "lista", "tabela", "figura", "codigo", "paragrafo"]);
     const tabela = com.trazido.blocos.find((b) => b.tipo === "tabela");
     expect(tabela?.tipo === "tabela" && tabela.linhas.map((l) => l.map(textoSimples))).toEqual([["Dia", "Atividade"], ["Segunda", "Acolhimento"], ["Terça", "Reunião de equipe"]]);
   });

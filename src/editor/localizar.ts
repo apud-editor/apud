@@ -24,6 +24,7 @@ import { textoDoParagrafo } from "./modo-foco";
 import type { NotaDeRodape } from "../documento/modelo";
 import { NO_DA_EQUACAO } from "../documento/tiptap";
 import { codigoDaFormula } from "./equacoes-no-texto";
+import { MARCA_DE_CODIGO } from "./marca-de-codigo";
 import type { PedacoDaNotaNaBusca } from "./notas";
 
 export interface OpcoesDaBusca {
@@ -43,6 +44,8 @@ export interface Achado {
   ate: number;
   /** Sem isto, no texto corrido. */
   onde?: OndeFoiAchado;
+  /** No código de programação (R27d-1), num bloco ou numa frase: troca-se, mas o cartão avisa antes. */
+  noCodigo?: true;
   /** Numa nota: o trecho de texto e as letras dentro dele (para a troca); ou a peça de dentro da nota, que não se troca. */
   naNota?: { trecho: number; de: number; ate: number } | { trecho: null; peca: "citacao" | "referencia" | "formula" };
 }
@@ -92,6 +95,12 @@ export function fraseDosDeFora({ citacoes, referencias, formulas = 0 }: OsDeFora
   return `${partes.join(", ").replace(/, ([^,]*)$/, " e $1")} ${citacoes + referencias + formulas === 1 ? "não muda" : "não mudam"}`;
 }
 
+/** A frase do cartão para as trocas que mudam um programa (R27d-1): "2 em código também mudam". Vazia quando não há nenhuma. */
+export function fraseDosNoCodigo(achados: readonly Achado[]): string {
+  const n = achados.filter((a) => a.noCodigo && podeTrocar(a)).length;
+  return n ? `${n} em código ${n === 1 ? "também muda" : "também mudam"}` : "";
+}
+
 /** O texto como a busca o lê (sem maiúsculas e sem acentos, conforme as opções) e, para cada letra dele, de onde veio no original. */
 function normalizar(texto: string, opcoes: OpcoesDaBusca): { n: string; de: number[]; ate: number[] } {
   let n = "";
@@ -132,6 +141,7 @@ export function acharNaLinha(texto: string, consulta: string, opcoes: OpcoesDaBu
 export function acharNoTexto(doc: NoPM, consulta: string, opcoes: OpcoesDaBusca, leitura?: LeituraDasPecas | null): Achado[] {
   if (!consulta) return [];
   const achados: Achado[] = [];
+  const marcaDeCodigo = doc.type.schema.marks[MARCA_DE_CODIGO];
   doc.descendants((no, pos) => {
     if (no.type.name === NO_DA_EQUACAO) {
       for (const _ of acharNaLinha(codigoDaFormula(no), consulta, opcoes)) achados.push({ de: pos, ate: pos + no.nodeSize, onde: "formula" });
@@ -142,7 +152,8 @@ export function acharNoTexto(doc: NoPM, consulta: string, opcoes: OpcoesDaBusca,
     const inicio = pos + 1;
     const doParagrafo: Achado[] = [];
     for (const a of acharNaLinha(texto, consulta, opcoes)) {
-      doParagrafo.push({ de: inicio + posicoes[a.de]!, ate: inicio + posicoes[a.ate - 1]! + tamanhos[a.ate - 1]! });
+      const [de, ate] = [inicio + posicoes[a.de]!, inicio + posicoes[a.ate - 1]! + tamanhos[a.ate - 1]!];
+      doParagrafo.push({ de, ate, ...(no.type.spec.code || (marcaDeCodigo && doc.rangeHasMark(de, ate, marcaDeCodigo)) ? { noCodigo: true as const } : {}) });
     }
     // As peças do parágrafo: a palavra não atravessa a borda de uma peça, nem a de um pedaço da nota.
     if (leitura) {

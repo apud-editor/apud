@@ -26,6 +26,8 @@ export type OpcaoDeInserir =
   | "imagem"
   | "tabela"
   | "quadro"
+  /** R27d-1: um bloco de código de programação. */
+  | "codigo"
   | "cronograma"
   | "nota"
   | "equacao"
@@ -125,6 +127,7 @@ export const ITENS_DE_INSERIR: ItemDeInserir[] = [
   { id: "tabela", rotulo: "Tabela", grupo: "figuras", icone: "tabela", atalho: ATALHO_DA_TABELA.texto, opcao: "tabela", buscas: ["grade", "planilha", "excel", "dados"] },
   { id: "quadro", rotulo: "Quadro", grupo: "figuras", icone: "quadro", opcao: "quadro", buscas: ["quadro de texto", "tabela de texto", "categorias", "sintese", "síntese"] },
   { id: "figura", rotulo: "Figura", grupo: "figuras", icone: "figura", opcao: "imagem", buscas: ["imagem", "foto", "grafico", "gráfico", "ilustracao", "ilustração", "desenho"] },
+  { id: "codigo", rotulo: "Código", grupo: "figuras", icone: "codigo", opcao: "codigo", buscas: ["programa", "programação", "script", "python", "sql", "matlab", "portugol", "listagem", "algoritmo"] },
   { id: "nota", rotulo: "Nota de rodapé", grupo: "remissoes", icone: "nota-de-rodape", atalho: ATALHO_DA_NOTA.texto, opcao: "nota", buscas: ["rodape", "rodapé", "explicacao", "explicação", "comentario", "comentário"] },
   { id: "cronograma", rotulo: "Cronograma…", grupo: "figuras", icone: "cronograma", opcao: "cronograma", buscas: ["etapas", "meses", "atividades", "calendario", "calendário", "plano de trabalho"] },
   { id: "epigrafe", rotulo: "Epígrafe", grupo: "texto", icone: "epigrafe", opcao: "epigrafe", buscas: ["epígrafe", "frase de abertura"] },

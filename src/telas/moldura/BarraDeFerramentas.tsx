@@ -44,7 +44,9 @@ import type { ControleDaJanela } from "../../editor/citacoes";
 import type { TitulosDoTrabalho } from "../../editor/titulos";
 import { blocoAjustavel, blocoDaNota, quadroDosValores, type BlocoAjustavel } from "../../editor/janelinha";
 import { notaSelecionada } from "../../editor/notas";
-import { NO_DA_FIGURA, NO_DA_TABELA } from "../../documento/tiptap";
+import { NO_DA_FIGURA, NO_DA_TABELA, NO_DO_CODIGO } from "../../documento/tiptap";
+import { codigoDoCursor } from "../../editor/codigo-no-texto";
+import { ATALHO_DO_CODIGO, MARCA_DE_CODIGO } from "../../editor/marca-de-codigo";
 import { ATALHO_DA_ESTRUTURA } from "../../editor/estrutura-recolhida";
 import { ATALHO_DA_EQUACAO, ATALHO_DE_VER_ELEMENTOS } from "../atalhos";
 import { useParadaUnica } from "./paradas";
@@ -64,10 +66,14 @@ export const JANELA_DOS_CAMPOS_APERTADOS = 1024;
 export const JANELA_DA_BARRA_DA_TABELA = 1000;
 
 /** Abaixo desta janela, e até a estreita, os campos do tipo e da entrelinha cedem um pouco (20 e 8 px): com o botão do
- *  subscrito (R23), o "Ver elementos" passava da ponta da janela. O botão da equação (R27a-2) pediu mais 40 px. */
-export const JANELA_DO_TIPO_MENOR = 1432;
+ *  subscrito (R23), o "Ver elementos" passava da ponta da janela. O botão da equação (R27a-2) pediu mais 40 px, e o do código
+ *  (R27d-1), mais 28. */
+export const JANELA_DO_TIPO_MENOR = 1460;
 /** Abaixo desta janela, a equação fica só no "Inserir ▾" e no Alt+= (R27a-2): o botão dela empurraria o "Ver elementos" para fora. */
-export const JANELA_DO_BOTAO_DA_EQUACAO = 1400;
+export const JANELA_DO_BOTAO_DA_EQUACAO = 1432;
+/** Abaixo desta janela, os campos do tipo, da letra e da entrelinha já têm a largura da janela estreita (R27d-1, o botão do código):
+ *  assim nenhum botão sai da barra, nem numa tela de 1366 px. */
+export const JANELA_DOS_CAMPOS_MENORES = 1400;
 
 /** O ícone do alinhamento de uma célula da tabela. */
 const ICONE_DA_CELULA: Record<AlinhamentoDaCelula, NomeDeIcone> = {
@@ -89,6 +95,7 @@ const ICONE_DA_POSICAO: Record<string, NomeDeIcone> = {
  * "Figura" (R6c; antes dizia "Parágrafo", o tipo da legenda). Fora delas, nada. */
 export function rotuloDaTabela(no: { type: { name: string }; attrs: Record<string, unknown> } | null | undefined): string | null {
   if (no?.type.name === NO_DA_FIGURA) return "Figura";
+  if (no?.type.name === NO_DO_CODIGO) return "Código";
   if (!no || no.type.name !== NO_DA_TABELA) return null;
   return no.attrs.especie === "quadro" ? "Quadro" : "Célula da tabela";
 }
@@ -119,12 +126,13 @@ interface Props {
 /** Mousedown sem foco: assim o editor não perde a seleção quando se clica num botão da barra. */
 const semTirarOFoco = (ev: React.MouseEvent) => ev.preventDefault();
 
+const NOME_DO_CODIGO_NA_FRASE = `Código na frase (${ATALHO_DO_CODIGO.texto})`;
 const NOME_DO_SUBSCRITO = `Subscrito (${ATALHO_DO_SUBSCRITO.texto})`;
 
 /** O negrito, o itálico, o sublinhado, o sobrescrito e o subscrito no cursor de um campo da Abertura (M-10), ou nada sem campo. */
-function marcasDoCampo(e: CampoDaAbertura | null): { negrito: boolean; italico: boolean; sublinhado: boolean; sobrescrito: boolean; subscrito: boolean } | null {
+function marcasDoCampo(e: CampoDaAbertura | null): { negrito: boolean; italico: boolean; sublinhado: boolean; sobrescrito: boolean; subscrito: boolean; codigo: boolean } | null {
   if (!e || e.isDestroyed) return null;
-  return { negrito: e.isActive("bold"), italico: e.isActive("italic"), sublinhado: e.isActive("underline"), sobrescrito: e.isActive("superscript"), subscrito: e.isActive("subscript") };
+  return { negrito: e.isActive("bold"), italico: e.isActive("italic"), sublinhado: e.isActive("underline"), sobrescrito: e.isActive("superscript"), subscrito: e.isActive("subscript"), codigo: e.isActive(MARCA_DE_CODIGO) };
 }
 
 export default function BarraDeFerramentas({ editor, janela, aoInserir, aoInserirDaLista, abertura, titulos, aoMudarTodos, alcanceDaTela, verElementos, aoAlternarVerElementos, estrutura, contexto, contextoNoTipo }: Props) {
@@ -172,6 +180,9 @@ export default function BarraDeFerramentas({ editor, janela, aoInserir, aoInseri
         sublinhado: e.isActive("underline"),
         sobrescrito: e.isActive("superscript"),
         subscrito: e.isActive("subscript"),
+        codigo: e.isActive(MARCA_DE_CODIGO),
+        // Dentro de um programa (R27d-1) não há negrito nem outra marca: os botões ficam apagados.
+        noPrograma: !!codigoDoCursor(e.state),
         lista: e.isActive("bulletList"),
         listaEmSequencia: e.isActive("orderedList"),
         // Um histórico só, de texto e de configuração (R6k-2): apagado só sem nada dos dois.
@@ -230,17 +241,19 @@ export default function BarraDeFerramentas({ editor, janela, aoInserir, aoInseri
         { id: "sublinhado", icone: "sublinhado" as const, nome: "Sublinhado (Ctrl+U)", ligado: !!campo?.sublinhado, apagado: !campo, fazer: noCampo((c) => c.toggleUnderline()) },
         { id: "sobrescrito", icone: "sobrescrito" as const, nome: "Sobrescrito (Ctrl+.)", ligado: !!campo?.sobrescrito, apagado: !campo, fazer: noCampo((c) => c.toggleSuperscript()), some: muitoEstreita },
         { id: "subscrito", icone: "subscrito" as const, nome: NOME_DO_SUBSCRITO, ligado: !!campo?.subscrito, apagado: !campo, fazer: noCampo((c) => c.toggleSubscript()), some: muitoEstreita },
+        { id: "codigo", icone: "codigo-na-frase" as const, nome: NOME_DO_CODIGO_NA_FRASE, ligado: !!campo?.codigo, apagado: !campo, fazer: noCampo((c) => c.alternarCodigo()), some: muitoEstreita },
         { id: "lista", icone: "lista" as const, nome: "Lista", ligado: false, apagado: true, fazer: () => {}, some: muitoEstreita },
         { id: "lista-em-sequencia", icone: "lista-em-sequencia" as const, nome: "Lista em sequência", ligado: false, apagado: true, fazer: () => {}, some: muitoEstreita },
       ]
     : [
-        { id: "negrito", icone: "negrito" as const, nome: "Negrito (Ctrl+B)", ligado: estado.negrito, apagado: false, fazer: cmd((c) => c.toggleBold()) },
-        { id: "italico", icone: "italico" as const, nome: "Itálico (Ctrl+I)", ligado: estado.italico, apagado: false, fazer: cmd((c) => c.toggleItalic()) },
-        { id: "sublinhado", icone: "sublinhado" as const, nome: "Sublinhado (Ctrl+U)", ligado: estado.sublinhado, apagado: false, fazer: cmd((c) => c.toggleUnderline()) },
-        { id: "sobrescrito", icone: "sobrescrito" as const, nome: "Sobrescrito (Ctrl+.)", ligado: estado.sobrescrito, apagado: false, fazer: cmd((c) => c.toggleSuperscript()), some: muitoEstreita },
-        { id: "subscrito", icone: "subscrito" as const, nome: NOME_DO_SUBSCRITO, ligado: estado.subscrito, apagado: false, fazer: cmd((c) => c.toggleSubscript()), some: muitoEstreita },
+        { id: "negrito", icone: "negrito" as const, nome: "Negrito (Ctrl+B)", ligado: estado.negrito, apagado: estado.noPrograma, fazer: cmd((c) => c.toggleBold()) },
+        { id: "italico", icone: "italico" as const, nome: "Itálico (Ctrl+I)", ligado: estado.italico, apagado: estado.noPrograma, fazer: cmd((c) => c.toggleItalic()) },
+        { id: "sublinhado", icone: "sublinhado" as const, nome: "Sublinhado (Ctrl+U)", ligado: estado.sublinhado, apagado: estado.noPrograma, fazer: cmd((c) => c.toggleUnderline()) },
+        { id: "sobrescrito", icone: "sobrescrito" as const, nome: "Sobrescrito (Ctrl+.)", ligado: estado.sobrescrito, apagado: estado.noPrograma, fazer: cmd((c) => c.toggleSuperscript()), some: muitoEstreita },
+        { id: "subscrito", icone: "subscrito" as const, nome: NOME_DO_SUBSCRITO, ligado: estado.subscrito, apagado: estado.noPrograma, fazer: cmd((c) => c.toggleSubscript()), some: muitoEstreita },
+        { id: "codigo", icone: "codigo-na-frase" as const, nome: NOME_DO_CODIGO_NA_FRASE, ligado: estado.codigo, apagado: estado.noPrograma, fazer: cmd((c) => c.alternarCodigo()), some: muitoEstreita },
         // Numa tabela, os botões de lista saem: a célula não aceita lista.
-        ...(estado.emTabela
+        ...(estado.emTabela || estado.noPrograma
           ? []
           : [
               { id: "lista", icone: "lista" as const, nome: "Lista", ligado: estado.lista, apagado: false, fazer: cmd((c) => (c.toggleBulletList as () => ChainedCommands)()), some: muitoEstreita },
@@ -249,7 +262,8 @@ export default function BarraDeFerramentas({ editor, janela, aoInserir, aoInseri
       ];
   const cede = largura < JANELA_DOS_CAMPOS_APERTADOS ? 8 : 0;
   const tipoMenor = largura < JANELA_DO_TIPO_MENOR;
-  const larguraDoTipo = (estreita ? 112 : tipoMenor ? 130 : 150) - cede;
+  const camposMenores = largura < JANELA_DOS_CAMPOS_MENORES;
+  const larguraDoTipo = (camposMenores ? 112 : tipoMenor ? 130 : 150) - cede;
   const semOsCampos = largura < (estado.naTabela && !naAbertura ? JANELA_DA_BARRA_DA_TABELA : JANELA_DA_BARRA_INTEIRA);
   // A barra de contexto toma o lugar dos botões de inserir (M-14); na Abertura, nem uma nem outros (ela tem o "+ Adicionar").
   const comContexto = !naAbertura && estado.contexto && !!contexto;
@@ -281,9 +295,9 @@ export default function BarraDeFerramentas({ editor, janela, aoInserir, aoInseri
         )}
         {semOsCampos ? null : (
           <>
-            <CampoDaLetraDaBarra campo={campos.letra} {...usoDosCampos} largura={(estreita ? 150 : 164) - cede} />
+            <CampoDaLetraDaBarra campo={campos.letra} {...usoDosCampos} largura={(camposMenores ? 150 : 164) - cede} />
             <CampoDeValorDaBarra campo={campos.tamanho} {...usoDosCampos} largura={(muitoEstreita ? 76 : 84) - cede} />
-            <CampoDeValorDaBarra campo={campos.entrelinha} {...usoDosCampos} largura={muitoEstreita ? 72 : tipoMenor ? 80 : 88} />
+            <CampoDeValorDaBarra campo={campos.entrelinha} {...usoDosCampos} largura={camposMenores ? 72 : tipoMenor ? 80 : 88} />
           </>
         )}
         {estado.emTabela && !naAbertura ? (

@@ -38,6 +38,7 @@ import { buscarReferencias, ordenarParaGaveta, resumoDaReferencia, simplificar, 
 import type { ControleDaJanela } from "./citacoes";
 import { abrirACitacao, citacaoAberta } from "./citacao-aberta";
 import { citacoesDaNota, inserirCitacao } from "./citar";
+import { cursorNoCodigo } from "./codigo-no-texto";
 import type { Posicao } from "./posicao";
 import type { TrechoAnotado } from "./usar-trecho";
 
@@ -455,7 +456,7 @@ export function arrobaRapido(controle: ControleDoArroba, janela: ControleDaJanel
           // Com espaços, a busca pode ter mais de uma palavra ("silva 2019") e o localizador depois da vírgula.
           allowSpaces: true,
           allow: ({ state, range }) => {
-            if (!controle.ativo) return false;
+            if (!controle.ativo || cursorNoCodigo(state)) return false;
             if (range.from > 0 && state.doc.textBetween(range.from - 1, range.from, undefined, "￼") === "-" && !tracoDoSoOAno(state, range.from)) return false;
             const digitado = state.doc.textBetween(range.from + 1, range.to, undefined, "￼");
             if (/[\s,]/.test(digitado) && !identificadorNoTexto(digitado) && obrasDoArroba(controle.lerReferencias(), consultaRapida(digitado).busca).length === 0) return false;
@@ -555,7 +556,7 @@ export function arrobaDoPontoEVirgula(controle: ControleDoArroba, janela: Contro
           allowedPrefixes: [" "],
           allowSpaces: true,
           allow: ({ editor, state, range }) => {
-            if (!controle.ativo) return false;
+            if (!controle.ativo || cursorNoCodigo(state)) return false;
             // Com a citação aberta (R14g), a lista abre com o ";" sozinho: citacao-aberta.ts já viu que há obra para juntar.
             const aberta = citacaoAberta(state);
             if (aberta) return aberta.pos + 1 === range.from;

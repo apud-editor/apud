@@ -82,4 +82,4 @@ export function formaResolvida(modeloDoTrabalho: ModeloResolvido, idioma?: strin
 
 export type { AvisoDoConversor } from "./blocos";
 export type { Destaque, Medida, TamanhoDoEspaco } from "./medidas";
-export { emCm, emPontos, LINHA_SIMPLES, mesmaMedida, SEM_RECUO } from "./medidas";
+export { emCm, emPontos, LINHA_SIMPLES, mesmaMedida, PONTOS_POR_CM, SEM_RECUO } from "./medidas";

@@ -46,7 +46,9 @@ import {
   type Documento,
   type Epigrafe,
   type Equacao,
+  type Codigo,
   type Figura,
+  type Ilustracao,
   type ItemDeLista,
   type Lista,
   type Paragrafo,
@@ -83,7 +85,7 @@ import { formaDasEquacoes, numerarEquacoes } from "../modelos/equacoes";
 import { fechoDoRotulo, nomePedeParenteses, type NumeroDoEnunciado } from "../modelos/enunciados";
 import { prepararEnunciados, ultimoTextoDoBloco, type PapelNoEnunciado } from "../percurso/enunciados";
 import { equacaoEmMarkdown, formulaNaCelula, formulaNaFraseEmMarkdown } from "./equacoes";
-import { caminhoDoLink, escapar, escrever, linhaDeTitulo, marcar, pecaBruta, pecaDeTexto, temTexto, type MarcasDoMarkdown, type Peca } from "./inline";
+import { caminhoDoLink, crasesPara, escapar, escrever, linhaDeTitulo, marcar, pecaBruta, pecaDeTexto, temTexto, type MarcasDoMarkdown, type Peca } from "./inline";
 
 /** Como as citações saem no texto: o texto pronto, como no PDF, ou no jeito do Pandoc (`[@chave, p. 15]`). */
 export type CitacoesNoMarkdown = "pronto" | "pandoc";
@@ -297,7 +299,10 @@ export function documentoParaMarkdown(original: Documento, modeloDoTrabalho: Mod
         if (formula) pecas.push(formula);
       } else if (ehTexto(t)) {
         const m = t.marcas ?? [];
-        pecas.push(pecaDeTexto(aspas.trocar(t.texto, t.idioma ?? doc.dados.idioma), { ...(m.includes("negrito") ? { negrito: true } : {}), ...(m.includes("italico") ? { italico: true } : {}), ...(m.includes("sublinhado") ? { sublinhado: true } : {}), ...(m.includes("sobrescrito") ? { sobrescrito: true } : {}), ...(m.includes("subscrito") ? { subscrito: true } : {}) }));
+        // R27d-1: as aspas do código ficam retas; as do texto em volta contam com ele como uma palavra.
+        const doCodigo = m.includes("codigo");
+        const escrito = aspas.trocar(doCodigo ? t.texto.replace(/["']/g, "x") : t.texto, t.idioma ?? doc.dados.idioma);
+        pecas.push(pecaDeTexto(doCodigo ? t.texto : escrito, { ...(doCodigo ? { codigo: true } : {}), ...(m.includes("negrito") ? { negrito: true } : {}), ...(m.includes("italico") ? { italico: true } : {}), ...(m.includes("sublinhado") ? { sublinhado: true } : {}), ...(m.includes("sobrescrito") ? { sobrescrito: true } : {}), ...(m.includes("subscrito") ? { subscrito: true } : {}) }));
       } else nenhumOutroTrecho(t);
     }
     return pecas;
@@ -412,7 +417,7 @@ export function documentoParaMarkdown(original: Documento, modeloDoTrabalho: Mod
   };
 
   /** A identificação (em cima ou embaixo) e a fonte e a nota (embaixo) de uma figura ou tabela, como parágrafos. `meio`: o que se escreve entre o título e a fonte, na ordem da leitura. */
-  const legenda = (b: Figura | Tabela, meio?: () => void): { identificacao: string[]; rodape: string[]; embaixo: boolean; titulo: Peca[] } => {
+  const legenda = (b: Ilustracao, meio?: () => void): { identificacao: string[]; rodape: string[]; embaixo: boolean; titulo: Peca[] } => {
     const n = numeroDe.get(b);
     const il = forma.ilustracoes;
     const aspas = new TrocaDeAspas();
@@ -475,7 +480,7 @@ export function documentoParaMarkdown(original: Documento, modeloDoTrabalho: Mod
   const tabela = (b: Tabela) => {
     const l = legenda(b);
     const colunas = Math.max(0, ...b.linhas.map((r) => r.length));
-    const celula = (trechos: Trecho[]) => escrever(pecasDosTrechos(trechos).map(formulaNaCelula), { quebra: "<br>", comecoDeLinha: false }) || " ";
+    const celula = (trechos: Trecho[]) => escrever(pecasDosTrechos(trechos).map(formulaNaCelula), { quebra: "<br>", comecoDeLinha: false, naCelula: true }) || " ";
     const linha = (celulas: Trecho[][]) => `| ${Array.from({ length: colunas }, (_, k) => celula(celulas[k] ?? [])).join(" | ")} |`;
     let corpo = "";
     if (colunas) {
@@ -486,6 +491,13 @@ export function documentoParaMarkdown(original: Documento, modeloDoTrabalho: Mod
       corpo = [linha(primeira), `|${" --- |".repeat(colunas)}`, ...resto.map(linha)].join("\n");
     }
     bloco([...(l.embaixo ? [] : l.identificacao), corpo, ...(l.embaixo ? l.identificacao : []), ...l.rodape].filter(Boolean).join("\n\n"));
+  };
+
+  /** O código (R27d-1), numa cerca de crases com o nome da linguagem: ele sai como está, com as tabulações e as linhas em branco. */
+  const codigo = (b: Codigo) => {
+    const l = legenda(b);
+    const cerca = crasesPara(b.codigo, 3);
+    bloco([...(l.embaixo ? [] : l.identificacao), `${cerca}${b.linguagem ?? ""}\n${b.codigo ? `${b.codigo}\n` : ""}${cerca}`, ...(l.embaixo ? l.identificacao : []), ...l.rodape].filter(Boolean).join("\n\n"));
   };
 
   /** Um texto de célula do cabeçalho de mais de uma linha, em negrito. */
@@ -636,6 +648,9 @@ export function documentoParaMarkdown(original: Documento, modeloDoTrabalho: Mod
         break;
       case "tabela":
         tabela(b);
+        break;
+      case "codigo":
+        codigo(b);
         break;
       case "equacao":
         equacao(b);

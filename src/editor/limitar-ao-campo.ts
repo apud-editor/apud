@@ -65,6 +65,12 @@ export function limitarAoCampo(blocos: readonly Bloco[], conferencia: Conferenci
       case "equacao":
         paragrafos.push(cabem([{ formula: b.formula }]));
         break;
+      case "codigo": {
+        // Um código com várias linhas (R27d-1): cada linha com texto, com a letra de código.
+        avisar(simples, "Código (cada linha entrou como um parágrafo)", { perto: comecoDoTexto(b.codigo.replace(/\s+/g, " ").trim()) });
+        for (const linha of b.codigo.split("\n")) if (linha.trim()) paragrafos.push([{ texto: linha.trim(), marcas: ["codigo"] }]);
+        break;
+      }
       case "figura":
         avisar(naoVeio, "Figura (aqui não cabe figura)", { detalhe: textoDe(b.titulo ?? []) || undefined });
         break;

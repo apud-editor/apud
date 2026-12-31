@@ -206,6 +206,8 @@ export const CONTAGENS_DOS_ENUNCIADOS = ["uma só para todos", "cada tipo com a 
 export const NOME_DO_OUTRO_ENUNCIADO = "Outro nome";
 export const TIPOS_DE_ENUNCIADO = ["Teorema", "Lema", "Corolário", "Proposição", "Definição", "Exemplo", "Observação", "Demonstração", NOME_DO_OUTRO_ENUNCIADO] as const;
 export const TEXTOS_DO_TEOREMA = ["itálico", "normal"] as const;
+/** R27d-1: como as palavras do código de programação se destacam, na tela, no PDF e no Word. */
+export const DESTAQUES_DO_CODIGO = ["negrito e itálico", "colorido", "nenhum"] as const;
 export const DEPOIS_DO_NUMERO_DO_ENUNCIADO = ["ponto", "travessão", "nada"] as const;
 export const SINAIS_DO_FIM_DA_DEMONSTRACAO = ["□", "■", "C.Q.D."] as const;
 export const FINS_DA_DEMONSTRACAO = [...SINAIS_DO_FIM_DA_DEMONSTRACAO, "nada"] as const;
@@ -767,6 +769,15 @@ export const ELEMENTOS: readonly DefinicaoDeElemento[] = [
     pai: "ilustracoes.tabela",
     descricao: "O quadro escrito como tabela: texto em grade, com todos os fios.",
     propriedades: [],
+  },
+  {
+    // R27d-1: o código de programação. Tem o seu elemento, e não uma espécie: uma espécie que o modelo não lista conta como a
+    // primeira ("Figura"), e o código conta à parte em toda norma.
+    id: "ilustracoes.codigo",
+    nome: "Código",
+    pai: "ilustracoes",
+    descricao: "O código de programação: o rótulo e como as palavras da linguagem se destacam.",
+    propriedades: [montagem("rótulo", texto()), aparencia("destaque do código", opcao(...DESTAQUES_DO_CODIGO))],
   },
   {
     id: "ilustracoes.identificacao",

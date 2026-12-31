@@ -12,7 +12,7 @@ import { Extension, Node } from "@tiptap/core";
 import type { Node as NoPM } from "@tiptap/pm/model";
 import { Plugin, PluginKey, TextSelection, type EditorState, type Transaction } from "@tiptap/pm/state";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
-import { ehReferenciaCruzada, especieDaFigura, type Bloco, type NotaDeRodape, type ReferenciaCruzada } from "../documento/modelo";
+import { ehReferenciaCruzada, especieDaFigura, type Bloco, type LinhaCitada, type NotaDeRodape, type ReferenciaCruzada } from "../documento/modelo";
 import {
   linhasDaEquacaoDoNo,
   NO_DA_DEFINICAO,
@@ -25,9 +25,12 @@ import {
   NO_DA_PARTE_DA_FIGURA,
   NO_DA_REFERENCIA_CRUZADA,
   NO_DA_TABELA,
+  NO_DO_CODIGO,
   NO_DO_GLOSSARIO,
   NO_DO_TERMO,
+  NOS_DAS_ILUSTRACOES,
 } from "../documento/tiptap";
+import { CODIGO_DA_LINHA } from "../documento/codigo";
 import { codigoNovo } from "../documento/codigo-novo";
 import { CODIGO_DO_ENUNCIADO, CODIGO_DO_ITEM } from "../documento/enunciados";
 import { CODIGO_DA_EQUACAO, semLinhasVazias } from "../documento/equacao";
@@ -50,8 +53,11 @@ export const novoIdDeEquacao = (): string => codigoNovo(CODIGO_DA_EQUACAO);
 /** R27c: o de um enunciado e o de um item de lista. */
 export const novoIdDeEnunciado = (): string => codigoNovo(CODIGO_DO_ENUNCIADO);
 export const novoIdDeItem = (): string => codigoNovo(CODIGO_DO_ITEM);
+/** R27d-1: o de uma linha de um código de programação. */
+export const novoIdDeLinha = (): string => codigoNovo(CODIGO_DA_LINHA);
 
-const ehIlustracao = (no: NoPM) => no.type.name === NO_DA_FIGURA || no.type.name === NO_DA_TABELA;
+const ehIlustracao = (no: NoPM) => NOS_DAS_ILUSTRACOES.includes(no.type.name);
+const linhasCitadasDoNo = (no: NoPM) => (no.type.name === NO_DO_CODIGO && (no.attrs.linhasCitadas as LinhaCitada[] | null)) || [];
 const ehParteDaFigura = (no: NoPM) => no.type.name === NO_DA_PARTE_DA_FIGURA;
 const ehEquacao = (no: NoPM) => no.type.name === NO_DA_EQUACAO;
 const ehEnunciado = (no: NoPM) => no.type.name === NO_DO_ENUNCIADO;
@@ -82,14 +88,16 @@ function apontados(doc: NoPM): Set<string> {
  * com o mesmo código: fica com ele o de cima, ou o de baixo, quando o de cima
  * ficou vazio. E o título colado que ninguém deste trabalho aponta perde o que
  * trouxe do outro. A parte de uma figura (R26b), a equação e cada linha dela
- * (R27a-1) seguem a mesma regra do título, e também o enunciado e o item de lista (R27c).
+ * (R27a-1) seguem a mesma regra do título, e também o enunciado, o item de lista (R27c) e a linha
+ * citada de um código (R27d-1).
  */
 export function identificadoresUnicos(trs: readonly Transaction[], estado: EditorState): Transaction | null {
   if (!trs.some((t) => t.docChanged)) return null;
-  // Onde cada identificador está: no nó de `pos` ou numa linha da equação que está ali.
+  // Onde cada identificador está: no nó de `pos`, numa linha da equação que está ali ou numa linha citada do código de programação.
   interface Lugar {
     pos: number;
     linha?: number;
+    citada?: string;
   }
   const lugares = new Map<string, Lugar[]>();
   const anotar = (id: string | null | undefined, lugar: Lugar) => {
@@ -99,6 +107,7 @@ export function identificadoresUnicos(trs: readonly Transaction[], estado: Edito
     if (ehIlustracao(no) || ehSecao(no) || ehEquacao(no) || ehEnunciado(no)) anotar(idDoNo(no), { pos });
     if (no.type.name === NO_DA_FIGURA) for (const p of partesDaFigura(no, pos)) anotar(idDoNo(p.no), { pos: p.pos });
     if (ehEquacao(no)) linhasDaEquacaoDoNo(no.attrs.linhas).forEach((l, linha) => anotar(l.id, { pos, linha }));
+    for (const l of linhasCitadasDoNo(no)) anotar(l.id, { pos, citada: l.id });
     // R27c: os itens de uma lista, também os de dentro de outro item.
     if (no.type.name === "bulletList" || no.type.name === "orderedList")
       no.descendants((filho, desloc) => {
@@ -136,10 +145,14 @@ export function identificadoresUnicos(trs: readonly Transaction[], estado: Edito
   const temAlgo = (no: NoPM) => no.content.content.some((f) => !f.isText || f.text!.trim());
   const usados = colou ? apontados(estado.doc) : null;
   let tr: Transaction | null = null;
-  const trocar = ({ pos, linha }: Lugar, id: string | null) => {
+  const trocar = ({ pos, linha, citada }: Lugar, id: string | null) => {
     tr ??= estado.tr;
     // (Trocar os atributos não muda as posições: a equação pode mudar mais de uma vez, no conjunto e nas linhas.)
     const { attrs } = tr.doc.nodeAt(pos)!;
+    if (citada) {
+      const outras = (attrs.linhasCitadas as LinhaCitada[]).filter((l) => l.id !== citada);
+      return void tr.setNodeMarkup(pos, undefined, { ...attrs, linhasCitadas: outras.length ? outras : null });
+    }
     if (linha === undefined) return void tr.setNodeMarkup(pos, undefined, { ...attrs, id });
     const linhas = semLinhasVazias(linhasDaEquacaoDoNo(attrs.linhas).map((l, i) => (i === linha ? { ...(l.semNumero ? { semNumero: true as const } : {}), ...(id ? { id } : {}) } : l)));
     tr.setNodeMarkup(pos, undefined, { ...attrs, linhas: linhas.length ? linhas : null });
@@ -151,7 +164,7 @@ export function identificadoresUnicos(trs: readonly Transaction[], estado: Edito
     const fica = candidatas.find((l) => !escrita(l.pos)) ?? candidatas[0];
     for (const lugar of osDoId) {
       const no = noEm(lugar.pos);
-      const soQuemEApontado = ehSecao(no) || ehParteDaFigura(no) || ehEquacao(no) || ehEnunciado(no) || ehItem(no);
+      const soQuemEApontado = !!lugar.citada || ehSecao(no) || ehParteDaFigura(no) || ehEquacao(no) || ehEnunciado(no) || ehItem(no);
       if (lugar !== fica) trocar(lugar, soQuemEApontado ? null : novoIdDeIlustracao());
       else if (usados && !usados.has(id) && soQuemEApontado && escrita(lugar.pos)) trocar(lugar, null);
     }
@@ -177,6 +190,8 @@ export function ilustracoesDoEditor(doc: NoPM): Bloco[] {
     } else if (no.type.name === NO_DA_TABELA) {
       // O quadro feito como tabela (3l-1) conta como Quadro, onde o modelo tem a espécie.
       blocos.push({ tipo: "tabela", linhas: [], cabecalho: 0, titulo: [], fonte: [], ...(no.attrs.especie === "quadro" ? { especie: "quadro" as const } : {}), ...(no.attrs.id ? { id: no.attrs.id } : {}) });
+    } else if (no.type.name === NO_DO_CODIGO) {
+      blocos.push({ tipo: "codigo", codigo: "", titulo: [], fonte: [], ...(no.attrs.id ? { id: no.attrs.id } : {}) });
     } else if (no.type.name === "heading" && no.attrs.level === 1 && (no.textContent.trim().length > 0 || no.content.content.some((f) => !f.isText))) {
       blocos.push({ tipo: "titulo", nivel: 1, trechos: [{ texto: "x" }], ...(no.attrs.excecoes ? { excecoes: no.attrs.excecoes } : {}) });
     } else if (no.type.name === NO_DA_PARTE) {

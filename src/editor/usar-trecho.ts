@@ -10,7 +10,7 @@ import { CellSelection } from "@tiptap/pm/tables";
 import type { EditorView } from "@tiptap/pm/view";
 import { citacaoDoTrecho, passagensEntreAspas, soAsPalavras, trechoNoTexto, type DeQuemEOTrecho, type TrechoNoTexto } from "../citacoes/trecho";
 import { ehCitacao, ehFormula, ehTexto, obrasDaCitacao, type Citacao, type NotaDeRodape, type TrechoDeTexto } from "../documento/modelo";
-import { editorDosBlocos, NO_DA_CITACAO, NO_DA_CITACAO_LONGA, NO_DA_FIGURA, NO_DA_FORMULA, NO_DA_NOTA, NO_DA_TABELA } from "../documento/tiptap";
+import { editorDosBlocos, NO_DA_CITACAO, NO_DA_CITACAO_LONGA, NO_DA_FORMULA, NO_DA_NOTA, NOS_DAS_ILUSTRACOES } from "../documento/tiptap";
 import { formulaComoPalavra } from "../equacoes/texto";
 import { codigoDaFormula } from "./equacoes-no-texto";
 import type { ModeloResolvido } from "../modelos/tipos";
@@ -38,7 +38,7 @@ function fimDaSelecao(selecao: Selection) {
 /** Na célula e na legenda, o trecho entra sempre na frase; fora delas, o longo é um bloco (numa lista, depois dela). */
 function aceitaBloco(selecao: Selection): boolean {
   const $fim = fimDaSelecao(selecao);
-  return !$fim || ![NO_DA_FIGURA, NO_DA_TABELA].includes($fim.node(1).type.name);
+  return !$fim || !NOS_DAS_ILUSTRACOES.includes($fim.node(1).type.name);
 }
 
 /** Como o trecho entraria agora, e onde. `naNota`: o editor é o do campo de uma nota. */

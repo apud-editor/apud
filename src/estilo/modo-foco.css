@@ -107,7 +107,7 @@
   transition: color var(--tempo-foco) var(--curva);
 }
 /* O que tem cor própria no modo normal (os títulos de nível 5, a legenda, a fonte, a tabela) entra nos tons também. */
-.texto.modo-foco :is(h5, .titulo-numero, .titulo-da-ilustracao, .legenda-da-parte, .fonte-da-ilustracao, .nota-da-ilustracao, .tabela th, .tabela td) {
+.texto.modo-foco :is(h5, .titulo-numero, .titulo-da-ilustracao, .legenda-da-parte, .fonte-da-ilustracao, .nota-da-ilustracao, .tabela th, .tabela td, .codigo-texto, .codigo-texto [class*="cod-"]:not([class*="foco-"]), .codigo-numero) {
   color: inherit;
 }
 .texto.modo-foco .foco-paragrafo {

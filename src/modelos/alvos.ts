@@ -15,10 +15,13 @@
 //   isso em vez de dizer que ela foi apagada.
 // - O enunciado com número (R27c): "teorema 2.1", com a palavra do tipo no idioma do trabalho. O que ficou sem número diz isso.
 // - O item de uma lista em sequência dentro de um enunciado (R27c): "item (iii) do teorema 2.1".
+// - A linha de um código de programação (R27d-1): "linha 7 do Código 1". Só se oferece com as linhas numeradas; a que já era citada
+//   continua dizendo o número dela depois de a numeração sair.
 // - "Só o número" (`soNumero`): o número ou a letra, quando o alvo tem; sem número, o texto de sempre.
 
 import { CODIGO_DA_EQUACAO, linhasDoCodigo } from "../documento/equacao";
-import { ehReferenciaCruzada, textosDosBlocos, textoSimples, trechosNaOrdemDeLeitura, type Bloco, type Documento, type Enunciado, type Equacao, type Figura, type ItemDeLista, type Lista, type ParteDepoisDoTexto, type ReferenciaCruzada, type Tabela, type TipoDeTrabalho, type Titulo, type Trecho } from "../documento/modelo";
+import { ehIlustracao, ehReferenciaCruzada, textosDosBlocos, textoSimples, trechosNaOrdemDeLeitura, type Bloco, type Codigo, type Documento, type Enunciado, type Equacao, type Ilustracao, type ItemDeLista, type Lista, type ParteDepoisDoTexto, type ReferenciaCruzada, type TipoDeTrabalho, type Titulo, type Trecho } from "../documento/modelo";
+import { CODIGO_DA_LINHA, linhasDoPrograma } from "../documento/codigo";
 import { textoDe } from "../documento/lista";
 import { CODIGO_DO_ENUNCIADO, CODIGO_DO_ITEM, todosOsItens } from "../documento/enunciados";
 import { letrasDasPartes, parteDeCadaBloco } from "../documento/partes";
@@ -35,7 +38,7 @@ import { formaDosTitulos, numeraSozinho, numeroEscritoNoTitulo } from "./titulos
 import type { ModeloResolvido } from "./tipos";
 
 /** Os blocos que uma referência cruzada pode apontar. */
-export type BlocoApontado = Figura | Tabela | Titulo | ParteDepoisDoTexto | Equacao | Enunciado | Lista;
+export type BlocoApontado = Ilustracao | Titulo | ParteDepoisDoTexto | Equacao | Enunciado | Lista;
 
 export interface Alvo {
   /** O bloco apontado. Uma parte de figura (R26b) diz a figura dela, e qual parte é em `parte`. */
@@ -44,6 +47,8 @@ export interface Alvo {
   id?: string;
   /** A parte de uma figura: a posição dela (a partir de 0) e a letra que vai depois do número da figura ("b"). */
   parte?: { posicao: number; letra: string };
+  /** A linha de um código de programação (R27d-1), a partir de 0; sem ela, o código inteiro. */
+  linhaDoCodigo?: number;
   /** Uma equação (R27a-1): qual linha é o alvo (a partir de 0; sem ela, o conjunto) e se ela ficou sem número. */
   equacao?: { linha?: number; semNumero?: true };
   /** Um enunciado (R27c) que ficou sem número: a referência diz isso. */
@@ -92,6 +97,7 @@ const EQUACAO_SEM_NUMERO = "[equação sem número]";
 
 const ENUNCIADO_APAGADO = "[enunciado apagado]";
 const ITEM_APAGADO = "[item apagado]";
+const LINHA_APAGADA = "[linha apagada]";
 const ITEM_SEM_NUMERO = "[item sem número]";
 
 /** O começo do código dos títulos, dos apêndices e dos anexos: por ele, a referência sabe dizer o que foi apagado. */
@@ -107,7 +113,7 @@ const simNao = (modelo: ModeloResolvido, elemento: string, propriedade: string) 
 const semGritar = (s: string) => (s === s.toLocaleUpperCase() ? s.charAt(0) + s.slice(1).toLocaleLowerCase() : s);
 
 const umaLinha = (trechos: Trecho[]) => textoSimples(trechos).replace(/\s+/g, " ").trim();
-const soOTexto = (b: Titulo | ParteDepoisDoTexto | Figura | Tabela) => umaLinha("trechos" in b ? b.trechos : b.titulo);
+const soOTexto = (b: Titulo | ParteDepoisDoTexto | Ilustracao) => umaLinha("trechos" in b ? b.trechos : b.titulo);
 const comId = (id: string | undefined) => (id ? { id } : {});
 
 /** O texto do título entre aspas: as que já estavam nele, retas ou curvas, viram as de dentro. */
@@ -131,12 +137,41 @@ function numerosEscritos(titulos: string[]): ReturnType<typeof numeroEscritoNoTi
   });
 }
 
+/** A palavra "linha" e como ela se liga ao código, em cada idioma. O artigo sai do fim do rótulo, que é do modelo ("Código", "Listagem"). */
+const LINHA: Readonly<Record<string, { palavra: string; de: (rotulo: string) => string }>> = {
+  "pt-BR": { palavra: "linha", de: (r) => (/(?:[^m]a|gem|[cs]ão|dade)$/iu.test(r) ? "da " : "do ") },
+  en: { palavra: "line", de: () => "of " },
+  es: { palavra: "línea", de: (r) => (/(?:[^m]a|[cs]ión|dad)$/iu.test(r) ? "de la " : "del ") },
+  fr: { palavra: "ligne", de: (r) => (/^[aeiouyâàéèêîïôûh]/iu.test(r) ? "de l’" : "du ") },
+  it: { palavra: "riga", de: (r) => (/^[aeiouàèéìòù]/iu.test(r) ? "dell’" : /[^m]a$/iu.test(r) ? "della " : /^(?:s[^aeiou]|z)/iu.test(r) ? "dello " : "del ") },
+  de: { palavra: "Zeile", de: () => "von " },
+};
+
+/** A palavra "linha" em qualquer idioma, e o que a liga ao código: por elas, a referência que volta de um .docx se reconhece inteira. */
+export const PALAVRAS_DA_LINHA: readonly string[] = Object.values(LINHA).map((l) => l.palavra);
+export const LIGACOES_DA_LINHA: readonly string[] = ["do ", "da ", "of ", "de la ", "del ", "de l’", "du ", "dell’", "della ", "dello ", "von "];
+
 /** Cada bloco que uma referência pode apontar, na ordem do texto, com o que ela escreve. */
 export function alvosDasReferencias(blocos: Bloco[], modelo: ModeloResolvido, trabalho: TrabalhoDosAlvos): Alvo[] {
   const dasPartes = formaDasPartes(modelo);
+  const idioma = modelo.traducao?.idioma.codigo ?? "pt-BR";
+  const linha = LINHA[idioma] ?? LINHA["pt-BR"];
   const alvos: Alvo[] = numerarIlustracoes(blocos, modelo).flatMap((n) => {
     const { bloco, indice } = n;
     const daFigura: Alvo = { bloco, ...comId(bloco.id), indice, texto: `${n.rotulo} ${n.numeroEscrito}`, numero: n.numeroEscrito, numeroDoApud: true, titulo: soOTexto(bloco) };
+    if (bloco.tipo === "codigo") {
+      const { numerarLinhas, linhasCitadas = [] } = bloco;
+      if (!numerarLinhas && !linhasCitadas.length) return [daFigura];
+      const linhas = linhasDoPrograma(bloco.codigo);
+      const daLinha = (i: number, id?: string, outro?: boolean): Alvo => ({
+        bloco, ...comId(id), linhaDoCodigo: i, indice, texto: `${linha.palavra} ${i + 1} ${linha.de(n.rotulo)}${daFigura.texto}`, numero: String(i + 1), titulo: linhas[i].trim(),
+        ...(numerarLinhas ? {} : { soPeloCodigo: true as const }), ...(outro ? { outroCodigo: true as const } : {}),
+      });
+      const citadas = linhasCitadas.filter((l) => l.linha < linhas.length).map((l, k, todas) => ({ ...l, outro: todas.findIndex((o) => o.linha === l.linha) !== k }));
+      if (!numerarLinhas) return [daFigura, ...citadas.map((l) => daLinha(l.linha, l.id, l.outro))];
+      const primeiras = new Map(citadas.filter((l) => !l.outro).map((l) => [l.linha, l.id]));
+      return [daFigura, ...linhas.map((_, i) => daLinha(i, primeiras.get(i))), ...citadas.filter((l) => l.outro).map((l) => daLinha(l.linha, l.id, true))];
+    }
     const partes = (bloco.tipo === "figura" && bloco.partes) || [];
     return [
       daFigura,
@@ -155,7 +190,6 @@ export function alvosDasReferencias(blocos: Bloco[], modelo: ModeloResolvido, tr
     trabalho.tipo,
   );
   const doComeco = tituloDoComeco(blocos, trabalho.titulo);
-  const idioma = modelo.traducao?.idioma.codigo ?? "pt-BR";
   const secao = SECAO[idioma] ?? SECAO["pt-BR"];
   // O número escrito à mão, onde o modelo não numera (num apêndice, nenhum numera). O título do trabalho não é uma seção.
   const escritos = numerosEscritos(titulos.map(({ bloco, indice }) => (bloco !== doComeco && (partes[indice] || !numeraSozinho(modelo, bloco.nivel)) ? soOTexto(bloco) : "")));
@@ -329,7 +363,7 @@ export function alvosPeloId(alvos: readonly Alvo[]): Map<string, Alvo> {
 
 /** O que a referência escreve quando o alvo não está mais no trabalho. */
 export const semOAlvo = (id: string): string => 
-  (id.startsWith(CODIGO_DA_SECAO) ? SECAO_APAGADA : id.startsWith(CODIGO_DA_EQUACAO) ? EQUACAO_APAGADA : id.startsWith(CODIGO_DO_ENUNCIADO) ? ENUNCIADO_APAGADO : id.startsWith(CODIGO_DO_ITEM) ? ITEM_APAGADO : REFERENCIA_SEM_ALVO);
+  (id.startsWith(CODIGO_DA_SECAO) ? SECAO_APAGADA : id.startsWith(CODIGO_DA_EQUACAO) ? EQUACAO_APAGADA : id.startsWith(CODIGO_DO_ENUNCIADO) ? ENUNCIADO_APAGADO : id.startsWith(CODIGO_DO_ITEM) ? ITEM_APAGADO : id.startsWith(CODIGO_DA_LINHA) ? LINHA_APAGADA : REFERENCIA_SEM_ALVO);
 
 /** O texto de uma referência cruzada. */
 export function textoDaReferenciaCruzada(alvos: ReadonlyMap<string, Pick<Alvo, "texto" | "numero">>, r: ReferenciaCruzada): string {
@@ -346,7 +380,9 @@ export interface AlvosDoTrabalho {
   secoesApontadas: Map<BlocoApontado, number>;
   /** Os enunciados e os itens de lista que alguém aponta (R27c), com a posição de cada um (a partir de 1). */
   enunciadosApontados: Map<Enunciado | ItemDeLista, number>;
-  /** As figuras e tabelas de que alguém quer "só o número". */
+  /** As linhas de código que alguém aponta (R27d-1), pelo código de cada uma; as repetidas levam à mesma. */
+  linhasApontadas: Map<Codigo, Set<number>>;
+  /** As figuras, tabelas e códigos de que alguém quer "só o número". */
   soPeloNumero: Set<BlocoApontado>;
   /** Se há alguma referência cruzada no texto. */
   temReferencias: boolean;
@@ -357,16 +393,23 @@ export function alvosDoTrabalho(doc: Documento, modelo: ModeloResolvido): AlvosD
   const referencias = textosDosBlocos(blocos).flatMap((ts) => trechosNaOrdemDeLeitura(ts).flatMap(({ trecho }) => (ehReferenciaCruzada(trecho) ? [trecho.referenciaCruzada] : [])));
   const alvos = alvosDasReferencias(blocos, modelo, { tipo: doc.dados.tipo, titulo: tituloPorExtenso(doc.dados) });
   const pelosIds = alvosPeloId(alvos);
-  const ehIlustracao = (b: BlocoApontado) => b.tipo === "figura" || b.tipo === "tabela";
   const ehSecao = (b: BlocoApontado) => !ehIlustracao(b) && b.tipo !== "equacao" && b.tipo !== "enunciado" && b.tipo !== "lista";
   const apontados = new Set(referencias.flatMap((r) => pelosIds.get(r.alvo)?.bloco ?? []));
   const doEnunciado = (a: Alvo | undefined) => (a?.naoSai ? undefined : (a?.item ?? (a?.bloco.tipo === "enunciado" ? a.bloco : undefined)));
   const enunciados = new Set(referencias.flatMap((r) => doEnunciado(pelosIds.get(r.alvo)) ?? []));
+  const linhasApontadas = new Map<Codigo, Set<number>>();
+  for (const r of referencias) {
+    const a = pelosIds.get(r.alvo);
+    if (a?.linhaDoCodigo === undefined || a.bloco.tipo !== "codigo") continue;
+    if (!linhasApontadas.has(a.bloco)) linhasApontadas.set(a.bloco, new Set());
+    linhasApontadas.get(a.bloco)!.add(a.linhaDoCodigo);
+  }
   return {
     daReferencia: (r) => ({ texto: textoDaReferenciaCruzada(pelosIds, r), alvo: pelosIds.get(r.alvo) }),
     secoesApontadas: new Map(alvos.filter((a) => apontados.has(a.bloco) && ehSecao(a.bloco)).map((a, i) => [a.bloco, i + 1])),
     enunciadosApontados: new Map([...enunciados].map((x, i) => [x, i + 1])),
-    soPeloNumero: new Set(referencias.flatMap((r) => (r.soNumero ? (pelosIds.get(r.alvo)?.bloco ?? []) : [])).filter(ehIlustracao)),
+    linhasApontadas,
+    soPeloNumero: new Set(referencias.flatMap((r) => { const a = r.soNumero ? pelosIds.get(r.alvo) : undefined; return a && a.linhaDoCodigo === undefined ? [a.bloco] : []; }).filter(ehIlustracao)),
     temReferencias: referencias.length > 0,
   };
 }

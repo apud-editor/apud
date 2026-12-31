@@ -211,6 +211,9 @@
 //      "enunciado", que é o rótulo com o nome, e a marca `noEnunciado` nos
 //      blocos dele; o `id` de um item de lista. Sem conversão do documento.
 //      Detalhes em src/arquivos/formato.ts.
+//  63. Parte R27d-1. O código de programação: o bloco "codigo" e a marca
+//      "codigo", do trecho no meio da frase. Sem conversão do documento.
+//      Detalhes em src/arquivos/formato.ts.
 
 import { formulaEmTexto } from "../equacoes/texto";
 import type { Citacao, Data, Referencia } from "./referencias";
@@ -218,13 +221,13 @@ import type { Citacao, Data, Referencia } from "./referencias";
 export * from "./referencias";
 
 /** Versão do formato. Sobe quando o formato mudar, para os arquivos antigos serem convertidos. */
-export const VERSAO_DO_FORMATO = 62;
+export const VERSAO_DO_FORMATO = 63;
 
 /** A versão mais antiga do documento que este Apud lê (a primeira da versão 2). */
 export const PRIMEIRA_VERSAO_DO_FORMATO = 5;
 
-/** Marcas dentro do texto. Itálico, por exemplo, para palavras estrangeiras. O sublinhado é da versão 56 (R15a); o subscrito, da 57 (R23). O sobrescrito e o subscrito nunca vêm juntos. */
-export type Marca = "negrito" | "italico" | "sublinhado" | "sobrescrito" | "subscrito";
+/** Marcas dentro do texto. Itálico, por exemplo, para palavras estrangeiras. O sublinhado é da versão 56 (R15a); o subscrito, da 57 (R23); o código, da 63 (R27d-1). O sobrescrito e o subscrito nunca vêm juntos. */
+export type Marca = "negrito" | "italico" | "sublinhado" | "sobrescrito" | "subscrito" | "codigo";
 
 /**
  * A marca do termo do índice remissivo (3n-2b, NBR 6034:2004; versão 44): o
@@ -768,6 +771,38 @@ export interface Tabela extends Identificacao {
 export const ESPECIES_DA_TABELA = ["quadro"] as const;
 export type EspecieDaTabela = (typeof ESPECIES_DA_TABELA)[number];
 
+/** Uma linha de um código que uma referência cruzada aponta (R27d-1). As linhas se contam a partir de 0. */
+export interface LinhaCitada {
+  id: string;
+  linha: number;
+}
+
+/**
+ * Um código de programação (R27d-1, versão 63): uma ilustração, como o quadro, com o título, a fonte e a nota dela. O código fica
+ * como a pessoa o escreveu, com os espaços, as tabulações e as linhas em branco; as linhas se separam por "\n". As contas das
+ * linhas estão em documento/codigo.ts, e as cores, em codigo/destaque.ts.
+ */
+export interface Codigo extends Identificacao {
+  tipo: "codigo";
+  /** O identificador que não muda, como o da figura. */
+  id?: string;
+  codigo: string;
+  /** O nome da linguagem, em minúsculas ("python"), para o destaque. Ausente: nenhuma. */
+  linguagem?: string;
+  /** Os números das linhas ao lado do código. */
+  numerarLinhas?: true;
+  /** As linhas que alguém aponta, na ordem. */
+  linhasCitadas?: LinhaCitada[];
+  /** Ocupa as duas colunas, como a figura (Figura.duasColunas). */
+  duasColunas?: true;
+  /** "Só este": a posição na página e o espaço em volta. */
+  excecoes?: Excecoes;
+}
+
+/** O que leva título, fonte e nota, e se numera com um rótulo ("Figura 1", "Código 2"). */
+export type Ilustracao = Figura | Tabela | Codigo;
+export const ehIlustracao = <B extends { tipo: string }>(b: B): b is Extract<B, { tipo: "figura" | "tabela" | "codigo" }> => b.tipo === "figura" || b.tipo === "tabela" || b.tipo === "codigo";
+
 /**
  * Como uma equação em linha própria se numera: um número só (o valor inicial, que não se guarda), um em cada linha, uma letra
  * em cada linha (3a, 3b) ou nenhum.
@@ -898,6 +933,7 @@ export type Bloco = (
   | CitacaoLonga
   | Figura
   | Tabela
+  | Codigo
   | Equacao
   | Enunciado
   | ParteDepoisDoTexto
@@ -1468,7 +1504,7 @@ export interface Documento {
   obrasTravadasEm?: string;
 }
 
-export const ORDEM_DAS_MARCAS: readonly Marca[] = ["negrito", "italico", "sublinhado", "sobrescrito", "subscrito"];
+export const ORDEM_DAS_MARCAS: readonly Marca[] = ["negrito", "italico", "sublinhado", "sobrescrito", "subscrito", "codigo"];
 
 /**
  * Junta o texto de vários trechos, sem as marcas, sem as citações, sem as notas e sem as referências cruzadas. A fórmula entra
@@ -1557,6 +1593,10 @@ export function textosDosBlocos(blocos: Bloco[]): Trecho[][] {
         // 3n-1b: a epígrafe no começo de um capítulo (só texto, sem citação).
         b.paragrafos.forEach((p) => saida.push(p));
         break;
+      case "codigo":
+        // O código não é texto do trabalho: não tem citação, não se conta e não se corrige. Quem o quer o lê do bloco.
+        daIdentificacao(b);
+        break;
       // A equação não tem texto: quem precisa da fórmula (o Localizar, a Contagem) a lê do bloco.
       case "equacao":
       case "quebra":
@@ -1581,7 +1621,7 @@ export function textosSemNota(blocos: Bloco[]): Set<Trecho[]> {
   const saida = new Set<Trecho[]>();
   for (const b of blocos) {
     if (b.tipo === "titulo" || b.tipo === "apendice" || b.tipo === "anexo") saida.add(b.trechos);
-    if (b.tipo === "figura" || b.tipo === "tabela") {
+    if (ehIlustracao(b)) {
       saida.add(b.titulo);
       saida.add(b.fonte);
       if (b.nota) saida.add(b.nota);
