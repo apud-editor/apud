@@ -981,3 +981,6 @@ A R20a, a R20b e a R20c ele deu por certas no uso. A pinça do touchpad não faz
 - **A linha com uma fórmula alta** (da R27a-1): no PDF, os textos das células ficam na mesma altura (`documentos/estado/R27e-2.md`). No Word, continuam no alto.
 - **A fórmula curta que quebrava no "×" numa coluna estreita** (da R27c): com o alinhamento "Pela vírgula", não quebra. Nos outros continua como antes, para as tabelas de hoje não mudarem.
 - **A "Fonte" de uma tabela sozinha no alto da coluna seguinte** (da R27d-2): a última linha da tabela desce com ela.
+
+## Resolvido na R27f (31/12/2026)
+- **O marcador das listas na tela** (da R27c): em toda lista, a tela mostra o que sai no PDF ("a)" e "—" na ABNT), com o aval do Francisco (`documentos/estado/R27f.md`).
