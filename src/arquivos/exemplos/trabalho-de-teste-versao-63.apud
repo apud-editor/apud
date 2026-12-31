@@ -3452,6 +3452,16 @@
           "valor": "{mês} {ano}",
           "origem": "Em branco",
           "de": "Em branco"
+        },
+        "Código": {
+          "valor": "Listing",
+          "origem": "Em branco",
+          "de": "Em branco"
+        },
+        "Lista de códigos": {
+          "valor": "List of listings",
+          "origem": "Em branco",
+          "de": "Em branco"
         }
       },
       "idiomas.espanhol": {
@@ -4052,6 +4062,16 @@
         },
         "mês e ano": {
           "valor": "{mês} de {ano}",
+          "origem": "Em branco",
+          "de": "Em branco"
+        },
+        "Código": {
+          "valor": "Código",
+          "origem": "Em branco",
+          "de": "Em branco"
+        },
+        "Lista de códigos": {
+          "valor": "Lista de códigos",
           "origem": "Em branco",
           "de": "Em branco"
         }
@@ -4656,6 +4676,16 @@
           "valor": "{mês} {ano}",
           "origem": "Em branco",
           "de": "Em branco"
+        },
+        "Código": {
+          "valor": "Code",
+          "origem": "Em branco",
+          "de": "Em branco"
+        },
+        "Lista de códigos": {
+          "valor": "Liste des codes",
+          "origem": "Em branco",
+          "de": "Em branco"
         }
       },
       "idiomas.italiano": {
@@ -5256,6 +5286,16 @@
         },
         "mês e ano": {
           "valor": "{mês} {ano}",
+          "origem": "Em branco",
+          "de": "Em branco"
+        },
+        "Código": {
+          "valor": "Codice",
+          "origem": "Em branco",
+          "de": "Em branco"
+        },
+        "Lista de códigos": {
+          "valor": "Elenco dei codici",
           "origem": "Em branco",
           "de": "Em branco"
         }
@@ -5860,6 +5900,16 @@
           "valor": "{mês} {ano}",
           "origem": "Em branco",
           "de": "Em branco"
+        },
+        "Código": {
+          "valor": "Listing",
+          "origem": "Em branco",
+          "de": "Em branco"
+        },
+        "Lista de códigos": {
+          "valor": "Listing-Verzeichnis",
+          "origem": "Em branco",
+          "de": "Em branco"
         }
       },
       "titulos.nivel2": {
@@ -6021,6 +6071,21 @@
         },
         "fim da demonstração": {
           "valor": "□",
+          "origem": "Em branco",
+          "situacao": "ajustável",
+          "de": "Em branco"
+        }
+      },
+      "ilustracoes.codigo": {
+        "rótulo": {
+          "valor": "Código",
+          "origem": "Em branco",
+          "situacao": "ajustável",
+          "de": "Em branco",
+          "nota": "R27d-1: o código de programação. Nenhuma das duas normas trata dele: conta à parte, com o rótulo dele, em toda norma."
+        },
+        "destaque do código": {
+          "valor": "negrito e itálico",
           "origem": "Em branco",
           "situacao": "ajustável",
           "de": "Em branco"
