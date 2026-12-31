@@ -394,6 +394,7 @@
       <w:pPr>
         <w:pStyle w:val="Heading1"/>
         <w:spacing w:before="0"/>
+        <w:ind w:left="180" w:hanging="180"/>
       </w:pPr>
       <w:bookmarkStart w:name="_Toc1" w:id="1"/>
       <w:r>
