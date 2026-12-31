@@ -67,7 +67,7 @@
         <w:rPr>
           <w:vertAlign w:val="superscript"/>
         </w:rPr>
-        <w:instrText xml:space="preserve"> NOTEREF _apud_afiliacao_paginaDeTitulo_1 \f \h \* CHARFORMAT </w:instrText>
+        <w:instrText xml:space="preserve"> NOTEREF _apud_afiliacao_paginaDeTitulo_1 \f \h </w:instrText>
       </w:r>
       <w:r>
         <w:rPr>

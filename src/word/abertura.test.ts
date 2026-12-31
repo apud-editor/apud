@@ -111,12 +111,11 @@ describe("as afiliações", () => {
       '<w:footnoteReference w:customMarkFollows="1" w:id="1"/><w:t xml:space="preserve">*</w:t>',
       '<w:footnoteReference w:customMarkFollows="1" w:id="2"/><w:t xml:space="preserve">†</w:t>',
     ]);
-    // R0d-1 (84): a chamada repetida é um campo completo, para o sobrescrito sobreviver à atualização (F9): com
-    // \* CHARFORMAT, o Word dá ao resultado a forma do primeiro caractere da instrução, que está em sobrescrito.
-    // R27j: o espaço no fim da instrução; sem ele, o Word em português põe um erro no lugar da marca.
+    // R0d-1 (84) e R27j: a chamada repetida é um campo completo, em sobrescrito e só com \f e \h. No Word de verdade,
+    // CHARFORMAT ou MERGEFORMAT tira o sobrescrito da marca ao atualizar (F9 ou PDF) e, sem espaço depois, dá erro no lugar dela.
     const campo = documento.match(/<w:r>(?:(?!<w:r>)[\s\S])*?<w:fldChar w:fldCharType="begin"\/>[\s\S]*?<w:fldChar w:fldCharType="end"\/><\/w:r>/g)!
       .find((c) => c.includes("NOTEREF _apud_afiliacao_"))!;
-    expect(campo).toMatch(/<w:vertAlign w:val="superscript"\/><\/w:rPr><w:instrText xml:space="preserve"> NOTEREF _apud_afiliacao_\w+_1 \\f \\h \\\* CHARFORMAT <\/w:instrText>/);
+    expect(campo).toMatch(/<w:vertAlign w:val="superscript"\/><\/w:rPr><w:instrText xml:space="preserve"> NOTEREF _apud_afiliacao_\w+_1 \\f \\h <\/w:instrText>/);
     expect(campo).toMatch(/<w:fldChar w:fldCharType="separate"\/>[\s\S]*?<w:vertAlign w:val="superscript"\/><\/w:rPr><w:t xml:space="preserve">\*<\/w:t>[\s\S]*?<w:fldChar w:fldCharType="end"\/>/);
     expect(documento).not.toContain('<w:fldSimple w:instr="NOTEREF _apud_afiliacao_');
     // Dentro da nota, a marca no lugar do número automático; a nota do texto segue com o número do Word.

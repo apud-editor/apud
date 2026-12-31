@@ -769,4 +769,4 @@ O que só dá para testar no instalador. **Se você já conferiu algum, diga, e 
 100. **A fórmula no título e nas referências (R27e-3)** (`documentos/estado/R27e-3.md`). O Claude faz no seu computador, junto com os outros, quando você pedir, com os .docx de prova:
     1. No Word, a capa mostra a fórmula no título, sem negrito e no tamanho certo?
     2. Na lista de referências, a fórmula e o subscrito estão no lugar?
-104. **A marca dos autores no Word (R27j)** (`documentos/estado/R27j.md`). O Claude faz no computador do Francisco, na revisão que já está em andamento, com os .docx de prova 27 e 28: gerar o PDF, e de novo depois do F9; a marca * do segundo autor continua, em sobrescrito?
+104. **A marca dos autores no Word (R27j)** (`documentos/estado/R27j.md`). O Claude faz no computador do Francisco, na revisão que já está em andamento, com os .docx de prova 29 e 30: gerar o PDF, e de novo depois do F9; a marca * do segundo autor continua, em sobrescrito?
