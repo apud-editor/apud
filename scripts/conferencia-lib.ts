@@ -103,7 +103,7 @@ export function textoDoPdf(codigo: string): string {
   // A legenda e a tabela ficam inteiras no trabalho com hifenização (R23): a caixa que diz isso não é texto.
   s = s.replace(/#\[\n#set text\(hyphenate: false\)\n([\s\S]*?)\n\]\n/g, "$1\n");
   // A tabela (14c): a identificação, cada linha com as células entre "|" e a fonte.
-  s = s.replace(/#block\(above:[^\n]*\n(?:[^\n]*\n)??let grade\(colunas[\s\S]*?\n\}\)+\]?(?=\n|$)/g, (tabela) => tabelaLegivel(tabela).join("\n"));
+  s = s.replace(/#block\(above:[^\n]*\n(?:[^\n]*\n)??let grade\(colunas(?:[^\n]*layout\(lugar =>[\s\S]*?\n\}\)(?=\n))?[\s\S]*?\n\}\)+\]?(?=\n|$)/g, (tabela) => tabelaLegivel(tabela).join("\n"));
   // A lista: o título e cada referência.
   s = s.replace(/#pagebreak\(weak: true\)\n#align\(center, heading\([^)]*\)\[([^\]]*)\]\)/g, "\n== $1 ==");
   s = s.replace(/#\{\n(?:\s*(?:set|show) [^\n]*\n)*/g, "");
@@ -229,11 +229,15 @@ export function comAsNotasLegiveis(codigo: string): string {
 function tabelaLegivel(codigo: string): string[] {
   const medida = codigo.match(/measure\(\[(.*?)\], width: espaco\.width\)/);
   const identificacao = medida ? [medida[1]] : [...codigo.matchAll(/^#block\(above: 0pt, below: [^,]+, sticky: true\)\[(.*)\]$/gm)].map((m) => m[1]);
-  const inicio = codigo.indexOf("table(columns:");
+  // Com a fonte presa à última linha (R27e-2), há antes uma tabela de uma linha só, para medir: vale a de verdade.
+  const inicio = codigo.search(/table\(columns:(?! colunas, stroke: none)/);
   const grade = codigo
     .slice(codigo.indexOf("\n", inicio) + 1, codigo.indexOf("\n  )\n", inicio))
     .replace(/\.\.if topo \{[\s\S]*?\} else \{ \(\) \},/g, "")
     .replace(/table\.cell\(colspan: \d+, inset: 0pt, breakable: false\)\[\],/g, "")
+    // A coluna a mais, sem largura, e a linha da fonte, que se lê no rodapé.
+    .replace(/^[^\n]*\bembaixo\)+\][^\n]*$/gm, "")
+    .replace(/table\.cell\(inset: 0pt[^[\]]*\)\[\],/g, "")
     .replace(/table\.hline\([^)]*\),/g, "")
     .replace(/#metadata\(none\)\s*<[^>]*>/g, "");
   const linhas = grade

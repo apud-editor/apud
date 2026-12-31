@@ -23,7 +23,8 @@ function alinhamentoNoEstilo(valor: string): string | undefined {
     const td = seletores.includes(`.texto .tabela td[data-alinhamento="${valor}"]`);
     const th = seletores.includes(`.texto .tabela th[data-alinhamento="${valor}"]`);
     const ta = corpo.match(/text-align:\s*([^;]+);/)?.[1].trim();
-    if (td && th && ta) achados.add(ta);
+    // "Pela vírgula" não vale no cabeçalho (R27e-2): ali fica o alinhamento do modelo.
+    if (td && th !== (valor === "pela vírgula") && ta) achados.add(ta);
   }
   return achados.size === 1 ? [...achados][0] : undefined;
 }

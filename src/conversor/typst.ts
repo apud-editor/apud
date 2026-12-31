@@ -2969,7 +2969,7 @@ function tabelaParaTypst(b: Tabela, m: Medidas, escrita: Escrita): string {
   // ficam na página em que a tabela começa e na página em que termina. Com
   // células juntadas, é a primeira célula que aparece na linha.
   const celulas = (linhas: Trecho[][][], marcar: boolean) => {
-    const de = linhas === cabecalho ? 0 : b.cabecalho;
+    const de = linhas === cabecalho ? 0 : (b.cabecalho ?? 0);
     if (daGrade) return celulasDaGrade(de, linhas.length, marcar);
     return linhas
       .map((linha, i) => {
