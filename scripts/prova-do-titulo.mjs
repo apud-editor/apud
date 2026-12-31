@@ -103,7 +103,8 @@ async function prova() {
   await abrir();
   await clicarEm(botao("TCC"));
   await clicarEm(`document.querySelector('[role=dialog] input[aria-label="Título do trabalho"]')`);
-  await escrever(TITULO);
+  // O "√" não está em teclado nenhum: o título entra de uma vez, como um texto colado.
+  await pagina(`document.execCommand("insertText", false, ${JSON.stringify(TITULO)})`);
   await clicarEm(botao("Criar", NA_JANELA));
   await oTexto();
   const arquivo = await ate("o arquivo do trabalho", () => readdirSync(raiz).find((n) => n.endsWith(".apud")));
