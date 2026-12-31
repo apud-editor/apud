@@ -282,6 +282,30 @@ export function doTituloAoCodigo(estado: EditorState): Transaction | null {
   return estado.tr.setSelection(TextSelection.create(estado.doc, inicioDoPrograma($from.node(d), $from.before(d)))).scrollIntoView();
 }
 
+/**
+ * No teclado brasileiro, a crase apertada duas vezes chega ao programa como duas letras da mesma tecla: a primeira completa as três e abre
+ * o código, e a segunda cairia dentro dele. Até a tecla seguinte, ela não entra.
+ */
+function semACraseQueSobra() {
+  let acabouDeAbrir = false;
+  return new Plugin({
+    key: new PluginKey("craseQueSobra"),
+    appendTransaction: (trs) => {
+      if (trs.some((t) => t.getMeta(ABRIU_COM_CRASES))) acabouDeAbrir = true;
+      return null;
+    },
+    props: {
+      handleKeyDown: () => ((acabouDeAbrir = false), false),
+      handleTextInput(view, _de, _ate, texto) {
+        const sobra = acabouDeAbrir && texto === "`" && codigoDoCursor(view.state)?.codigo === "";
+        acabouDeAbrir = false;
+        return sobra;
+      },
+    },
+  });
+}
+const ABRIU_COM_CRASES = "abriuComCrases";
+
 const TeclasDoCodigo = Extension.create({
   name: "teclasDoCodigo",
   // Antes de todos os que usam o Enter e o Tab: dentro do programa, eles são dele.
@@ -309,6 +333,7 @@ const TeclasDoCodigo = Extension.create({
       "Mod-Delete": adiante,
     };
   },
+  addProseMirrorPlugins: () => [semACraseQueSobra()],
   addInputRules() {
     return [
       // Três crases num parágrafo vazio. No teclado brasileiro, a crase apertada duas vezes escreve duas de uma vez: podem ser quatro.
@@ -325,7 +350,7 @@ const TeclasDoCodigo = Extension.create({
           tr.replaceWith(vazio.before(1), vazio.after(1), no);
           const fim = vazio.before(1) + no.nodeSize;
           if (!tr.doc.resolve(fim).nodeAfter) tr.insert(fim, state.schema.nodes.paragraph.create());
-          tr.setSelection(TextSelection.create(tr.doc, inicioDoPrograma(no, vazio.before(1))));
+          tr.setSelection(TextSelection.create(tr.doc, inicioDoPrograma(no, vazio.before(1)))).setMeta(ABRIU_COM_CRASES, true);
         },
       }),
     ];

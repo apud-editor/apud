@@ -92,6 +92,8 @@ async function prova() {
   if (existsSync(raiz)) renameSync(raiz, join(documentos, `Apud de antes da prova ${Date.now()}`));
   mkdirSync(raiz, { recursive: true });
   const exemplo = JSON.parse(readFileSync(join(import.meta.dirname, "..", "src", "arquivos", "exemplos", "trabalho-de-teste-versao-60.apud"), "utf8"));
+  // O exemplo é um trabalho em inglês, em que a referência seria "line 2 of Listing 1".
+  exemplo.documento.dados.idioma = "pt-BR";
   exemplo.documento.blocos = [{ tipo: "paragrafo", trechos: [{ texto: "O programa:" }] }];
   trabalho = join(raiz, `${NOME}.apud`);
   writeFileSync(trabalho, JSON.stringify({ ...exemplo, nome: NOME }));
@@ -134,7 +136,7 @@ async function prova() {
   await espera(600);
   await teclar(T.enter);
   await noDiscoAte("a linha 2 citada", (d) => d.some((l) => l.endsWith("[pwd] sai, na @")) && blocos().some((b) => b.linhasCitadas?.[0]?.linha === 1));
-  conferir("e ela diz qual é", /linha 2 do Código 1/.test(await pagina(`document.querySelector(".folha .ProseMirror.texto").innerText`)));
+  conferir("e ela diz qual é", /linha 2 do Código 1/.test(await pagina(`document.querySelector(".folha .ProseMirror.texto").innerText`)), await pagina(`document.querySelector(".folha .ProseMirror.texto").innerText.slice(-200)`));
   await foto("2-na-frase");
 
   passo("Fechar e abrir de novo");

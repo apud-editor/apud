@@ -79,7 +79,23 @@ describe("pôr um código", () => {
     digitar(crases);
     expect(tipos()).toEqual(["codigo", "paragrafo"]);
     digitar("x = 1");
-    expect(oCodigo()).toMatchObject({ codigo: crases === "```" ? "x = 1" : "`x = 1" });
+    expect(oCodigo()).toMatchObject({ codigo: "x = 1" });
+  });
+
+  it("no teclado brasileiro, a quarta crase, que vem na mesma tecla da terceira, não cai no programa; as de outra tecla, sim", () => {
+    abrir();
+    tecla("Dead");
+    digitar("``");
+    tecla("Dead");
+    digitar("``");
+    expect(oCodigo().codigo).toBe("");
+    tecla("Dead");
+    digitar("``");
+    expect(oCodigo().codigo).toBe("``");
+    editor.destroy();
+    abrir();
+    for (let k = 0; k < 4; k++) (tecla("`"), digitar("`"));
+    expect(oCodigo().codigo).toBe("`");
   });
 
   it("no meio de um texto, as três crases são só texto", () => {
