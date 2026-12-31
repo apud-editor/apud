@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { CATALOGO } from "./catalogo";
 import { lerCodigo } from "./ler";
-import { comandoCompleto, gruposDaBusca, procurar, usados } from "./procurar";
+import { achadosDosAtalhos, comandoCompleto, gruposDaBusca, procurar, usados } from "./procurar";
 
 const comandos = (q: string, n = 5) => procurar(q).slice(0, n).map((a) => a.comando);
 
@@ -48,6 +48,32 @@ describe("a busca das fórmulas", () => {
 
   it("com a palavra pela metade, a barra em cima também vem antes do ângulo que abre", () => {
     for (const q of ["méd", "médi", "média"]) expect(comandos(q, 60).indexOf("\\bar"), q).toBeLessThan(comandos(q, 60).indexOf("\\langle"));
+  });
+
+  it("a palavra pela metade já acha o que ela começa", () => {
+    for (const q of ["méd", "médi", "quími", "vet"]) expect(comandos(q, 1), q).toEqual([q.startsWith("m") ? "\\bar" : q === "vet" ? "\\vec" : "\\ce"]);
+  });
+
+  it("os atalhos da pessoa vêm primeiro, pelo nome ou pela barra, e têm grupo próprio", () => {
+    const dela = [
+      { nome: "norma", valor: "\\|#1\\|", caixas: 1 },
+      { nome: "R", valor: "\\mathbb{R}" },
+    ];
+    for (const q of ["norma", "nor", "\\nor", "\\"]) expect(procurar(q, 60, dela)[0], q).toMatchObject({ comando: "\\norma", modelo: "\\norma{#?}" });
+    expect(procurar("\\R", 60, dela)[0].comando).toBe("\\R");
+    expect(procurar("raiz", 60, dela)[0].comando).toBe("\\sqrt");
+    expect(achadosDosAtalhos(dela).map((a) => a.comando)).toEqual(["\\norma", "\\R"]);
+    expect(comandoCompleto("\\norma{", dela)).toEqual({ faz: "comando", comando: "\\norma", modelo: "\\norma{#?}", depois: "{" });
+    expect(comandoCompleto("\\norma", dela)).toBeNull();
+    expect(comandoCompleto("\\norma{", [])).toBeNull();
+  });
+
+  it("na caixa da unidade, o nome dela entra em sinais; fora, não", () => {
+    expect(comandoCompleto("\\kilo ", [], true)).toEqual({ faz: "unidade", sinais: "k" });
+    expect(comandoCompleto("\\per ", [], true)).toEqual({ faz: "unidade", sinais: "/" });
+    expect(comandoCompleto("\\squared ", [], true)).toEqual({ faz: "unidade", sinais: "^2" });
+    expect(comandoCompleto("\\kilo ")).toBeNull();
+    expect(comandoCompleto("\\alpha ", [], true)).toMatchObject({ faz: "comando" });
   });
 
   it("não acha o que não existe", () => {

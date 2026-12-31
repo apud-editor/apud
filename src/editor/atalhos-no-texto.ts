@@ -11,18 +11,23 @@ import { mapearFormulas } from "../documento/atalhos";
 import { ehFormula, type NotaDeRodape } from "../documento/modelo";
 import { NO_DA_EQUACAO, NO_DA_FORMULA, NO_DA_NOTA } from "../documento/tiptap";
 import { comVale, valeDe, type Atalho } from "../equacoes/atalhos";
-import type { Reescrita } from "../equacoes/lista-de-atalhos";
+import type { MudancaDosAtalhos, Reescrita } from "../equacoes/lista-de-atalhos";
 import { ATALHO_SEM_FIM, type FormulaEscrita } from "../equacoes/ler";
 
 const NENHUM: readonly Atalho[] = [];
 let doTrabalho: (() => readonly Atalho[]) | null = null;
-/** Quem sabe os atalhos do trabalho aberto (a tela dele). Devolve como deixar de saber. */
-export function ligarOsAtalhosDoTrabalho(ler: () => readonly Atalho[]): () => void {
+let mudarDoTrabalho: ((m: MudancaDosAtalhos) => void) | null = null;
+/** Quem sabe os atalhos do trabalho aberto, e quem os muda (a tela dele). Devolve como deixar de saber. */
+export function ligarOsAtalhosDoTrabalho(ler: () => readonly Atalho[], mudar: ((m: MudancaDosAtalhos) => void) | null = null): () => void {
   doTrabalho = ler;
+  mudarDoTrabalho = mudar;
   return () => {
-    if (doTrabalho === ler) doTrabalho = null;
+    if (doTrabalho === ler) doTrabalho = mudarDoTrabalho = null;
   };
 }
+/** Muda a lista de atalhos do trabalho aberto. Sem trabalho (o Editor de modelo), não há o que mudar. */
+export const mudarOsAtalhosDaqui = (m: MudancaDosAtalhos): boolean => (mudarDoTrabalho?.(m), !!mudarDoTrabalho);
+export const daParaMudarOsAtalhos = (): boolean => !!mudarDoTrabalho;
 /** Os atalhos do trabalho aberto. */
 export const atalhosDaqui = (): readonly Atalho[] => doTrabalho?.() ?? NENHUM;
 /** A fórmula com o que ela vale neste trabalho. */

@@ -42,6 +42,10 @@ export const ehNomeDeUnidade = (nome: string): boolean => temNomeDeUnidade(nome)
 /** Os nomes por extenso (`\kilo`, `\metre`, `\per`), que nenhum atalho pode ter. As abreviaturas (`\N`, `\m`) pode. */
 export const temNomeDeUnidade = (nome: string): boolean => tem(PREFIXOS, nome) || tem(UNIDADES, nome) || ["per", "squared", "cubed", "square", "cubic", "tothe", "raiseto"].includes(nome);
 
+/** Como o nome de uma unidade se escreve em sinais: `\\kilo` é "k", `\\per` é "/". */
+export const sinaisDoNome = (nome: string): string | undefined =>
+  ({ per: "/", squared: "^2", cubed: "^3" })[nome] ?? (tem(PREFIXOS, nome) ? PREFIXOS[nome] : tem(UNIDADES, nome) ? UNIDADES[nome] : tem(ABREVIADAS, nome) ? ABREVIADAS[nome] : undefined);
+
 const letra = (l: string): No => ({ tipo: "letra", letra: l, alfabeto: "reto" });
 const marca = (l: string): No => ({ tipo: "letra", letra: l, alfabeto: "reto", sinal: true });
 const numero = (n: string): No => ({ tipo: "numero", numero: n, alfabeto: "italico" });

@@ -2,9 +2,11 @@
 import { Editor } from "@tiptap/core";
 import type { Bloco } from "../../src/documento/modelo";
 import { blocosDoEditor, editorDosBlocos } from "../../src/documento/tiptap";
+import { avisarOsAtalhos, ligarOsAtalhosDoTrabalho } from "../../src/editor/atalhos-no-texto";
 import { equacaoAberta } from "../../src/editor/equacao-aberta";
 import { ControleDaBarra, extensoesDoApud } from "../../src/editor/extensoes";
 import { porEquacao } from "../../src/editor/por-equacao";
+import type { Atalho } from "../../src/equacoes/atalhos";
 import { carregarAPeca } from "../../src/equacoes/peca";
 import "../../src/estilo/equacoes.css";
 
@@ -18,6 +20,13 @@ w.por = (blocos: Bloco[]) => {
   editor = new Editor({ element: lugar, extensions: extensoesDoApud(new ControleDaBarra()), content: editorDosBlocos(blocos) });
   w.editor = editor;
 };
+/** Os atalhos do trabalho, como a tela dele os guarda. */
+let atalhos: Atalho[] = [];
+ligarOsAtalhosDoTrabalho(
+  () => atalhos,
+  (m) => ((atalhos = m.atalhos), avisarOsAtalhos(m.ida ?? null)),
+);
+w.atalhos = (novos?: Atalho[]) => (novos && ((atalhos = novos), avisarOsAtalhos()), atalhos);
 /** O que iria para o arquivo agora, sem o parágrafo vazio que o editor guarda no fim. */
 w.blocos = () => blocosDoEditor((editor as Editor).getJSON()).filter((b, i, l) => i < l.length - 1 || b.tipo !== "paragrafo" || b.trechos.length > 0);
 /** O que o Alt+= faz (a tecla é da tela do trabalho). */

@@ -349,6 +349,42 @@ button.eq-numero[data-sem-numero] {
   line-height: 1.6;
   resize: none;
 }
+/* A linha da química e a do nome de um atalho: o mesmo lugar e o mesmo jeito do código. */
+.eq-linha-de-texto {
+  border-top: 1px solid var(--linha);
+}
+.eq-linha-de-texto input {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  padding: var(--esp-10) var(--esp-12);
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--texto);
+  font-family: var(--fonte-maquina);
+  font-size: var(--letra-apoio);
+  line-height: 1.6;
+}
+.eq-atalho-novo {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-8);
+  padding-right: var(--esp-8);
+}
+.eq-atalho-novo input {
+  flex: 1;
+  padding-left: 0;
+}
+.eq-atalho-novo__barra {
+  margin-right: calc(-1 * var(--esp-8));
+  padding-left: var(--esp-12);
+  color: var(--texto-2);
+  font-family: var(--fonte-maquina);
+  font-size: var(--letra-apoio);
+}
+.eq-cartao .eq-linha-de-texto,
 .eq-cartao .eq-codigo {
   /* O código não alarga o cartão: ele rola por dentro. */
   width: 0;

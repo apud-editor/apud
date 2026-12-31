@@ -581,6 +581,43 @@ function indice(escrito: string, onde: number, e: Emprestado, cima: boolean): No
   return nos;
 }
 
+/** Onde está o que se escreveu em cada `\\ce{…}`, sem as chaves. */
+export function reacoes(codigo: string): { de: number; ate: number }[] {
+  const saida: { de: number; ate: number }[] = [];
+  for (let i = 0; i < codigo.length; ) {
+    const m = codigo[i] === "\\" ? /^\\(?:ce\s*(?=\{)|[a-zA-Z]+|[^])?/.exec(codigo.slice(i, i + 80)) : null;
+    if (!m || !/^\\ce\s*$/.test(m[0]) || codigo[i + m[0].length] !== "{") {
+      i += m?.[0].length || 1;
+      continue;
+    }
+    const abre = i + m[0].length;
+    const fim = fimDaChave(codigo, abre);
+    if (fim < 0) break;
+    saida.push({ de: abre + 1, ate: fim });
+    i = fim + 1;
+  }
+  return saida;
+}
+
+/**
+ * O que se digitou na linha da reação, com as chaves em ordem para se guardar: a que não fecha se fecha no fim, e a que sobra fica
+ * escrita. Assim ela não engole o resto da fórmula. `falta`: há uma aberta, e a pessoa ainda está no meio dela.
+ */
+export function comAsChavesEmOrdem(escrito: string): { codigo: string; falta: boolean } {
+  let fundo = 0;
+  let codigo = "";
+  for (let i = 0; i < escrito.length; i++) {
+    const c = escrito[i];
+    if (c === "\\") {
+      codigo += c + (escrito[++i] ?? " ");
+      continue;
+    }
+    if (c === "{") fundo++;
+    codigo += c === "}" && --fundo < 0 ? ((fundo = 0), "\\}") : c;
+  }
+  return { codigo: codigo + "}".repeat(fundo), falta: fundo > 0 };
+}
+
 /** O código sem as reações: o que elas têm dentro ("=" de uma ligação, "^" de uma carga) não é sinal da matemática. */
 export function semAQuimica(codigo: string): string {
   let saida = codigo;

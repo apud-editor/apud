@@ -206,8 +206,8 @@ export class CampoDaFormula {
   private readonly d: Disfarces;
   private readonly comandosDeSempre: object;
   private readonly lerOsAtalhos: () => readonly Atalho[];
-  /** A lista de atalhos com que a fórmula à vista se desenhou. */
-  private atalhosDeAgora: readonly Atalho[];
+  /** O que a fórmula à vista valia quando se desenhou: um atalho que muda muda o desenho, com o mesmo código. */
+  private desenhada = "";
 
   constructor(
     peca: Peca,
@@ -218,7 +218,6 @@ export class CampoDaFormula {
     this.original = this.entregue = o.codigo;
     const nenhum: readonly Atalho[] = [];
     this.lerOsAtalhos = o.atalhos ?? (() => nenhum);
-    this.atalhosDeAgora = this.lerOsAtalhos();
     this.d = new Disfarces(this.lerOsAtalhos);
     const f = (this.campo = new MathfieldElement());
     f.className = "apud-campo-da-formula";
@@ -463,12 +462,13 @@ export class CampoDaFormula {
     }
   }
 
+  /** O campo já mostra este código, com o que os atalhos valem hoje. */
+  estaComo = (codigo: string): boolean => codigo === this.entregue && this.inteiro(codigo) === this.desenhada;
+
   /** O código mudou por fora (o desfazer, o painel do código): o campo o mostra, com o cursor onde ele estava nesse estado. */
   por(codigo: string) {
-    const atalhos = this.lerOsAtalhos();
-    if (codigo === this.entregue && atalhos === this.atalhosDeAgora) return;
-    if (atalhos !== this.atalhosDeAgora) this.d.soFechadas = false;
-    this.atalhosDeAgora = atalhos;
+    if (this.estaComo(codigo)) return;
+    this.d.soFechadas = false;
     this.latex = null;
     this.original = this.entregue = codigo;
     this.escrever(codigo);
@@ -516,6 +516,7 @@ export class CampoDaFormula {
   // ---- O nome para o leitor de tela ----
 
   private nomear() {
+    this.desenhada = this.inteiro(this.entregue);
     const texto = this.entregue.trim() ? codigoEmTexto(this.inteiro(this.entregue)) || this.entregue : "";
     this.fosso?.setAttribute("aria-label", texto ? `Fórmula: ${texto}` : "Fórmula vazia. Digite a fórmula.");
   }
@@ -1273,6 +1274,20 @@ export class CampoDaFormula {
     this.moveu();
   }
 
+  /** O código do que está escolhido, e onde, para se criar um atalho com ele. */
+  escolhido(): { codigo: string; de: number; ate: number } | null {
+    const dentro = this.fiel && !this.latex ? this.pedaco() : "";
+    if (!dentro || this.medidaDoCursor()) return null;
+    const [de, ate] = this.campo.selection.ranges[0];
+    return { codigo: daPeca(dentro, "", this.d), de, ate };
+  }
+  /** Põe um código no lugar de um pedaço. */
+  trocar(de: number, ate: number, codigo: string) {
+    this.selecionar(de, ate);
+    this.mudar(() => void this.insere(this.paraEla(codigo), { selectionMode: "after" }));
+    this.moveu();
+  }
+
   /** O negrito, a seta, a barra… nas letras selecionadas. Repetido, tira. */
   comAEfeito(comando: string) {
     if (!this.fiel) return;
@@ -1675,6 +1690,9 @@ export class CampoDaFormula {
   /** Um comando completo, digitado na busca, e o que veio depois dele. Os que têm caixas são código; um sinal só é um sinal. */
   comando(comando: string, modelo: string, depois: string) {
     if (!this.fiel) return;
+    const faz = EFEITOS.get(comando)?.faz;
+    // Sem a chave, a medida abre as caixas dela, e a reação, a linha.
+    if (depois !== "{" && (faz === "medida" || faz === "quimica")) return this.inserir(modelo);
     const soUmSinal = !modelo.includes("#?") && ["sinal", "funcao", "espaco"].includes(EFEITOS.get(comando)?.faz ?? "sinal");
     if ((this.emLatex || !soUmSinal || depois === "{") && this.entrarNoLatex()) {
       this.latex?.comando(comando);

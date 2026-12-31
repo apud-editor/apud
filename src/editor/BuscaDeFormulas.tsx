@@ -1,10 +1,11 @@
 import { useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { createPortal } from "react-dom";
-import { comandoCompleto, gruposDaBusca, procurar, usados, type Achado, type GrupoDaBusca, type OQueFazer } from "../equacoes/procurar";
+import { achadosDosAtalhos, comandoCompleto, gruposDaBusca, procurar, usados, type Achado, type GrupoDaBusca, type OQueFazer } from "../equacoes/procurar";
 import { CampoDeTexto } from "../pecas/Campo";
 import { useCamadaLeve } from "../pecas/useCamadaLeve";
 import { useFlutuar, type AncoraNoTexto } from "../pecas/useFlutuar";
 import { useEntrarESairDoMenu } from "../pecas/movimento-das-pecas";
+import { atalhosDaqui } from "./atalhos-no-texto";
 import { DesenhoDaFormula } from "./DesenhoDaFormula";
 
 /** Na grade, o que não cabe na largura de um símbolo ocupa a de dois. */
@@ -16,13 +17,15 @@ type Props = {
   ancora: AncoraNoTexto;
   /** As fórmulas do trabalho, para o grupo "Usados neste trabalho". */
   formulas: () => string[];
+  /** O cursor está na caixa de uma unidade: ali `\\kilo` é o prefixo. */
+  naUnidade?: boolean;
   aoFazer: (o: OQueFazer) => void;
   aoFechar: () => void;
   devolverFoco: { readonly current: HTMLElement | null };
 };
 
 /** A busca das fórmulas: uma só, pelo botão Símbolos ou pelo `\`. O foco fica na caixa, e as setas andam no que se achou. */
-export function BuscaDeFormulas({ comBarra, ancora, formulas, aoFazer, aoFechar, devolverFoco }: Props) {
+export function BuscaDeFormulas({ comBarra, ancora, formulas, naUnidade = false, aoFazer, aoFechar, devolverFoco }: Props) {
   const [texto, setTexto] = useState(comBarra ? "\\" : "");
   const [na, setNa] = useState(0);
   const caixa = useRef<HTMLDivElement>(null);
@@ -39,10 +42,10 @@ export function BuscaDeFormulas({ comBarra, ancora, formulas, aoFazer, aoFechar,
     ancora,
     // Um clique fora com o comando já inteiro ("E=\psi" e fim): ele entra na fórmula, e não se perde.
     aoFechar: () => {
-      const o = acabou.current ? null : comandoCompleto(`${texto} `);
+      const o = acabou.current ? null : comandoCompleto(`${texto} `, atalhosDaqui(), naUnidade);
       acabou.current = true;
       aoFechar();
-      if (o?.faz === "comando") aoFazer(o);
+      if (o?.faz === "comando" || o?.faz === "unidade") aoFazer(o);
     },
     devolverFoco: devolverFoco as React.RefObject<HTMLElement | null>,
   });
@@ -54,11 +57,12 @@ export function BuscaDeFormulas({ comBarra, ancora, formulas, aoFazer, aoFechar,
   const grupos = useMemo<GrupoDaBusca[]>(() => {
     if (escrito) return [];
     const doTrabalho = usados(formulas());
-    return [...(doTrabalho.length ? [{ nome: "Usados neste trabalho", itens: doTrabalho }] : []), ...gruposDaBusca()];
+    const dela = achadosDosAtalhos(atalhosDaqui());
+    return [...(dela.length ? [{ nome: "Seus atalhos", itens: dela }] : []), ...(doTrabalho.length ? [{ nome: "Usados neste trabalho", itens: doTrabalho }] : []), ...gruposDaBusca()];
     // As fórmulas do trabalho não mudam com a busca aberta.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [escrito]);
-  const achados = useMemo(() => (escrito ? procurar(texto) : []), [texto, escrito]);
+  const achados = useMemo(() => (escrito ? procurar(texto, undefined, atalhosDaqui()) : []), [texto, escrito]);
   const todos = useMemo(() => (escrito ? achados : grupos.flatMap((g) => g.itens)), [escrito, achados, grupos]);
 
   useLayoutEffect(() => {
@@ -80,7 +84,7 @@ export function BuscaDeFormulas({ comBarra, ancora, formulas, aoFazer, aoFechar,
     setTexto(novo);
     setNa(0);
     if (compondo.current) return;
-    const o = comandoCompleto(novo);
+    const o = comandoCompleto(novo, atalhosDaqui(), naUnidade);
     if (o) fazer(o);
   };
 

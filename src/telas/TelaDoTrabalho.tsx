@@ -278,8 +278,11 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAb
   // Os atalhos da pessoa nas fórmulas (R27e-1). O editor, a busca e a fórmula aberta leem daqui a lista de agora; ela já vale antes
   // de o editor se montar.
   const atalhos = useRef<readonly Atalho[]>(trabalho.documento.atalhos ?? []);
-  useState(() => ligarOsAtalhosDoTrabalho(() => atalhos.current));
-  useEffect(() => ligarOsAtalhosDoTrabalho(() => atalhos.current), []);
+  const mudarAtalhos = useRef<((m: MudancaDosAtalhos) => void) | null>(null);
+  const ligarOsAtalhos = () => ligarOsAtalhosDoTrabalho(() => atalhos.current, edicao ? null : (m) => mudarAtalhos.current?.(m));
+  useState(ligarOsAtalhos);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(ligarOsAtalhos, []);
   /** As marcas do trabalho, como vão para o documento: as das obras e os atalhos das fórmulas. */
   const marcasDoTrabalho = (): Pick<Documento, "obrasSemCitacao" | "foraDaLista" | "obrasTravadasEm" | "atalhos"> => ({
     ...(atalhos.current.length ? { atalhos: [...atalhos.current] } : {}),
@@ -1165,6 +1168,7 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAb
     () => new ConfiguracaoDoTrabalho({ ler: () => lerConfiguracaoRef.current(), por: (e) => porConfiguracaoRef.current(e), historico: () => historicoDoEditorRef.current(), estilos: estilosEmbutidos }),
     [],
   );
+  mudarAtalhos.current = (m) => void configuracao.mudarOsAtalhos(m);
   const lerConfiguracaoRef = useRef(lerConfiguracao);
   lerConfiguracaoRef.current = lerConfiguracao;
   const porConfiguracaoRef = useRef(porConfiguracao);

@@ -2,7 +2,9 @@
 // o que fazer com um comando escrito inteiro (`\frac{`), para quem escreve em LaTeX não parar.
 
 import { CATALOGO, EFEITOS, FUNCOES_BRASILEIRAS, type GrupoDoCatalogo, type ItemDoCatalogo } from "./catalogo";
+import { amostraDoAtalho, type Atalho } from "./atalhos";
 import { comandosDoCodigo } from "./ida-e-volta";
+import { sinaisDoNome } from "./unidades";
 
 /** Um símbolo ou uma peça que se põe na fórmula. */
 export interface Achado {
@@ -207,6 +209,10 @@ export function usados(formulas: readonly string[], quantos = 16): Achado[] {
   return semRepetir([...vezes].sort((a, b) => b[1] - a[1]).map(([c]) => achado(c))).slice(0, quantos);
 }
 
+/** Os atalhos da pessoa, para o grupo de cima. Mudam com o trabalho: não entram nas listas que se guardam. */
+export const achadosDosAtalhos = (atalhos: readonly Atalho[]): Achado[] =>
+  atalhos.map((a) => ({ comando: `\\${a.nome}`, nome: a.nome, modelo: `\\${a.nome}${"{#?}".repeat(a.caixas ?? 0)}`, amostra: amostraDoAtalho(a, atalhos) }));
+
 interface Linha {
   achado: Achado;
   nome: string;
@@ -224,9 +230,9 @@ const efeitoAntigo = (comando: string) => porComando.get(comando)?.efeito.faz ==
 const comecaUmaPalavra = (texto: string, q: string) => texto.split(/[\s,.()-]+/).some((p) => p.startsWith(q)) || texto.startsWith(q);
 
 /** O que a busca acha, do mais parecido para o menos. Com `\` na frente, o comando; sem, o nome, as palavras e o comando. */
-export function procurar(escrito: string, quantos = 60): Achado[] {
+export function procurar(escrito: string, quantos = 60, atalhos: readonly Atalho[] = []): Achado[] {
   const q = escrito.trim();
-  if (q === "\\") return COMUNS.map(achado);
+  if (q === "\\") return [...achadosDosAtalhos(atalhos), ...COMUNS.map(achado)];
   const porBarra = q.startsWith("\\");
   const palavra = semAcento(porBarra ? q.slice(1) : q);
   if (!palavra) return [];
@@ -246,13 +252,15 @@ export function procurar(escrito: string, quantos = 60): Achado[] {
     else if (nome.startsWith(palavra)) menor(porBarra ? 6 : 1 + (nome.startsWith(`${palavra},`) || nome.startsWith(`${palavra} `) ? 0 : 0.5));
     // A primeira palavra de cada um é a que mais diz o que ele é.
     if (palavras.includes(palavra)) menor(porBarra ? 6 : palavras[0] === palavra ? 2.5 : 3);
-    else if (palavras.some((p) => comecaUmaPalavra(p, palavra))) menor(porBarra ? 7 : palavras[0].startsWith(palavra) ? 4.5 : 5);
+    else if (palavras.some((p) => comecaUmaPalavra(p, palavra))) menor(porBarra ? 7 : palavras[0].startsWith(palavra) ? (palavra.length > 2 ? 3.9 : 4.5) : 5);
     if (comecaUmaPalavra(nome, palavra)) menor(porBarra ? 7 : 4);
     if (nota < Infinity) notas.push({ a, nota, ordem });
   });
+  // Os da pessoa vêm primeiro.
+  const dela = achadosDosAtalhos(atalhos.filter((a) => (porBarra ? a.nome.startsWith(q.slice(1)) || a.nome.toLowerCase().startsWith(palavra) : a.nome.toLowerCase().includes(palavra))));
   // Os muitos nomes da mesma peça ("align", "alignat"…) são uma linha só: a primeira, ou a que se escreveu.
   const vistos = new Set<string>();
-  return notas
+  const doPrograma = notas
     .sort((x, y) => x.nota - y.nota || x.ordem - y.ordem)
     .filter(({ a }) => {
       if (a.comando !== q && vistos.has(a.nome)) return false;
@@ -261,6 +269,7 @@ export function procurar(escrito: string, quantos = 60): Achado[] {
     })
     .slice(0, quantos)
     .map((n) => n.a);
+  return [...dela, ...doPrograma];
 }
 
 /** O que fazer com o que se escreveu depois do `\`. */
@@ -268,6 +277,8 @@ export type OQueFazer =
   | { faz: "comando"; comando: string; modelo: string; depois: string }
   | { faz: "inserir"; modelo: string }
   | { faz: "colar"; codigo: string }
+  /** O nome de uma unidade (`\\kilo`), na caixa dela: entra em sinais. */
+  | { faz: "unidade"; sinais: string }
   | { faz: "linhaNova" }
   /** `\left\langle`, `\begin{pmatrix}`: o que abre, o que fecha e o sinal que veio depois. */
   | { faz: "abrir"; abre: string; fecha: string; depois: string }
@@ -280,7 +291,7 @@ const FECHA: Readonly<Record<string, string>> = { "\\langle": "\\rangle", "\\lfl
  * Quem escreve em LaTeX não para: com o comando completo, o espaço ou o sinal seguinte já o põe. Nulo: ainda falta escrever, ou o
  * comando não existe.
  */
-export function comandoCompleto(escrito: string): OQueFazer | null {
+export function comandoCompleto(escrito: string, atalhos: readonly Atalho[] = [], naUnidade = false): OQueFazer | null {
   if (!escrito.startsWith("\\") || escrito.length < 2) return null;
   if (escrito.startsWith("\\\\")) return { faz: "linhaNova" };
   // `\begin{pmatrix}` e `\end{pmatrix}`.
@@ -315,9 +326,13 @@ export function comandoCompleto(escrito: string): OQueFazer | null {
   const partes = /^(\\(?:[a-zA-Z]+|[^a-zA-Z]))(.*)$/s.exec(escrito);
   if (!partes) return null;
   const [, comando, depois] = partes;
-  if (!EFEITOS.has(comando) || (/[a-zA-Z]$/.test(comando) && !depois)) return null;
+  const unidade = naUnidade && depois ? sinaisDoNome(comando.slice(1)) : undefined;
+  if (unidade !== undefined) return { faz: "unidade", sinais: unidade + depois.trim() };
+  const atalho = atalhos.find((a) => `\\${a.nome}` === comando);
+  if ((!atalho && !EFEITOS.has(comando)) || (/[a-zA-Z]$/.test(comando) && !depois)) return null;
   // Um código inteiro, colado na busca.
   if (depois.length > 2 || /\\./.test(depois)) return { faz: "colar", codigo: escrito };
+  if (atalho) return { faz: "comando", comando, modelo: comando + "{#?}".repeat(atalho.caixas ?? 0), depois };
   const item = porComando.get(comando)!;
   // `\lim_{x\to0}`: quem escreve o índice faz a caixa dele.
   const modelo = /^[_^\\]/.test(depois) ? (item.modelo ?? comando).replace(/[_^]\{#\?\}$/, "") : (item.modelo ?? comando);

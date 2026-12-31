@@ -89,7 +89,7 @@ function comOsAtalhos(codigo: string, d: Disfarces): string {
     const pronto = m ? d.comCaixas(m, caixas.map(trocar)) : fechada(escrito, d);
     return faltam ? `{${pronto}}` : m ? pronto : `${pronto} `;
   });
-  return pronto.replaceAll(UM_TEXTO, () => textos.shift() ?? "");
+  return pronto.split(UM_TEXTO).reduce((tudo, p, k) => tudo + textos[k - 1] + p);
 }
 /** Guarda o lugar de um texto. Uma letra que ninguém digita. */
 const UM_TEXTO = "\ue005";

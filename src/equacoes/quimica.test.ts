@@ -1,6 +1,7 @@
 import { mhchemParser } from "mhchemparser";
 import { describe, expect, it } from "vitest";
 import { lerCodigo, type No } from "./ler";
+import { comAsChavesEmOrdem, reacoes } from "./quimica";
 import { codigoEmTexto } from "./texto";
 
 // A leitura da química (R27e-1), comparada com a do mhchem, o pacote do LaTeX que faz isto (a mhchemparser é dele, e só serve aqui
@@ -160,4 +161,25 @@ describe("a química em texto", () => {
     ["\\ce{Ag+ + Cl- -> AgCl v}", "Ag⁺ + Cl⁻ → AgCl ↓"],
     ["\\ce{CH2=CH2}", "CH₂=CH₂"],
   ])("%s", (codigo, texto) => expect(codigoEmTexto(codigo)).toBe(texto));
+});
+
+describe("a linha da química", () => {
+  it("acha o de dentro de cada reação, e não o que só se parece com uma", () => {
+    const de = (codigo: string) => reacoes(codigo).map((r) => codigo.slice(r.de, r.ate));
+    expect(de("K = \\ce{A ->[\\ce{X}] B} + \\ce {C} \\cel{D}")).toEqual(["A ->[\\ce{X}] B", "C"]);
+    expect(de("\\\\ce{A}")).toEqual([]);
+    expect(de("\\ce{A")).toEqual([]);
+  });
+
+  it.each([
+    ["H2O", "H2O", false],
+    ["A ->[\\ce{I-", "A ->[\\ce{I-}", true],
+    ["H2}", "H2\\}", false],
+    ["[\\{X\\}]", "[\\{X\\}]", false],
+    ["A\\", "A\\ ", false],
+    ["} {", "\\} {}", true],
+  ])("%s se guarda sem engolir o resto da fórmula", (escrito, codigo, falta) => {
+    expect(comAsChavesEmOrdem(escrito)).toEqual({ codigo, falta });
+    expect(reacoes(`\\ce{${codigo}}+y`)).toEqual([{ de: 4, ate: 4 + codigo.length }]);
+  });
 });
