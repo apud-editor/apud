@@ -25,8 +25,8 @@ import { Janelinha } from "../pecas/Janelinha";
 import type { Ancora } from "../pecas/useFlutuar";
 import { destacarNaTabela } from "./destaque-na-tabela";
 import { LarguraDaTabelaToda, LarguraDasColunas } from "./LarguraDaTabela";
-import { alinhamentoDasCelulas, alinharAsCelulas, bordaInferiorDasLinhas, celulasDaParte, porBordaInferior, selecaoNaTabela, type ParteDaTabela } from "./selecao-da-tabela";
-import { gradeDoBloco } from "./tabela";
+import { bordaInferiorDasLinhas, celulasDaParte, porBordaInferior, selecaoNaTabela, type ParteDaTabela } from "./selecao-da-tabela";
+import { alinhamentoDasCelulas, alinharAsCelulas, celulasDaVirgula, gradeDoBloco } from "./tabela";
 
 /** A largura da janelinha: cabe a escolha das quatro opções do alinhamento e os campos das larguras. */
 export const LARGURA_DAS_PROPRIEDADES = 340;
@@ -81,6 +81,8 @@ function AlinharAsCelulas({ editor, celulas, rotulo }: { editor: EditorTipTap; c
           { valor: "à esquerda", rotulo: "Esquerda" },
           { valor: "centralizado", rotulo: "Centro" },
           { valor: "à direita", rotulo: "Direita" },
+          // Só o cabeçalho escolhido: "Pela vírgula" não faria nada nele.
+          ...(celulasDaVirgula(editor.state, celulas).length ? [{ valor: "pela vírgula" as const, rotulo: "Pela vírgula" }] : []),
         ]}
         valor={agora === "misto" ? undefined : (agora ?? "modelo")}
         aoMudar={(v) => {

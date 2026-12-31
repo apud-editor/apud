@@ -690,6 +690,23 @@
 // exemplos da 64 em src/arquivos/exemplos/). Um Apud de antes recusa o arquivo
 // novo, com o aviso de sempre, em vez de mostrar os atalhos como código.
 //
+// Versão 66 (parte R27e-2): os números pela vírgula e a figura em PDF. O
+// alinhamento de uma célula da tabela ganha um quarto valor, "pela vírgula", só
+// nas células do corpo:
+//     "alinhamentos": [{ "linha": 1, "coluna": 2, "alinhamento": "pela vírgula" }]
+// A imagem de uma figura (ou de uma parte dela) pode ser um PDF, guardado
+// inteiro, como veio. "pagina" diz qual página aparece, e só existe quando não é
+// a primeira:
+//     { "id": "…", "formato": "pdf", "pagina": 3, "dados": "…",
+//       "largura": 244, "altura": 180 }
+// No PDF, "largura" e "altura" são as da página, em pontos (72 por polegada). A
+// página entra na conta do código: duas páginas do mesmo arquivo são duas
+// imagens. O desenho dela, para a tela e para o Word, nunca se guarda. Num
+// arquivo até a 65, o quarto alinhamento e a página estragam o arquivo. Não há
+// conversão, nem do documento nem da cópia do modelo, e as saídas são as mesmas,
+// fora a "Fonte" que ficava sozinha na página seguinte (os exemplos da 65 em
+// src/arquivos/exemplos/).
+//
 // Os arquivos das versões 1 a 4 são da versão de testes do Apud (a versão 1 do
 // programa) e não abrem mais (decisão do Francisco, 23/11/2026): são recusados
 // com uma mensagem clara e ficam como estão no disco. Arquivo de uma versão
@@ -833,7 +850,7 @@ import { fimDaAbertura } from "../documento/lista";
 import type { ModeloResolvido } from "../modelos/tipos";
 import { IDIOMAS_DO_APUD } from "../modelos/palavras-dos-idiomas";
 
-export const VERSAO_DO_ARQUIVO = 65;
+export const VERSAO_DO_ARQUIVO = 66;
 
 /** A primeira versão do arquivo na versão 2 do Apud. As anteriores são da versão de testes. */
 export const PRIMEIRA_VERSAO_DA_V2 = 5;
@@ -1216,7 +1233,7 @@ function conferirDocumento(v: unknown, modelo: ModeloResolvido): Documento | str
   const imagens: Imagem[] = [];
   const idsDasImagens = new Set<string>();
   for (const [i, im] of v.imagens.entries()) {
-    const imagem = conferirImagem(im);
+    const imagem = conferirImagem(im, v.versao);
     if (!imagem) return `a imagem ${i + 1} está estragada`;
     if (idsDasImagens.has(imagem.id)) return `a imagem ${i + 1} usa o mesmo código de outra (${imagem.id})`;
     idsDasImagens.add(imagem.id);
@@ -1493,6 +1510,8 @@ function conferirBloco(b: unknown, versao: number): Bloco | string | null {
       // Células juntadas, alinhamentos e fios das linhas (versão 11, etapa 3f); as larguras das colunas (versão 17, etapa 3l-1).
       const grade = lerGradeDoArquivo(b, linhas, cab);
       if (typeof grade === "string") return grade;
+      // "Pela vírgula" (versão 66, R27e-2).
+      if (versao < 66 && grade.alinhamentos?.some((a) => a.alinhamento === "pela vírgula")) return null;
       // O Quadro feito como tabela (versão 17, etapa 3l-1).
       if (b.especie !== undefined && !(ESPECIES_DA_TABELA as readonly unknown[]).includes(b.especie)) return `“${String(b.especie)}” não é uma espécie de tabela (só “quadro”)`;
       const especie = b.especie as EspecieDaTabela | undefined;
@@ -2290,11 +2309,13 @@ const BASE64 = /^[A-Za-z0-9+/]*={0,2}$/;
 const inteiroPositivo = (v: unknown): v is number => typeof v === "number" && Number.isInteger(v) && v > 0;
 
 /** Uma imagem: o código, o formato e o arquivo em base64. Campos desconhecidos são mantidos. */
-function conferirImagem(v: unknown): Imagem | null {
+function conferirImagem(v: unknown, versao: number): Imagem | null {
   if (!objeto(v) || !texto(v.id) || !v.id) return null;
   if (!(FORMATOS_DE_IMAGEM as readonly unknown[]).includes(v.formato)) return null;
   if (!texto(v.dados) || v.dados.length % 4 !== 0 || !BASE64.test(v.dados)) return null;
   if (!opcional(v.largura, inteiroPositivo) || !opcional(v.altura, inteiroPositivo) || !opcional(v.nome, texto)) return null;
+  // A página do PDF (versão 66, R27e-2): só quando não é a primeira.
+  if (v.pagina !== undefined && !(versao >= 66 && v.formato === "pdf" && inteiroPositivo(v.pagina) && v.pagina > 1)) return null;
   return structuredClone(v) as unknown as Imagem;
 }
 

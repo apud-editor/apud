@@ -80,6 +80,7 @@ const ICONE_DA_CELULA: Record<AlinhamentoDaCelula, NomeDeIcone> = {
   "à esquerda": "alinhar-esquerda",
   centralizado: "alinhar-centro",
   "à direita": "alinhar-direita",
+  "pela vírgula": "alinhar-pela-virgula",
 };
 
 /** O ícone do valor que vale para o bloco (o alinhamento do texto, a posição do título e da figura). */
@@ -314,6 +315,7 @@ export default function BarraDeFerramentas({ editor, janela, aoInserir, aoInseri
                   ["esq", "À esquerda", "à esquerda"],
                   ["cen", "Ao centro", "centralizado"],
                   ["dir", "À direita", "à direita"],
+                  ["vir", "Pela vírgula", "pela vírgula"],
                 ] as const
               ).map<ItemDoMenu>(([id, rotulo, a]) => ({
                 tipo: "item",

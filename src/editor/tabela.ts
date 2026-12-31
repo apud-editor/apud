@@ -214,26 +214,50 @@ export function separarCelula(state: EditorState): Transaction | null {
 // ---------------------------------------------------------------------------
 // Alinhar
 
-/**
- * O alinhamento das células da seleção: o valor, se é o mesmo em todas
- * (null = nenhum escolhido: vale o do modelo), ou "misto" se diferem.
- */
-export function alinhamentoDaSelecao(state: EditorState): AlinhamentoDaCelula | null | "misto" {
-  const celulas = celulasDaSelecao(state);
-  if (!celulas.length) return null;
-  const valores = new Set(celulas.map((c) => ((c.no.attrs.alinhamento as string | null) || null) as AlinhamentoDaCelula | null));
-  return valores.size === 1 ? [...valores][0] : "misto";
+/** Se a célula é do cabeçalho: das primeiras linhas, as que só têm células de cabeçalho. */
+function noCabecalho(state: EditorState, pos: number): boolean {
+  const $pos = state.doc.resolve(pos);
+  return $pos.depth > 0 && $pos.node(-1).type.name === "table" && $pos.index(-1) < linhasDeCabecalho($pos.node(-1));
 }
 
-/** Escreve o alinhamento em todas as células da seleção (ou na do cursor); null tira (volta ao do modelo). */
-export function alinharCelulas(state: EditorState, alinhamento: AlinhamentoDaCelula | null): Transaction | null {
+/**
+ * As células em que "Pela vírgula" vale, das que estão escolhidas (R27e-2): as do corpo. O cabeçalho continua como estava, também
+ * quando a pessoa seleciona a coluna inteira e ele é um número ("2024").
+ */
+export const celulasDaVirgula = (state: EditorState, celulas: readonly number[]): number[] => celulas.filter((p) => !noCabecalho(state, p));
+
+/**
+ * O alinhamento destas células (onde cada uma começa): o valor, se é o mesmo em todas (null = nenhum escolhido: vale o do modelo),
+ * ou "misto" se diferem. Com o corpo todo "Pela vírgula", o cabeçalho, que não o leva, não conta.
+ */
+export function alinhamentoDasCelulas(state: EditorState, celulas: readonly number[]): AlinhamentoDaCelula | null | "misto" {
+  const valoresDe = (quais: readonly number[]) => new Set(quais.map((p) => ((state.doc.nodeAt(p)?.attrs.alinhamento as string | null) || null) as AlinhamentoDaCelula | null));
+  const valores = valoresDe(celulas);
+  if (valores.size > 1 && valores.has("pela vírgula")) {
+    const doCorpo = valoresDe(celulasDaVirgula(state, celulas));
+    if (doCorpo.size === 1 && doCorpo.has("pela vírgula")) return "pela vírgula";
+  }
+  return valores.size === 0 ? null : valores.size === 1 ? [...valores][0] : "misto";
+}
+
+/** Escreve o alinhamento nestas células; null tira (volta ao do modelo). Sem o que mudar, null. */
+export function alinharAsCelulas(state: EditorState, celulas: readonly number[], alinhamento: AlinhamentoDaCelula | null): Transaction | null {
   if (alinhamento !== null && !(ALINHAMENTOS_DA_CELULA as readonly string[]).includes(alinhamento)) return null;
-  const celulas = celulasDaSelecao(state);
-  if (!celulas.length) return null;
+  const quais = alinhamento === "pela vírgula" ? celulasDaVirgula(state, celulas) : celulas;
+  if (!quais.length) return null;
   const tr = state.tr;
-  for (const { pos, no } of celulas) tr.setNodeMarkup(pos, undefined, { ...no.attrs, alinhamento });
+  for (const p of quais) {
+    const no = state.doc.nodeAt(p);
+    if (no) tr.setNodeMarkup(p, undefined, { ...no.attrs, alinhamento });
+  }
   return tr;
 }
+
+/** O alinhamento das células da seleção (ou da do cursor). */
+export const alinhamentoDaSelecao = (state: EditorState): AlinhamentoDaCelula | null | "misto" => alinhamentoDasCelulas(state, celulasDaSelecao(state).map((c) => c.pos));
+
+/** Escreve o alinhamento em todas as células da seleção (ou na do cursor); null tira (volta ao do modelo). */
+export const alinharCelulas = (state: EditorState, alinhamento: AlinhamentoDaCelula | null): Transaction | null => alinharAsCelulas(state, celulasDaSelecao(state).map((c) => c.pos), alinhamento);
 
 // ---------------------------------------------------------------------------
 // Fio embaixo

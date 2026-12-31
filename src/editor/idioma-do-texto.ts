@@ -21,6 +21,12 @@ export function mudarIdiomaDoTexto(codigo: string | undefined): void {
   for (const f of ouvintes) f(lang);
 }
 
+/** Chama `f` quando o idioma do trabalho muda; devolve o que desfaz. */
+export function aoMudarOIdiomaDoTexto(f: () => void): () => void {
+  ouvintes.add(f);
+  return () => void ouvintes.delete(f);
+}
+
 /** O elemento passa a seguir o idioma do trabalho; devolve o que desfaz. */
 export function seguirIdiomaDoTexto(el: HTMLElement): () => void {
   const mudar = (lang: string) => el.setAttribute("lang", lang);

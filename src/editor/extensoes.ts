@@ -71,6 +71,7 @@ import type { Conferencia } from "../trazer/texto/tradutor";
 import { nosDaFase3, type ControlesDosNos } from "./nos";
 import { nosDaEpigrafe } from "./epigrafe";
 import { DestaqueNaTabela } from "./destaque-na-tabela";
+import { VirgulaNaTela } from "./virgula-na-tela";
 import { EntrarNasReferencias } from "./entrar-nas-referencias";
 import { DICA_DO_CONVITE, dicaDoParagrafoVazio, EspacoEntreBlocos, novoParagrafoNoMesmoBloco, sairParaOProximo, TecladoDaCitacao } from "./fluidez";
 import { DesenhoDaFolhaDeitada } from "./folha-deitada";
@@ -1146,6 +1147,7 @@ export function extensoesDoApud(
     referenciaCruzadaRapida(listaDaReferencia, titulos),
     CelulaDoCursor,
     DestaqueNaTabela,
+    VirgulaNaTela,
     EntrarNasReferencias,
   ];
 }

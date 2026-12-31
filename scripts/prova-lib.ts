@@ -428,7 +428,7 @@ function tamanhoEscrito(argumento: string | undefined): TamanhoDoEspaco {
  * A grade de uma tabela na forma curta: | a | b | ; | c | d |, uma linha por
  * ";". Desde a 3f, dentro da célula: {2 colunas} e {3 linhas} (a célula junta
  * as de lado e as de baixo, que se escrevem vazias), {à direita} e
- * {centralizado} (o alinhamento só dela); {fio embaixo} depois da linha põe um
+ * {centralizado} e {pela vírgula} (o alinhamento só dela); {fio embaixo} depois da linha põe um
  * fio embaixo dela. **negrito** e *itálico* valem dentro da célula.
  */
 export function gradeDaFormaCurta(dados: string, cabecalho = 1, celula: (texto: string) => Trecho[] = textoComMarcas): GradeDaTabela {
@@ -450,7 +450,7 @@ export function gradeDaFormaCurta(dados: string, cabecalho = 1, celula: (texto: 
           if (m[2] === "colunas") colunas = Number(m[1]);
           else quantas = Number(m[1]);
         }
-        const alinhamento = resto.match(/\{(à direita|centralizado|à esquerda)\}/)?.[1] as AlinhamentoDaCelula | undefined;
+        const alinhamento = resto.match(/\{(à direita|centralizado|à esquerda|pela vírgula)\}/)?.[1] as AlinhamentoDaCelula | undefined;
         resto = resto.replace(/\{[^}]*\}/g, "").trim();
         if (colunas * quantas > 1) juncoes.push({ linha: i, coluna: k, linhas: quantas, colunas });
         if (alinhamento) alinhamentos.push({ linha: i, coluna: k, alinhamento });

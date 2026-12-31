@@ -267,6 +267,26 @@
 .texto .tabela th[data-alinhamento="à direita"] {
   text-align: right;
 }
+/* "Pela vírgula" (R27e-2): a célula é o centro da coluna, e o recuo dos dois lados põe as vírgulas uma embaixo da outra
+   (virgula-na-tela.ts). O conjunto cabe na coluna: a linha não quebra enquanto se escreve e a medida se refaz. */
+.texto .tabela td[data-alinhamento="pela vírgula"],
+.texto .tabela th[data-alinhamento="pela vírgula"] {
+  text-align: center;
+}
+.texto .tabela .na-virgula > p {
+  padding-left: var(--antes-da-virgula);
+  padding-right: var(--depois-da-virgula);
+  white-space: nowrap;
+}
+/* A régua que mede metade de uma fórmula, fora da vista. */
+.regua-da-virgula {
+  position: absolute;
+  top: 0;
+  left: 0;
+  visibility: hidden;
+  white-space: nowrap;
+  pointer-events: none;
+}
 /* A célula do cursor: o contorno interno de 2 px em tinta (enquanto o texto tem o foco). */
 .texto.ProseMirror-focused .tabela .celula-do-cursor {
   outline: 2px solid var(--texto);

@@ -33,7 +33,7 @@ describe("o alinhamento das células no texto", () => {
   afterEach(() => editor?.destroy());
 
   it("o estilo alinha cada célula como foi escolhido, no cabeçalho e no corpo", () => {
-    expect(ALINHAMENTOS_DA_CELULA.map(alinhamentoNoEstilo)).toEqual(["left", "center", "right"]);
+    expect(ALINHAMENTOS_DA_CELULA.map(alinhamentoNoEstilo)).toEqual(["left", "center", "right", "center"]);
   });
 
   it("a célula leva o alinhamento escolhido; a do modelo, nenhum", () => {
