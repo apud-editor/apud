@@ -420,6 +420,10 @@ A etapa 7 não mudou código: entregou a lista dos problemas, com a prioridade. 
   - **colar num passo várias linhas de fora, sem fórmula,** traz só o texto: o itálico e os links se perdem, e uma tabela vira um passo por célula. Com fórmula, vem tudo (`colarNoAlgoritmo`, `src/editor/colar.ts`);
   - **no Markdown,** quem abre o arquivo refaz os números das linhas que vêm depois de um trecho recuado, e a referência no texto pode não bater. O Markdown não tem outro jeito de numerar com níveis;
   - **não entraram, por decisão do prompt:** o fluxograma (entra como figura) e transformar pseudocódigo em código.
+- **A R27e-1 deixou:**
+  - **na Abertura, desfazer depois de mudar um atalho** pode devolver a fórmula por extenso em vez do nome, ou o contrário (achado da revisão). O desenho na página é o mesmo; a Abertura tem um desfazer só dela;
+  - **`\implies` sai com menos espaço dos lados** do que no LaTeX, que põe um espaço a mais em cada lado. É da R27a-1;
+  - **um atalho que usa a mesma caixa duas vezes** se edita pelo código, e não em caixas.
 - **A prova do pop-up "Anotar lendo" no Windows falhou uma vez** (na R27b, em 30/12/2026) e passou na segunda, com o mesmo programa: em 1 de 6, ao soltar a pastilha, um quadro da tela saiu sem ela. É de antes da R27b. A causa provável, não provada: em `src-tauri/src/recorte.rs` (`andar`), o lugar e o recorte da janela são dois pedidos separados ao Windows. Se falhar de novo, anote aqui quando e como.
 
 ## A conferir no Windows pelo Francisco
@@ -745,3 +749,7 @@ O que só dá para testar no instalador. **Se você já conferiu algum, diga, e 
     2. As fórmulas estão no meio das linhas, e os números, à esquerda, em cinza, na altura do texto?
     3. Pôr uma linha no meio, Ctrl+A e F9: os números e "linha 6 do Algoritmo 1" acompanham?
     4. No Apud, sem ajuda: escrever um algoritmo de cinco linhas. O Enter e o Tab fizeram o que você esperava?
+98. **As unidades, a química e os atalhos (R27e-1)** (`documentos/estado/R27e-1.md`). O Claude faz no seu computador, junto com os outros, quando você pedir, com os .docx de prova:
+    1. No Word, as reações abrem como equação, com o texto em cima e embaixo da seta no lugar?
+    2. As medidas estão em letra reta, com o espaço entre o número e a unidade, sem quebrar no fim da linha?
+    3. No Apud, sem ajuda: escrever uma medida e uma reação, e criar um atalho. O que não ficou claro?
