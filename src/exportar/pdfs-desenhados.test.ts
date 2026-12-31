@@ -184,3 +184,27 @@ it("o mesmo PDF numa folha inteira e numa figura se desenha na largura da folha"
   await comOsPdfsDesenhados({ ...doc, blocos: [...doc.blocos, { tipo: "figura", imagem: "ficha", largura: 20, titulo: [{ texto: "A ficha" }], fonte: [] } as Bloco] }, abnt.modelo, espiao);
   expect(pedidas).toEqual([2480]);
 });
+
+it("o link, o comando e o anexo que vêm dentro do PDF de uma figura não passam para o PDF do trabalho, e o texto dela, sim", async () => {
+  const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs");
+  const abrir = (dados: Uint8Array) => pdfjs.getDocument({ data: dados, verbosity: 0 }).promise;
+  const imagem = figuraDeProva("com-link", "quatro-paginas.pdf", 245, 173, 4);
+  const deFora = await abrir(deBase64(imagem.dados));
+  // O arquivo os tem mesmo: sem isto, o teste não provaria nada.
+  expect((await (await deFora.getPage(4)).getAnnotations()).length).toBeGreaterThan(0);
+  expect(await deFora.getAttachments()).not.toBeNull();
+  const prova = trabalhoDeTabelas(abnt, "do LaTeX", [{ tipo: "figura", imagem: "com-link", titulo: [{ texto: "O ajuste" }], fonte: [], fontePropria: true } as Figura]);
+  const doc = { ...prova, imagens: [imagem] };
+  const compilador = criarCompiladorDeTeste();
+  mapearImagens(compilador, doc, process.cwd(), abnt.modelo);
+  const pdf = await abrir(new Uint8Array(compilador.pdf({ mainFileContent: documentoParaTypstComLista(doc, abnt.modelo, { titulo: "Prova" }) })));
+  expect(await pdf.getAttachments()).toBeNull();
+  expect(await pdf.getJSActions()).toBeNull();
+  const textos: string[] = [];
+  for (let n = 1; n <= pdf.numPages; n++) {
+    const pagina = await pdf.getPage(n);
+    expect((await pagina.getAnnotations()).filter((a: { url?: string }) => a.url)).toEqual([]);
+    textos.push(...(await pagina.getTextContent()).items.map((i) => ("str" in i ? i.str : "")));
+  }
+  expect(textos.join(" ")).toContain("min");
+});

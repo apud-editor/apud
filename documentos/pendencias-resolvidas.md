@@ -976,3 +976,8 @@ A R20a, a R20b e a R20c ele deu por certas no uso. A pinça do touchpad não faz
 ## Resolvido na R27b (30/12/2026)
 - **A equação do Markdown (`$…$`, `$$…$$`) não vinha** (item 4 do 16, trazer de outros programas): agora entra como equação, e também a do Word, a do LibreOffice e a das páginas da internet (`documentos/estado/R27b.md`).
 - **No Word, a equação saía como o código LaTeX** (da R27a-1): agora é a equação do próprio Word.
+
+## Resolvido na R27e-2 (31/12/2026)
+- **A linha com uma fórmula alta** (da R27a-1): no PDF, os textos das células ficam na mesma altura (`documentos/estado/R27e-2.md`). No Word, continuam no alto.
+- **A fórmula curta que quebrava no "×" numa coluna estreita** (da R27c): com o alinhamento "Pela vírgula", não quebra. Nos outros continua como antes, para as tabelas de hoje não mudarem.
+- **A "Fonte" de uma tabela sozinha no alto da coluna seguinte** (da R27d-2): a última linha da tabela desce com ela.

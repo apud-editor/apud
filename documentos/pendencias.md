@@ -388,7 +388,6 @@ A etapa 7 não mudou código: entregou a lista dos problemas, com a prioridade. 
   - **num trabalho em inglês, a tela diz "Figura 1.1" e o PDF e o Word dizem "Figure 1.1".** É de antes desta parte, em qualquer figura, tabela e referência: o editor usa o modelo sem a tradução (`titulos.modelo`, `src/editor/titulos.ts`);
   - **um parágrafo que começa com "(a) " ou "a) " no Markdown** é lido pelo Pandoc como item de lista (`linhaSegura`, `src/markdown/inline.ts`). As letras das partes já saem protegidas; o texto comum ficou como estava, porque mudaria o Markdown dos trabalhos de hoje.
 - **A R27a-1 deixou:**
-  - **para a R27e (tabelas):** numa linha de tabela, a célula com uma fórmula alta desce em relação às vizinhas: o motor alinha as células pelo alto, e o LaTeX, pela linha do texto;
   - **comandos que o leitor recusa, com aviso:** `\over`, `\choose`, `\smash`, `\varlimsup`, `\textcolor`, `\hskip`, os do pacote physics (`\ket`, `\dv`) e o `@{}` nas colunas de `array`. Cada um entra no catálogo (`src/equacoes/catalogo.ts`) quando fizer falta;
   - **a regra antiga "equações, numeração"** continua na ABNT, sem efeito: o que vale são "forma do número" e "lado do número". Sai quando o esquema da ABNT for revisto (`src/perfis/esquema-abnt.ts`);
   - **se o motor do PDF cair bem na hora em que as letras das equações entram,** a montagem seguinte pode não esperar por elas (`aoTrocarAsLetras`, `src/conversor/motor.ts`). A revisão levantou a dúvida; não aconteceu em nenhum teste.
@@ -405,7 +404,6 @@ A etapa 7 não mudou código: entregou a lista dos problemas, com a prioridade. 
   - **duas listas encostadas dentro do mesmo enunciado** voltam do .docx como uma só (achado da revisão; não se sabe se já era assim fora dele);
   - **Backspace ou Delete ao lado de uma tabela** deu "Position NaN" no `prosemirror-tables`, só no jsdom (o navegador de mentira dos testes) e sem passar pelo código da R27c. Falta ver num Chrome;
   - **`scripts/medir-areas-de-clique.mjs`** não acha mais "Sobre o Apud" na tela de Trabalhos: a linha do roteiro precisa do nome de hoje;
-  - **para a R27e (tabelas):** uma fórmula curta numa célula ("2,61 × 10⁻¹") quebra no "×" quando a coluna é estreita; o LaTeX alarga a coluna. Aparece na tabela de `testes/equacoes/prova-2-matematica.tex`;
   - **no Markdown, a lista em (i), (ii), (iii) sai como 1., 2., 3.,** como já saía a de letras, e a referência continua dizendo "item (iii)". O Markdown comum não tem outro marcador;
   - **não entraram, por decisão do prompt:** a lista de teoremas na Abertura, repetir um teorema com o mesmo número e os diagramas comutativos.
 - **A R27d-1 deixou:**
@@ -415,7 +413,6 @@ A etapa 7 não mudou código: entregou a lista dos problemas, com a prioridade. 
   - **com o trabalho inteiro selecionado (Ctrl+A), Alt+↓ dá um erro interno** e não move nada (`src/editor/mover.ts`, perto da linha 152). É de antes da R27d-1;
   - **não entraram, por decisão do prompt:** rodar o código, abrir um .py como trabalho e o pseudocódigo (R27d-2).
 - **A R27d-2 deixou:**
-  - **para a R27e (tabelas):** em duas colunas, a "Fonte" de uma tabela que acaba no pé da coluna pode ficar sozinha no alto da seguinte. É de antes da R27d-1; aparece na segunda prova de `scripts/prova-de-codigo.ts`, Tabela 1;
   - **a dica do código vazio não aparece** ("Cole ou escreva o código. Ctrl+Enter sai dele", da R27d-1): o `Placeholder` do TipTap só olha os blocos de fora, e o programa fica dentro do cartão. O algoritmo desenha a dele em `src/editor/algoritmo-desenho.ts`; basta fazer igual;
   - **colar num passo várias linhas de fora, sem fórmula,** traz só o texto: o itálico e os links se perdem, e uma tabela vira um passo por célula. Com fórmula, vem tudo (`colarNoAlgoritmo`, `src/editor/colar.ts`);
   - **no Markdown,** quem abre o arquivo refaz os números das linhas que vêm depois de um trecho recuado, e a referência no texto pode não bater. O Markdown não tem outro jeito de numerar com níveis;
@@ -424,6 +421,10 @@ A etapa 7 não mudou código: entregou a lista dos problemas, com a prioridade. 
   - **na Abertura, desfazer depois de mudar um atalho** pode devolver a fórmula por extenso em vez do nome, ou o contrário (achado da revisão). O desenho na página é o mesmo; a Abertura tem um desfazer só dela;
   - **`\implies` sai com menos espaço dos lados** do que no LaTeX, que põe um espaço a mais em cada lado. É da R27a-1;
   - **um atalho que usa a mesma caixa duas vezes** se edita pelo código, e não em caixas.
+- **A R27e-2 deixou:**
+  - **no Word, a linha com uma fórmula alta** continua com os textos no alto da célula, por decisão do prompt. No PDF, ficam na mesma altura;
+  - **ao trazer um Markdown,** o tamanho escrito numa imagem (`{width=50%}`, do Pandoc) entra como texto. É de antes desta parte (`src/trazer/texto/markdown.ts`);
+  - **"Colar" pelo menu Editar** não cola um arquivo; o Ctrl+V, sim.
 - **A prova do pop-up "Anotar lendo" no Windows falhou uma vez** (na R27b, em 30/12/2026) e passou na segunda, com o mesmo programa: em 1 de 6, ao soltar a pastilha, um quadro da tela saiu sem ela. É de antes da R27b. A causa provável, não provada: em `src-tauri/src/recorte.rs` (`andar`), o lugar e o recorte da janela são dois pedidos separados ao Windows. Se falhar de novo, anote aqui quando e como.
 
 ## A conferir no Windows pelo Francisco
@@ -753,3 +754,6 @@ O que só dá para testar no instalador. **Se você já conferiu algum, diga, e 
     1. No Word, as reações abrem como equação, com o texto em cima e embaixo da seta no lugar?
     2. As medidas estão em letra reta, com o espaço entre o número e a unidade, sem quebrar no fim da linha?
     3. No Apud, sem ajuda: escrever uma medida e uma reação, e criar um atalho. O que não ficou claro?
+99. **As tabelas de números e as figuras (R27e-2)** (`documentos/estado/R27e-2.md`). O Claude faz no seu computador, junto com os outros, quando você pedir, com os .docx de prova:
+    1. No Word em português, as vírgulas ficam uma embaixo da outra, também em "3.168,2" e em "× 10⁻¹"?
+    2. O gráfico em PDF e a figura em SVG aparecem, nítidos?
