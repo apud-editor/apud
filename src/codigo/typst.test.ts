@@ -47,6 +47,22 @@ describe("o que se copia do PDF", () => {
   });
 });
 
+describe("a linha que quebra num hífen", () => {
+  // Em português, o Typst repete no começo da linha o hífen em que a anterior acabou: num comando, seria outro comando.
+  const semEspacos = (s: string) => s.replace(/[\s\u00a0↪]/g, "");
+
+  it("no meio da frase, o comando não ganha um hífen", async () => {
+    const texto = semEspacos(await copiado(Array.from({ length: 24 }, (_, k) => p(`Para instalar as dependências, use o comando ${"m".repeat(k)} \`npm install --save-dev --no-audit\` (${k}).`))));
+    for (let k = 0; k < 24; k++) expect(texto).toContain(`${"m".repeat(k)}npminstall--save-dev--no-audit(${k})`);
+  });
+
+  it("no código, os espaços do fim da linha não a partem de novo", async () => {
+    const linhas = Array.from({ length: 24 }, (_, k) => `total = soma(${"x".repeat(k)}, primeira_parcela, segunda_parcela) - taxa-extra  # desconta a taxa do mes de janeiro`);
+    const texto = semEspacos(await copiado([codigo(linhas.join("\n"), "T", { linguagem: "python" })]));
+    for (const l of linhas) expect(texto).toContain(semEspacos(l));
+  });
+});
+
 describe("as páginas", () => {
   it("o título nunca fica sozinho, e nenhuma página fica com uma linha só", () => {
     const programa = "a = 1\nb = 2\nc = 3\nd = 4\ne = 5\nf = 6";
@@ -85,6 +101,22 @@ describe("as páginas", () => {
     pdfDe(typst);
     expect(montado).toBeLessThan(3000);
     expect(Date.now() - antes).toBeLessThan(20000);
+  });
+});
+
+describe("em duas colunas", () => {
+  const linhas = (n: number) => Array.from({ length: n }, (_, k) => `linha_${k + 1} = ${k + 1}`);
+  const emDuas = async (n: number) => comoSeCopia(pdfDe(typstDe([p("Antes."), codigo(linhas(n).join("\n"), "Largo", { duasColunas: true, linguagem: "python" }), p("Depois.")], [["pagina", "colunas", "duas"]])));
+
+  it("o que ocupa as duas e não cabe numa página fica na coluna e continua nas seguintes, sem perder linha", async () => {
+    for (const n of [20, 45, 60, 150]) {
+      const paginas = (await emDuas(n)).map((f) => f.split("\n").map((l) => l.trim()).filter((l) => l.startsWith("linha_")));
+      expect(paginas.flat(), `${n} linhas`).toEqual(linhas(n));
+      // Numa coluna cabem umas 57 linhas; o que passa do pé da página continua no arquivo, mas ninguém o vê.
+      for (const daFolha of paginas) expect(daFolha.length, `${n} linhas`).toBeLessThanOrEqual(2 * 57);
+      if (n === 60) expect(typstDe([codigo(linhas(n).join("\n"), "Largo", { duasColunas: true })], [["pagina", "colunas", "duas"]])).not.toContain(`scope: "parent"`);
+      if (n === 20) expect(typstDe([codigo(linhas(n).join("\n"), "Largo", { duasColunas: true })], [["pagina", "colunas", "duas"]])).toContain(`scope: "parent"`);
+    }
   });
 });
 

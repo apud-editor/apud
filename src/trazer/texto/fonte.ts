@@ -69,8 +69,15 @@ interface Cerca {
   recuo: number;
 }
 
-/** Um trecho entre crases: fecha com o mesmo número delas, e pode ter outras dentro e passar de linha. */
-const ENTRE_CRASES = /(?<![`\\])(`+)(?!`)(?:[^`\n]|\n(?![ \t>]*\n)|(?!(?<!`)\1(?!`))`)+?(?<!`)\1(?!`)/g;
+/** Um trecho entre crases: fecha com o mesmo número delas, e pode ter outras dentro e passar de linha. Uma crase escrita com a barra e
+ *  as que não fecham também são achadas, para a seguinte não ser lida como a primeira; só o trecho inteiro tem o grupo. */
+const ENTRE_CRASES = /\\[\\`]|(`+)(?!`)(?:[^`\n]|\n(?![ \t>]*\n)|(?!(?<!`)\1(?!`))`)+?(?<!`)\1(?!`)|`+/g;
+
+/** Onde quatro espaços depois de uma linha em branco são do recuo, e não de um código: um item de lista e uma nota de rodapé. */
+const COM_RECUO_PROPRIO = /^ {0,3}(?:(?:[-*+]|\d{1,9}[.)])[ \t]|\[\^[^\]\s]+\]:)/;
+/** O que começa um bloco novo mesmo encostado na linha de cima; qualquer outra linha continua o parágrafo dela. */
+const COMECA_BLOCO = /^ {0,3}(?:#{1,6}(?:[ \t]|$)|>)/;
+const RISCO = /^ {0,3}([-*_])[ \t]*(?:\1[ \t]*){2,}$/;
 
 /** Aplica `f` ao texto que está fora dos blocos de código e dos trechos de código entre crases. */
 export function foraDoCodigo(texto: string, f: (trecho: string) => string): string {
@@ -78,7 +85,7 @@ export function foraDoCodigo(texto: string, f: (trecho: string) => string): stri
   const saida: string[] = [];
   let pedaco: string[] = [];
   let cerca: Cerca | null = null;
-  /** O texto de antes da linha acabou num item de lista: quatro espaços ali são do item, e não de um código. */
+  /** O texto de antes da linha acabou num item de lista ou numa nota: quatro espaços ali são deles, e não de um código. */
   let naLista = false;
   let depoisDaVazia = true;
   const despejar = () => {
@@ -92,6 +99,7 @@ export function foraDoCodigo(texto: string, f: (trecho: string) => string): stri
     let pronto = "";
     let desde = 0;
     for (const m of t.matchAll(ENTRE_CRASES)) {
+      if (!m[1]) continue;
       pronto += f(t.slice(desde, m.index)) + m[0];
       desde = m.index + m[0].length;
     }
@@ -100,6 +108,7 @@ export function foraDoCodigo(texto: string, f: (trecho: string) => string): stri
   for (const linha of linhas) {
     // A cerca aberta numa citação ou num item acaba com eles, mesmo sem a de fechar.
     if (cerca && linha.trim() && ((cerca.naCitacao && !/^[ \t]*>/.test(linha)) || /^[ \t]*/.exec(linha)![0].replace(/\t/g, "    ").length < cerca.recuo)) cerca = null;
+    const naCerca = !!cerca;
     const abre: RegExpExecArray | null = !cerca ? /^((?:[ \t>]|[-*+][ \t]|\d{1,9}[.)][ \t])*)(`{3,}(?!.*`)|~{3,})/.exec(linha) : null;
     if (abre) {
       despejar();
@@ -117,8 +126,12 @@ export function foraDoCodigo(texto: string, f: (trecho: string) => string): stri
       saida.push(linha);
       continue;
     } else pedaco.push(linha);
+    const encostada = !depoisDaVazia;
     depoisDaVazia = !linha.trim();
-    if (!depoisDaVazia && !/^[ \t]/.test(linha)) naLista = /^(?:[-*+]|\d{1,9}[.)])[ \t]/.test(linha);
+    if (depoisDaVazia || naCerca) continue;
+    if (RISCO.test(linha)) naLista = false;
+    else if (COM_RECUO_PROPRIO.test(linha)) naLista = true;
+    else if (!/^[ \t]/.test(linha) && (!encostada || abre || COMECA_BLOCO.test(linha))) naLista = false;
   }
   despejar();
   return saida.join("\n");

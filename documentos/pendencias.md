@@ -411,6 +411,8 @@ A etapa 7 não mudou código: entregou a lista dos problemas, com a prioridade. 
 - **A R27d-1 deixou:**
   - **escrever num código de 2.000 linhas** leva perto de um décimo de segundo por letra no computador dos testes, quase tudo dentro do ProseMirror (ele percorre as marcas do bloco inteiro a cada letra). Só vale mexer se alguém sentir;
   - **com o cartão do código inteiro selecionado** (e não o texto dele), os botões do negrito e das listas aparecem acesos na barra, sem fazer nada, como numa figura;
+  - **escrever um trecho com uma crase dentro** (duas crases de cada lado) não liga o código na frase; o Ctrl+E faz;
+  - **com o trabalho inteiro selecionado (Ctrl+A), Alt+↓ dá um erro interno** e não move nada (`src/editor/mover.ts`, perto da linha 152). É de antes da R27d-1;
   - **não entraram, por decisão do prompt:** rodar o código, abrir um .py como trabalho e o pseudocódigo (R27d-2).
 - **A prova do pop-up "Anotar lendo" no Windows falhou uma vez** (na R27b, em 30/12/2026) e passou na segunda, com o mesmo programa: em 1 de 6, ao soltar a pastilha, um quadro da tela saiu sem ela. É de antes da R27b. A causa provável, não provada: em `src-tauri/src/recorte.rs` (`andar`), o lugar e o recorte da janela são dois pedidos separados ao Windows. Se falhar de novo, anote aqui quando e como.
 

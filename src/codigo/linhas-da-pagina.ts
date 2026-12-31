@@ -47,6 +47,8 @@ export interface LinhaNaPagina {
   partes: PedacoDoCodigo[][];
   /** O recuo da continuação, em vezes o tamanho da letra. */
   recuo: number;
+  /** Quanto os espaços do fim de cada parte passam da margem, em vezes o tamanho da letra. */
+  sobras?: number[];
 }
 
 /** O lugar do "↪", antes da continuação, em vezes o tamanho da letra. */
@@ -70,6 +72,7 @@ export function repartirLinha(linha: PedacoDoCodigo[], largura: number, latinMod
   recuo = Math.min(recuo, largura / 2);
   const comeco = sinais.findIndex((s) => s.c !== " ");
   const partes: PedacoDoCodigo[][] = [];
+  const sobras: number[] = [];
   let i = 0;
   while (i < sinais.length) {
     const cabe = partes.length ? largura - recuo - LARGURA_DA_SETA : largura;
@@ -91,7 +94,8 @@ export function repartirLinha(linha: PedacoDoCodigo[], largura: number, latinMod
       else parte.push({ texto: s.c, ...(s.tipo ? { tipo: s.tipo } : {}) });
     }
     partes.push(parte);
+    sobras.push(Math.max(0, sinais.slice(i, fim).reduce((n, s) => n + s.largura, 0) - cabe));
     i = fim;
   }
-  return { partes, recuo };
+  return { partes, recuo, sobras };
 }

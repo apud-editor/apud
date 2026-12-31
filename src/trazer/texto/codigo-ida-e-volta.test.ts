@@ -2,6 +2,7 @@
 // O código de programação que vem de fora (R27d-1): o do .docx e o do Markdown que o programa escreve, sem mudar um caractere; o de um
 // Markdown qualquer, também dentro de listas e de citações; e o de uma página, com a linguagem que a classe diz.
 
+import { strFromU8, strToU8, unzipSync, zipSync } from "fflate";
 import { describe, expect, it } from "vitest";
 import "../../codigo/gramaticas";
 import { codigo, COMENTARIO_LONGO, CONSULTA, ENGANOSO, EULER, normaDaProvaDeCodigo, p, t, trabalhoDeCodigo } from "../../../scripts/prova-de-codigo";
@@ -80,12 +81,27 @@ describe("a ida e volta, sem mudar um caractere", () => {
     expect(escrito(volta.blocos)).toEqual(["Na @1, e nas linhas @1# e @2# do programa.", "codigo - n (Um) 3"]);
   });
 
+  it("um código ainda sem programa volta com o título e a fonte, e a tabulação de um código na frase volta tabulação", async () => {
+    const volta = await doWord([p("Antes."), codigo("", "Só o título", { fonte: t("Os autores."), fontePropria: undefined }), { tipo: "paragrafo", trechos: [{ texto: "Um " }, { texto: "a\tb", marcas: ["codigo"] }, { texto: " aqui." }] }]);
+    expect(codigos(volta.blocos)).toEqual([{ tipo: "codigo", codigo: "", titulo: [{ texto: "Só o título" }], fonte: [{ texto: "Os autores." }] }]);
+    expect(escrito(volta.blocos)[2]).toBe("Um `a\tb` aqui.");
+  });
+
+  it("um marcador do Word que acaba entre duas linhas não parte o código em dois", async () => {
+    const arquivos = unzipSync(await documentoParaWordComLista(trabalhoDeCodigo(norma, "beiradas", [codigo("a = 1\nb = 2\nc = 3", "Um"), p("Fim.")]), norma.modelo, { csl: norma.csl }));
+    const xml = strFromU8(arquivos["word/document.xml"]);
+    const com = xml.replace(/(<w:r>(?:(?!<w:r>)[\s\S])*?>a = 1<)/, `<w:bookmarkStart w:id="9999" w:name="_GoBack"/>$1`).replace(/(>b = 2<\/w:t><\/w:r><\/w:p>)/, `$1<w:bookmarkEnd w:id="9999"/>`);
+    expect(com.match(/9999/g)).toHaveLength(2);
+    arquivos["word/document.xml"] = strToU8(com);
+    expect(codigos((await abrir("t.docx", zipSync(arquivos))).blocos).map((b) => b.codigo)).toEqual(["a = 1\nb = 2\nc = 3"]);
+  });
+
   it("os trabalhos de prova voltam com os códigos iguais, também dentro de um teorema", async () => {
     for (const qual of ["do LaTeX", "beiradas"] as const) {
       const doc = trabalhoDeCodigo(norma, qual);
       const volta = await abrir("t.docx", await documentoParaWordComLista(doc, norma.modelo, { csl: norma.csl }));
       const resumo = (b: Codigo) => ({ codigo: b.codigo, linguagem: b.linguagem, numeros: b.numerarLinhas, dentro: (b as Bloco).noEnunciado });
-      expect(codigos(volta.blocos).map(resumo)).toEqual(codigos(doc.blocos as Bloco[]).filter((b) => b.codigo).map(resumo));
+      expect(codigos(volta.blocos).map(resumo)).toEqual(codigos(doc.blocos as Bloco[]).map(resumo));
     }
   });
 });
@@ -100,6 +116,28 @@ describe("o Markdown de fora", () => {
     ]);
     expect(r.conferencia.simples).toEqual([]);
     expect(r.conferencia.naoVeio).toEqual([]);
+  });
+
+  it("os parágrafos recuados de uma nota e de um item de lista são texto: a fórmula neles é fórmula", async () => {
+    const formulas = (x: unknown) => (JSON.stringify(x).match(/"formula":/g) ?? []).length;
+    for (const [texto, quantas] of [
+      ["Texto.[^1]\n\n[^1]: Primeiro.\n\n    Segundo com $x^2$ e ==marca==.\n\nFim.\n", 1],
+      ["- item\ncontinua\n\n    segundo $x$\n", 1],
+      ["10. item\n\n    segundo $x$\n\n    - sub\n\n        fundo $y$\n", 2],
+      ["T[^1]\n\n[^1]: - a\n\n    b $x$\n", 1],
+      // Depois de um parágrafo de fora da lista, e de um traço no meio da página, os quatro espaços voltam a ser de um código.
+      ["- item $a$\n\ntexto\n\n    codigo $x$\n", 1],
+      ["* * *\n\n    codigo $x$\n", 0],
+    ] as const) {
+      const { blocos } = await doMarkdown(texto);
+      expect(formulas(blocos), texto).toBe(quantas);
+      expect(codigos(blocos).length, texto).toBe(texto.includes("codigo") ? 1 : 0);
+    }
+  });
+
+  it("o trecho entre crases logo depois de uma crase ou de uma barra escrita com a barra", async () => {
+    const r = await doMarkdown("Um \\``$a$ ==b==`, dois \\\\`$c$` e \\`$x$\\`.\n");
+    expect(r.blocos).toEqual([{ tipo: "paragrafo", trechos: [{ texto: "Um `" }, { texto: "$a$ ==b==", marcas: ["codigo"] }, { texto: ", dois \\" }, { texto: "$c$", marcas: ["codigo"] }, { texto: " e `" }, { formula: "x" }, { texto: "`." }] }]);
   });
 
   it("dentro de uma lista e de uma citação: fica no lugar dele, com o recuo e os colchetes", async () => {

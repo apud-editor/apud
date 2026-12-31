@@ -44,6 +44,14 @@ describe("o código no Word", () => {
     expect(texto(paragrafos(xml).find((x) => x.includes("Veja a"))!)).toBe("Veja a linha 7 do Código 1.");
   });
 
+  it("com a numeração das linhas desligada, só o código fica num campo: um campo na linha leria a frase errada", async () => {
+    const { xml } = await word([p("Veja a @{lin-passo}."), codigo(EULER, "Euler", { id: "python", linguagem: "python", linhasCitadas: [{ id: "lin-passo", linha: 6 }] })]);
+    const frase = paragrafos(xml).find((x) => x.includes("Veja a"))!;
+    expect(texto(frase)).toBe("Veja a linha 7 do Código 1.");
+    const campos = [...frase.matchAll(/<w:fldSimple[^>]*>((?:(?!<\/w:fldSimple>)[\s\S])*)/g)].map((m) => texto(m[1]));
+    expect(campos).toEqual(["Código 1"]);
+  });
+
   it("a linha comprida continua mais para dentro, sem nada escrito no meio dela", async () => {
     const { xml } = await word([codigo(`    x = "${"palavra ".repeat(30)}"`, "Comprida")]);
     const [linha] = noEstilo(xml);
@@ -57,7 +65,7 @@ describe("o código no Word", () => {
     const { xml, estilos } = await word([h(1, "O comando `select` no título"), p("Use `git -m \"a\"` aqui.")]);
     expect(texto(paragrafos(xml).find((x) => x.includes("select"))!)).toContain("select");
     const trecho = [...xml.matchAll(/<w:r>(?:(?!<\/w:r>)[\s\S])*<\/w:r>/g)].map((m) => m[0]).find((r) => r.includes("select"))!;
-    expect(trecho).toMatch(/<w:caps w:val="(?:0|false)"\/>|^(?!.*<w:caps)/);
+    expect(trecho).toMatch(/<w:caps w:val="(?:0|false)"\/>/);
     expect(texto(paragrafos(xml).find((x) => x.includes("git"))!)).toBe('Use git -m "a" aqui.');
     expect(estilos).toMatch(/w:styleId="CodigoNoTexto"[\s\S]*?<w:noProof/);
   });

@@ -566,7 +566,7 @@ class Traducao {
 
   /** O código entra como estava: nada dele passa pelas arrumações do texto. */
   private codigo(b: CodigoDeFora) {
-    if (!b.codigo.trim()) return;
+    if (!b.codigo.trim() && !b.titulo?.length && !b.fonte?.length) return;
     const bloco: Codigo = {
       tipo: "codigo",
       codigo: codigoDeFora(b.codigo),

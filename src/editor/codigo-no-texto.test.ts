@@ -268,6 +268,72 @@ describe("colar", () => {
     expect(codigos[1].id).not.toBe(codigos[0].id);
   });
 
+  it("o programa que começa ou acaba em linhas em branco vai inteiro na cópia, com a linha citada no lugar", () => {
+    for (const programa of ["\nabc\n  d", "\n\n  a\n\n", "a\n\nb\n"]) {
+      const linhasCitadas = [{ id: "lin-1", linha: 1 }, { id: "lin-2", linha: 2 }];
+      abrir([par("A"), cod(programa, { linguagem: "python", numerarLinhas: true, linhasCitadas }), par("B")]);
+      editor.view.dispatch(editor.state.tr.setSelection(NodeSelection.create(editor.state.doc, 3)));
+      const copia = copiar();
+      editor.destroy();
+      abrir([{ tipo: "paragrafo", trechos: linhasCitadas.map((l) => ({ referenciaCruzada: { alvo: l.id } })) }, par()]);
+      colarDeVerdade(copia);
+      expect(oCodigo()).toMatchObject({ codigo: programa, linhasCitadas });
+      editor.destroy();
+    }
+    abrir();
+  });
+
+  it("em cima de um texto selecionado, num item de lista ou numa citação longa, o código toma o lugar dele", () => {
+    for (const bloco of [{ tipo: "lista", sequencia: false, itens: [{ trechos: [{ texto: "Um texto velho" }] }] }, { tipo: "citacaoLonga", paragrafos: [[{ texto: "Um texto velho" }]] }] as Bloco[]) {
+      abrir([bloco, par("Fim")]);
+      let onde = 0;
+      editor.state.doc.descendants((no, pos) => void (no.isText && no.text!.includes("velho") && (onde = pos)));
+      editor.view.dispatch(editor.state.tr.setSelection(TextSelection.create(editor.state.doc, onde + 8, onde + 14)));
+      colar("a = 1\nb = 2", { mode: "python" });
+      expect(oCodigo().codigo).toBe("a = 1\nb = 2");
+      expect(JSON.stringify(blocos()[0])).toContain("Um texto");
+      expect(JSON.stringify(blocos())).not.toContain("velho");
+      expect(blocos()[blocos().length - 1]).toMatchObject(par("Fim"));
+      editor.destroy();
+    }
+    abrir();
+  });
+
+  it("arrastar um texto para dentro do programa leva as letras; com uma citação, uma nota ou uma fórmula no meio, nada se mexe", () => {
+    const soltar = (de: number, ate: number) => {
+      editor.view.dispatch(editor.state.tr.setSelection(TextSelection.create(editor.state.doc, de, ate)));
+      let inicio = 0;
+      editor.state.doc.forEach((no, pos) => void (no.type.name === "blocoDeCodigo" && (inicio = inicioDoPrograma(no, pos))));
+      editor.view.posAtCoords = () => ({ pos: inicio + 1, inside: -1 });
+      const evento = Object.assign(new Event("drop"), { clientX: 0, clientY: 0, dataTransfer: { files: [], getData: () => copiar()["text/plain"] } });
+      return editor.view.someProp("handleDrop", (f) => f(editor.view, evento as unknown as DragEvent, editor.state.selection.content(), true));
+    };
+    abrir([par("Leva isto"), cod("ab"), par()]);
+    expect(soltar(6, 10)).toBe(true);
+    expect([blocos()[0], oCodigo().codigo]).toEqual([par("Leva "), "aistob"]);
+    editor.destroy();
+    for (const dentro of [{ formula: "x^2" }, { nota: { trechos: [{ texto: "N" }] } }, { citacao: { itens: [{ referencia: "r1" }] } }]) {
+      abrir([{ tipo: "paragrafo", trechos: [{ texto: "Antes " }, dentro, { texto: " depois" }] } as Bloco, cod("ab"), par()]);
+      const antes = blocos();
+      expect(soltar(2, editor.state.doc.firstChild!.nodeSize - 3)).toBe(true);
+      expect(blocos()).toEqual(antes);
+      editor.destroy();
+    }
+    abrir();
+  });
+
+  it("apagar do meio de um parágrafo até o meio do programa: as linhas que sobram viram as do parágrafo", () => {
+    abrir([par("Texto"), cod("x = 1\ny = 2\nz"), par("Fim")]);
+    let inicio = 0;
+    editor.state.doc.forEach((no, pos) => void (no.type.name === "blocoDeCodigo" && (inicio = inicioDoPrograma(no, pos))));
+    editor.view.dispatch(editor.state.tr.setSelection(TextSelection.create(editor.state.doc, 4, inicio + 3)));
+    if (!tecla("Backspace")) editor.commands.deleteSelection();
+    const [primeiro] = blocos();
+    editor.state.doc.descendants((no, _pos, pai) => void (no.isText && !pai!.type.spec.code && expect(no.text).not.toContain("\n")));
+    expect(JSON.stringify(primeiro)).toContain("Tex");
+    expect(JSON.stringify(blocos())).toContain("y = 2");
+  });
+
   it("um programa colado num título de figura vira uma linha", () => {
     abrir([cod("x"), par("a")]);
     editor.commands.setTextSelection(2);

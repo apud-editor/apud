@@ -34,13 +34,16 @@ export function ajudasDoCodigo({ latinModern, tamanho, comNumeros }: { latinMode
   const comum = latinModern ? letra(["Latin Modern Mono"]) : letra([]);
   const grossa = latinModern ? letra(["Latin Modern Mono Light", "Latin Modern Mono"]) : comum;
   const n = (x: number) => String(Math.round(x * 1000) / 1000);
+  // `lang: "zxx"` (nenhum idioma): em português, quando a linha acaba num hífen que já estava no texto, o Typst o repete no começo da
+  // seguinte. Num comando, seria uma letra a mais.
+  const semIdioma = `lang: "zxx", ligatures: false, hyphenate: false`;
   return [
-    `#let apud-letra-do-codigo(corpo, grosso: false, inclinado: false) = text(font: if grosso { ${grossa} } else { ${comum} }, weight: if grosso { "bold" } else { "regular" }, style: if inclinado { "italic" } else { "normal" }, ligatures: false, hyphenate: false, corpo)`,
+    `#let apud-letra-do-codigo(corpo, grosso: false, inclinado: false) = text(font: if grosso { ${grossa} } else { ${comum} }, weight: if grosso { "bold" } else { "regular" }, style: if inclinado { "italic" } else { "normal" }, ${semIdioma}, corpo)`,
     `#let apud-cn(t) = apud-letra-do-codigo(t, grosso: true)`,
     `#let apud-ci(t) = apud-letra-do-codigo(t, inclinado: true)`,
     `#let apud-cc(cor, t) = text(fill: rgb(cor), t)`,
     // O trecho no meio da frase: num título em negrito, ele fica em negrito; no meio do itálico, reto.
-    `#let apud-trecho(t, grosso: false, inclinado: false) = { set text(font: ${comum}, size: 1em - ${n(DIFERENCA_DO_CODIGO)}pt, style: if inclinado { "italic" } else { "normal" }, ligatures: false, hyphenate: false); if grosso { apud-letra-do-codigo(t, grosso: true, inclinado: inclinado) } else { t } }`,
+    `#let apud-trecho(t, grosso: false, inclinado: false) = { set text(font: ${comum}, size: 1em - ${n(DIFERENCA_DO_CODIGO)}pt, style: if inclinado { "italic" } else { "normal" }, ${semIdioma}); if grosso { apud-letra-do-codigo(t, grosso: true, inclinado: inclinado) } else { t } }`,
     // O "↪" é um desenho, e não uma letra: uma letra iria junto ao copiar, e sai como emoji.
     `#let apud-seta = box(width: ${LARGURA_DA_SETA}em, height: 0.8em, place(top + left, curve(stroke: (thickness: 0.05em, paint: luma(45%), cap: "round", join: "round"), curve.move((0.28em, 0.26em)), curve.cubic((0.0em, 0.26em), (0.0em, 0.56em), (0.28em, 0.56em)), curve.line((0.82em, 0.56em)), curve.move((0.64em, 0.4em)), curve.line((0.82em, 0.56em)), curve.line((0.64em, 0.72em)))))`,
     // Uma linha do código. As regras dela vêm de quem a chama (`blocoDeCodigo`): as linhas ficam soltas no bloco da ilustração, e por isso
@@ -93,21 +96,22 @@ export function blocoDeCodigo(c: CodigoNaPagina, texto: Texto, presoEmbaixo: boo
   let naPagina = 0;
   const fio = (presa: boolean, depois: string) => `#block(width: 100%, above: ${presa ? "0pt" : "0.3em"}, below: ${depois}, sticky: ${presa || presoEmbaixo}, line(length: 100%, stroke: 0.5pt))`;
   const corpo = linhas.map((linha, i) => {
-    const { partes, recuo } = repartirLinha(semTabulacoes(linha), largura, c.latinModern);
+    const { partes, recuo, sobras } = repartirLinha(semTabulacoes(linha), largura, c.latinModern);
     naPagina += partes.length;
-    const escrever = (p: PedacoDoCodigo[]) => `[${p.map((x) => doPedaco(x, c.destaque, texto)).join("")}]`;
+    // Os espaços que passam da margem no fim da linha não contam na largura: com eles, o Typst a partiria de novo.
+    const escrever = (p: PedacoDoCodigo[], k: number) => `[${p.map((x) => doPedaco(x, c.destaque, texto)).join("")}${sobras?.[k] ? `#h(-${Math.ceil(sobras[k] * 1000) / 1000}em)` : ""}]`;
     const marca = c.marcas?.get(i);
     const opcoes = [
       // As duas primeiras linhas ficam juntas, e as duas últimas também, com o fio.
       ...(i === 0 || i >= linhas.length - 2 ? ["presa: true"] : []),
       ...(c.numerar ? [`n: ("${i + 1}", ${Math.round(coluna * 1000) / 1000})`] : []),
       ...(marca ? [`marca: ${texto(marca)}`] : []),
-      ...(partes.length > 1 ? [`recuo: ${Math.round(recuo * 1000) / 1000}em`, `resto: (${partes.slice(1).map(escrever).join(", ")},)`] : []),
+      ...(partes.length > 1 ? [`recuo: ${Math.round(recuo * 1000) / 1000}em`, `resto: (${partes.slice(1).map((p, k) => escrever(p, k + 1)).join(", ")},)`] : []),
       // Uma linha que ocupa mais que uma página (um arquivo inteiro numa linha só) precisa poder passar dela.
       ...(partes.length > 20 ? ["parte: true"] : []),
     ];
     // A linha em branco leva um espaço: sem nada, ela sumiria de quem copia.
-    return `#l(${[linha.length ? escrever(partes[0]) : `[#" "]`, ...opcoes].join(", ")})`;
+    return `#l(${[linha.length ? escrever(partes[0], 0) : `[#" "]`, ...opcoes].join(", ")})`;
   });
   return { typst: [fio(true, "0.3em"), `#apud-codigo[`, `#let l = apud-l.with(coluna: ${Math.round(coluna * 1000) / 1000}em)`, ...corpo, `]`, fio(false, "0pt")].join("\n"), linhas: naPagina };
 }

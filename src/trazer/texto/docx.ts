@@ -621,7 +621,12 @@ class LeitorDoDocx {
   private linhasDoCodigo(p: Element): Element[] | null {
     if (this.naCelula || this.naNota || !this.ehDoCodigo(p)) return null;
     const linhas = [p];
-    for (let q = p.nextElementSibling; this.ehDoCodigo(q) && !marcadoresDe(q).some(doMarcadorDoCodigo); q = q.nextElementSibling) linhas.push(q);
+    // Um marcador que acaba entre dois parágrafos (o Word os põe ali sozinho, como o `_GoBack`) não parte o código.
+    const depoisDosMarcadores = (e: Element | null): Element | null => {
+      while (e && /^w:(?:bookmark(?:Start|End)|proofErr)$/.test(e.nodeName)) e = e.nextElementSibling;
+      return e;
+    };
+    for (let q = depoisDosMarcadores(p.nextElementSibling); this.ehDoCodigo(q) && !marcadoresDe(q).some(doMarcadorDoCodigo); q = depoisDosMarcadores(q.nextElementSibling)) linhas.push(q);
     return linhas;
   }
 
@@ -915,7 +920,8 @@ class LeitorDoDocx {
           break;
         case "w:tab":
         case "w:ptab":
-          this.texto(" ", marcas, s);
+          // A tabulação de um código na frase é dele.
+          this.texto(marcas.codigo ? "\t" : " ", marcas, s);
           break;
         case "w:sym": {
           // Inserir › Símbolo (α, °): o Word guarda o código da fonte, não a letra (A-D13).

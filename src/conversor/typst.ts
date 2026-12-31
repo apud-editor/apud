@@ -125,7 +125,7 @@ import type { FormaDaCitacaoLonga } from "../forma/citacoes";
 import { larguraDaArea, type FormaDaLegenda, type FormaDasIlustracoes, type FormaDaTabela } from "../forma/ilustracoes";
 import { formaDeitada } from "../forma/pagina-deitada";
 import type { FormaDaLista } from "../forma/listas";
-import { ajudasDoCodigo, blocoDeCodigo, NUMEROS_DAS_LINHAS, tamanhoDoCodigo, trechoDeCodigo } from "../codigo/typst";
+import { ajudasDoCodigo, ALTURA_DA_LINHA, blocoDeCodigo, NUMEROS_DAS_LINHAS, tamanhoDoCodigo, trechoDeCodigo } from "../codigo/typst";
 import { LATIN_MODERN, letraDoApud, nomeNoTypst } from "../forma/letras";
 import type { FormaDasNotas } from "../forma/notas";
 import type { FormaDaBanca, FormaDaNotaDoAutor } from "../forma/folhas";
@@ -2360,7 +2360,7 @@ function blocoParaTypst(b: Bloco, m: Medidas, e: Escrita): string {
     case "tabela":
       return nasDuasColunas(b, semPartir(tabelaParaTypst(b, m, e), m), m);
     case "codigo":
-      return nasDuasColunas(b, semPartir(codigoParaTypst(b, m, e), m), m);
+      return codigoParaTypst(b, m, e);
     case "apendice":
     case "anexo":
       return parteParaTypst(b, m, e);
@@ -2746,21 +2746,30 @@ function codigoParaTypst(b: Codigo, m: Medidas, e: Escrita): string {
   const il = ilustracaoDoBloco(b, m);
   const { acima, abaixo } = identificacao(b, m, e, il);
   const tamanho = tamanhoDoCodigo(emPontos(m.forma.texto.tamanho));
-  const { typst } = blocoDeCodigo(
-    {
-      codigo: b.codigo,
-      linguagem: b.linguagem,
-      numerar: !!b.numerarLinhas,
-      destaque: m.forma.ilustracoes.destaqueDoCodigo,
-      largura: larguraDaArea(b, m.forma) * PONTOS_POR_CM,
-      tamanho,
-      latinModern: letraDoApud(m.forma.texto.fonte) === LATIN_MODERN,
-      marcas: m.linhasDosCodigos.get(b),
-    },
-    texto,
-    abaixo.length > 0,
-  );
-  return [`#block(above: ${il.fora}, below: ${il.foraDepois}, width: 100%)[`, `#set par(first-line-indent: 0pt, justify: false)`, ...acima, typst, ...abaixo, `]`, ""].join("\n");
+  const montar = (naLarguraToda: boolean) =>
+    blocoDeCodigo(
+      {
+        codigo: b.codigo,
+        linguagem: b.linguagem,
+        numerar: !!b.numerarLinhas,
+        destaque: m.forma.ilustracoes.destaqueDoCodigo,
+        largura: larguraDaArea(naLarguraToda ? { duasColunas: true } : {}, m.forma) * PONTOS_POR_CM,
+        tamanho,
+        latinModern: letraDoApud(m.forma.texto.fonte) === LATIN_MODERN,
+        marcas: m.linhasDosCodigos.get(b),
+      },
+      texto,
+      abaixo.length > 0,
+    );
+  // O que sai por cima das duas colunas não passa de uma página para a outra: o resto do código sumiria. O que não cabe numa página (com
+  // uma folga para o título, a fonte e a nota) fica na coluna, e continua nas seguintes.
+  const { tamanho: papel, margens } = m.forma.pagina.impressa;
+  const altura = (papel.altura - margens.superior - margens.inferior) * PONTOS_POR_CM;
+  let codigo = montar(!!b.duasColunas);
+  const noAlto = !!b.duasColunas && m.duasColunas && codigo.linhas * tamanho * ALTURA_DA_LINHA < altura * 0.85;
+  if (b.duasColunas && m.duasColunas && !noAlto) codigo = montar(false);
+  const pronto = semPartir([`#block(above: ${il.fora}, below: ${il.foraDepois}, width: 100%)[`, `#set par(first-line-indent: 0pt, justify: false)`, ...acima, codigo.typst, ...abaixo, `]`, ""].join("\n"), m);
+  return noAlto ? nasDuasColunas(b, pronto, m) : pronto;
 }
 
 /** A figura inteira, sem se partir entre páginas: a identificação, a imagem (ou as partes) e a fonte. `solta`: a imagem sem o bloco em volta. */

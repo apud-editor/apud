@@ -161,8 +161,9 @@ export function linhasDoCodigoNoWord(
   });
 }
 
-/** Como o código no meio da frase se escreve: a letra dele, sem as maiúsculas de um título e reto no meio do itálico. */
-export const comoCodigoNoTexto = (italico: boolean): IRunOptions => ({ style: ESTILO_DO_CODIGO_NO_TEXTO, allCaps: false, smallCaps: false, italics: italico });
+/** Como o código no meio da frase se escreve: a letra dele, sem as maiúsculas de um título e reto no meio do itálico. (Com o
+ *  `smallCaps` junto, a biblioteca `docx` não escreve o `allCaps`, e o Word manteria as maiúsculas.) */
+export const comoCodigoNoTexto = (italico: boolean): IRunOptions => ({ style: ESTILO_DO_CODIGO_NO_TEXTO, allCaps: false, italics: italico });
 
 const PARAGRAFO = /<w:p\b[^>]*>(?:(?!<\/w:p>)[\s\S])*<\/w:p>/g;
 const TRECHO = new RegExp(`<w:rPr>((?:(?!</w:rPr>)[\\s\\S])*?<w:rStyle w:val="${ESTILO_DO_CODIGO_NO_TEXTO}"/>(?:(?!</w:rPr>)[\\s\\S])*)</w:rPr>`, "g");

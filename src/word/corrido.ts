@@ -161,7 +161,7 @@ function notaDoApud(nota: NotaMontada, e: Escrita, pecas: Peca[]): void {
 /** O código de uma fórmula que não se entende, em texto corrido: numa linha só, sem os cifrões. */
 export const codigoDaFormulaNoWord = (formula: string): string => semCifroes(formula).replace(/\s+/g, " ");
 /** As maiúsculas de um título mudariam o comando, e o corretor sublinharia o código. */
-export const COMO_CODIGO: IRunOptions = { allCaps: false, smallCaps: false, noProof: true };
+export const COMO_CODIGO: IRunOptions = { allCaps: false, noProof: true };
 
 /** Os pedaços de um texto (parágrafo, título, item), com as citações montadas na norma. */
 export function pecasDosTrechos(trechos: Trecho[], e: Escrita): Peca[] {

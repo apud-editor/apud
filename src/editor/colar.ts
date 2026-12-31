@@ -491,8 +491,19 @@ export function colarCodigo(state: EditorState, { codigo, linguagem }: CodigoCol
     return tr.replaceSelectionWith(state.schema.text(texto, [...tr.selection.$from.marks().filter((m) => m.type.name !== MARCA_DE_CODIGO), state.schema.marks[MARCA_DE_CODIGO].create()]), false).scrollIntoView();
   }
   const bloco = blocoDeCodigoNovo(limpo, linguagem);
-  // Num item de lista ou numa citação longa não cabe um bloco: o código entra depois.
-  return vazio || $from.depth !== 1 ? inserirCodigo(state, bloco) : colarBlocos(state, [bloco]);
+  // Num item de lista ou numa citação longa não cabe um bloco: o código entra depois, e o que estava selecionado sai.
+  return vazio || $from.depth !== 1 ? inserirCodigo(state, bloco, selection.empty ? undefined : state.tr.deleteSelection()) : colarBlocos(state, [bloco]);
+}
+
+/** A seleção só tem texto: nada nela se perde quando ela vira letras soltas. */
+export function soTexto({ doc, selection }: EditorState): boolean {
+  if (selection instanceof NodeSelection) return false;
+  let so = true;
+  doc.nodesBetween(selection.from, selection.to, (no) => {
+    if (no.type.name === "table" || (no.isLeaf && !no.isText && no.type.name !== "hardBreak")) so = false;
+    return so;
+  });
+  return so;
 }
 
 /** Dentro de um programa entra o texto como está, com os espaços e as linhas em branco, e mais nada. */
@@ -763,6 +774,8 @@ export function colarDoApud(opcoes: OpcoesDoColar = {}) {
                 const solto = codigoDeFora(event.dataTransfer?.getData("text/plain") ?? "");
                 const { from, to } = view.state.selection;
                 if (!solto || (moved && alvo.pos >= from && alvo.pos <= to)) return true;
+                // O que não é texto (uma citação, uma nota, uma fórmula, uma figura) não cabe num programa: em vez de sumir, fica onde está.
+                if (moved && !soTexto(view.state)) return true;
                 const tr = view.state.tr;
                 if (moved) tr.deleteSelection();
                 const onde = tr.mapping.map(alvo.pos);

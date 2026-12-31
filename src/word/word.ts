@@ -449,6 +449,12 @@ function montar(
           const doCodigo = `${rotulo} ${numeroEscrito}`;
           return { antes: texto.slice(0, fim - alvo.numero.length), ...daLinha, mais: { antes: texto.slice(fim, -doCodigo.length), texto: doCodigo, campo: `REF ${marcadorDaIlustracao(k)} \\h` } };
         }
+        if (alvo.linhaDoCodigo !== undefined) {
+          // As linhas deixaram de ter número: não há o que o Word leia nelas. Só o código, que tem o dele, fica num campo.
+          const { rotulo, numeroEscrito } = numeros[k - 1];
+          const doCodigo = `${rotulo} ${numeroEscrito}`;
+          return r.soNumero || !texto.endsWith(doCodigo) ? { texto } : { antes: texto.slice(0, -doCodigo.length), texto: doCodigo, campo: `REF ${marcadorDaIlustracao(k)} \\h` };
+        }
         const campo = `REF ${r.soNumero ? marcadorDoNumero(k) : marcadorDaIlustracao(k)} \\h`;
         // A letra da parte (R26b) não está no marcador da figura: vai depois do campo, em texto.
         const letra = alvo.parte?.letra;

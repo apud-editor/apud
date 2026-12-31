@@ -48,7 +48,7 @@ const BlocoDeCodigo = Node.create({
         default: null,
         parseHTML: (el: HTMLElement) => {
           try {
-            const lidas = linhasCitadasQueValem(JSON.parse(el.getAttribute("data-linhas-citadas") ?? "null"), el.querySelector("pre")?.textContent ?? "");
+            const lidas = linhasCitadasQueValem(JSON.parse(el.getAttribute("data-linhas-citadas") ?? "null"), textoDoPre(el.querySelector("pre")));
             return lidas.length ? lidas : null;
           } catch {
             return null;
@@ -68,6 +68,10 @@ const BlocoDeCodigo = Node.create({
   },
 });
 
+/** Na cópia, o programa que começa numa linha em branco diz isso à parte: quem lê uma página joga fora a primeira linha vazia de um `<pre>`. */
+const COMECA_EM_BRANCO = "data-comeca-em-branco";
+const textoDoPre = (pre: Element | null): string => (pre?.hasAttribute(COMECA_EM_BRANCO) ? "\n" : "") + (pre?.textContent ?? "");
+
 const TextoDoCodigo = Node.create({
   name: NO_DO_TEXTO_DO_CODIGO,
   content: "text*",
@@ -76,11 +80,23 @@ const TextoDoCodigo = Node.create({
   whitespace: "pre",
   defining: true,
   parseHTML() {
-    return [{ tag: "pre[data-texto-do-codigo]", preserveWhitespace: "full" }];
+    return [
+      {
+        tag: "pre[data-texto-do-codigo]",
+        preserveWhitespace: "full",
+        contentElement: (no) => {
+          const pre = no as HTMLElement;
+          const texto = textoDoPre(pre);
+          pre.removeAttribute(COMECA_EM_BRANCO);
+          if (texto !== pre.textContent) pre.prepend("\n");
+          return pre;
+        },
+      },
+    ];
   },
-  renderHTML() {
+  renderHTML({ node }) {
     // Sem corretor nem tradução: um risco vermelho embaixo de cada nome do programa não ajuda ninguém.
-    return ["pre", { "data-texto-do-codigo": "", class: "codigo-texto", spellcheck: "false", translate: "no", autocorrect: "off", autocapitalize: "off" }, 0];
+    return ["pre", { "data-texto-do-codigo": "", ...(node.textContent.startsWith("\n") ? { [COMECA_EM_BRANCO]: "" } : {}), class: "codigo-texto", spellcheck: "false", translate: "no", autocorrect: "off", autocapitalize: "off" }, 0];
   },
 });
 
@@ -139,15 +155,15 @@ export const blocoDeCodigoNovo = (codigo = "", linguagem?: string): Codigo => ({
  * O código entra depois do bloco do cursor, ou no lugar do parágrafo vazio, e o cursor vai para dentro do programa: é ali que a
  * pessoa cola ou escreve primeiro. O título fica logo em cima.
  */
-export function inserirCodigo(estado: EditorState, bloco: Codigo): Transaction {
-  const { $from, to } = estado.selection;
+export function inserirCodigo(estado: EditorState, bloco: Codigo, tr = estado.tr): Transaction {
+  const { $from, to } = tr.selection;
   const topo = $from.depth ? $from.node(1) : null;
   const vazio = topo?.type.name === "paragraph" && !topo.content.size;
   const de = topo ? (vazio ? $from.before(1) : $from.after(1)) : to;
   const json = editorDosBlocos([bloco]).content![0];
   const marcas = marcasDaCaixa(topo);
   const no = estado.schema.nodeFromJSON(marcas ? { ...json, attrs: { ...json.attrs, ...marcas } } : json);
-  const tr = estado.tr.replaceWith(de, vazio ? $from.after(1) : de, no);
+  tr.replaceWith(de, vazio ? $from.after(1) : de, no);
   const fim = de + no.nodeSize;
   if (!tr.doc.resolve(fim).nodeAfter) tr.insert(fim, estado.schema.nodes.paragraph.create());
   return tr.setSelection(TextSelection.create(tr.doc, inicioDoPrograma(no, de) + bloco.codigo.length)).scrollIntoView();
@@ -368,6 +384,26 @@ export function acompanharAsLinhas(trs: readonly Transaction[], antes: EditorSta
   return tr;
 }
 
+/**
+ * O que sobra de um programa num parágrafo, quando a pessoa apaga (ou escreve por cima de) uma seleção que começa no texto e acaba no
+ * código: as linhas dele viram as do parágrafo. Num programa a linha nova é uma letra; no texto, ela se perderia.
+ */
+export function linhasForaDoCodigo(trs: readonly Transaction[], antes: EditorState, depois: EditorState): Transaction | null {
+  const { $from, $to } = antes.selection;
+  if (!trs.some((t) => t.docChanged) || trs.some(andouNoHistorico) || !ehTextoDoCodigo($to.parent) || $from.sameParent($to)) return null;
+  const { $from: $agora } = depois.selection;
+  const { parent } = $agora;
+  if (!parent.inlineContent || parent.type.spec.code || !parent.textContent.includes("\n")) return null;
+  const quebra = depois.schema.nodes.hardBreak;
+  const tr = depois.tr;
+  const onde: number[] = [];
+  parent.descendants((no, pos) => {
+    if (no.isText) for (const m of no.text!.matchAll(/\n/g)) onde.push($agora.start() + pos + m.index);
+  });
+  for (const pos of onde.reverse()) tr.replaceWith(pos, pos + 1, quebra && parent.type.contentMatch.matchType(quebra) ? quebra.create() : depois.schema.text(" "));
+  return tr;
+}
+
 /** O programa de um bloco de código. */
 export function programaDe(no: NoPM): string {
   for (const f of no.children) if (ehTextoDoCodigo(f)) return f.textContent;
@@ -541,7 +577,7 @@ const DesenhoDoCodigo = (titulos: TitulosDoTrabalho) =>
   Extension.create({
     name: "desenhoDoCodigo",
     addProseMirrorPlugins() {
-      return [desenhoDosCodigos(titulos), new Plugin({ key: new PluginKey("linhasCitadas"), appendTransaction: acompanharAsLinhas })];
+      return [desenhoDosCodigos(titulos), new Plugin({ key: new PluginKey("linhasCitadas"), appendTransaction: acompanharAsLinhas }), new Plugin({ key: new PluginKey("linhasForaDoCodigo"), appendTransaction: linhasForaDoCodigo })];
     },
   });
 
