@@ -25,7 +25,7 @@ import { larguraDaArea } from "../forma/ilustracoes";
 import { formaDeitada } from "../forma/pagina-deitada";
 import type { ModeloResolvido } from "../modelos/tipos";
 import { deBase64, imagensDoTrabalho, larguraDaFigura, paraBase64 } from "../conversor/elementos";
-import { PONTOS_POR_POLEGADA, type Desenhista, type PaginaDesenhada } from "../pdf/desenho";
+import { PONTOS_POR_POLEGADA, type DesenharPdf, type Desenhista, type PaginaDesenhada } from "../pdf/desenho";
 
 export interface TrabalhoDesenhado {
   doc: Documento;
@@ -43,7 +43,7 @@ function idsUsados(doc: Documento, modelo: ModeloResolvido): Set<string> {
 
 /** A menor largura do desenho de uma figura, em pixels: a pequena continua nítida quando se aumenta a página na tela. */
 const LARGURA_MINIMA = 1200;
-/** A largura do desenho de um SVG que não é de uma figura (a logo, a imagem de fundo): a de uma A4 a 300 ppp. */
+/** A largura de uma A4 a 300 ppp: a do desenho do que não é de uma figura (um SVG no modelo, a folha pronta). */
 const LARGURA_DA_FOLHA = 2480;
 
 /** A largura do desenho da imagem de cada figura, em pixels: a do papel, a 300 ppp. A mesma imagem em dois tamanhos leva a maior. */
@@ -69,13 +69,15 @@ export function largurasDasFiguras(doc: Documento, modelo: ModeloResolvido): Map
  * O trabalho com cada PDF usado como imagem trocado pelo desenho da página
  * dele, e cada WEBP e cada SVG pelo PNG: só o que o desenhista sabe fazer.
  */
-export async function comOsPdfsDesenhados(doc: Documento, modelo: ModeloResolvido, desenhista: Desenhista): Promise<TrabalhoDesenhado> {
+export async function comOsPdfsDesenhados(doc: Documento, modelo: ModeloResolvido, desenhista: Desenhista, quais: (im: Imagem) => boolean = () => true): Promise<TrabalhoDesenhado> {
   const usadas = idsUsados(doc, modelo);
-  const trocar = imagensDoTrabalho(doc, modelo).filter((im) => usadas.has(im.id) && (im.formato === "pdf" || im.formato === "webp" || im.formato === "svg") && desenhista[im.formato]);
+  const trocar = imagensDoTrabalho(doc, modelo).filter((im) => usadas.has(im.id) && (im.formato === "pdf" || im.formato === "webp" || im.formato === "svg") && desenhista[im.formato] && quais(im));
   if (!trocar.length) return { doc, modelo, naoDesenhadas: [] };
   const desenhadas = new Map<string, Imagem>();
   const naoDesenhadas: string[] = [];
   const daFigura = largurasDasFiguras(doc, modelo);
+  // O mesmo arquivo também numa folha inteira (a capa pronta) ou no modelo: a largura da folha, e não a da figura.
+  for (const id of idsUsados({ ...doc, blocos: doc.blocos.filter((b) => b.tipo !== "figura") }, modelo)) if (daFigura.has(id)) daFigura.set(id, Math.max(daFigura.get(id)!, LARGURA_DA_FOLHA));
   // Um de cada vez: cada página desenhada ocupa dezenas de MB de memória enquanto vira PNG.
   for (const im of trocar) {
     const bytes = deBase64(im.dados);
@@ -104,4 +106,29 @@ export async function comOsPdfsDesenhados(doc: Documento, modelo: ModeloResolvid
       : modelo,
     naoDesenhadas,
   };
+}
+
+/** O motor só põe dentro de um PDF os de até a versão 1.7. */
+export const PDF_NOVO_DEMAIS = /version of the PDF is too high/i;
+
+/** Se o arquivo diz que é um PDF 2.0 ou mais novo: no começo dele ou, quando foi atualizado depois, no catálogo. */
+function ehPdfNovo(im: Imagem): boolean {
+  if (im.formato !== "pdf") return false;
+  const texto = new TextDecoder("latin1").decode(deBase64(im.dados));
+  return /%PDF-[2-9]/.test(texto.slice(0, 1024)) || /\/Version\s*\/[2-9]/.test(texto);
+}
+
+/**
+ * Monta o PDF do trabalho. Se o motor recusa um PDF por ser de uma versão nova demais, monta de novo com ele desenhado, como no
+ * PDF/A: um gráfico não pode impedir o trabalho de sair. Os outros continuam inteiros.
+ */
+export async function montarComOsPdfsNovos<T>(doc: Documento, modelo: ModeloResolvido, desenhar: DesenharPdf, montar: (t: { doc: Documento; modelo: ModeloResolvido }) => Promise<T>): Promise<T> {
+  try {
+    return await montar({ doc, modelo });
+  } catch (e) {
+    if (!PDF_NOVO_DEMAIS.test(e instanceof Error ? e.message : String(e))) throw e;
+    // O catálogo pode estar comprimido, e o arquivo não dizer nada: aí se desenham todos.
+    const algum = imagensDoTrabalho(doc, modelo).some(ehPdfNovo);
+    return montar(await comOsPdfsDesenhados(doc, modelo, { pdf: desenhar }, algum ? ehPdfNovo : undefined));
+  }
 }

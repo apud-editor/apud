@@ -269,8 +269,7 @@
 }
 /* "Pela vírgula" (R27e-2): a célula é o centro da coluna, e o recuo dos dois lados põe as vírgulas uma embaixo da outra
    (virgula-na-tela.ts). O conjunto cabe na coluna: a linha não quebra enquanto se escreve e a medida se refaz. */
-.texto .tabela td[data-alinhamento="pela vírgula"],
-.texto .tabela th[data-alinhamento="pela vírgula"] {
+.texto .tabela td[data-alinhamento="pela vírgula"] {
   text-align: center;
 }
 .texto .tabela .na-virgula > p {

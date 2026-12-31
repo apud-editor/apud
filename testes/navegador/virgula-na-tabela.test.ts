@@ -72,6 +72,29 @@ describe.skipIf(!CHROME && !process.env.CI)("a coluna “Pela vírgula” no tex
     expect(await p.rodar<number>(`quantas()`)).toBe(antes);
   });
 
+  it("com duas colunas assim, escrever fora delas não mexe nos recuos: cada letra é uma mudança só", async () => {
+    const [t] = textos("0,5", "12,75") as [Tabela];
+    await por([{ ...t, linhas: t.linhas.map((l, i) => [i ? [{ texto: `${i},25` }] : l[0], l[1]]), alinhamentos: [0, 1].flatMap((coluna) => [1, 2].map((linha) => ({ linha, coluna, alinhamento: "pela vírgula" as const }))) }]);
+    await assentar();
+    await p.rodar(`irPara(0, 0)`);
+    await assentar();
+    const antes = await p.rodar<number>(`quantas()`);
+    for (const letra of "abc") {
+      await p.digitar(letra);
+      await assentar();
+    }
+    expect((await p.rodar<number>(`quantas()`)) - antes).toBe(3);
+  });
+
+  it("o cabeçalho com o alinhamento guardado continua como o do modelo", async () => {
+    const [t] = textos("0,5", "12,75") as [Tabela];
+    const lado = `getComputedStyle(document.querySelectorAll(".tabela th")[1]).textAlign`;
+    await por([t]);
+    const deAntes = await p.rodar<string>(lado);
+    await por([{ ...t, alinhamentos: [{ linha: 0, coluna: 1, alinhamento: "pela vírgula" }, ...t.alinhamentos!] }]);
+    expect(await p.rodar<string>(lado)).toBe(deAntes);
+  });
+
   it("o conjunto que não cabe na coluna volta ao centro, sem sair da célula; mais larga, alinha de novo", async () => {
     await por(textos("123456789012,5", "0,123456789012"), 330);
     const c = await virgulas();

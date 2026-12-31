@@ -189,7 +189,8 @@ function decorar(view: EditorView, regua: Regua): Decoration[] {
     }
     return false;
   });
-  return saida;
+  // Na ordem do texto, como o editor as devolve: a conta anda coluna por coluna.
+  return saida.sort((a, b) => a.from - b.from);
 }
 
 const iguais = (velhas: readonly Decoration[], novas: readonly Decoration[]) =>

@@ -45,6 +45,13 @@ describe("a vírgula decimal de um número", () => {
     ["1,234,567", "1,234,567|"],
   ])("num trabalho em inglês, %s", (celula, esperado) => expect(partida(celula, ".")).toBe(esperado));
 
+  it.each([
+    ["5,00 €", "5|,00 €"],
+    ["5 €", "5| €"],
+    ["1.250,5 R$", "1.250|,5 R$"],
+    ["12,5 US$/kg", "12|,5 US$/kg"],
+  ])("a moeda depois do número, %s", (celula, esperado) => expect(partida(celula)).toBe(esperado));
+
   it("o sinal decimal vem do idioma do trabalho", () => {
     expect(["pt-BR", "en", "en-US", "es", "fr", "it", "de"].map(sinalDecimalDoIdioma)).toEqual([",", ".", ".", ",", ",", ",", ","]);
   });
@@ -112,6 +119,12 @@ describe("a célula com fórmula", () => {
     ["0,05^{*}", "$0$|${,05}^{*}$"],
     ["\\left(0,05\\right)", "$(0$|$,05)$"],
   ])("%s", (f, esperado) => expect(semChaves(partida(formula(f)))).toBe(semChaves(esperado)));
+  it("o ponto do milhar entre chaves ({.}) é do número, e não o fim dele", () => {
+    expect(semChaves(partida(formula("1{.}234{,}5")))).toBe("$1.234$|$,5$");
+    expect(semChaves(partida(formula("1{.}234")))).toBe("$1.234$|");
+    expect(semChaves(partida(formula("1{,}234"), "."))).toBe("$1,234$|");
+  });
+
   it("um atalho do trabalho que vale um número", () => {
     const n = numeroDaCelula([{ formula: "\\massa", vale: "9,81" }], ",")!;
     expect("metades" in n.corte && n.corte.metades.map((m) => m.map((x) => x.tipo === "numero" && x.numero))).toEqual([["9"], [",81"]]);
@@ -123,6 +136,7 @@ describe("a célula com fórmula", () => {
 describe("a tabulação decimal do Word só serve quando acha o mesmo lugar", () => {
   const simples = (c: string | Trecho[], idioma: SinalDecimal = ",") => numeroDaCelula(typeof c === "string" ? [{ texto: c }] : c, idioma)?.simples;
   it("serve", () => expect(["3,5", "3.168,2", "3.168", "12", "< 0,001", "0,03*", "2,61 × 10⁻¹"].map((c) => simples(c))).toEqual(Array(7).fill(true)));
+  it("não serve o inteiro com o sinal decimal nos milhares: a tabulação pararia no primeiro", () => expect(simples("1,234,567")).toBe(false));
   it("não serve: espaço de milhar, o sinal do outro idioma, a fórmula e o decimal só depois", () => {
     expect(["12 345,6", "0.05", "12 (34,5%)"].map((c) => simples(c))).toEqual([false, false, false]);
     expect(simples(formula("3,5"))).toBe(false);

@@ -71,8 +71,10 @@ function Parte({ nome, celulas, editor, children }: { nome: string; celulas: rea
 /** A escolha do alinhamento do texto das células da parte. */
 function AlinharAsCelulas({ editor, celulas, rotulo }: { editor: EditorTipTap; celulas: readonly number[]; rotulo: string }) {
   const agora = alinhamentoDasCelulas(editor.state, celulas);
-  const alinhar = (como: AlinhamentoDaCelula | null) => {
-    const tr = alinharAsCelulas(editor.state, celulas, como);
+  // O interruptor dos números só mexe nas do corpo, ao ligar e ao desligar: o cabeçalho tem o alinhamento dele.
+  const doCorpo = celulasDaVirgula(editor.state, celulas);
+  const alinhar = (como: AlinhamentoDaCelula | null, quais = celulas) => {
+    const tr = alinharAsCelulas(editor.state, quais, como);
     if (tr) editor.view.dispatch(tr);
   };
   return (
@@ -92,8 +94,8 @@ function AlinharAsCelulas({ editor, celulas, rotulo }: { editor: EditorTipTap; c
         />
       </div>
       {/* O quarto alinhamento (R27e-2) é de números, e a faixa não comporta cinco opções. Só com o cabeçalho escolhido, ele não faria nada. */}
-      {celulasDaVirgula(editor.state, celulas).length ? (
-        <Interruptor ligado={agora === "pela vírgula"} aoMudar={(ligado) => alinhar(ligado ? "pela vírgula" : null)} data-dica="As vírgulas ficam uma embaixo da outra. O que não é número fica no centro, e o cabeçalho não muda.">
+      {doCorpo.length ? (
+        <Interruptor ligado={agora === "pela vírgula"} aoMudar={(ligado) => alinhar(ligado ? "pela vírgula" : null, doCorpo)} data-dica="As vírgulas ficam uma embaixo da outra. O que não é número fica no centro, e o cabeçalho não muda.">
           Números pela vírgula
         </Interruptor>
       ) : null}

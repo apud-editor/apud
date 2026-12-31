@@ -15,9 +15,10 @@ import { avisoDasLargas } from "../equacoes/avisos";
 import { tituloDasPropriedades } from "../forma/pecas";
 import { pacoteDoMarkdown } from "../markdown/pacote";
 import type { NormaDoTrabalho } from "../modelos/norma";
+import type { ModeloResolvido } from "../modelos/tipos";
 import { desenharNoWorker } from "../pdf/motor-do-desenho";
 import { svgNaPagina } from "../pdf/svg-na-pagina";
-import { comOsPdfsDesenhados } from "./pdfs-desenhados";
+import { comOsPdfsDesenhados, montarComOsPdfsNovos } from "./pdfs-desenhados";
 import { motorDoWord } from "../word/motor-do-word";
 import type { FormatoDeExportacao } from "./formatos";
 import { trabalhoDesenhadoParaPdfa } from "./pdfa";
@@ -73,11 +74,11 @@ async function montarESalvarAgora({ formato, doc, norma, titulo, markdown, pasta
   // O PDF/A (6e): as imagens em PDF viram o desenho da primeira página delas (6b-1c; o PDF/A não aceita PDF dentro
   // dele), e as propriedades levam o título e os autores.
   const pdfa = formato === "pdfa";
-  const t = pdfa ? await trabalhoDesenhadoParaPdfa(doc, modelo, desenharNoWorker) : { doc, modelo };
-  await destaquesDoTrabalho(t.doc);
-  const typst = documentoParaTypst(t.doc, t.modelo, { titulo, listas, citacoes, ...(pdfa ? { paraPdfa: true } : {}) });
-  const { pdf, largas } = await motor.pdfComAvisos(typst, arquivosDasImagens(t.doc, t.modelo), pdfa ? PADRAO_DO_PDFA : undefined);
-  const aviso = avisoDasLargas(t.doc, largas);
+  await destaquesDoTrabalho(doc);
+  const montar = (t: { doc: Documento; modelo: ModeloResolvido }) =>
+    motor.pdfComAvisos(documentoParaTypst(t.doc, t.modelo, { titulo, listas, citacoes, ...(pdfa ? { paraPdfa: true } : {}) }), arquivosDasImagens(t.doc, t.modelo), pdfa ? PADRAO_DO_PDFA : undefined);
+  const { pdf, largas } = pdfa ? await montar(await trabalhoDesenhadoParaPdfa(doc, modelo, desenharNoWorker)) : await montarComOsPdfsNovos(doc, modelo, desenharNoWorker, montar);
+  const aviso = avisoDasLargas(doc, largas);
   if (aviso) aoMontar?.(aviso);
   return guardar.exportarPdf((pdfa ? nomeDoPdfa : nomeDoPdf)(titulo), pdf, pasta);
 }

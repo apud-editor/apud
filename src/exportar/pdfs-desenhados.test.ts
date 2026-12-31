@@ -2,7 +2,8 @@
 // do Node (o mesmo pdf.js do programa, pelo caminho do Node).
 
 import { describe, expect, it } from "vitest";
-import { carregarNorma, comoNaNorma, documentoDeProva } from "../../scripts/prova-lib";
+import { criarCompiladorDeTeste } from "../../scripts/compilador-de-teste";
+import { carregarNorma, comoNaNorma, documentoDeProva, mapearImagens } from "../../scripts/prova-lib";
 import { figuraDeProva, trabalhoDeTabelas } from "../../scripts/prova-de-tabelas";
 import { documentoParaWordNoNode, pedidoDoCaso } from "../../scripts/word-lib";
 import { strFromU8, unzipSync } from "fflate";
@@ -14,7 +15,7 @@ import type { Desenhista } from "../pdf/desenho";
 import { desenharNoNode, desenhistaDoNode } from "../pdf/desenho-no-node";
 import { pdfDeProva } from "../pdf/pdf-de-prova";
 import { trabalhoDesenhadoParaPdfa } from "./pdfa";
-import { comOsPdfsDesenhados } from "./pdfs-desenhados";
+import { comOsPdfsDesenhados, montarComOsPdfsNovos } from "./pdfs-desenhados";
 
 const PDF = paraBase64(pdfDeProva({ paginas: [[{ texto: "Ficha catalografica", tamanho: 20 }]] }));
 const QUEBRADO = "JVBERi0xLjcK";
@@ -136,4 +137,50 @@ describe("a figura em PDF e em SVG (R27e-2)", () => {
     const { doc: noPdfa } = await trabalhoDesenhadoParaPdfa(doc, abnt.modelo, desenharNoNode);
     expect(documentoParaTypstComLista(noPdfa, abnt.modelo, { titulo: "t", csl: abnt.csl })).toContain("Não foi possível desenhar este PDF");
   });
+});
+
+describe("um gráfico num PDF 2.0 (o motor só põe dentro do PDF do trabalho os de até a 1.7)", () => {
+  /** O mesmo gráfico, com a versão trocada no começo do arquivo: os bytes têm o mesmo tamanho. */
+  const novo = (im: Imagem): Imagem => {
+    const bytes = deBase64(im.dados);
+    bytes.set(new TextEncoder().encode("%PDF-2.0"));
+    return { ...im, dados: paraBase64(bytes) };
+  };
+  const compilador = criarCompiladorDeTeste();
+  const montar = async ({ doc, modelo }: { doc: Documento; modelo: typeof abnt.modelo }) => {
+    mapearImagens(compilador, doc, process.cwd(), modelo);
+    const r = compilador.pdf({ mainFileContent: documentoParaTypstComLista(doc, modelo, { titulo: "Prova" }) });
+    return Buffer.from(r).toString("latin1");
+  };
+  const imagens = (pdf: string) => (pdf.match(/\/Subtype\s*\/Image\b/g) ?? []).length;
+  const prova = trabalhoDeTabelas(abnt);
+
+  it("vai desenhado, e os outros continuam inteiros", async () => {
+    const doc = { ...prova, imagens: prova.imagens.map((im) => (im.id === "teia" ? novo(im) : im)) };
+    await expect(montar({ doc, modelo: abnt.modelo })).rejects.toThrow(/version of the PDF is too high/);
+    const pdf = await montarComOsPdfsNovos(doc, abnt.modelo, desenharNoNode, montar);
+    // Um desenho, com a transparência dele.
+    expect(imagens(pdf)).toBe(2);
+  });
+
+  it("sem nenhum, o PDF se monta uma vez só, com o trabalho como está", async () => {
+    const vistos: Documento[] = [];
+    await montarComOsPdfsNovos(prova, abnt.modelo, desenharNoNode, async (t) => void vistos.push(t.doc));
+    expect(vistos).toEqual([prova]);
+    expect(vistos[0]).toBe(prova);
+  });
+
+  it("os outros erros do motor passam adiante, sem uma segunda volta", async () => {
+    let vezes = 0;
+    await expect(montarComOsPdfsNovos(prova, abnt.modelo, desenharNoNode, async () => (vezes++, Promise.reject(new Error("outra coisa"))))).rejects.toThrow("outra coisa");
+    expect(vezes).toBe(1);
+  });
+});
+
+it("o mesmo PDF numa folha inteira e numa figura se desenha na largura da folha", async () => {
+  const doc = comAFicha(ficha());
+  const pedidas: (number | undefined)[] = [];
+  const espiao: Desenhista = { pdf: async (_b, o) => (pedidas.push(o?.largura), undefined) };
+  await comOsPdfsDesenhados({ ...doc, blocos: [...doc.blocos, { tipo: "figura", imagem: "ficha", largura: 20, titulo: [{ texto: "A ficha" }], fonte: [] } as Bloco] }, abnt.modelo, espiao);
+  expect(pedidas).toEqual([2480]);
 });

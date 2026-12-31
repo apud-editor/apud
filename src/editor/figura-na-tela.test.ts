@@ -50,6 +50,26 @@ describe("a figura em PDF na tela", () => {
     expect(el.src).toBe("blob:desenho-1");
   });
 
+  it("o desenho maior que falha não tira da tela o que já aparecia, e se tenta de novo", async () => {
+    let vez = 0;
+    const falhou = vi.fn();
+    const { el } = imagemNaTela(pdf("falha-no-zoom"), falhou, async () => (++vez === 2 ? undefined : { png: new Uint8Array([1]), largura: 800, altura: 565 }));
+    avisar[0](true);
+    await espera();
+    const antes = el.src;
+    expect(antes).toMatch(/^blob:/);
+    largura = 1500;
+    avisar[0](true);
+    await espera();
+    expect(vez).toBe(2);
+    expect(falhou).not.toHaveBeenCalled();
+    expect(el.src).toBe(antes);
+    avisar[0](true);
+    await espera();
+    expect(vez).toBe(3);
+    expect(el.src).not.toBe(antes);
+  });
+
   it("a mesma imagem não se desenha de novo, e a que cresce com o zoom, sim, maior", async () => {
     const pedidos: OpcoesDoDesenho[] = [];
     imagemNaTela(pdf("b"), () => {}, desenhista(pedidos));

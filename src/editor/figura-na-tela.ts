@@ -73,7 +73,12 @@ export function imagemNaTela(imagem: Imagem, aoFalhar: () => void, desenhar: Des
     desenhada = largura;
     void desenho(imagem, largura, desenhar).then((blob) => {
       if (solta || desenhada !== largura) return;
-      if (!blob) return aoFalhar();
+      if (!blob) {
+        if (!endereco) return aoFalhar();
+        // O desenho maior (com o zoom) falhou: fica o que já estava, e na próxima medida se tenta de novo.
+        desenhada = Number(el.dataset.desenhada);
+        return;
+      }
       // O endereço vale enquanto a figura está na tela: a cópia que se arrasta leva o mesmo.
       const antigo = endereco;
       endereco = URL.createObjectURL(blob);

@@ -512,7 +512,8 @@ function gradeDaTabela(b: Tabela, c: ContextoDasIlustracoes, f: FormaDaIlustraca
   });
   const alinhamentoDa = (l: number, k: number) => {
     const escolhido = alinhamentos.get(chaveDaCelula(l, k));
-    if (escolhido) return DA_CELULA[escolhido] ?? AlignmentType.LEFT;
+    // "Pela vírgula" não vale no cabeçalho, como no PDF: ele fica como o do modelo.
+    if (escolhido && !(escolhido === "pela vírgula" && l < b.cabecalho)) return DA_CELULA[escolhido] ?? AlignmentType.LEFT;
     if (!t.alinharCelulas) return AlignmentType.LEFT;
     return l < b.cabecalho ? AlignmentType.CENTER : k === 0 ? AlignmentType.LEFT : AlignmentType.CENTER;
   };

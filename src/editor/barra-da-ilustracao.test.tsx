@@ -243,6 +243,14 @@ describe("a barra da figura e da tabela", () => {
     expect(opcao("Modelo").getAttribute("aria-checked")).toBe("true");
   });
 
+  it("desligar “Números pela vírgula” não tira o alinhamento que a pessoa deu ao cabeçalho", async () => {
+    await montar([{ ...(tabelaNova(2, 2) as Tabela), alinhamentos: [{ linha: 0, coluna: 0, alinhamento: "à direita" }, { linha: 1, coluna: 0, alinhamento: "pela vírgula" }] }]);
+    await abrirPropriedades();
+    expect(interruptor("Números pela vírgula")?.checked).toBe(true);
+    await virar("Números pela vírgula");
+    expect(tabelaDoEditor().alinhamentos).toEqual([{ linha: 0, coluna: 0, alinhamento: "à direita" }]);
+  });
+
   it("na janela estreita (1000 px), a barra fica com “Tabela ▾”, linha, coluna, “⋯” e apagar; juntar e separar vão para o “Tabela ▾”", async () => {
     janela(1000);
     await montar([tabelaNova(3, 3)]);

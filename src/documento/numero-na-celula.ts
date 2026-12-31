@@ -83,6 +83,8 @@ const DEPOIS: readonly RegExp[] = [
   // "× 10⁻¹", com o expoente sobrescrito, digitado ou com os algarismos altos do Unicode.
   new RegExp(`^\\s*[\u00d7\u22c5\u00b7x*]\\s*10(?:\\^?[-\u2212]?\\d*|[\u207b\u2070\u00b9\u00b2\u00b3\u2074-\u2079]*)(?!\\d)`, "u"),
   /^[eE][-+\u2212]?\d+/u,
+  // A moeda depois do valor, como em espanhol, francês, italiano e alemão: "5,00 €".
+  /^\s*(?:R\$|US\$|[$\u20ac\u00a3\u00a5])(?![\d])(?:\/\p{L}{1,14}(?!\p{L}))?/u,
   /^\s*[%\u2030\u00b0\u2032\u2033]+/u,
   /^\s*[*\u2217\u2020\u2021\u00a7\u00b6#]+/u,
   new RegExp(`^\\s*[${FORMULA}${MARCA}\u207b\u2070\u00b9\u00b2\u00b3\u2074-\u2079\u00aa\u00ba]+`, "u"),
@@ -142,6 +144,8 @@ export function numeroDaCelula(trechos: readonly Trecho[], idioma: SinalDecimal)
     !tudo.includes(FORMULA) &&
     !new RegExp(`\\d${VAO}\\d`, "u").test(numero) &&
     inteira.sinal !== outro &&
+    // Um inteiro com o sinal decimal do idioma nos milhares ("1,234,567" em português): a tabulação pararia no primeiro.
+    (!!inteira.sinal || !numero.includes(idioma)) &&
     // Sem o sinal decimal no número, a tabulação do Word iria atrás do primeiro que aparecesse: o de "12 (34,5%)".
     (!!inteira.sinal || !/[.,]\d/.test(depois)) &&
     !tudo.slice(0, antes).includes(idioma);
@@ -151,6 +155,9 @@ export function numeroDaCelula(trechos: readonly Trecho[], idioma: SinalDecimal)
 /** Os sinais que podem vir antes do número da fórmula. */
 const SINAIS_ANTES = new Set(["−", "+", "±", "∓", "<", ">", "≤", "≥", "⩽", "⩾", "=", "≈", "∼", "≅", "≃", "(", "["]);
 
+/** O "{.}" (ou o "{,}") sozinho entre as chaves, ou nada. */
+const sinalEntreChaves = (n: No): string | null => (n.tipo === "grupo" && n.nos.length === 1 && n.nos[0].tipo === "letra" && /^[.,]$/.test(n.nos[0].letra) ? n.nos[0].letra : null);
+
 /**
  * As duas metades de uma fórmula que começa por um número: a árvore é que se parte, e não o código, porque ela já traz os
  * atalhos por extenso. O `\num` e o `\qty` chegam como um `junto`, com o número dentro; o parêntese que cresce, como uma `cerca`.
@@ -158,7 +165,16 @@ const SINAIS_ANTES = new Set(["−", "+", "±", "∓", "<", ">", "≤", "≥", "
 function partirFormula(t: TrechoDeFormula, idioma: SinalDecimal): { metades: [No[], No[]]; sinal?: SinalDecimal } | null {
   const { formula } = lerFormula(t);
   if (!formula) return null;
-  const partir = (nos: readonly No[]): { metades: [No[], No[]]; sinal?: SinalDecimal } | null => {
+  const partir = (todos: readonly No[]): { metades: [No[], No[]]; sinal?: SinalDecimal } | null => {
+    // "1{.}234{,}5": o ponto entre chaves parte o número em pedaços encostados. É um número só.
+    const nos: No[] = [];
+    for (const [k, n] of todos.entries()) {
+      const ultimo = nos[nos.length - 1];
+      const seguinte = todos[k + 1];
+      if (n.tipo === "numero" && ultimo?.tipo === "numero") nos[nos.length - 1] = { ...ultimo, numero: ultimo.numero + n.numero };
+      else if (sinalEntreChaves(n) && ultimo?.tipo === "numero" && seguinte?.tipo === "numero") nos[nos.length - 1] = { ...ultimo, numero: `${ultimo.numero}${sinalEntreChaves(n)}` };
+      else nos.push(n);
+    }
     let i = 0;
     while (i < nos.length) {
       const n = nos[i];
