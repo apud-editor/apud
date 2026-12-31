@@ -11,7 +11,10 @@
 //   nível de estrutura 9, `w:outlineLvl`, que a `docx` não olha);
 // - (6b-2a) o título com destaque "só este" com o destaque dele, o número e o
 //   título (etapa 3d), menos no nível a que o sumário dá um destaque próprio
-//   (3n-2b): as marcas que o título leva escritas (word.ts) vão para a entrada.
+//   (3n-2b): as marcas que o título leva escritas (word.ts) vão para a entrada;
+// - (R27j) o sumário sai do controle em volta (o `w:sdt` com a galeria "Table of
+//   Contents"): com ele, o Word fecha sozinho ao gerar o PDF pela segunda vez.
+//   Perde-se a aba "Atualizar sumário"; o F9 e o botão direito continuam.
 //
 // O Word mede a coluna com a fonte; aqui ela é estimada pela largura dos
 // algarismos, do ponto e das letras dos números romanos nas fontes do Apud
@@ -46,7 +49,8 @@ export function larguraDoNumero(numero: string, fonte: string, tamanho: number):
 }
 
 const PARAGRAFO = /<w:p\b[^>]*>(?:(?!<\/w:p>)[\s\S])*<\/w:p>/g;
-const SUMARIO = /(<w:sdt>(?:(?!<\/w:sdtPr>)[\s\S])*<w:docPartGallery w:val="Table of Contents"\/>[\s\S]*?<w:sdtContent>)([\s\S]*?)(<\/w:sdtContent>)/g;
+/** O sumário no controle (`w:sdt`) que a `docx` põe em volta dele; o conteúdo é o que fica. */
+const SUMARIO = /<w:sdt>(?:(?!<\/w:sdtPr>)[\s\S])*<w:docPartGallery w:val="Table of Contents"\/>[\s\S]*?<w:sdtContent>([\s\S]*?)<\/w:sdtContent>[\s\S]*?<\/w:sdt>/g;
 /** O trecho que abre o campo TOC (na primeira entrada). */
 const COMECO_DO_CAMPO = /<w:r><w:fldChar w:fldCharType="begin"\/><w:instrText[^>]*>TOC [\s\S]*?<w:fldChar w:fldCharType="separate"\/><\/w:r>/;
 /** O número no começo da entrada: um trecho com o número e um espaço, seguido do trecho do título. */
@@ -181,7 +185,7 @@ export function comOSumarioArrumado(xml: string, forma: FormaResolvida): string 
   const final = forma.titulos.finalNaMesmaLinha;
   const proprios = destaquesProprios(xml);
   const comCodigo = titulosComCodigo(xml);
-  return xml.replace(SUMARIO, (_inteiro, abre: string, conteudo: string, fecha: string) => {
+  return xml.replace(SUMARIO, (_inteiro, conteudo: string) => {
     const { entradas, fim } = entradasQueFicam(conteudo, fora);
     const larguras = entradas.flatMap((e) => (e.numero ? [larguraDoNumero(e.numero, fonte, tamanho)] : []));
     const coluna = larguras.length ? Math.round((Math.max(...larguras) + tamanho / 2) * 20) : 0;
@@ -208,6 +212,6 @@ export function comOSumarioArrumado(xml: string, forma: FormaResolvida): string 
       const pronta = antes + campo + comColuna;
       return marcas ? comODestaque(pronta, marcas) : pronta;
     }
-    return abre + paragrafos.join("") + fim + fecha;
+    return paragrafos.join("") + fim;
   });
 }

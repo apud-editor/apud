@@ -293,9 +293,9 @@ describe("as listas de ilustrações e de tabelas no Word", () => {
     // A de todas nos estilos do sumário (nível 9); as de uma espécie, no estilo do índice de ilustrações.
     expect(new Set(todas.estilos)).toEqual(new Set(["TOC9"]));
     expect(new Set(fotografias.estilos)).toEqual(new Set(["TableofFigures"]));
-    // A lista é um campo solto: sem o controle de sumário em volta (o único que fica é o do sumário).
+    // A lista é um campo solto, sem o controle em volta, e o sumário também (R27j).
     expect(documento).not.toContain("Lista do Apud");
-    expect(documento.match(/<w:docPartGallery w:val="Table of Contents"\/>/g)).toHaveLength(1);
+    expect(documento).not.toContain("<w:sdt>");
   });
 
   it("as páginas da lista são as da legenda, como o paginador as estima", async () => {

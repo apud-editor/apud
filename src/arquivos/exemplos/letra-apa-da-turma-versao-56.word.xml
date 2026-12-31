@@ -104,144 +104,133 @@
         <w:t xml:space="preserve">Sumário</w:t>
       </w:r>
     </w:p>
-    <w:sdt>
-      <w:sdtPr>
-        <w:alias w:val="Sumário"/>
-        <w:docPartObj>
-          <w:docPartGallery w:val="Table of Contents"/>
-          <w:docPartUnique/>
-        </w:docPartObj>
-      </w:sdtPr>
-      <w:sdtContent>
-        <w:p>
-          <w:pPr>
-            <w:pStyle w:val="TOC1"/>
-            <w:tabs>
-              <w:tab w:val="right" w:pos="9026" w:leader="dot"/>
-            </w:tabs>
-          </w:pPr>
-          <w:r>
-            <w:fldChar w:fldCharType="begin"/>
-            <w:instrText xml:space="preserve">TOC \h \o &quot;1-5&quot; \t &quot;Título sem número,1&quot;</w:instrText>
-            <w:fldChar w:fldCharType="separate"/>
-          </w:r>
-          <w:hyperlink w:history="1" w:anchor="_Toc2">
-            <w:r>
-              <w:t xml:space="preserve">Introdução</w:t>
-            </w:r>
-            <w:r>
-              <w:rPr>
-                <w:b w:val="0"/>
-                <w:bCs w:val="0"/>
-                <w:i w:val="0"/>
-                <w:iCs w:val="0"/>
-                <w:caps w:val="0"/>
-                <w:u w:val="none"/>
-              </w:rPr>
-              <w:tab/>
-            </w:r>
-            <w:r>
-              <w:rPr>
-                <w:b w:val="0"/>
-                <w:bCs w:val="0"/>
-                <w:i w:val="0"/>
-                <w:iCs w:val="0"/>
-                <w:caps w:val="0"/>
-                <w:u w:val="none"/>
-              </w:rPr>
-              <w:fldChar w:fldCharType="begin"/>
-              <w:instrText xml:space="preserve">PAGEREF _Toc2 \h</w:instrText>
-              <w:fldChar w:fldCharType="separate"/>
-              <w:t xml:space="preserve">4</w:t>
-              <w:fldChar w:fldCharType="end"/>
-            </w:r>
-          </w:hyperlink>
-        </w:p>
-        <w:p>
-          <w:pPr>
-            <w:pStyle w:val="TOC1"/>
-            <w:tabs>
-              <w:tab w:val="right" w:pos="9026" w:leader="dot"/>
-            </w:tabs>
-          </w:pPr>
-          <w:hyperlink w:history="1" w:anchor="_Toc3">
-            <w:r>
-              <w:t xml:space="preserve">Referências</w:t>
-            </w:r>
-            <w:r>
-              <w:rPr>
-                <w:b w:val="0"/>
-                <w:bCs w:val="0"/>
-                <w:i w:val="0"/>
-                <w:iCs w:val="0"/>
-                <w:caps w:val="0"/>
-                <w:u w:val="none"/>
-              </w:rPr>
-              <w:tab/>
-            </w:r>
-            <w:r>
-              <w:rPr>
-                <w:b w:val="0"/>
-                <w:bCs w:val="0"/>
-                <w:i w:val="0"/>
-                <w:iCs w:val="0"/>
-                <w:caps w:val="0"/>
-                <w:u w:val="none"/>
-              </w:rPr>
-              <w:fldChar w:fldCharType="begin"/>
-              <w:instrText xml:space="preserve">PAGEREF _Toc3 \h</w:instrText>
-              <w:fldChar w:fldCharType="separate"/>
-              <w:t xml:space="preserve">5</w:t>
-              <w:fldChar w:fldCharType="end"/>
-            </w:r>
-          </w:hyperlink>
-        </w:p>
-        <w:p>
-          <w:pPr>
-            <w:pStyle w:val="TOC1"/>
-            <w:tabs>
-              <w:tab w:val="right" w:pos="9026" w:leader="dot"/>
-            </w:tabs>
-          </w:pPr>
-          <w:hyperlink w:history="1" w:anchor="_Toc4">
-            <w:r>
-              <w:t xml:space="preserve">Método</w:t>
-            </w:r>
-            <w:r>
-              <w:rPr>
-                <w:b w:val="0"/>
-                <w:bCs w:val="0"/>
-                <w:i w:val="0"/>
-                <w:iCs w:val="0"/>
-                <w:caps w:val="0"/>
-                <w:u w:val="none"/>
-              </w:rPr>
-              <w:tab/>
-            </w:r>
-            <w:r>
-              <w:rPr>
-                <w:b w:val="0"/>
-                <w:bCs w:val="0"/>
-                <w:i w:val="0"/>
-                <w:iCs w:val="0"/>
-                <w:caps w:val="0"/>
-                <w:u w:val="none"/>
-              </w:rPr>
-              <w:fldChar w:fldCharType="begin"/>
-              <w:instrText xml:space="preserve">PAGEREF _Toc4 \h</w:instrText>
-              <w:fldChar w:fldCharType="separate"/>
-              <w:t xml:space="preserve">5</w:t>
-              <w:fldChar w:fldCharType="end"/>
-            </w:r>
-          </w:hyperlink>
-        </w:p>
-        <w:p>
-          <w:r>
-            <w:fldChar w:fldCharType="end"/>
-          </w:r>
-        </w:p>
-      </w:sdtContent>
-    </w:sdt>
+    <w:p>
+      <w:pPr>
+        <w:pStyle w:val="TOC1"/>
+        <w:tabs>
+          <w:tab w:val="right" w:pos="9026" w:leader="dot"/>
+        </w:tabs>
+      </w:pPr>
+      <w:r>
+        <w:fldChar w:fldCharType="begin"/>
+        <w:instrText xml:space="preserve">TOC \h \o &quot;1-5&quot; \t &quot;Título sem número,1&quot;</w:instrText>
+        <w:fldChar w:fldCharType="separate"/>
+      </w:r>
+      <w:hyperlink w:history="1" w:anchor="_Toc2">
+        <w:r>
+          <w:t xml:space="preserve">Introdução</w:t>
+        </w:r>
+        <w:r>
+          <w:rPr>
+            <w:b w:val="0"/>
+            <w:bCs w:val="0"/>
+            <w:i w:val="0"/>
+            <w:iCs w:val="0"/>
+            <w:caps w:val="0"/>
+            <w:u w:val="none"/>
+          </w:rPr>
+          <w:tab/>
+        </w:r>
+        <w:r>
+          <w:rPr>
+            <w:b w:val="0"/>
+            <w:bCs w:val="0"/>
+            <w:i w:val="0"/>
+            <w:iCs w:val="0"/>
+            <w:caps w:val="0"/>
+            <w:u w:val="none"/>
+          </w:rPr>
+          <w:fldChar w:fldCharType="begin"/>
+          <w:instrText xml:space="preserve">PAGEREF _Toc2 \h</w:instrText>
+          <w:fldChar w:fldCharType="separate"/>
+          <w:t xml:space="preserve">4</w:t>
+          <w:fldChar w:fldCharType="end"/>
+        </w:r>
+      </w:hyperlink>
+    </w:p>
+    <w:p>
+      <w:pPr>
+        <w:pStyle w:val="TOC1"/>
+        <w:tabs>
+          <w:tab w:val="right" w:pos="9026" w:leader="dot"/>
+        </w:tabs>
+      </w:pPr>
+      <w:hyperlink w:history="1" w:anchor="_Toc3">
+        <w:r>
+          <w:t xml:space="preserve">Referências</w:t>
+        </w:r>
+        <w:r>
+          <w:rPr>
+            <w:b w:val="0"/>
+            <w:bCs w:val="0"/>
+            <w:i w:val="0"/>
+            <w:iCs w:val="0"/>
+            <w:caps w:val="0"/>
+            <w:u w:val="none"/>
+          </w:rPr>
+          <w:tab/>
+        </w:r>
+        <w:r>
+          <w:rPr>
+            <w:b w:val="0"/>
+            <w:bCs w:val="0"/>
+            <w:i w:val="0"/>
+            <w:iCs w:val="0"/>
+            <w:caps w:val="0"/>
+            <w:u w:val="none"/>
+          </w:rPr>
+          <w:fldChar w:fldCharType="begin"/>
+          <w:instrText xml:space="preserve">PAGEREF _Toc3 \h</w:instrText>
+          <w:fldChar w:fldCharType="separate"/>
+          <w:t xml:space="preserve">5</w:t>
+          <w:fldChar w:fldCharType="end"/>
+        </w:r>
+      </w:hyperlink>
+    </w:p>
+    <w:p>
+      <w:pPr>
+        <w:pStyle w:val="TOC1"/>
+        <w:tabs>
+          <w:tab w:val="right" w:pos="9026" w:leader="dot"/>
+        </w:tabs>
+      </w:pPr>
+      <w:hyperlink w:history="1" w:anchor="_Toc4">
+        <w:r>
+          <w:t xml:space="preserve">Método</w:t>
+        </w:r>
+        <w:r>
+          <w:rPr>
+            <w:b w:val="0"/>
+            <w:bCs w:val="0"/>
+            <w:i w:val="0"/>
+            <w:iCs w:val="0"/>
+            <w:caps w:val="0"/>
+            <w:u w:val="none"/>
+          </w:rPr>
+          <w:tab/>
+        </w:r>
+        <w:r>
+          <w:rPr>
+            <w:b w:val="0"/>
+            <w:bCs w:val="0"/>
+            <w:i w:val="0"/>
+            <w:iCs w:val="0"/>
+            <w:caps w:val="0"/>
+            <w:u w:val="none"/>
+          </w:rPr>
+          <w:fldChar w:fldCharType="begin"/>
+          <w:instrText xml:space="preserve">PAGEREF _Toc4 \h</w:instrText>
+          <w:fldChar w:fldCharType="separate"/>
+          <w:t xml:space="preserve">5</w:t>
+          <w:fldChar w:fldCharType="end"/>
+        </w:r>
+      </w:hyperlink>
+    </w:p>
+    <w:p>
+      <w:r>
+        <w:fldChar w:fldCharType="end"/>
+      </w:r>
+    </w:p>
     <w:p>
       <w:pPr>
         <w:sectPr>
