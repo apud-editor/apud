@@ -8,6 +8,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { Editor as EditorTipTap } from "@tiptap/core";
 import type { Referencia } from "../documento/modelo";
+import { NO_DA_LISTA_DE_REFERENCIAS } from "../documento/tiptap";
 import Editor from "./Editor";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -115,5 +116,38 @@ describe("as listas do @ e da / ligadas ao texto (M-69)", () => {
     expect(texto.getAttribute("aria-activedescendant")).toBe(depois[nova].id);
     await apertar(texto, "Escape");
     expect(texto.hasAttribute("aria-activedescendant")).toBe(false);
+  });
+
+  // Revisão de 31/12/2026, D10: o aviso manda escolher “Lista de referências”, e o espaço fechava a lista.
+  it("“/lista de ref” e Enter põem a lista de referências, sem sobrar o que se digitou", async () => {
+    const { texto, editor } = await abrirOTexto();
+    for (const c of "/lista de ref") await digitar(editor, c);
+    await apertar(texto, "Enter");
+    const nomes: string[] = [];
+    editor.state.doc.forEach((no) => void nomes.push(no.type.name));
+    expect(nomes).toContain(NO_DA_LISTA_DE_REFERENCIAS);
+    expect(editor.state.doc.textContent).toBe("");
+  });
+
+  // Revisão de 31/12/2026, D8: aberta ainda vazia, a lista escolhia o lado de baixo e ficava nele, sem lugar para nenhuma obra.
+  it("a lista do “@” perto do pé da janela abre para cima, com as obras", async () => {
+    const { editor } = await abrirOTexto();
+    const pe = window.innerHeight - 130;
+    const linha = { top: pe - 20, bottom: pe, left: 100, right: 100, width: 0, height: 20, x: 100, y: pe - 20, toJSON: () => ({}) } as DOMRect;
+    const medida = Element.prototype.getBoundingClientRect;
+    // A lista vazia tem 60 px; cada linha soma 50.
+    Element.prototype.getBoundingClientRect = function (this: Element) {
+      if (!this.classList.contains("ap-menu")) return linha;
+      const altura = 60 + 50 * this.querySelectorAll("[role=option]").length;
+      return { ...linha, height: altura, width: 452 } as DOMRect;
+    };
+    try {
+      await digitar(editor, "@");
+      const menu = document.querySelector<HTMLElement>(".ap-menu")!;
+      expect(menu.querySelectorAll("[role=option]").length).toBeGreaterThan(2);
+      expect(menu.dataset.lado).toBe("cima");
+    } finally {
+      Element.prototype.getBoundingClientRect = medida;
+    }
   });
 });

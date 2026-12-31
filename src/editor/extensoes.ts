@@ -15,7 +15,7 @@ import Placeholder from "@tiptap/extension-placeholder";
 import Suggestion, { type SuggestionProps } from "@tiptap/suggestion";
 import { NodeSelection, Plugin, PluginKey, Selection, TextSelection, type EditorState, type Transaction } from "@tiptap/pm/state";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
-import { buscarBlocos, type TipoDeBloco } from "./blocos";
+import { buscarBlocos, nomeComEspaco, type TipoDeBloco } from "./blocos";
 import type { Posicao } from "./posicao";
 import { LinhaDoFim } from "./linha-do-fim";
 import { marcadorDaListaNoTexto } from "./marcador-da-lista";
@@ -337,10 +337,12 @@ function barraDeBlocos(controle: ControleDaBarra) {
           pluginKey: new PluginKey("barraDeBlocos"),
           char: "/",
           startOfLine: false,
+          // Com espaços, para o nome inteiro ("/lista de referências"): o `allow` a fecha quando o que se escreveu não é o começo de um nome.
+          allowSpaces: true,
           // Só no começo da linha (R24): no meio, a barra é texto ("e/ou", "km /h"), e o Enter seguinte mudaria o parágrafo.
           // O que entra no meio da frase tem a sua tecla: "@", "#", Alt+N, Alt+I e Alt+L.
           // No nome de um teorema (R27c) e num passo de um algoritmo (R27d-2), ela também é texto.
-          allow: ({ state, range }) => state.doc.resolve(range.from).parentOffset === 0 && !ehRotulo(state.doc.resolve(range.from).parent) && !ehLinhaDoAlgoritmo(state.doc.resolve(range.from).parent) && !cursorNoCodigo(state),
+          allow: ({ state, range }) => state.doc.resolve(range.from).parentOffset === 0 && !ehRotulo(state.doc.resolve(range.from).parent) && !ehLinhaDoAlgoritmo(state.doc.resolve(range.from).parent) && !cursorNoCodigo(state) && nomeComEspaco(state.doc.textBetween(range.from + 1, range.to, undefined, "￼"), controle.pecasDaAbertura?.() ?? []),
           items: ({ query, editor }) => {
             const achados = buscarBlocos(query, controle.pecasDaAbertura?.() ?? []);
             return cabeEnunciado(editor.state) ? achados : achados.filter((t) => !especieDaOpcao(t.inserir ?? ""));

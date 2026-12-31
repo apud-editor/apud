@@ -282,6 +282,28 @@ describe.skipIf(!CHROME && !process.env.CI)("a equação no texto, num Chrome de
     expect(await formulas()).toEqual(["\\ce{2H2 + O2 -> 2H2O ^}=x"]);
   });
 
+  it("na frase, um Enter fecha a fórmula, e o que se digita depois é do texto", async () => {
+    await por(par("Com ", f("\\ce{2H2 + O2}")));
+    await p.clicar(".formula .eq-desenho");
+    await folego();
+    await folego();
+    expect(await foco()).toBe("Reação química");
+    await p.digitar(" -> 2H2O");
+    await p.tecla("Enter");
+    expect(await aberta()).toBe(false);
+    await p.digitar(" no fim.");
+    expect(await blocos()).toEqual([par("Com ", f("\\ce{2H2 + O2 -> 2H2O}"), " no fim.")]);
+    // Pela metade, a fórmula fica à vista, com o que falta.
+    await p.clicar(".formula .eq-desenho");
+    await folego();
+    await folego();
+    await p.digitar(" ->[");
+    await folego();
+    await p.tecla("Enter");
+    expect(await aberta()).toBe(true);
+    await p.tecla("Escape");
+  });
+
   it("a reação pela metade guarda o que se escreveu, sem apagar o desenho nem comer o resto da fórmula", async () => {
     await por(eq("\\ce{A} + y"), par("Fim."));
     await abrir(".equacao");

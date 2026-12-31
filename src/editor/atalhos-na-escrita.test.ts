@@ -159,6 +159,24 @@ describe("a “/” só abre a lista no começo da linha", () => {
     digitar("/cit");
     expect(barra.ler().aberta).toBe(true);
   });
+  it.each(["/lista de ref", "/Lista de referências", "/citação longa", "/página em "])("o nome com espaço continua a busca (“%s”)", (escrito) => {
+    abrir();
+    digitar(escrito);
+    expect(barra.ler().aberta).toBe(true);
+  });
+  it.each(["/ depois", "/parágrafo ", "/de ", "/em ", "/no ", "/lista de compras", "/a casa"])("o que não é o começo de um nome é só texto (“%s”)", (escrito) => {
+    abrir();
+    digitar(escrito);
+    expect(barra.ler().aberta).toBe(false);
+    expect(texto()).toBe(escrito);
+  });
+  it("depois do Esc, o resto do nome não abre a lista de novo", () => {
+    abrir();
+    digitar("/lista");
+    tecla("Escape");
+    digitar(" de referências");
+    expect(barra.ler().aberta).toBe(false);
+  });
   it.each(["km /h", "e /ou", "a /"])("no meio (“%s”) é só uma barra", (escrito) => {
     abrir();
     digitar(escrito);

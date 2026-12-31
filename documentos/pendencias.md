@@ -171,7 +171,13 @@ A etapa 7 não mudou código: entregou a lista dos problemas, com a prioridade. 
 - **O rótulo sozinho na linha pode ficar no pé da página** (visto na R27k; é de antes): com espaço antes ou depois no texto, "Teorema 1." se solta da lista que vem embaixo, porque o bloco de fora não é `sticky` (`noBlocoDoParagrafo`, em `src/conversor/typst.ts`).
 - **Um quadro torto ao soltar a pastilha do pop-up "Anotar lendo"** voltou uma vez na prova do Windows (31/12/2026, PR 336, que não mexe no pop-up): ao soltar no canto alto à direita, com o cartão aberto, a janela desceu 86 pontos e um quadro saiu com o cartão fora do lugar. Na segunda vez, a prova passou. O conserto de antes está em `documentos/estado/claude-md-enxuto.md` (`recorte.rs`, `anotar_lendo.rs`). Se repetir, investigar.
 - **O justificado na tela pode sair sem hífen** (R20c): o computador do Francisco parte as palavras em português, mas a máquina de provas do GitHub não (parece que o WebView2 baixa o dicionário depois de instalado). Só mexer se alguém ficar sem hífen e os buracos incomodarem; o caminho seria uma biblioteca de hifenização.
-- **A lista do "@" perto do pé da tela** (visto na R20b; é de antes dela, também a 100%): ela abre para baixo mesmo quando cabem só uma ou duas obras ali e há mais lugar para cima. Com o texto aumentado, acontece mais vezes. **O motivo apareceu na R23,** que corrigiu o mesmo na lista do "#": o editor avisa que a lista abriu antes de ter os itens, e o lado é escolhido com ela vazia. A correção é esperar os itens (`src/editor/referencia-cruzada.ts`).
+- **As observações da revisão no computador do Francisco** (31/12/2026; nenhuma foi pedida como conserto):
+  - na Biblioteca, com obras selecionadas, o aviso do canto fica por cima da ponta da barra de seleção;
+  - na Biblioteca, "A correção vale também para 6 outros trabalhos" conta também o trabalho com as obras travadas, que não muda;
+  - no editor, uma tabela de 14 colunas parte palavras e números ("240" vira "24 / 0"); no PDF e no Word sai certa;
+  - numérico sobrescrito com citação de citação: "metapsicológicos Freud, 1915 apud⁸" emenda na frase, sem parênteses;
+  - no sobrescrito, "¹⁶, p. 4" pode se partir no fim da linha;
+  - notas no fim: a nota 17 é "op. cit." no PDF e "2019" no Word, as duas certas.
 - **Uma palavra na ponta da linha anda para o lado na pinça** (R20b): a coluna continua no centro da janela, e só a altura fica parada.
 - **Mudar o zoom pelo teclado no meio do arrasto de um bloco** (R20b): o texto muda, e a cópia que segue o mouse fica do tamanho de antes até soltar. O bloco cai no lugar certo.
 - **A miniatura com capa de imagem de fundo** (R19b): a aproximação segue as margens do trabalho; uma capa de PDF importado com imagem até a borda pode perder um pouco dos lados.

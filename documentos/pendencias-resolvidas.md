@@ -994,3 +994,6 @@ A R20a, a R20b e a R20c ele deu por certas no uso. A pinça do touchpad não faz
 
 ## Resolvido na R27k (31/12/2026)
 - **A marca dos autores no Word** (item 104, da R27j), conferida no Word do computador do Francisco: o * e o † do segundo autor ficam no alto, do tamanho dos primeiros, no PDF e depois do F9.
+
+## Resolvido na R27-uso (31/12/2026)
+- **A lista do "@" perto do pé da tela** (visto na R20b): a lista espera as obras para escolher o lado, como a do "#", e abre para cima quando embaixo não cabe.

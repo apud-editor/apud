@@ -123,6 +123,12 @@ export function CampoComLista({ rotulo, value, onChange, aoConfirmar, aberta, ao
     }
   };
 
+  /** O teclado vai para o campo, que é quem anda na lista e a fecha com o Esc. O painel e o menu levam o foco para dentro deles. */
+  const alternarPelaSetinha = () => {
+    if (!aberta && tipoDaLista === "listbox") caixa.current?.querySelector<HTMLElement>(".ap-campo__entrada")?.focus();
+    aoAlternar(!aberta);
+  };
+
   return (
     <span ref={caixa} className="ap-campo ap-campo--lista" data-quebra={quebra ? "" : undefined} data-sem-caixa={semCaixa ? "" : undefined} data-falta={falta ? "" : undefined} data-desabilitado={resto.disabled ? "" : undefined} data-forcar={forcar}>
       <Entrada
@@ -146,7 +152,7 @@ export function CampoComLista({ rotulo, value, onChange, aoConfirmar, aberta, ao
         </span>
       ) : null}
       {/* A setinha é para o mouse; o teclado abre pela seta para baixo, por isso fica fora da ordem do Tab. */}
-      <BotaoDeIcone nome={aberta ? "Fechar a lista" : "Abrir a lista"} icone="abrir-lista" altura={24} tabIndex={-1} disabled={resto.disabled} ligado={aberta} onClick={() => aoAlternar(!aberta)} />
+      <BotaoDeIcone nome={aberta ? "Fechar a lista" : "Abrir a lista"} icone="abrir-lista" altura={24} tabIndex={-1} disabled={resto.disabled} ligado={aberta} onClick={() => alternarPelaSetinha()} />
       {aberta && lista ? <span className="ap-campo__lugar-da-lista">{lista(idDaLista, caixa)}</span> : null}
     </span>
   );

@@ -649,6 +649,19 @@ body.arrastando-trabalho * {
   bottom: var(--esp-8);
   display: flex;
 }
+/* "Modelo mudou" e "Não abre", no alto da prévia, à direita: no pé, com a pasta e a data, não cabem, e embaixo
+   cobririam o título de uma capa. O anel os separa da folha branca. */
+.tt-cartao__estado {
+  z-index: 1;
+  position: absolute;
+  top: var(--esp-8);
+  right: var(--esp-8);
+  display: flex;
+  gap: var(--esp-6);
+}
+.tt-cartao__estado > .ap-etiqueta {
+  box-shadow: 0 0 0 2px var(--superficie);
+}
 .tt-cartao__nome {
   display: -webkit-box;
   -webkit-box-orient: vertical;

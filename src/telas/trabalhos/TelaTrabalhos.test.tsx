@@ -2,6 +2,7 @@
 // A tela Trabalhos (R6f): o comportamento, com a pasta dos trabalhos do navegador (a mesma da prévia). O que se vê é
 // conferido no Chrome (documentos/estado/R6f.md); aqui, o clique, o teclado, o foco que volta e o que fica gravado.
 
+import { readFileSync } from "node:fs";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -294,6 +295,24 @@ describe("a tela Trabalhos", () => {
     expect(div.querySelector(".tt-lugar[data-marcado] .tt-lugar__nome")?.textContent).toBe(nomes.pasta);
     expect(itemDoTrabalho(nomes.solto)).toBeNull();
     expect(itemDoTrabalho(nomes.dentro)).not.toBeNull();
+  });
+
+  // Revisão de 31/12/2026, D13: no pé do cartão, "Modelo mudou" tomava o lugar da etiqueta da pasta, que ficava com largura 0.
+  it("“Modelo mudou” e “Não abre” ficam na prévia do cartão, e o pé fica com a pasta e a data", async () => {
+    await semear();
+    // Um trabalho de uma versão antiga: a cópia do modelo dentro dele é mais velha que o modelo de hoje.
+    const antigo = `Antigo ${n}`;
+    await armazenamento.criar(antigo, readFileSync("src/arquivos/exemplos/artigo-abnt-versao-52.apud", "utf8"), nomes.pasta);
+    await armazenamento.criar(`Estragado ${n}`, "{", nomes.pasta);
+    await desenhar();
+    await esperar();
+    for (const [nome, estado] of [[antigo, "Modelo mudou"], [`Estragado ${n}`, "Não abre"]]) {
+      const cartao = div.querySelector(`li[data-arquivo="${nomes.pasta}/${nome}.apud"]`)!;
+      expect(cartao.querySelector(".tt-cartao__previa .tt-cartao__estado")?.textContent).toBe(estado);
+      const pe = cartao.querySelector(".tt-cartao__pe")!;
+      expect(pe.textContent).not.toContain(estado);
+      expect(pe.querySelector(".tt-etiqueta-da-pasta")?.textContent).toBe(nomes.pasta);
+    }
   });
 
   it("a pasta vazia mostra o vazio, com Novo trabalho", async () => {

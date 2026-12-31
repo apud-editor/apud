@@ -584,6 +584,7 @@ export default function Configuracoes(p: Props) {
               aoAlternar={setMenuDeAssuntos}
               onMouseDown={(ev) => {
                 ev.preventDefault();
+                ev.currentTarget.focus();
                 setMenuDeAssuntos(!menuDeAssuntos);
               }}
               lista={(idDaLista, ancora) => (
