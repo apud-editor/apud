@@ -355,6 +355,15 @@ describe("o cabeçalho com o título da seção", () => {
     expect(await semOCampo([doTrabalho, vazio, ...resto])).toBe(junto);
     // Com uma quebra de página no meio, a página do título não tem capítulo: só o título curto.
     expect(await semOCampo([doTrabalho, { tipo: "quebra" }, ...resto])).toBe(junto + 1);
+    // O mesmo com o título do trabalho sozinho numa folha deitada.
+    expect(await semOCampo([{ ...doTrabalho, deitada: true } as Bloco, ...resto])).toBeGreaterThan(junto);
+  });
+
+  it("o texto que segue a Abertura na mesma página: as páginas dela não ganham o campo, que mostraria o título do trabalho (R27h)", async () => {
+    const p = daProva("apa.txt", { "Página › Cabeçalho › título curto": "sempre", "Página › Cabeçalho › título da seção": "sim", "Abertura › texto em página nova": "não" });
+    const { documento } = await partes(p);
+    // O texto, sem o campo, e o capítulo, que abre a seção com ele: duas quebras contínuas.
+    expect(secoes(documento).filter((x) => x.xml.includes('<w:type w:val="continuous"/>'))).toHaveLength(2);
   });
 
   it("sem o título da seção, nenhum campo e nenhuma seção a mais", async () => {
