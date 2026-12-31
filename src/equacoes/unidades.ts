@@ -174,7 +174,13 @@ function lerUnidade(codigo: string, onde: number, e: Emprestado, sozinha: boolea
     while (/\s/.test(codigo[i] ?? "")) i++;
     if (codigo[i] !== "{") {
       if (codigo[i] === undefined) e.falhar(`falta uma parte depois de ${nome}`, onde + i);
-      return { texto: codigo[i], onde: onde + i++ };
+      // `^\\circ`, `^\\text{a}`: o comando inteiro, com o que é dele entre chaves.
+      const texto = String.fromCodePoint(codigo.codePointAt(i) as number);
+      let fim = i + (codigo[i] === "\\" ? (/^\\(?:[a-zA-Z]+|[^])?/.exec(codigo.slice(i)) as RegExpExecArray)[0].length : texto.length);
+      while (codigo[i] === "\\" && codigo[fim] === "{" && fimDaChave(codigo, fim) > 0) fim = fimDaChave(codigo, fim) + 1;
+      const r = { texto: codigo.slice(i, fim), onde: onde + i };
+      i = fim;
+      return r;
     }
     const fim = fimDaChave(codigo, i);
     if (fim < 0) e.falhar("uma chave { não fecha", onde + i);
@@ -218,6 +224,10 @@ function lerUnidade(codigo: string, onde: number, e: Emprestado, sozinha: boolea
       else if (nome === "tothe") {
         const a = argumento("\\tothe");
         elevar(doExpoente(a.texto, a.onde, e));
+      } else if (nome === "degree" && /^[CF](?![\p{L}])/u.test(codigo.slice(i))) {
+        // `\\degree C`: um grau Celsius, e não um grau e um coulomb.
+        solta.push(marca("°"));
+        doNome = false;
       } else if (unidade !== undefined) {
         // `\kilo m`: o prefixo em nome, com a unidade em letra, cai no caso de baixo.
         fechar();
@@ -256,6 +266,13 @@ function lerUnidade(codigo: string, onde: number, e: Emprestado, sozinha: boolea
         i += m[0].length;
       } else {
         const a = argumento("^");
+        // `^\\circ C`: o grau, escrito como quem faz a bolinha com um expoente.
+        if (/^\\(?:circ|degree)$/.test(a.texto.trim())) {
+          while (/\s/.test(codigo[i] ?? "")) i++;
+          solta.push(marca("°"));
+          doNome = false;
+          continue;
+        }
         elevar(doExpoente(a.texto, a.onde, e));
       }
       continue;

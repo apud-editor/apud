@@ -86,7 +86,7 @@ function comOsAtalhos(codigo: string, d: Disfarces): string {
     if (onde !== "formula") return null;
     const m = d.moldura(atalho);
     const escrito = `\\${atalho.nome}${caixas.map((c) => `{${c}}`).join("")}`;
-    const pronto = m ? d.comCaixas(m, caixas.map(trocar)) : fechada(escrito, d);
+    const pronto = m ? d.comCaixas(m, caixas.map((c, k) => trocar(c, k))) : fechada(escrito, d);
     return faltam ? `{${pronto}}` : m ? pronto : `${pronto} `;
   });
   return pronto.split(UM_TEXTO).reduce((tudo, p, k) => tudo + textos[k - 1] + p);
@@ -131,7 +131,7 @@ function entrar(l: readonly Pedaco[], d?: Disfarces, caixa = "\\placeholder{}"):
       if (faz === "medida" || faz === "quimica") {
         const opcoes = cruas[0]?.startsWith("[") ? cruas[0] : "";
         const partes = cruas.slice(opcoes ? 1 : 0).map((c) => c.slice(1, -1));
-        const aberta = d && faz === "medida" && !d.atalhos.some((a) => partes.some((t) => t.includes(`\\${a.nome}`))) ? d.abrirMedida(comando, opcoes, partes) : null;
+        const aberta = d && faz === "medida" && extenso(inteiro, d.atalhos) === inteiro ? d.abrirMedida(comando, opcoes, partes) : null;
         if (aberta) saida.push(...partir(aberta));
         else if (d) saida.push(sinal(fechada(inteiro, d)));
         else saida.push(...desenhoDaArvore(comando, partes, caixa));
@@ -335,8 +335,8 @@ function sairDoAtalho(m: Moldura, dentro: readonly Pedaco[], jeito: Jeito): Peda
 }
 
 /** A medida de volta: o que está em cada caixa ou, na que ninguém mudou, o que a pessoa tinha escrito. */
-function sairDaMedida(classe: string, dentro: readonly Pedaco[], d: Disfarces): Pedaco[] {
-  const m = d.medidaDoNome(classe);
+function sairDaMedida(classe: string, dentro: readonly Pedaco[], jeito: Jeito): Pedaco[] {
+  const m = (jeito.d as Disfarces).medidaDoNome(classe);
   if (!m) return [];
   const partes = new Map<string, Pedaco[]>();
   const sobra: Pedaco[] = [];
@@ -351,10 +351,10 @@ function sairDaMedida(classe: string, dentro: readonly Pedaco[], d: Disfarces): 
   }
   const caixa = (c: { cru: string; visto: string } | undefined, qual: string, unidade: boolean): Pedaco[] => {
     if (!c) return [];
-    const agora = textoDaCaixa(partes.get(qual) ?? [], unidade);
+    const agora = textoDaCaixa(partes.get(qual) ?? [], unidade, (l) => escrever(comChaves(sair(l, jeito))));
     return [{ tipo: "cru", s: `{${agora === c.visto ? c.cru : agora.trim()}}` }];
   };
-  return [sinal(m.comando), ...(m.opcoes ? [{ tipo: "cru", s: m.opcoes } as Pedaco] : []), ...caixa(m.numero, "apud-num", false), ...caixa(m.unidade, "apud-unit", true), ...sobra];
+  return [sinal(m.comando), ...(m.opcoes ? [{ tipo: "cru", s: m.opcoes } as Pedaco] : []), ...caixa(m.numero, "apud-num", false), ...caixa(m.unidade, "apud-unit", true), ...sair(sobra, jeito)];
 }
 
 function sair(l: readonly Pedaco[], jeito: Jeito): Pedaco[] {
@@ -405,7 +405,7 @@ function sair(l: readonly Pedaco[], jeito: Jeito): Pedaco[] {
         const comando = COMANDO_DO_NEGRITO[classe];
         const moldura = jeito.d?.molduraDoNome(classe);
         if (jeito.d && (moldura || /^apud-q/.test(classe))) {
-          const volta = moldura ? sairDoAtalho(moldura, dentro.dentro, jeito) : sairDaMedida(classe, dentro.dentro, jeito.d);
+          const volta = moldura ? sairDoAtalho(moldura, dentro.dentro, jeito) : sairDaMedida(classe, dentro.dentro, jeito);
           const seguinte = l.slice(dentro.fim).find((x) => !ehEspaco(x));
           const solta = moldura && !ehSinal(volta[0], `\\${moldura.atalho.nome}`) && volta.length > 1 && (ehSinal(seguinte, "^") || ehSinal(seguinte, "_"));
           saida.push(...(solta ? [grupo(volta)] : volta));

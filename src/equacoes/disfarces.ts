@@ -257,38 +257,44 @@ export const sinalDaUnidade = (c: string): string => (c === "." ? "\\," : c === 
 const DE_VOLTA: Readonly<Record<string, string>> = { "\\degree": "°", "\\Omega": "Ω", "\\mu": "µ", "\\pm": "+-", "\\cdot": "·", "\\lbrack": "[", "\\rbrack": "]", "\\left": "", "\\right": "", "\\mleft": "", "\\mright": "", "−": "-", "\\prime": "'" };
 
 /** O que está escrito numa caixa de uma medida, no jeito de se guardar: `\mathrm{m/s}^2` é `m/s^2`. */
-export function textoDaCaixa(l: readonly Pedaco[], unidade: boolean): string {
+export function textoDaCaixa(l: readonly Pedaco[], unidade: boolean, voltar: (l: readonly Pedaco[]) => string = escrever): string {
   let saida = "";
   for (let i = 0; i < l.length; i++) {
     const p = l[i];
-    if (p.tipo === "grupo") saida += textoDaCaixa(p.dentro, unidade);
+    if (p.tipo === "grupo") saida += textoDaCaixa(p.dentro, unidade, voltar);
     else if (p.tipo !== "sinal") saida += escrever([p]);
     else if (p.s === "\\placeholder") i = (argumento(l, i + 1)?.fim ?? i + 1) - 1;
     else if (/^\s$/.test(p.s)) continue;
     else if (/^\\[,;: !]$/.test(p.s) || p.s === "~") saida += unidade ? "." : " ";
     else if (p.s === "^" || p.s === "_") {
       const a = argumento(l, i + 1);
-      const dentro = a ? textoDaCaixa(a.dentro, unidade) : "";
+      const dentro = a ? textoDaCaixa(a.dentro, unidade, voltar) : "";
       if (a) i = a.fim - 1;
       if (dentro) saida += p.s + ([...dentro].length === 1 ? dentro : `{${dentro}}`);
     } else if (ALFABETOS[p.s] || p.s === "\\bm" || p.s === "\\boldsymbol") {
       const a = argumento(l, i + 1);
       if (a) {
-        saida += textoDaCaixa(a.dentro, unidade);
+        saida += textoDaCaixa(a.dentro, unidade, voltar);
         i = a.fim - 1;
       }
     } else if (p.s === "\\class") {
       const nome = argumento(l, i + 1);
       const a = nome && argumento(l, nome.fim);
-      if (a) {
-        saida += textoDaCaixa(a.dentro, unidade);
+      if (a && /^apud-[mq]/.test(escrever(nome.dentro))) {
+        // Um atalho ou uma medida que se pôs ali: volta a ser o código dele.
+        saida += voltar(l.slice(i, a.fim));
+        i = a.fim - 1;
+      } else if (a) {
+        saida += textoDaCaixa(a.dentro, unidade, voltar);
         i = a.fim - 1;
       }
     } else if (DE_VOLTA[p.s] !== undefined) saida += DE_VOLTA[p.s];
     else {
       // Outro comando fica como está, com o que é dele entre chaves.
-      saida += /[a-zA-Z]$/.test(p.s) && p.s.length > 1 ? `${p.s} ` : p.s;
-      while (p.s.length > 1 && l[i + 1]?.tipo === "grupo") saida += escrever([l[++i]]);
+      const de = i;
+      while (p.s.length > 1 && l[i + 1]?.tipo === "grupo") i++;
+      const escrito = voltar(l.slice(de, i + 1));
+      saida += /\\[a-zA-Z]+$/.test(escrito) ? `${escrito} ` : escrito;
     }
   }
   return saida;

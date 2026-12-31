@@ -183,3 +183,13 @@ describe("a linha da química", () => {
     expect(reacoes(`\\ce{${codigo}}+y`)).toEqual([{ de: 4, ate: 4 + codigo.length }]);
   });
 });
+
+describe("a química, onde o mhchem estranha e a pessoa não", () => {
+  it.each([
+    ["SO4 ^2-", "SO₄²⁻"],
+    ["Fe ^3+ + e^-", "Fe³⁺ + e⁻"],
+    ["SO4^-2", "SO₄⁻²"],
+    ["n-C4H10", "n-C₄H₁₀"],
+    ["A ^ B", "A ↑ B"],
+  ])("%s", (codigo, texto) => expect(codigoEmTexto(`\\ce{${codigo}}`)).toBe(texto));
+});

@@ -147,6 +147,7 @@ const ATALHOS = [
   { nome: "interno", valor: "\\left\\langle #1,#2\\right\\rangle", caixas: 2 },
   { nome: "dobro", valor: "#1+#1", caixas: 1 },
   { nome: "reag", valor: "\\ce{H2O}" },
+  { nome: "k", valor: "\\hat{k}" },
   { nome: "media", valor: "\\bar{#1}", caixas: 1 },
   { nome: "soma", valor: "\\sum_{#1}^{n}", caixas: 1 },
   { nome: "conjunto", valor: "\\left\\{x\\in\\R\\mid #1\\right\\}", caixas: 1 },
@@ -199,6 +200,23 @@ const MEDIDAS: Caso[] = [
   ["apagar tudo apaga a medida", "x+\\qty{5}{m}", (p) => p.tecla("Backspace", "Backspace", "Backspace", "Backspace", "Backspace"), "x+"],
   ["a letra depois da medida é itálica", "\\qty{5}{m}", (p) => p.digitar("m"), "\\qty{5}{m}m"],
   ["a reação não se perde", "\\ce{SO4^2-}+x", async (p) => (await p.tecla("Home", "ArrowRight"), p.digitar("y")), "\\ce{SO4^2-}y+x"],
+];
+
+// O que o segundo Claude achou (R27e-1).
+const REVISAO: Caso[] = [
+  ["um atalho pedido na caixa da unidade vem depois da medida", "\\qty{5}{m}", async (p) => (await p.tecla("ArrowLeft"), await inserir(p, "\\R"), p.digitar("s")), "\\qty{5}{m}\\R s"],
+  ["e na do número também", "\\qty{5}{m}", async (p) => (await p.tecla("Home", "ArrowRight"), inserir(p, "\\R")), "\\qty{5}{m}\\R"],
+  ["a fração pedida na unidade vem depois da medida", "\\qty{5}{m}", async (p) => (await p.tecla("ArrowLeft"), await inserir(p, "\\frac{#?}{#?}"), p.digitar("1")), "\\qty{5}{m}\\frac{1}{}"],
+  ["um código colado na unidade vem depois da medida", "\\qty{5}{m}", async (p) => (await p.tecla("ArrowLeft"), fazer(p, String.raw`K.colar("\\dobro{x}+\\ce{H2O}")`)), "\\qty{5}{m}\\dobro{x}+\\ce{H2O}"],
+  ["o ômega é da unidade", "\\qty{5}{k}", async (p) => (await p.tecla("ArrowLeft"), inserir(p, "\\Omega")), "\\qty{5}{kΩ}"],
+  ["a barra depois de um atalho", "\\R", (p) => p.digitar("/2"), "\\frac{\\R}{2}"],
+  ["e depois do que está junto dele", "x\\R", (p) => p.digitar("/2"), "\\frac{x\\R}{2}"],
+  ["e do expoente dele", "1+x\\R^2", (p) => p.digitar("/2"), "1+\\frac{x\\R^2}{2}"],
+  ["a barra depois de uma reação", "\\ce{H2O}", (p) => p.digitar("/2"), "\\frac{\\ce{H2O}}{2}"],
+  ["a barra depois de uma medida", "x+\\qty{5}{m}", async (p) => (await p.tecla("End"), p.digitar("/2")), "x+\\frac{\\qty{5}{m}}{2}"],
+  ["a medida escolhida continua medida", "\\qty{5}{m}", async (p) => (await p.tecla("Control+a"), p.digitar("/2")), "\\frac{\\qty{5}{m}}{2}"],
+  ["a norma escolhida continua atalho", "\\norma{x}", async (p) => (await p.tecla("Control+a"), p.digitar("/2")), "\\frac{\\norma{x}}{2}"],
+  ["um atalho de nome curto não fecha a medida", "\\qty{5}{\\kilo\\metre}", async (p) => (await p.tecla("Backspace", "Backspace"), p.digitar("g")), "\\qty{5}{kg}"],
 ];
 
 /** Como o `passar`, mas o código tem de ser o mesmo, letra por letra: é ele que fica no trabalho. */
@@ -261,6 +279,17 @@ describe.skipIf(!CHROME && !process.env.CI)("o campo da fórmula, num Chrome de 
 
   it("a caixa de um atalho se escreve por dentro, e a moldura é dele", () => passarIgual(COM_ATALHOS));
   it("as duas caixas da medida", () => passarIgual(MEDIDAS));
+  it("os achados da revisão", () => passarIgual(REVISAO));
+  it("copiar uma medida ou um atalho sozinho leva o código dele", async () => {
+    const [p] = paginas;
+    await p.rodar(`(window.atalhos = ${JSON.stringify(ATALHOS)}, 1)`);
+    for (const f of ["\\qty{5}{m}", "\\norma{x}", "\\R", "\\ce{H2O}", "\\norma{x}+\\qty{5}{m}"]) {
+      await p.rodar(naPagina("abrir", f));
+      await p.tecla("Control+a");
+      expect(await p.rodar("K.escolhido()?.codigo"), f).toBe(f);
+    }
+    await p.rodar("(window.atalhos = [], 1)");
+  });
 
   it("o cursor sai pela ponta, e o que é do texto volta para ele", async () => {
     const [p] = paginas;

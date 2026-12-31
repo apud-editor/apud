@@ -1,7 +1,7 @@
 // Os atalhos da pessoa (R27e-1): o que cada um vale, sem se juntar com o vizinho, e o que não tem fim.
 
 import { describe, expect, it } from "vitest";
-import { atalhosDoArquivo, comMaisCaixas, comOutroNome, comVale, lerDefinicoes, NOME_TOMADO, porExtenso, problemaDoAtalho, semOAtalho, temDefinicoes, valeDe, type Atalho } from "./atalhos";
+import { amostraDoAtalho, atalhosDoArquivo, atalhosUsados, comMaisCaixas, comOutroNome, comVale, lerDefinicoes, NOME_TOMADO, porExtenso, problemaDoAtalho, semOAtalho, temDefinicoes, valeDe, type Atalho } from "./atalhos";
 import { mesmaFormula } from "./ida-e-volta";
 import { codigoInteiro, lerCodigo, lerFormula } from "./ler";
 import { formulaEmTexto } from "./texto";
@@ -144,6 +144,74 @@ describe("mudar um atalho em uso", () => {
     expect(comMaisCaixas("\\vetor{a}b+\\vetor{\\vetor c}", vetor, LISTA, 2)).toBe("\\vetor{a}{}b+\\vetor{\\vetor{c}{}}{}");
     expect(comMaisCaixas("\\R x", LISTA[0], LISTA, 1)).toBe("\\R{} x");
   });
+});
+
+describe("o que o segundo Claude achou (R27e-1)", () => {
+  const de = (codigo: string, nome: string, lista = LISTA) => semOAtalho(codigo, lista.find((a) => a.nome === nome) as Atalho, lista);
+  const COM_N: Atalho[] = [...LISTA, { nome: "N", valor: "\\mathbb{N}" }, { nome: "un", valor: "\\qty{5}{#1}", caixas: 1 }];
+
+  it("um texto com uma fórmula de chaves dentro não confunde o que vem depois", () => {
+    expect(extenso("f(x)=0 \\text{ se $x_{1}>0$ } \\R")).toBe("f(x)=0 \\text{ se $x_{1}>0$ } \\mathbb{R}");
+    expect(extenso("\\text{se $x_{1}$ e \\R} \\in \\R")).toBe("\\text{se $x_{1}$ e $\\mathbb{R}$} \\in \\mathbb{R}");
+    expect(de("\\text{a \\R }\\dobro^2", "R")).toBe("\\text{a $\\mathbb{R}$ }\\dobro^2");
+  });
+
+  it("o newton de uma medida não é o \\N da pessoa: apagar e mudar o nome não tocam nele, nem se conta", () => {
+    for (const codigo of ["\\qty{5}{\\N}", "\\qty{5}{\\kilo\\N}", "\\un{\\N}", "\\un\\N"]) {
+      expect(de(codigo, "N", COM_N), codigo).toBe(codigo);
+      expect(comOutroNome(codigo, "N", "zz", COM_N), codigo).toBe(codigo);
+      expect(atalhosUsados(codigo, COM_N).has("N"), codigo).toBe(false);
+    }
+    expect(de("\\N+\\qty{5}{\\N}", "N", COM_N)).toBe("\\mathbb{N}+\\qty{5}{\\N}");
+    expect(comOutroNome("\\N+\\qty{5}{\\N}", "N", "zz", COM_N)).toBe("\\zz+\\qty{5}{\\N}");
+  });
+
+  it("apagar um atalho que estava, sem chaves, na caixa de outro não solta o que ele valia", () => {
+    const doze = [...LISTA, { nome: "dn", valor: "12" }];
+    expect(de("\\norma\\dn", "dn", doze)).toBe("\\norma{12}");
+    expect(de("\\norma\\vetor\\dobro", "dobro")).toBe("\\norma\\vetor{a+b}");
+    expect(de("\\frac\\vetor y\\dobro", "dobro")).toBe("\\frac\\vetor y{a+b}");
+    expect(de("\\par\\vetor x\\dobro", "dobro")).toBe("\\par\\vetor x{a+b}");
+  });
+
+  it("a caixa pode ser o número de uma medida, ou a unidade dela", () => {
+    for (const valor of ["\\qty{#1}{kg}", "\\num{#1}", "\\ang{#1}", "\\qty{5}{#1}"]) expect(problemaDoAtalho({ nome: "massa", valor, caixas: 1 }, []), valor).toBeNull();
+    expect(amostraDoAtalho({ nome: "massa", valor: "\\qty{#1}{kg}", caixas: 1 }, [{ nome: "massa", valor: "\\qty{#1}{kg}", caixas: 1 }])).not.toBe("");
+  });
+
+  it("um código enorme não derruba quem apaga ou muda um atalho", () => {
+    const enorme = "\\norma".repeat(30_000);
+    expect(() => [de(enorme, "norma"), comOutroNome(enorme, "norma", "zz", LISTA), comMaisCaixas(enorme, LISTA[3], LISTA, 2)]).not.toThrow();
+    const grande: Atalho[] = [{ nome: "g", valor: "x".repeat(5000) }];
+    expect(de("\\g".repeat(1000), "g", grande).length).toBeLessThan(100_000);
+  });
+
+  it("em fórmulas ao acaso, apagar, mudar o nome e ganhar caixas não mudam o que se lê", () => {
+    const A: Atalho[] = [{ nome: "R", valor: "\\mathbb{R}" }, { nome: "N", valor: "\\mathbb{N}" }, { nome: "dobro", valor: "a+b" }, { nome: "dn", valor: "12" }, { nome: "norma", valor: "\\left\\lVert #1\\right\\rVert", caixas: 1 }, { nome: "vetor", valor: "\\mathbf{#1}", caixas: 1 }, { nome: "duas", valor: "\\frac{#1}{#2}", caixas: 2 }, { nome: "un", valor: "\\qty{5}{#1}", caixas: 1 }, { nome: "txt", valor: "\\text{se #1}", caixas: 1 }, { nome: "forca", valor: "\\qty{#1}{\\N}", caixas: 1 }];
+    let s = 7; const rnd = (n: number) => { s = (s + 0x6d2b79f5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return Math.floor((((t ^ (t >>> 14)) >>> 0) / 4294967296) * n); };
+    const T = ["\\R", "\\N ", "\\dobro ", "\\dn ", "\\norma", "\\vetor", "\\duas", "\\un", "\\txt", "\\forca", "x", "2", "+", "^", "_", "{", "}", "{x}", "{\\N}", "\\frac", "\\sqrt", "\\text{a $x_{1}$ \\R}", "\\qty{5}{\\N}", "\\qty", "\\ce{H2O}", "\\kilo", " ", "\\sqrt[3]", "\\mathbf", "'", "\\left(", "\\right)", "&", "\\text", "$"];
+    const lida = (codigo: string | undefined) =>
+      JSON.stringify(codigo === undefined ? null : lerCodigo(codigo).formula?.linhas.map((l) => l.celulas), (_, v) => (v?.base?.tipo === "grupo" && v.base.nos.length === 1 ? { ...v, base: v.base.nos[0] } : Array.isArray(v) ? v.flatMap((x) => (x?.tipo === "grupo" ? x.nos : [x])) : v));
+    const vale = (codigo: string, lista: readonly Atalho[]) => {
+      const r = porExtenso(codigo, lista);
+      return "codigo" in r ? r.codigo : undefined;
+    };
+    let boas = 0;
+    for (let n = 0; n < 6000; n++) {
+      let codigo = "";
+      for (let k = 2 + rnd(7); k; k--) codigo += T[rnd(T.length)];
+      const antes = lida(vale(codigo, A));
+      if (!antes || antes === "null") continue;
+      boas++;
+      for (const a of A) {
+        const mais = (a.caixas ?? 0) + 1;
+        expect(lida(vale(semOAtalho(codigo, a, A), A.filter((x) => x !== a).map((x) => ({ ...x, valor: semOAtalho(x.valor, a, A) })))), `${codigo} sem ${a.nome}`).toBe(antes);
+        expect(lida(vale(comOutroNome(codigo, a.nome, "zz", A), A.map((x) => ({ ...x, nome: x === a ? "zz" : x.nome, valor: comOutroNome(x.valor, a.nome, "zz", A) })))), `${codigo} com ${a.nome} de outro nome`).toBe(antes);
+        expect(lida(vale(comMaisCaixas(codigo, a, A, mais), A.map((x) => (x === a ? { ...x, caixas: mais } : { ...x, valor: comMaisCaixas(x.valor, a, A, mais) })))), `${codigo} com mais caixas em ${a.nome}`).toBe(antes);
+      }
+    }
+    expect(boas).toBeGreaterThan(500);
+  }, 30_000);
 });
 
 describe("criar um atalho", () => {

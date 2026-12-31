@@ -1,7 +1,7 @@
 // A lista de atalhos do trabalho muda (R27e-1): cada mudança diz como fica a lista e o que ela pede às fórmulas do trabalho, na ida
 // e na volta (o Ctrl+Z). Contas puras; quem as aplica no texto e na Abertura é a tela do trabalho.
 
-import { comMaisCaixas, comOutroNome, semOAtalho, type Atalho } from "./atalhos";
+import { comMaisCaixas, comOutroNome, semOAtalho, usaOsNomes, type Atalho } from "./atalhos";
 
 /** Muda o código de uma fórmula. Devolve o mesmo código onde nada muda. */
 export type Reescrita = (codigo: string) => string;
@@ -45,12 +45,13 @@ export function comNovos(atalhos: readonly Atalho[], novos: readonly Atalho[]): 
 export function comMudado(atalhos: readonly Atalho[], nome: string, novo: Atalho): MudancaDosAtalhos {
   const velho = atalhos.find((a) => a.nome === nome);
   if (!velho) return { atalhos: [...atalhos] };
-  const { ida, volta } = comMemoria((codigo) => comOutroNome(comMaisCaixas(codigo, velho, atalhos, novo.caixas ?? 0), nome, novo.nome));
+  const { ida, volta } = comMemoria((codigo) => comOutroNome(comMaisCaixas(codigo, velho, atalhos, novo.caixas ?? 0), nome, novo.nome, atalhos));
+  const depois = atalhos.map((a) => (a.nome === nome ? novo : a));
   const outroNome = nome !== novo.nome;
   return {
     atalhos: atalhos.map((a) => (a.nome === nome ? novo : comValor(a, ida(a.valor)))),
     // Uma fórmula escrita depois da mudança também volta ao nome de antes.
-    ...(outroNome || (novo.caixas ?? 0) > (velho.caixas ?? 0) ? { ida, volta: (codigo: string) => (outroNome ? comOutroNome(volta(codigo), novo.nome, nome) : volta(codigo)) } : {}),
+    ...(outroNome || (novo.caixas ?? 0) > (velho.caixas ?? 0) ? { ida, volta: (codigo: string) => (outroNome ? comOutroNome(volta(codigo), novo.nome, nome, depois) : volta(codigo)) } : {}),
   };
 }
 
@@ -71,11 +72,7 @@ export function vezesQueSeUsa(nome: string, formulas: readonly string[], atalhos
   const usam = new Set([nome]);
   for (let antes = 0; antes !== usam.size; ) {
     antes = usam.size;
-    for (const a of atalhos) if (menciona(a.valor, usam)) usam.add(a.nome);
+    for (const a of atalhos) if (usaOsNomes(a.valor, usam, atalhos)) usam.add(a.nome);
   }
-  return formulas.filter((f) => menciona(f, usam)).length;
-}
-function menciona(codigo: string, nomes: ReadonlySet<string>): boolean {
-  for (const m of codigo.matchAll(/\\(?:([a-zA-Z]+)|[^])/gu)) if (m[1] && nomes.has(m[1])) return true;
-  return false;
+  return formulas.filter((f) => usaOsNomes(f, usam, atalhos)).length;
 }

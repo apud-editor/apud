@@ -65,7 +65,8 @@ function no(n: No): string {
     case "texto":
       return n.pedacos.map(pedaco).join("");
     case "indices": {
-      const base = n.base ? no(n.base) : "";
+      // `{a+b}^2`: sem os parênteses, o quadrado seria só do b.
+      const base = !n.base ? "" : n.base.tipo === "grupo" && n.sobe?.length ? entreParenteses(lista(n.base.nos)) : no(n.base);
       const fim = /[ \u0001]$/.exec(base)?.[0] ?? "";
       return `${base.replace(/[ \u0001\u0002]$/, "")}${"′".repeat(n.linhas ?? 0)}${n.desce?.length ? indice(lista(n.desce), EMBAIXO, "_") : ""}${n.sobe?.length ? indice(lista(n.sobe), EM_CIMA, "^") : ""}${fim}`;
     }

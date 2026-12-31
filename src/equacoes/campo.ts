@@ -869,6 +869,7 @@ export class CampoDaFormula {
     if (this.o.aoDefinir && temDefinicoes(texto)) return this.o.aoDefinir(texto);
     const codigo = semCifroes(texto);
     if (this.medidaDoCursor() && !codigo.includes("\\")) return this.digitar(codigo);
+    this.foraDaMedida();
     const leitura = lerCodigo(this.inteiro(codigo));
     if (leitura.erro) return this.o.aoRecusar(leitura.erro.motivo);
     if (!this.entregue.trim()) {
@@ -888,13 +889,18 @@ export class CampoDaFormula {
     ev.preventDefault();
     ev.stopPropagation();
     if (this.m.selectionIsCollapsed) return;
-    const [de, ate] = this.campo.selection.ranges[0];
-    const codigo = daPeca(this.campo.getValue(de, ate, "latex"), this.original, this.d);
+    const codigo = this.codigoEscolhido();
     const inteiro = this.inteiro(codigo);
     // Para outro programa, por extenso. Aqui dentro, o atalho continua atalho, se quem recebe tem o mesmo.
     ev.clipboardData?.setData("text/plain", inteiro);
     if (inteiro !== codigo) ev.clipboardData?.setData(FORMULA_COPIADA, JSON.stringify({ formula: codigo, vale: inteiro }));
     if (recortar && this.fiel) this.mudar(() => this.campo.executeCommand("deleteBackward"));
+  }
+
+  /** Nas caixas de uma medida só entram letras, números e sinais: uma fração, um atalho ou uma reação vêm depois dela. */
+  private foraDaMedida() {
+    const caixa = this.medidaDoCursor() && this.caixaDoCursor();
+    if (caixa) this.porCursor(this.molduraDa(caixa) as Atomo);
   }
 
   /** Escreve um texto como se a pessoa o digitasse. */
@@ -1107,7 +1113,11 @@ export class CampoDaFormula {
       if (fresco.pai.type === "genfrac" && this.aqui === fresco.pai) this.selecionar(this.m.offsetOf(fresco.pai.leftSibling), this.m.offsetOf(fresco.pai));
     }
     this.escrito = [];
-    this.mudar(() => void this.insere("\\frac{#@}{#?}", { selectionMode: "placeholder" }));
+    this.escolherAsPecas();
+    const escolhido = this.pedaco();
+    // O que está escolhido vai para cima como código: ela desmancharia uma medida sozinha, e não levaria um atalho.
+    const emCima = /\\class\{apud-|\\apudpeca/.test(escolhido) || this.soUmaMoldura() ? this.paraEla(this.codigoEscolhido()) : "#@";
+    this.mudar(() => void this.insere(`\\frac{${emCima}}{#?}`, { selectionMode: "placeholder" }));
     const a = this.aqui;
     const pai = a.parent;
     if (pai?.type === "genfrac") {
@@ -1117,6 +1127,19 @@ export class CampoDaFormula {
       this.esperaChave = true;
     }
     this.moveu();
+  }
+
+  /** Antes da "/", o que ela não leva para o numerador sozinha: um atalho fechado, uma reação, uma medida, e o que está junto deles. */
+  private escolherAsPecas() {
+    if (!this.m.selectionIsCollapsed) return;
+    const fechado = (a: Atomo) => a.type === "macro" || this.ehMoldura(a);
+    let a: Atomo | undefined = this.aqui;
+    let tem = false;
+    while (a && a.type !== "first" && (fechado(a) || /^(mord|surd|subsup|leftright|mop|mclose)$/.test(a.type))) {
+      tem ||= fechado(a);
+      a = a.leftSibling;
+    }
+    if (tem && a) this.selecionar(this.m.offsetOf(a), this.m.position);
   }
 
   /** O numerador entre parênteses ("(a+b)/2") também os perde, sem tirar o cursor do denominador. */
@@ -1238,6 +1261,7 @@ export class CampoDaFormula {
     if (!this.fiel) return;
     this.sairDoLatex();
     this.escrito = [];
+    if (EFEITOS.get(modelo.trim())?.faz !== "sinal") this.foraDaMedida();
     const dentro = this.pedaco();
     const temPedaco = !!dentro;
     if (/^\\(text|mbox)/.test(modelo) && modelo.includes("#?") && !temPedaco) {
@@ -1274,12 +1298,26 @@ export class CampoDaFormula {
     this.moveu();
   }
 
+  /** O que está escolhido é um atalho ou uma medida, e mais nada. */
+  private soUmaMoldura(): boolean {
+    const [de, ate] = this.campo.selection.ranges[0];
+    const a = this.m.at(ate);
+    return this.ehMoldura(a) && this.m.offsetOf(a.leftSibling) === de;
+  }
+  /** O código do que está escolhido. De uma moldura sozinha, ela só devolve o de dentro. */
+  private codigoEscolhido(): string {
+    const [de, ate] = this.campo.selection.ranges[0];
+    const dentro = this.campo.getValue(de, ate, "latex");
+    const classe = this.soUmaMoldura() && !/^\\class\{apud-[mq]/.test(dentro) ? this.classe(this.m.at(ate)) : "";
+    return daPeca(classe ? `\\class{${classe}}{${dentro}}` : dentro, this.original, this.d);
+  }
+
   /** O código do que está escolhido, e onde, para se criar um atalho com ele. */
   escolhido(): { codigo: string; de: number; ate: number } | null {
     const dentro = this.fiel && !this.latex ? this.pedaco() : "";
     if (!dentro || this.medidaDoCursor()) return null;
     const [de, ate] = this.campo.selection.ranges[0];
-    return { codigo: daPeca(dentro, "", this.d), de, ate };
+    return { codigo: this.codigoEscolhido(), de, ate };
   }
   /** Põe um código no lugar de um pedaço. */
   trocar(de: number, ate: number, codigo: string) {
@@ -1693,6 +1731,7 @@ export class CampoDaFormula {
     const faz = EFEITOS.get(comando)?.faz;
     // Sem a chave, a medida abre as caixas dela, e a reação, a linha.
     if (depois !== "{" && (faz === "medida" || faz === "quimica")) return this.inserir(modelo);
+    if (faz !== "sinal") this.foraDaMedida();
     const soUmSinal = !modelo.includes("#?") && ["sinal", "funcao", "espaco"].includes(EFEITOS.get(comando)?.faz ?? "sinal");
     if ((this.emLatex || !soUmSinal || depois === "{") && this.entrarNoLatex()) {
       this.latex?.comando(comando);

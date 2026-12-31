@@ -133,7 +133,7 @@ function texto(pedacos: readonly PedacoDoTexto[]): string {
 function base(no: No | undefined): string {
   if (!no) return "{}";
   const s = no.tipo === "grupo" ? chaves(no.nos) : peca(no);
-  return no.tipo === "grupo" || no.tipo === "indices" || (no.tipo === "numero" && no.numero.length > 1 && no.numero.includes(",")) ? (s.startsWith("{") && no.tipo === "grupo" ? s : `{${s}}`) : s;
+  return no.tipo === "grupo" || no.tipo === "indices" || no.tipo === "junto" || (no.tipo === "numero" && no.numero.length > 1 && no.numero.includes(",")) ? (s.startsWith("{") && no.tipo === "grupo" ? s : `{${s}}`) : s;
 }
 
 const doLimite = (no: { forcado?: true; semLimites?: true }): string => (no.forcado ? "\\limits" : no.semLimites ? "\\nolimits" : "");

@@ -81,60 +81,88 @@ function usoEm(s: string, i: number, nomes: ReadonlyMap<string, Atalho>): UsoDeA
   return { atalho, de: i, ate, caixas };
 }
 
+/** O que um atalho tem em cada caixa dele, para quem anda pelo código saber como ler o que se escreveu nela. */
+type CaixasDe = (nome: string) => readonly Contexto[] | undefined;
+
+/** O que um comando ainda espera: quantas caixas, e o que cada uma tem dentro (nulo: o mesmo que em volta). */
+interface Espera {
+  faltam: number;
+  dentro: readonly (Contexto | null)[];
+  /** De um atalho: um `^` logo depois dele deixa as caixas vazias, em vez de ir para dentro delas (como em `caixaEm`). */
+  atalho: boolean;
+}
+
 /** Anda pelo código e diz a `ver` cada comando e cada caixa (`#1`), com o contexto dele. O que `ver` devolve entra no lugar. */
-function percorrer(s: string, contexto: Contexto, ver: (i: number, onde: Contexto, faltam: number, saida: string) => { texto: string; fim: number } | null): string {
+function percorrer(s: string, contexto: Contexto, ver: (i: number, onde: Contexto, faltam: number, saida: string) => { texto: string; fim: number } | null, caixasDe?: CaixasDe): string {
   let saida = "";
-  /** O que cada chave aberta tem dentro. */
-  const pilha: { contexto: Contexto; faltam: number }[] = [];
+  /** O que cada chave (ou cifrão) aberta interrompeu. */
+  const pilha: { contexto: Contexto; espera: Espera[]; cifrao: boolean; de: "{" | "$" }[] = [];
   let agora = contexto;
-  /** Quantas caixas o comando de antes ainda espera, e o que elas têm dentro. */
-  let faltam = 0;
-  let dentroDele: Contexto | null = null;
+  /** Os comandos que ainda esperam caixas, o de fora primeiro: em `\frac\sqrt x y`, o `x` é da raiz, e o `y`, da fração. */
+  let espera: Espera[] = [];
   let cifrao = false;
+  const faltam = () => espera[espera.length - 1]?.faltam ?? 0;
+  /** O que veio ocupou uma caixa de quem esperava. */
+  const ocupar = () => {
+    const quem = espera[espera.length - 1];
+    if (quem && --quem.faltam <= 0) espera.pop();
+  };
+  const esperar = (dentro: readonly (Contexto | null)[], atalho = false) => {
+    if (dentro.length) espera.push({ faltam: dentro.length, dentro, atalho });
+  };
+  const voltar = (de: "{" | "$") => {
+    // O cifrão que ficou aberto acaba na chave de fora.
+    while (de === "{" && pilha[pilha.length - 1]?.de === "$") pilha.pop();
+    const fora = pilha.pop();
+    if (fora) ({ contexto: agora, espera, cifrao } = fora);
+    else cifrao = false;
+  };
   for (let i = 0; i < s.length; ) {
     const c = s[i];
-    const troca = ver(i, agora, faltam, saida);
+    const quem = espera[espera.length - 1];
+    // Sem as chaves (`\\un\\N`), a peça já é a caixa.
+    const troca = ver(i, quem?.dentro[quem.dentro.length - quem.faltam] ?? agora, quem?.faltam ?? 0, saida);
     if (troca) {
       saida += troca.texto;
       i = troca.fim;
-      if (faltam) faltam--;
+      ocupar();
       continue;
     }
     if (c === "\\") {
       const comando = comandoEm(s, i);
       saida += comando;
       i += comando.length;
+      const dele = caixasDe?.(comando.slice(1));
       const faz = EFEITOS.get(comando)?.faz;
-      const novos = DE_TEXTO.test(comando) ? 1 : (ARGUMENTOS.get(comando) ?? 0);
-      faltam = faltam && !novos ? faltam - 1 : novos;
-      dentroDele = DE_TEXTO.test(comando) ? "texto" : faz === "quimica" ? "quimica" : faz === "medida" ? "unidade" : null;
-      // Dentro da química, um comando comum continua lá.
-      if ((agora === "quimica" || agora === "unidade") && !dentroDele) dentroDele = agora;
+      const oDele: Contexto | null = DE_TEXTO.test(comando) ? "texto" : faz === "quimica" ? "quimica" : faz === "medida" ? "unidade" : null;
+      const novos = oDele === "texto" ? 1 : (ARGUMENTOS.get(comando) ?? 0);
+      ocupar();
+      esperar(dele ?? Array.from({ length: novos }, () => oDele), !!dele);
       continue;
     }
     saida += c;
     i++;
+    while (/[&^_'\]]/.test(c) && espera[espera.length - 1]?.atalho) espera.pop();
     if (c === "{") {
-      pilha.push({ contexto: agora, faltam: Math.max(0, faltam - 1) });
-      if (faltam && dentroDele) agora = dentroDele;
-      faltam = 0;
-    } else if (c === "}") {
-      const fora = pilha.pop();
-      if (fora) ({ contexto: agora, faltam } = fora);
+      const dentro = quem?.dentro[quem.dentro.length - quem.faltam] ?? null;
+      ocupar();
+      pilha.push({ contexto: agora, espera, cifrao, de: "{" });
+      agora = dentro ?? agora;
+      espera = [];
       cifrao = false;
-    } else if (c === "$" && agora !== "formula") {
+    } else if (c === "}") voltar("{");
+    else if (c === "$" && cifrao) voltar("$");
+    else if (c === "$" && agora !== "formula") {
       // `\text{se $x$}`: ali dentro é fórmula de novo.
-      pilha.push({ contexto: agora, faltam: 0 });
+      ocupar();
+      pilha.push({ contexto: agora, espera, cifrao, de: "$" });
       agora = "formula";
+      espera = [];
       cifrao = true;
-    } else if (c === "$" && cifrao) {
-      agora = pilha.pop()?.contexto ?? "formula";
-      cifrao = false;
     } else if (c === "^" || c === "_") {
-      faltam = agora === "formula" ? 1 : 0;
-      dentroDele = null;
-    } else if (faltam && !/[\s[]/.test(c)) faltam--;
-    else if (c === "[" && faltam) {
+      if (agora === "formula") esperar([null]);
+    } else if (faltam() && !/[\s[]/.test(c)) ocupar();
+    else if (c === "[" && faltam()) {
       // `\sqrt[3]{x}`, `\qty[opções]{…}`: as caixas continuam esperando.
       const fim = s.indexOf("]", i);
       if (fim >= 0 && !s.slice(i, fim).includes("\\")) {
@@ -145,6 +173,38 @@ function percorrer(s: string, contexto: Contexto, ver: (i: number, onde: Context
   }
   return saida;
 }
+
+/** O que cada caixa de cada atalho tem dentro: em `\un{\N}`, com `\un` valendo `\qty{5}{#1}`, o `\N` é a unidade. */
+function caixasDosAtalhos(nomes: ReadonlyMap<string, Atalho>): CaixasDe {
+  const sabidas = new Map<string, Contexto[]>();
+  const de: CaixasDe = (nome) => {
+    const a = nomes.get(nome);
+    if (!a) return undefined;
+    const pronta = sabidas.get(nome);
+    if (pronta) return pronta;
+    const caixas: Contexto[] = Array.from({ length: a.caixas ?? 0 }, () => "formula");
+    sabidas.set(nome, caixas);
+    if (!caixas.length) return caixas;
+    const vistas = new Set<number>();
+    percorrer(
+      a.valor,
+      "formula",
+      (i, onde) => {
+        const k = a.valor[i] === "#" ? Number(a.valor[i + 1]) : 0;
+        if (k && k <= caixas.length && !vistas.has(k)) {
+          vistas.add(k);
+          caixas[k - 1] = onde;
+        }
+        return null;
+      },
+      de,
+    );
+    return caixas;
+  };
+  return de;
+}
+/** `\N` numa medida é o newton, e não o atalho da pessoa. */
+const ehAUnidade = (nome: string, onde: Contexto): boolean => onde === "unidade" && ehNomeDeUnidade(nome);
 
 const pecaUnica = new Map<string, boolean>();
 /** O valor é uma peça só (`\mathbb{R}`, `\sum`, um parêntese que cresce): o que vem depois se prende a ela sem precisar de chaves. */
@@ -162,8 +222,10 @@ function ehUmaPeca(valor: string): boolean {
 
 /** Põe um valor no lugar do atalho (ou da caixa), sem ele se juntar com o que está em volta: `\dobro^2` é o quadrado de tudo. */
 function encaixar(valor: string, onde: Contexto, faltam: number, antes: string, depois: string): string {
-  if (onde === "texto") return valor.trim() ? `$${valor}$` : "";
-  if (onde !== "formula") return valor;
+  if (onde !== "formula") {
+    const la = onde !== "texto" ? valor : valor.trim() ? `$${valor}$` : "";
+    return faltam ? `{${la}}` : la;
+  }
   const seguinte = depois.trimStart()[0] ?? "";
   const preso = /[\^_']/.test(seguinte);
   if (faltam || !valor.trim()) return faltam || preso ? `{${valor}}` : valor;
@@ -181,7 +243,7 @@ function encaixar(valor: string, onde: Contexto, faltam: number, antes: string, 
 
 /** O que se escreveu numa caixa, no lugar do `#1`. Vazia, ela continua uma caixa: `{}`. Num texto, o que se escreveu já é texto. */
 function naCaixa(dentro: string, onde: Contexto, faltam: number, antes: string, depois: string): string {
-  if (onde === "texto") return dentro;
+  if (onde === "texto") return faltam ? `{${dentro}}` : dentro;
   if (!dentro.trim() && onde === "formula") return antes.endsWith("{") && depois.startsWith("}") ? "" : "{}";
   return encaixar(dentro, onde, faltam, antes, depois);
 }
@@ -218,7 +280,7 @@ class Expansao {
     const saida = percorrer(s, contexto, (i, onde, faltam, antes) => {
       if (s[i] !== "\\") return null;
       const uso = usoEm(s, i, this.nomes);
-      if (!uso || (onde === "unidade" && ehNomeDeUnidade(uso.atalho.nome))) return null;
+      if (!uso || ehAUnidade(uso.atalho.nome, onde)) return null;
       if (++this.vezes > 2000) throw new SemFim("há atalhos demais nesta fórmula");
       const texto = encaixar(this.comCaixas(this.corpo(uso.atalho), uso.caixas, onde), onde, faltam, antes, s.slice(uso.ate));
       tamanho += texto.length;
@@ -296,36 +358,83 @@ export function comVale<T extends FormulaEscrita>(f: T, atalhos: readonly Atalho
   return (vale === undefined ? resto : { ...resto, vale }) as T;
 }
 
+/** Muda o de dentro dos cifrões de fora (`$\\R$`), que o leitor tira antes de ler. */
+function dentroDosCifroes(codigo: string, mudar: (s: string) => string): string {
+  const dentro = semCifroes(codigo);
+  const de = codigo.indexOf(dentro);
+  const novo = mudar(dentro);
+  if (novo === dentro) return codigo;
+  // Um cifrão novo lá dentro, num texto: os de fora já não seriam um par.
+  return novo.includes("$") ? novo : codigo.slice(0, de) + novo + codigo.slice(de + dentro.length);
+}
+
 /** Troca no código cada uso dos atalhos pelo que `fazer` diz (`null` deixa como está), também dentro das caixas. */
-export function trocarUsos(codigo: string, atalhos: readonly Atalho[], fazer: (uso: UsoDeAtalho, onde: Contexto, trocar: (s: string) => string, faltam: number) => string | null): string {
+export function trocarUsos(codigo: string, atalhos: readonly Atalho[], fazer: (uso: UsoDeAtalho, onde: Contexto, trocar: (s: string, caixa: number) => string, faltam: number) => string | null): string {
   const nomes = porNome(atalhos);
   if (!usaAlgum(codigo, nomes)) return codigo;
+  const caixasDe = caixasDosAtalhos(nomes);
   let fundo = 0;
   const andar = (s: string, contexto: Contexto): string => {
     if (++fundo > 60) return s;
     const saida = percorrer(s, contexto, (i, onde, faltam) => {
       if (s[i] !== "\\") return null;
       const uso = usoEm(s, i, nomes);
-      if (!uso) return null;
-      const texto = fazer(uso, onde, (x) => andar(x, "formula"), faltam);
+      if (!uso || ehAUnidade(uso.atalho.nome, onde)) return null;
+      const texto = fazer(uso, onde, (x, k) => andar(x, caixasDe(uso.atalho.nome)?.[k] ?? "formula"), faltam);
       return texto === null ? null : { texto, fim: uso.ate };
-    });
+    }, caixasDe);
     fundo--;
     return saida;
   };
-  return andar(codigo, "formula");
+  try {
+    return dentroDosCifroes(codigo, (s) => andar(s, "formula"));
+  } catch (e) {
+    // Milhares de atalhos um dentro do outro: o leitor já não a lia.
+    if (e instanceof RangeError) return codigo;
+    throw e;
+  }
 }
 
 /** `\velho{a}` passa a `\novo{a}`. */
-export const comOutroNome = (codigo: string, velho: string, novo: string): string => codigo.replace(/\\(?:([a-zA-Z]+)|[^])/gu, (tudo, nome?: string) => (nome === velho ? `\\${novo}` : tudo));
+export function comOutroNome(codigo: string, velho: string, novo: string, atalhos: readonly Atalho[] = []): string {
+  let saida = "";
+  let feito = 0;
+  for (const i of lugaresDoNome(codigo, new Set([velho]), atalhos)) {
+    saida += `${codigo.slice(feito, i)}\\${novo}`;
+    feito = i + 1 + velho.length;
+  }
+  return saida + codigo.slice(feito);
+}
+
+/** Onde estão no código os comandos com estes nomes, sem as unidades de mesmo nome. */
+function lugaresDoNome(codigo: string, quais: ReadonlySet<string>, atalhos: readonly Atalho[]): number[] {
+  const lugares: number[] = [];
+  let temUnidade = false;
+  for (const m of codigo.matchAll(/\\(?:([a-zA-Z]+)|[^])/gu)) {
+    if (!m[1] || !quais.has(m[1])) continue;
+    lugares.push(m.index);
+    temUnidade ||= ehNomeDeUnidade(m[1]);
+  }
+  if (!temUnidade) return lugares;
+  const certos: number[] = [];
+  const percorrido = (i: number, onde: Contexto) => {
+    const nome = codigo[i] === "\\" ? comandoEm(codigo, i).slice(1) : "";
+    if (nome && quais.has(nome) && !ehAUnidade(nome, onde)) certos.push(i);
+    return null;
+  };
+  percorrer(codigo, "formula", percorrido, caixasDosAtalhos(porNome(atalhos)));
+  return certos;
+}
+/** O código usa algum destes atalhos? */
+export const usaOsNomes = (codigo: string, quais: ReadonlySet<string>, atalhos: readonly Atalho[]): boolean => lugaresDoNome(codigo, quais, atalhos).length > 0;
 
 /** O atalho ganhou caixas: cada uso dele ganha as que faltam, vazias, antes que elas engulam o que vem depois. */
 export function comMaisCaixas(codigo: string, atalho: Atalho, atalhos: readonly Atalho[], quantas: number): string {
   const faltam = quantas - (atalho.caixas ?? 0);
   if (faltam <= 0) return codigo;
   return trocarUsos(codigo, atalhos, ({ atalho: a, caixas }, _, trocar) => {
-    if (a.nome !== atalho.nome) return caixas.length ? `\\${a.nome}${caixas.map((c) => `{${trocar(c)}}`).join("")}` : null;
-    return `\\${a.nome}${caixas.map((c) => `{${trocar(c)}}`).join("")}${"{}".repeat(faltam)}`;
+    if (a.nome !== atalho.nome) return caixas.length ? `\\${a.nome}${caixas.map((c, k) => `{${trocar(c, k)}}`).join("")}` : null;
+    return `\\${a.nome}${caixas.map((c, k) => `{${trocar(c, k)}}`).join("")}${"{}".repeat(faltam)}`;
   });
 }
 
@@ -334,23 +443,27 @@ export function semOAtalho(codigo: string, atalho: Atalho, atalhos: readonly Ata
   // Só ele se troca; os outros precisam ser conhecidos para se saber o que é caixa de quem.
   const nomes = porNome(atalhos);
   if (!usaAlgum(codigo, new Map([[atalho.nome, atalho]]))) return codigo;
+  const caixasDe = caixasDosAtalhos(nomes);
   let vezes = 0;
-  const andar = (s: string, contexto: Contexto): string =>
-    percorrer(s, contexto, (i, onde, faltam, antes) => {
+  const andar = (s: string, contexto: Contexto): string => {
+    const saida = percorrer(s, contexto, (i, onde, faltam, antes) => {
       if (s[i] !== "\\") return null;
       const uso = usoEm(s, i, nomes);
-      if (!uso || uso.atalho.nome !== atalho.nome) return null;
-      if (++vezes > 2000) throw new SemFim();
+      if (!uso || uso.atalho.nome !== atalho.nome || ehAUnidade(atalho.nome, onde)) return null;
+      if (++vezes > 2000 || antes.length > TAMANHO_MAXIMO) throw new SemFim();
       const corpo = percorrer(atalho.valor, onde === "texto" ? "formula" : onde, (k, la, espera, ate) => {
         const qual = atalho.valor[k] === "#" ? Number(atalho.valor[k + 1]) : 0;
         if (!qual || qual > uso.caixas.length) return null;
         const dentro = andar(uso.caixas[qual - 1], la);
         return { texto: naCaixa(dentro, la, espera, ate, atalho.valor.slice(k + 2)), fim: k + 2 };
-      });
+      }, caixasDe);
       return { texto: encaixar(corpo, onde, faltam, antes, s.slice(uso.ate)), fim: uso.ate };
-    });
+    }, caixasDe);
+    if (saida.length > TAMANHO_MAXIMO) throw new SemFim();
+    return saida;
+  };
   try {
-    return andar(codigo, "formula");
+    return dentroDosCifroes(codigo, (s) => andar(s, "formula"));
   } catch (e) {
     if (e instanceof SemFim || e instanceof RangeError) return codigo;
     throw e;
@@ -360,9 +473,7 @@ export function semOAtalho(codigo: string, atalho: Atalho, atalhos: readonly Ata
 /** Os nomes dos atalhos que o código usa. */
 export function atalhosUsados(codigo: string, atalhos: readonly Atalho[]): Set<string> {
   const nomes = porNome(atalhos);
-  const usados = new Set<string>();
-  for (const m of codigo.matchAll(/\\(?:([a-zA-Z]+)|[^])/gu)) if (m[1] && nomes.has(m[1])) usados.add(m[1]);
-  return usados;
+  return new Set(lugaresDoNome(codigo, new Set(nomes.keys()), atalhos).map((i) => comandoEm(codigo, i).slice(1)));
 }
 
 // ---- Criar um atalho ----
@@ -410,10 +521,14 @@ export function problemaDoValor(a: Atalho, outros: readonly Atalho[]): string | 
   const { quantas, falta } = caixasDoValor(valor);
   if (quantas > CAIXAS_DEMAIS || (a.caixas ?? 0) > CAIXAS_DEMAIS) return "Um atalho tem no máximo quatro caixas, de #1 a #4.";
   if (falta && !a.caixas) return `Falta a caixa #${falta}.`;
-  const r = porExtenso(comLetrasNasCaixas(valor), [...outros.filter((o) => o.nome !== a.nome), { ...a, valor }]);
-  if ("motivo" in r) return `${r.motivo[0].toUpperCase()}${r.motivo.slice(1)}.`;
-  const { erro } = lerCodigo(r.codigo);
-  return erro ? `${erro.motivo[0].toUpperCase()}${erro.motivo.slice(1)}.` : null;
+  const errado = (comCaixas: string): string | null => {
+    const r = porExtenso(comCaixas, [...outros.filter((o) => o.nome !== a.nome), { ...a, valor }]);
+    const motivo = "motivo" in r ? r.motivo : lerCodigo(r.codigo).erro?.motivo;
+    return motivo ? `${motivo[0].toUpperCase()}${motivo.slice(1)}.` : null;
+  };
+  // A caixa pode ser a de um número (`\qty{#1}{kg}`), em que uma letra não serve; ou a de uma unidade, em que o número não serve.
+  const comLetras = errado(comLetrasNasCaixas(valor));
+  return comLetras && quantas && [..."1m"].some((x) => !errado(valor.replace(/\\[^]|#[1-9]/g, (t) => (t[0] === "#" ? x : t)))) ? null : comLetras;
 }
 
 export const problemaDoAtalho = (a: Atalho, outros: readonly Atalho[]): string | null => problemaDoNome(a.nome, outros) ?? problemaDoValor(a, outros);

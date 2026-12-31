@@ -146,7 +146,8 @@ export function lerQuimica(escrito: string, base: number, e: Emprestado): No[] {
     }
     if (s[i] === "$") return { nos: cifroes(), escrito: "$", fechado: true };
     if (s[i] === "\\") return { nos: comando(), escrito: "\\", fechado: false };
-    const m = (cima ? /^(?:\d+|[^\\_\s])/u : /^(?:[+-]?\d+|[^\\\s])/u).exec(resto()) ?? falhar(`falta uma parte depois de ${cima ? "^" : "_"}`);
+    // "SO4^-2" quer dizer "2−"; fica como se escreveu, tudo em cima.
+    const m = (cima ? /^(?:[+-]\d+(?=$|[\s,;)\]}])|\d+|[^\\_\s])/u : /^(?:[+-]?\d+|[^\\\s])/u).exec(resto()) ?? falhar(`falta uma parte depois de ${cima ? "^" : "_"}`);
     i += m[0].length;
     return { nos: indice(m[0], base + i - m[0].length, e, cima), escrito: m[0], fechado: false };
   };
@@ -247,6 +248,14 @@ export function lerQuimica(escrito: string, base: number, e: Emprestado): No[] {
         i += nome.length;
         continue;
       }
+      // "n-C4H10": a letra que diz qual isômero é.
+      if (/^[a-z]-[A-Z([]/.test(r)) {
+        por({ tipo: "letra", letra: c, alfabeto: "italico" });
+        saida.push(marca("-"));
+        i += 2;
+        onde = "comeco";
+        continue;
+      }
       const conta = /^(?:\+(?=\s|$)|(?:<<|>>|\\approx(?![a-zA-Z])\s*|[-=<>≈])(?=\s|$|-?\d))/.exec(r);
       if (conta) {
         i += conta[0].length;
@@ -285,9 +294,12 @@ export function lerQuimica(escrito: string, base: number, e: Emprestado): No[] {
       continue;
     }
     if (c === "^" && !/^\^(?=_|$)/.test(r)) {
+      // "SO4 ^2-": a carga depois de um espaço é da substância de antes.
+      const deAntes = onde === "comeco" && separada && /^\^(?:\d*[+-]|\{\d*[+-]\})(?=$|[\s,;)\]}])/.test(r);
+      if (deAntes) separada = false;
       i++;
       const { nos, escrito: so, fechado } = doIndice(true);
-      if (noComeco) porNaEsquerda({ sobe: nos });
+      if (noComeco && !deAntes) porNaEsquerda({ sobe: nos });
       else {
         porCarga(nos, so);
         onde = fechado ? "cargaFechada" : "carga";

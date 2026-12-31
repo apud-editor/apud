@@ -62,7 +62,7 @@ export interface EstadoDaEquacao {
   /** A fórmula se muda pelo código: a peça não a devolveria igual. */
   soPeloCodigo: boolean;
   /** A linha da química: qual das reações da fórmula ela muda, e o que está escrito nela. */
-  reacao: { qual: number; escrito: string; erro: string | null } | null;
+  reacao: { qual: number; quantas: number; escrito: string; erro: string | null } | null;
   /** O atalho que se está criando com o pedaço escolhido. */
   atalhoNovo: { nome: string; valor: string; de: number; ate: number; erro: string | null } | null;
 }
@@ -360,7 +360,7 @@ export class SessaoDaEquacao {
       if (!onde) return;
       // Uma reação com "&" se abre em duas células, e é uma delas que se muda: o código passa a dizer isso.
       this.partida = codigo === this.codigo() ? null : codigo;
-      this.mudar({ menu: null, aviso: null, atalhoNovo: null, reacao: { qual, escrito: codigo.slice(onde.de, onde.ate), erro: null } });
+      this.mudar({ menu: null, aviso: null, atalhoNovo: null, reacao: { qual, quantas: reacoes(codigo).length, escrito: codigo.slice(onde.de, onde.ate), erro: null } });
       return void setTimeout(() => {
         const linha = this.linhaDeTexto();
         linha?.focus({ preventScroll: true });
@@ -398,8 +398,10 @@ export class SessaoDaEquacao {
   private acertarAReacao(codigo: string) {
     const { reacao } = this.estado;
     if (!reacao || this.partida) return;
-    const onde = reacoes(codigo)[reacao.qual];
-    if (!onde) return this.mudar({ reacao: null });
+    const todas = reacoes(codigo);
+    const onde = todas[reacao.qual];
+    // Voltou a ser outra conta de reações (o "&" juntou duas numa): já não se sabe qual é a desta linha.
+    if (!onde || todas.length !== reacao.quantas) return this.mudar({ reacao: null });
     const agora = codigo.slice(onde.de, onde.ate);
     if (agora !== comAsChavesEmOrdem(reacao.escrito).codigo) this.mudar({ reacao: { ...reacao, escrito: agora, erro: erroDoCodigo(`\\ce{${agora}}`) } });
   }

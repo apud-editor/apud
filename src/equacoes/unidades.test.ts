@@ -77,3 +77,10 @@ describe("as unidades", () => {
     expect(mesmaFormula("\\qty{5}{m}", "\\qty{ 5 }{m}")).toBe(true);
   });
 });
+
+describe("o grau, como se escreve por aí", () => {
+  it.each(["\\qty{25}{^\\circ C}", "\\qty{25}{^{\\circ}C}", "\\qty{25}{\\degree C}", "\\qty{25}{°C}", "\\qty{25}{\\celsius}"])("%s", (codigo) => {
+    expect(codigoEmTexto(codigo)).toBe("25 °C");
+  });
+  it("e o expoente de um comando só", () => expect(erro("\\qty{1}{m^\\alpha}")).toBeUndefined());
+});

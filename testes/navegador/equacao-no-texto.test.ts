@@ -318,6 +318,23 @@ describe.skipIf(!CHROME && !process.env.CI)("a equação no texto, num Chrome de
     expect(await linha()).toBe("H2SO4");
   });
 
+  it("o Ctrl+Z que junta duas reações numa fecha a linha, em vez de passar a outra", async () => {
+    const conta = "\\begin{aligned}\\ce{A &-> B}\\\\\\ce{C &-> D}\\end{aligned}";
+    await por(eq(conta), par("Fim."));
+    await abrir(".equacao");
+    await p.tecla("Control+Home");
+    await p.rodar("void sessao().mudarAReacao()");
+    await folego();
+    await folego();
+    await p.digitar("2");
+    await folego();
+    await p.tecla("Control+z");
+    await folego();
+    expect(["A", "-> B", "A &-> B", null]).toContain(await linha());
+    await p.tecla("Escape");
+    expect(await formulas()).toEqual([conta]);
+  });
+
   it("a reação em que nada se escreveu não fica na fórmula", async () => {
     for (const sair of [() => p.tecla("Escape"), () => p.clicar("#fora"), () => p.tecla("Enter", "Escape")]) {
       await por(eq("a"), par("Fim."));
