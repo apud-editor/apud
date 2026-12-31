@@ -127,7 +127,7 @@ describe("um trabalho com atalhos sai como se a pessoa tivesse escrito por exten
 
   it("um atalho que chama a si mesmo sai como o código, com um aviso, e nada cai", () => {
     const d = comOsAtalhos({ ...doc([p("a ", f("\\volta"))]), atalhos: [{ nome: "volta", valor: "x\\volta" }] });
-    expect(avisosDasFormulasDoTexto(d.blocos)).toEqual(["Não entendi a fórmula “\\volta”, no começo do texto (o atalho \\volta chama a si mesmo). Ela sai como o código, do jeito que foi escrita."]);
+    expect(avisosDasFormulasDoTexto(d.blocos as Bloco[])).toEqual(["Não entendi a fórmula “\\volta”, no começo do texto (o atalho \\volta chama a si mesmo). Ela sai como o código, do jeito que foi escrita."]);
     expect(documentoParaMarkdownComLista(d, abnt.modelo, { csl: abnt.csl }).texto).toContain("\\volta");
     expect(documentoParaTypstComLista(d, abnt.modelo, { csl: abnt.csl })).toContain("volta");
   });

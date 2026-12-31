@@ -9,6 +9,9 @@ import { NodeSelection, TextSelection } from "@tiptap/pm/state";
 import { afterEach, describe, expect, it } from "vitest";
 import type { Bloco, Equacao } from "../documento/modelo";
 import { blocosDoEditor, editorDosBlocos, NO_DA_AUTORIA_DA_EPIGRAFE, NO_DA_EPIGRAFE, NO_DA_EQUACAO, NO_DA_FORMULA, NO_DA_PALAVRA_DO_TERMO } from "../documento/tiptap";
+import { comValeEmTudo } from "../documento/atalhos";
+import type { Atalho } from "../equacoes/atalhos";
+import { ligarOsAtalhosDoTrabalho } from "./atalhos-no-texto";
 import { colarPeloMenu } from "./colar";
 import { codigoDaFormula, comEquacoesNaFrase } from "./equacoes-no-texto";
 import { ControleDaBarra, extensoesDoApud } from "./extensoes";
@@ -67,6 +70,38 @@ describe("copiar e colar", () => {
     const e = novo([DE_LINHAS]);
     const fatia = comEquacoesNaFrase(e.state.doc.slice(0, e.state.doc.content.size));
     expect(fatia.content.toJSON()).toEqual([{ type: "paragraph", content: [{ type: NO_DA_FORMULA, attrs: { formula: DE_LINHAS.formula, vale: null } }] }].map((x) => expect.objectContaining({ type: x.type, content: x.content })));
+  });
+});
+
+describe("copiar uma fórmula com um atalho da pessoa (R27e-1)", () => {
+  const R = { nome: "R", valor: "\\mathbb{R}" };
+  const COM_ATALHO: Bloco[] = [
+    { tipo: "paragrafo", trechos: [{ texto: "Em " }, { formula: "x \\in \\R" }, { nota: { trechos: [{ texto: "Ou " }, { formula: "\\R^2" }] } }] },
+    { tipo: "equacao", formula: "\\R^n" },
+  ];
+  /** Copia no trabalho que tem `\\R` e cola num com estes atalhos. */
+  const colarEm = (atalhos: readonly Atalho[]) => {
+    let daqui: readonly Atalho[] = [R];
+    const soltar = ligarOsAtalhosDoTrabalho(() => daqui);
+    const dados = copiar(novo(comValeEmTudo(COM_ATALHO, [R])));
+    daqui = atalhos;
+    const b = novo([{ tipo: "paragrafo", trechos: [] }]);
+    expect(colarPeloMenu(b, dados, false)).toBe(true);
+    const colado = blocos(b).filter((x) => x.tipo !== "paragrafo" || x.trechos.length);
+    soltar();
+    return { dados, colado };
+  };
+  const POR_EXTENSO: Bloco[] = JSON.parse(JSON.stringify(COM_ATALHO).replace(/\\\\R/g, "\\\\mathbb{R}"));
+
+  it("para fora do programa e para um trabalho sem o atalho, ou com outro de mesmo nome, vai por extenso", () => {
+    expect(colarEm([]).colado).toEqual(POR_EXTENSO);
+    expect(colarEm([{ nome: "R", valor: "\\mathrm{R}" }]).colado).toEqual(POR_EXTENSO);
+    expect(colarEm([]).dados.texto).toContain("Em x \\in \\mathbb{R}");
+    expect(colarEm([]).dados.texto).not.toMatch(/\\R(?![a-zA-Z])/);
+  });
+
+  it("para um trabalho com o mesmo atalho, ele continua atalho", () => {
+    expect(colarEm([R]).colado).toEqual(comValeEmTudo(COM_ATALHO, [R]));
   });
 });
 

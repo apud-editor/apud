@@ -3,6 +3,7 @@
 
 import { comVale, type Atalho } from "../equacoes/atalhos";
 import type { FormulaEscrita } from "../equacoes/ler";
+import type { Reescrita } from "../equacoes/lista-de-atalhos";
 import type { Documento } from "./modelo";
 
 const ehObjeto = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null;
@@ -37,6 +38,13 @@ export function mapearFormulas<T>(v: T, fazer: (f: FormulaEscrita) => FormulaEsc
 
 /** Cada fórmula com o que ela vale. */
 export const comValeEmTudo = <T>(v: T, atalhos: readonly Atalho[]): T => mapearFormulas(v, (f) => comVale(f, atalhos));
+
+/** A lista de atalhos mudou: cada fórmula com o código que a mudança pede (`reescrever`) e com o que ela passa a valer. */
+export const comAMudanca = <T>(v: T, reescrever: Reescrita | null | undefined, atalhos: readonly Atalho[]): T =>
+  mapearFormulas(v, (f) => {
+    const formula = reescrever?.(f.formula) ?? f.formula;
+    return comVale(formula === f.formula ? f : { ...f, formula }, atalhos);
+  });
 
 /** O documento com o que cada fórmula vale: ao abrir o arquivo. */
 export function comOsAtalhos(doc: Documento): Documento {

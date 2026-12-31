@@ -9,7 +9,10 @@
 
 import type { Transaction } from "@tiptap/pm/state";
 import type { AjustesDoTrabalho, Trabalho } from "../arquivos/formato";
+import { reescreverNoTexto } from "../editor/atalhos-no-texto";
 import { escreverTodos, type Escrita } from "../editor/janelinha";
+import type { Atalho } from "../equacoes/atalhos";
+import type { MudancaDosAtalhos, Reescrita } from "../equacoes/lista-de-atalhos";
 import { mudarOTrabalhoTodo, type PropriedadeDoAlcance } from "../modelos/alcance";
 import { trabalhoComModeloNovo, type ModeloMudou } from "../modelos/mudou";
 import { normaDoTrabalho, trocarOModelo, type Estilo } from "../modelos/norma";
@@ -36,6 +39,10 @@ export interface EstadoDaConfiguracao {
   decisoes: Record<number, DecisaoDaMudanca>;
   /** A cópia do modelo de antes da primeira decisão: as contas partem dela. */
   origem: { modelo: ModeloResolvido; ajustes: AjustesDoTrabalho } | null;
+  /** Os atalhos da pessoa nas fórmulas (R27e-1). */
+  atalhos: readonly Atalho[];
+  /** Para chegar a este estado, o que muda no código das fórmulas que não são do histórico do texto (as da Abertura). */
+  reescrita?: Reescrita;
 }
 
 /**
@@ -73,7 +80,7 @@ export class ConfiguracaoDoTrabalho {
     calcular: (antes: EstadoDaConfiguracao) => ({ ok: true; estado: EstadoDaConfiguracao } & T) | { ok: false; erro: string },
     junto?: (tr: Transaction) => void,
   ): Resultado<T> {
-    const antes = this.p.ler();
+    const antes = { ...this.p.ler() };
     let r: ReturnType<typeof calcular> | null = null;
     const fazer = () => {
       r = calcular(antes);
@@ -88,6 +95,21 @@ export class ConfiguracaoDoTrabalho {
     if (!feito.ok) return feito;
     const { estado: _estado, ok: _ok, ...resto } = feito;
     return { ok: true, marca, ...(resto as unknown as T) };
+  }
+
+  /**
+   * Os atalhos das fórmulas (R27e-1): a lista nova e o que ela pede às fórmulas do trabalho, num passo só. Nas da Abertura, que têm
+   * o próprio histórico, a mesma mudança vai e volta por `reescrita`.
+   */
+  mudarOsAtalhos({ atalhos, ida, volta }: MudancaDosAtalhos): Resultado {
+    return this.mudar<object>(
+      (antes) => {
+        const { reescrita: _de, ...resto } = antes;
+        if (volta) antes.reescrita = volta;
+        return { ok: true, estado: { ...resto, atalhos, ...(ida ? { reescrita: ida } : {}) } };
+      },
+      ida ? (tr) => reescreverNoTexto(tr, ida) : undefined,
+    );
   }
 
   /** O Ctrl+Z ou o Ctrl+Y passou por uma mudança de configuração: a tela volta a ela. */

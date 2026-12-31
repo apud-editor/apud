@@ -16,6 +16,7 @@ import { aoCarregarAPeca, carregarAPeca, desenhoDaFormula, pecaPronta } from "..
 import { codigoInteiro, type FormulaEscrita } from "../equacoes/ler";
 import { formulaComoPalavra, formulaEmTexto } from "../equacoes/texto";
 import { zoomDe } from "../pecas/zoom";
+import { AtalhosNoTexto, formulaColada } from "./atalhos-no-texto";
 import { atributoNaCopia, idNaCopia } from "./copia-do-apud";
 import { abrirAFormula, type OndeAbrir, type SessaoDaEquacao, type VistaDaFormula } from "./equacao-aberta";
 import { montarAsFerramentas } from "./FerramentasDaEquacao";
@@ -30,16 +31,22 @@ export const formulaDoNo = (no: { attrs: Record<string, unknown> }): FormulaEscr
 /** O texto de um pedaço do editor, com cada fórmula na frase como uma palavra (para contar palavras). */
 export const textoComAsFormulas = (no: NoPM): string => no.textBetween(0, no.content.size, undefined, (f) => (f.type.name === NO_DA_FORMULA ? formulaComoPalavra(formulaDoNo(f)) : ""));
 
+/** A fórmula de uma etiqueta que se cola, com os atalhos dela conferidos com os daqui. */
+const daCopia = (el: HTMLElement, etiqueta: string): FormulaEscrita => {
+  const vale = el.getAttribute("data-vale");
+  return formulaColada({ formula: el.getAttribute(etiqueta) ?? "", ...(vale === null ? {} : { vale }) });
+};
+
 const atributoDaFormula = (etiqueta: string) => ({
   default: "",
-  parseHTML: (el: HTMLElement) => el.getAttribute(etiqueta) ?? "",
+  parseHTML: (el: HTMLElement) => daCopia(el, etiqueta).formula,
   renderHTML: (a: Record<string, unknown>) => ({ [etiqueta]: String(a.formula ?? "") }),
 });
 
 /** O que os atalhos da fórmula valem aqui (atalhos.ts). Quem o põe é `atalhos-no-texto.ts`; na cópia, ele diz ao outro trabalho o que a fórmula quer dizer. */
 const atributoDoVale = {
   default: null,
-  parseHTML: (el: HTMLElement) => el.getAttribute("data-vale"),
+  parseHTML: (el: HTMLElement) => daCopia(el, el.hasAttribute(NA_FRASE) ? NA_FRASE : EM_LINHA_PROPRIA).vale ?? null,
   renderHTML: (a: Record<string, unknown>) => (typeof a.vale === "string" ? { "data-vale": a.vale } : {}),
 };
 
@@ -275,11 +282,14 @@ export const formulaNoEditor = ({ soNaFrase = false } = {}) =>
     inline: true,
     atom: true,
     selectable: true,
+    addExtensions() {
+      return [AtalhosNoTexto.configure({ comHistoricoProprio: soNaFrase })];
+    },
     addAttributes() {
       return { formula: atributoDaFormula(NA_FRASE), vale: atributoDoVale };
     },
     parseHTML() {
-      const comCodigo = (etiqueta: string) => (el: HTMLElement) => (el.getAttribute(etiqueta)?.trim() ? { formula: el.getAttribute(etiqueta), vale: el.getAttribute("data-vale") } : false);
+      const comCodigo = (etiqueta: string) => (el: HTMLElement) => (el.getAttribute(etiqueta)?.trim() ? { ...daCopia(el, etiqueta) } : false);
       return [{ tag: `span[${NA_FRASE}]`, getAttrs: comCodigo(NA_FRASE) }, ...(soNaFrase ? [{ tag: `div[${EM_LINHA_PROPRIA}]`, getAttrs: comCodigo(EM_LINHA_PROPRIA) }] : [])];
     },
     renderHTML({ node, HTMLAttributes }) {

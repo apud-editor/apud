@@ -6,6 +6,10 @@ import { tituloPorExtenso } from "../documento/titulo-do-comeco";
 import { modeloComAjustes } from "../modelos/ajustes";
 import { formulasDoTrabalho } from "../equacoes/avisos";
 import { ligarAsFormulasDoTrabalho } from "../editor/equacao-aberta";
+import { avisarOsAtalhos, ligarOsAtalhosDoTrabalho } from "../editor/atalhos-no-texto";
+import { comAMudanca } from "../documento/atalhos";
+import type { Atalho } from "../equacoes/atalhos";
+import type { Reescrita } from "../equacoes/lista-de-atalhos";
 import { mudarIdiomaDoTexto } from "../editor/idioma-do-texto";
 import Editor from "../editor/Editor";
 import type { PalavrasEscolhidas } from "../editor/Editor";
@@ -271,8 +275,14 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAb
     travadasEm.current = v;
     setObrasTravadasEmNaTela(v);
   };
-  /** As marcas das obras no trabalho, como vão para o documento. */
-  const marcasDoTrabalho = (): Pick<Documento, "obrasSemCitacao" | "foraDaLista" | "obrasTravadasEm"> => ({
+  // Os atalhos da pessoa nas fórmulas (R27e-1). O editor, a busca e a fórmula aberta leem daqui a lista de agora; ela já vale antes
+  // de o editor se montar.
+  const atalhos = useRef<readonly Atalho[]>(trabalho.documento.atalhos ?? []);
+  useState(() => ligarOsAtalhosDoTrabalho(() => atalhos.current));
+  useEffect(() => ligarOsAtalhosDoTrabalho(() => atalhos.current), []);
+  /** As marcas do trabalho, como vão para o documento: as das obras e os atalhos das fórmulas. */
+  const marcasDoTrabalho = (): Pick<Documento, "obrasSemCitacao" | "foraDaLista" | "obrasTravadasEm" | "atalhos"> => ({
+    ...(atalhos.current.length ? { atalhos: [...atalhos.current] } : {}),
     ...(obrasSemCitacao.current ? { obrasSemCitacao: obrasSemCitacao.current } : {}),
     ...(foraDaLista.current?.length ? { foraDaLista: foraDaLista.current } : {}),
     ...(travadasEm.current ? { obrasTravadasEm: travadasEm.current } : {}),
@@ -1115,7 +1125,15 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAb
     pergunta: perguntaAgora.current,
     decisoes: decisoesAgora.current,
     origem: origemDoModelo.current,
+    atalhos: atalhos.current,
   });
+  /** A lista de atalhos mudou: as fórmulas da Abertura, que não são do histórico do texto, e tudo o que está à vista acompanham. */
+  const porOsAtalhos = (novos: readonly Atalho[], reescrever?: Reescrita) => {
+    atalhos.current = novos;
+    abertura.current = comAMudanca(abertura.current, reescrever, novos);
+    avisarOsAtalhos(reescrever ?? null);
+    setVersaoDaAbertura((v) => v + 1);
+  };
   /**
    * Põe a configuração do trabalho na tela: a mudança da pessoa e a que o Ctrl+Z devolve passam por aqui. A norma, a barra,
    * o ⚙, a Prévia, "Diferente da norma" e o salvamento acompanham na hora.
@@ -1127,6 +1145,7 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAb
     origemDoModelo.current = e.origem;
     perguntaAgora.current = e.pergunta;
     decisoesAgora.current = e.decisoes;
+    if (e.atalhos !== atalhos.current || e.reescrita) porOsAtalhos(e.atalhos, e.reescrita);
     setModeloMudou(e.pergunta);
     setDecisoesDoModelo(e.decisoes);
     if (!e.pergunta) setMudouAberta(false);

@@ -11,6 +11,7 @@ import Placeholder from "@tiptap/extension-placeholder";
 import { ehTexto, type TrechoDeTexto, type TrechoDoResumo } from "../documento/modelo";
 import { campoParaParagrafos, paragrafosParaCampo } from "./campo";
 import { formulaNoEditor } from "./equacoes-no-texto";
+import { PELOS_ATALHOS } from "./atalhos-no-texto";
 import { TeclasDaEquacao } from "./teclas-da-equacao";
 import { IdiomaDoTrechoNoEditor } from "./idioma-do-trecho";
 import { MarcaDeCodigo } from "./marca-de-codigo";
@@ -125,7 +126,8 @@ export default function CampoDeParagrafos({ id, rotulo, inicial, aoMudar, unico,
         return false;
       },
     },
-    onUpdate: ({ editor }) => {
+    onUpdate: ({ editor, transaction }) => {
+      if (transaction.getMeta(PELOS_ATALHOS)) return;
       const escrito = campoParaParagrafos(editor.getJSON(), unico);
       if (comFormulas) aoMudar(escrito);
       else aoMudar(escrito.map((p) => p.filter(ehTexto)));

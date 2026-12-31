@@ -40,7 +40,7 @@ afterEach(() => {
 /** O trabalho aberto, como a TelaDoTrabalho o guarda. */
 function abrir(t: Trabalho) {
   let dados = t.documento.dados;
-  let estado: EstadoDaConfiguracao = { tipo: "trabalho", modelo: t.modelo, ajustes: t.ajustes, pergunta: undefined, decisoes: {}, origem: null };
+  let estado: EstadoDaConfiguracao = { tipo: "trabalho", modelo: t.modelo, ajustes: t.ajustes, pergunta: undefined, decisoes: {}, origem: null, atalhos: [] };
   const titulos = new TitulosDoTrabalho();
   const doTrabalho = () => modeloComAjustes(estado.modelo, estado.ajustes);
   const avisar = () => {

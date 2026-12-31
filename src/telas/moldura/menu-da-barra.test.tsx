@@ -57,7 +57,7 @@ describe("o menu do tamanho na barra (R6k-4)", () => {
 
   /** O trabalho aberto, como a TelaDoTrabalho liga: a configuração, o histórico e o alcance do menu. */
   async function abrir() {
-    let estado: EstadoDaConfiguracao = { tipo: "trabalho", modelo: abnt, ajustes: {}, pergunta: undefined, decisoes: {}, origem: null };
+    let estado: EstadoDaConfiguracao = { tipo: "trabalho", modelo: abnt, ajustes: {}, pergunta: undefined, decisoes: {}, origem: null, atalhos: [] };
     const editor = () => (div.querySelector(".ProseMirror") as unknown as { editor: EditorTipTap }).editor;
     const configuracao = new ConfiguracaoDoTrabalho({
       ler: () => estado,

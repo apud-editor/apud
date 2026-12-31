@@ -7,10 +7,12 @@ import { Extension } from "@tiptap/core";
 import type { Node as NoPM } from "@tiptap/pm/model";
 import { Plugin, PluginKey, type EditorState, type Transaction } from "@tiptap/pm/state";
 import type { EditorView } from "@tiptap/pm/view";
+import { mapearFormulas } from "../documento/atalhos";
 import { ehFormula, type NotaDeRodape } from "../documento/modelo";
 import { NO_DA_EQUACAO, NO_DA_FORMULA, NO_DA_NOTA } from "../documento/tiptap";
 import { comVale, valeDe, type Atalho } from "../equacoes/atalhos";
-import type { FormulaEscrita } from "../equacoes/ler";
+import type { Reescrita } from "../equacoes/lista-de-atalhos";
+import { ATALHO_SEM_FIM, type FormulaEscrita } from "../equacoes/ler";
 
 const NENHUM: readonly Atalho[] = [];
 let doTrabalho: (() => readonly Atalho[]) | null = null;
@@ -25,6 +27,39 @@ export function ligarOsAtalhosDoTrabalho(ler: () => readonly Atalho[]): () => vo
 export const atalhosDaqui = (): readonly Atalho[] => doTrabalho?.() ?? NENHUM;
 /** A fórmula com o que ela vale neste trabalho. */
 export const comValeDaqui = <T extends FormulaEscrita>(f: T): T & FormulaEscrita => comVale(f, atalhosDaqui());
+
+/**
+ * A fórmula que se cola: o atalho dela continua atalho só se aqui ele quer dizer a mesma coisa. Noutro trabalho, sem ele ou com outro
+ * de mesmo nome, ela entra por extenso.
+ */
+export function formulaColada({ formula, vale }: FormulaEscrita): FormulaEscrita {
+  if (vale === undefined || vale.startsWith(ATALHO_SEM_FIM) || valeDe(formula, atalhosDaqui()) === vale) return comValeDaqui({ formula });
+  return { formula: vale };
+}
+
+/** A nota que se cola, em JSON, com as fórmulas dela conferidas do mesmo jeito. O que não se lê fica como veio: quem confere a nota a recusa. */
+export function notaComAsFormulasDaqui(json: string | null): string | null {
+  if (!json?.includes('"vale"')) return json;
+  try {
+    return JSON.stringify(mapearFormulas(JSON.parse(json), formulaColada));
+  } catch {
+    return json;
+  }
+}
+
+/** A mudança do texto veio da lista de atalhos, e não de quem escreve: quem guarda o texto do campo já o tem assim. */
+export const PELOS_ATALHOS = "apud-pelos-atalhos";
+
+const quemOuve = new Set<(reescrever: Reescrita | null) => void>();
+/** Chama `f` quando a lista de atalhos muda, com o que muda no código das fórmulas (o nome novo de um atalho, o que saiu). */
+export function ouvirOsAtalhos(f: (reescrever: Reescrita | null) => void): () => void {
+  quemOuve.add(f);
+  return () => void quemOuve.delete(f);
+}
+/** A lista já mudou (`atalhosDaqui` diz a nova): cada texto aberto confere as fórmulas dele. */
+export function avisarOsAtalhos(reescrever: Reescrita | null = null) {
+  for (const f of [...quemOuve]) f(reescrever);
+}
 
 /** A nota com as fórmulas dela carimbadas. Se nada mudou, a mesma. */
 export function notaComVale(nota: NotaDeRodape, atalhos: readonly Atalho[]): NotaDeRodape {
@@ -61,6 +96,28 @@ function carimbar(tr: Transaction, de: number, ate: number, atalhos: readonly At
   return mudou;
 }
 
+/** Muda o código de cada fórmula do texto, também nas notas. O que elas valem se acerta sozinho, logo depois. */
+export function reescreverNoTexto(tr: Transaction, reescrever: Reescrita) {
+  tr.doc.descendants((no, pos) => {
+    const { name } = no.type;
+    if (name === NO_DA_FORMULA || name === NO_DA_EQUACAO) {
+      const codigo = typeof no.attrs.formula === "string" ? no.attrs.formula : "";
+      const novo = reescrever(codigo);
+      if (novo !== codigo) tr.setNodeAttribute(pos, "formula", novo);
+      return false;
+    }
+    if (name !== NO_DA_NOTA) return true;
+    const nota = no.attrs.dados as NotaDeRodape | null;
+    if (!nota?.trechos) return false;
+    const nova = mapearFormulas(nota, (f) => {
+      const formula = reescrever(f.formula);
+      return formula === f.formula ? f : { ...f, formula };
+    });
+    if (nova !== nota) tr.setNodeAttribute(pos, "dados", nova);
+    return false;
+  });
+}
+
 const chave = new PluginKey("apud-atalhos-no-texto");
 
 /** O pedaço do texto que mudou: do primeiro ao último bloco diferente. */
@@ -72,9 +129,14 @@ function oQueMudou(antes: NoPM, agora: NoPM): { de: number; ate: number } | null
 }
 
 /** A cada mudança do texto, a fórmula que chegou (colada, digitada, desfeita) ganha o que os atalhos dela valem aqui. */
-export const AtalhosNoTexto = Extension.create({
+export const AtalhosNoTexto = Extension.create<{ comHistoricoProprio: boolean }>({
   name: "apudAtalhosNoTexto",
+  addOptions() {
+    // Num campo da Abertura ou numa nota: a mudança dos atalhos não entra no histórico dele, e o campo se acerta sozinho.
+    return { comHistoricoProprio: false };
+  },
   addProseMirrorPlugins() {
+    const { comHistoricoProprio } = this.options;
     return [
       new Plugin({
         key: chave,
@@ -85,6 +147,18 @@ export const AtalhosNoTexto = Extension.create({
           const { tr } = agora;
           return carimbar(tr, onde.de, onde.ate, atalhosDaqui()) ? tr.setMeta("addToHistory", false) : null;
         },
+        view: (view) => {
+          const parar = ouvirOsAtalhos((reescrever) => {
+            if (view.isDestroyed) return;
+            if (comHistoricoProprio && reescrever) {
+              const { tr } = view.state;
+              reescreverNoTexto(tr, reescrever);
+              if (tr.docChanged) view.dispatch(tr.setMeta("addToHistory", false).setMeta(PELOS_ATALHOS, true));
+            }
+            conferirOsAtalhos(view);
+          });
+          return { destroy: parar };
+        },
       }),
     ];
   },
@@ -94,5 +168,5 @@ export const AtalhosNoTexto = Extension.create({
 export function conferirOsAtalhos(view: EditorView) {
   if (view.isDestroyed) return;
   const { tr } = view.state;
-  if (carimbar(tr, 0, tr.doc.content.size, atalhosDaqui())) view.dispatch(tr.setMeta("addToHistory", false));
+  if (carimbar(tr, 0, tr.doc.content.size, atalhosDaqui())) view.dispatch(tr.setMeta("addToHistory", false).setMeta(PELOS_ATALHOS, true));
 }
