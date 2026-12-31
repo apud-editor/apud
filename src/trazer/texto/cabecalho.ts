@@ -19,7 +19,7 @@ export function separarOCabecalho(texto: string): { yaml: string | null; resto: 
 }
 
 /** Os nomes que cada dado do trabalho pode ter no cabeçalho (os do Apud, os do Pandoc e os mais comuns em português). */
-const NOMES: Record<keyof Omit<DadosDeFora, "ano" | "dataDeEntrega" | "autores">, string[]> = {
+const NOMES: Record<keyof Omit<DadosDeFora, "formaDoTitulo" | "formaDoSubtitulo" | "ano" | "dataDeEntrega" | "autores">, string[]> = {
   titulo: ["title", "titulo", "título"],
   subtitulo: ["subtitle", "subtitulo", "subtítulo"],
   idioma: ["lang", "language", "idioma"],

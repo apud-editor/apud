@@ -3965,7 +3965,7 @@ describe("os exemplos da versão 65 (R27e-2): os trabalhos de antes de “Pela v
       if (!r.ok) throw new Error(r.erro);
       if (mudar.imagem) expect(r.trabalho.documento.imagens.at(-1)).toMatchObject({ formato: "pdf", ...mudar.imagem });
       else expect(r.trabalho.documento.blocos.at(-1)).toMatchObject({ alinhamentos: [{ linha: 1, coluna: 0, alinhamento: "pela vírgula" }] });
-      expect(lerArquivo(escreverArquivo(r.trabalho))).toEqual(r);
+      expect(lerArquivo(escreverArquivo(r.trabalho))).toEqual({ ...r, versaoDoArquivo: VERSAO_DO_ARQUIVO });
     }
   });
 
@@ -3975,4 +3975,37 @@ describe("os exemplos da versão 65 (R27e-2): os trabalhos de antes de “Pela v
     expect(com(65, { imagem: { pagina: 3 } }).ok).toBe(false);
     for (const torta of [{ pagina: 1 }, { pagina: 0 }, { pagina: 2.5 }, { pagina: "2" }, { pagina: 2, formato: "png" }]) expect(com(66, { imagem: torta }).ok).toBe(false);
   });
+});
+
+describe("os exemplos da versão 66 (R27e-3): os trabalhos de antes da fórmula no título abrem como estão, com o mesmo PDF, Word e Markdown", () => {
+  // Gravados pelo Apud da R27e-2 (main em b0dbe3a, 31/12/2026): dois da 65, regravados, com “Pela vírgula” e a página de um PDF em uso.
+  const pasta = join(import.meta.dirname, "exemplos");
+  const abrir = (nome: string) => {
+    const texto = readFileSync(join(pasta, `${nome}.apud`), "utf8");
+    const r = lerArquivo(texto);
+    if (!r.ok) throw new Error(r.erro);
+    const t = r.trabalho;
+    const n = normaDoTrabalho(t.modelo, estilosEmbutidos(), t.ajustes[t.modelo.identificacao.nome] ?? {}, t.documento.dados.idioma);
+    return { texto, r, t, n, opcoes: { titulo: t.nome, csl: n.csl } };
+  };
+  const deAntes = (nome: string, extensao: string) => readFileSync(join(pasta, `${nome}.${extensao}`), "utf8");
+
+  for (const nome of ["trabalho-de-teste-versao-66", "titulo-capitulos-apa-versao-66"]) {
+    it(`${nome}: as três saídas`, async () => {
+      const { r, t, n, opcoes } = abrir(nome);
+      expect(r.versaoDoArquivo).toBe(66);
+      expect(documentoParaTypstComLista(t.documento, n.modelo, opcoes)).toBe(deAntes(nome, "typ"));
+      expect(await gabaritoDo({ doc: t.documento, modelo: n.modelo, opcoes })).toBe(deAntes(nome, "word.xml"));
+      expect(documentoParaMarkdownComLista(t.documento, n.modelo, { csl: n.csl }).texto).toBe(deAntes(nome, "md"));
+    }, 60_000);
+
+    it(`${nome}: regravado abre igual, e nada muda na cópia do modelo nem no documento`, () => {
+      const { texto, r, t } = abrir(nome);
+      const regravado = escreverArquivo(t);
+      expect(lerArquivo(regravado)).toEqual({ ...r, versaoDoArquivo: VERSAO_DO_ARQUIVO });
+      const [depois, antes] = [JSON.parse(regravado), JSON.parse(texto)];
+      expect(depois.modelo).toEqual(antes.modelo);
+      expect({ ...depois.documento, versao: 66 }).toEqual(antes.documento);
+    });
+  }
 });

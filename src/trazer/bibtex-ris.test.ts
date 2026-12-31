@@ -36,7 +36,7 @@ describe("os defeitos da revisão do código (R17d)", () => {
     const [tese, dissertacao] = obras(r);
     expect(tese).toMatchObject({ autores: [{ sobrenome: "Silva", prenomes: "Ana" }], tipoDoTrabalho: "Tese", grau: "Doutorado" });
     expect(dissertacao).toMatchObject({ tipoDoTrabalho: "Dissertação", grau: "Mestrado" });
-    expect("obras" in r && r.obras[0].perdas.join()).toContain("others");
+    expect("obras" in r && r.obras[0].perdas.join()).toContain("não traz todos os nomes");
   });
 
   it("o itálico do título (<i>) não aparece como código", () => {

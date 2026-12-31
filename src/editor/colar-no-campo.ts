@@ -13,6 +13,7 @@ import { Extension, type Editor } from "@tiptap/core";
 import { Plugin, PluginKey } from "@tiptap/pm/state";
 import { lerHtml } from "../trazer/texto/html";
 import { traduzir, type Conferencia } from "../trazer/texto/tradutor";
+import type { Trecho } from "../documento/modelo";
 import { colagemComPecas } from "./citar";
 import { colarBlocos, linhaColada, paragrafosColados } from "./colar";
 import { limitarAoCampo, type JeitoDoCampo } from "./limitar-ao-campo";
@@ -24,6 +25,8 @@ export interface OpcoesDoColarNoCampo {
   jeito: JeitoDoCampo;
   /** Quem mostra o aviso do que não veio (a janela da nota; no texto da Abertura, o aviso do editor). */
   aoColar?: () => ((c: Conferencia) => void) | null | undefined;
+  /** O campo aceita menos que um texto da Abertura (um título, R27e-3): tira dos trechos o que não cabe. */
+  limpar?: (trechos: readonly Trecho[]) => Trecho[];
 }
 
 /** Cola no campo. Devolve false só quando o próprio editor deve colar (o que veio do Apud com citações). */
@@ -35,7 +38,7 @@ export function colarNoCampo(editor: Editor, o: { html: string; texto: string; s
     const tr = colarBlocos(editor.state, paragrafos.map((p) => ({ tipo: "paragrafo", trechos: [{ texto: p }] })));
     if (tr) editor.view.dispatch(tr);
   };
-  if (!o.soTexto && colagemComPecas(o.html)) return { tratado: false, pronto: Promise.resolve() };
+  if (!o.soTexto && !opcoes.limpar && colagemComPecas(o.html)) return { tratado: false, pronto: Promise.resolve() };
   if (o.soTexto || !o.html.trim()) {
     soTexto();
     return { tratado: true, pronto: Promise.resolve() };
@@ -47,7 +50,7 @@ export function colarNoCampo(editor: Editor, o: { html: string; texto: string; s
       const r = limitarAoCampo(trazido.blocos, trazido.conferencia, opcoes.jeito, !!editor.schema.nodes.formula);
       if (!r.paragrafos.length) soTexto();
       else {
-        const tr = colarBlocos(editor.state, r.paragrafos.map((trechos) => ({ tipo: "paragrafo", trechos })));
+        const tr = colarBlocos(editor.state, r.paragrafos.map((trechos) => ({ tipo: "paragrafo", trechos: opcoes.limpar?.(trechos) ?? trechos })));
         if (tr) editor.view.dispatch(tr);
       }
       editor.commands.focus();

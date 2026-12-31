@@ -22,9 +22,12 @@ import { normalizarDoi } from "../referencias/doi";
 import { chaveDoEndereco } from "../referencias/pagina";
 import type { Biblioteca, ObraDaBiblioteca } from "./biblioteca";
 
-/** O texto para comparar: minúsculas, sem acentos e só letras e números. */
+/** Os índices escritos com um sinal só: "²", "₂", "ₛ". O "™" e o "ª" não são índices. */
+const INDICES = /[\u00b2\u00b3\u00b9\u2070-\u209c\u1d2c-\u1d6a]/g;
+/** O texto para comparar: minúsculas, sem acentos e só letras e números. O "₂" e o "²" valem o "2" (R27e-3): "CO₂" e "CO2" são o mesmo. */
 const paraComparar = (t: string | undefined) =>
   (t ?? "")
+    .replace(INDICES, (s) => s.normalize("NFKD"))
     .normalize("NFD")
     .replace(/\p{M}/gu, "")
     .toLowerCase()

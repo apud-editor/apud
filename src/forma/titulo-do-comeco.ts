@@ -5,6 +5,7 @@
 
 import { comTexto, pecasDe, textoDe } from "../documento/lista";
 import { ehTexto, textoSimples, type Bloco, type DadosDoTrabalho, type Documento, type Excecoes, type TipoDeTrabalho, type Titulo } from "../documento/modelo";
+import { comoNoTexto, tituloPorExtensoEmTrechos } from "../documento/titulo-com-forma";
 import { DO_COMECO, tituloPorExtenso } from "../documento/titulo-do-comeco";
 import { valorNoBloco } from "../modelos/excecoes";
 import { comecaEmPaginaNova, numeraSozinho } from "../modelos/titulos";
@@ -71,7 +72,7 @@ export function excecoesNoOutroModelo(excecoes: Excecoes | undefined, antes: { m
 /** O bloco do título do trabalho, com a marca, como o programa o põe no começo do texto. */
 export function blocoDoTituloNoComeco(dados: DadosDoTrabalho, modelo: ModeloResolvido): Titulo {
   const excecoes = excecoesDoComeco(modelo, dados.tipo);
-  return { tipo: "titulo", nivel: 1, doTrabalho: true, trechos: [{ texto: tituloPorExtenso(dados) }], ...(excecoes ? { excecoes } : {}) };
+  return { tipo: "titulo", nivel: 1, doTrabalho: true, trechos: comoNoTexto(tituloPorExtensoEmTrechos(dados)), ...(excecoes ? { excecoes } : {}) };
 }
 
 /** O documento com o título do trabalho no começo do texto (depois da Abertura). */

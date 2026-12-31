@@ -40,10 +40,10 @@ describe("o campo que falta (R6j)", () => {
     await act(async () => {
       await new Promise((r) => setTimeout(r, 50));
     });
-    const revista = Array.from(div.querySelectorAll("label.campo-form")).find((l) => l.textContent?.startsWith("Revista"));
+    const revista = Array.from(div.querySelectorAll(".campo-form")).find((l) => l.textContent?.startsWith("Revista"));
     expect(revista?.classList.contains("falta")).toBe(true);
     expect(revista?.querySelector(".ap-ponto-que-falta")).not.toBeNull();
-    const titulo = Array.from(div.querySelectorAll("label.campo-form")).find((l) => l.textContent?.startsWith("Título do artigo"));
+    const titulo = Array.from(div.querySelectorAll(".campo-form")).find((l) => l.textContent?.startsWith("Título do artigo"));
     expect(titulo?.querySelector(".ap-ponto-que-falta")).toBeNull();
   });
 
@@ -59,12 +59,12 @@ describe("o campo que falta (R6j)", () => {
     const marca = div.querySelector<HTMLButtonElement>(".form-ref__falta button");
     expect(marca?.textContent).toBe("[revista]");
     await act(async () => marca!.click());
-    const revista = Array.from(div.querySelectorAll("label.campo-form")).find((l) => l.textContent?.startsWith("Revista"));
-    expect(document.activeElement).toBe(revista?.querySelector("input, textarea"));
+    const revista = Array.from(div.querySelectorAll(".campo-form")).find((l) => l.textContent?.startsWith("Revista"));
+    expect(document.activeElement).toBe(revista?.querySelector("[contenteditable]"));
   });
 
   it("nenhum estilo põe a faixa na borda do campo que falta", () => {
-    for (const arquivo of ["obras.css", "pecas-campo.css"]) {
+    for (const arquivo of ["obras.css", "pecas-campo.css", "campo-do-titulo.css"]) {
       const css = readFileSync(join(import.meta.dirname, "..", "..", "estilo", arquivo), "utf8");
       expect(css, arquivo).not.toMatch(/border-left:[^;]*--falta-faixa/);
     }

@@ -15,6 +15,7 @@ import { LugarDosAvisos, limparOsAvisos } from "../../pecas/Aviso";
 import type { EstiloDoFormulario } from "../estilo-do-formulario";
 import { TEMPO_DA_GAVETA_MS } from "../moldura/GavetaDaMoldura";
 import { TelaBiblioteca } from "./TelaBiblioteca";
+import { escreverNo } from "../../editor/titulo-no-teste";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -304,12 +305,8 @@ describe("a tela Biblioteca (R6j)", () => {
     await clicar(linhaDoMenu("Editar…"));
     const janela = document.querySelector('[role="dialog"]')!;
     expect(janela.querySelector(".ap-janela__titulo, h2")?.textContent).toContain("Editar obra");
-    const titulo = Array.from(janela.querySelectorAll<HTMLInputElement>("input")).find((i) => i.value === "Escuta no CAPS")!;
-    await act(async () => {
-      const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!;
-      set.call(titulo, "Escuta no CAPS II");
-      titulo.dispatchEvent(new Event("input", { bubbles: true }));
-    });
+    const titulo = Array.from(janela.querySelectorAll<HTMLElement>("[contenteditable]")).find((i) => i.textContent === "Escuta no CAPS")!;
+    await act(async () => escreverNo(titulo, "Escuta no CAPS II"));
     await act(async () => botao("Salvar", janela)!.click());
     await esperar();
     expect(document.querySelector('[role="dialog"]')).toBeNull();
@@ -407,17 +404,13 @@ describe("a tela Biblioteca (R6j)", () => {
   it("salvar uma obra que a busca esconderia limpa a busca", async () => {
     await desenhar();
     const busca = div.querySelector<HTMLInputElement>('input[aria-label="Buscar obra ou DOI"]')!;
-    const escrever = async (el: HTMLInputElement, texto: string) =>
-      act(async () => {
-        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(el, texto);
-        el.dispatchEvent(new Event("input", { bubbles: true }));
-      });
+    const escrever = (el: HTMLElement, texto: string) => act(async () => escreverNo(el, texto));
     await escrever(busca, "Escuta");
     await menuDaObra("Escuta no CAPS");
     await clicar(linhaDoMenu("Editar…"));
     const janela = document.querySelector('[role="dialog"]')!;
     const titulo = Array.from(janela.querySelectorAll("label")).find((l) => /^Título/.test(l.textContent ?? ""))!;
-    await escrever(document.getElementById(titulo.htmlFor) as HTMLInputElement, "Outro nome");
+    await escrever(document.getElementById(titulo.htmlFor)!, "Outro nome");
     await act(async () => void janela.querySelector<HTMLFormElement>("form")!.requestSubmit());
     await esperar(100);
     expect(busca.value).toBe("");

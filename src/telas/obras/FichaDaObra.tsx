@@ -17,6 +17,8 @@ import type { DadoQueFalta } from "../../referencias/faltam";
 import type { EstiloDoFormulario } from "../estilo-do-formulario";
 import { PedacosDaLista } from "../ListaDeReferenciasNoTexto";
 import type { UsoDaObra } from "./lista-da-biblioteca";
+import { trechosDoTitulo } from "../../documento/titulo-com-forma";
+import { TituloDesenhado } from "../../editor/TituloDesenhado";
 
 export interface PropsDaFicha {
   obra: ObraDaBiblioteca;
@@ -67,7 +69,9 @@ export function FichaDaObra({ obra, estilo, pagina, usos, faltam, estreita, iten
       {estreita ? null : (
         <>
           <div className="ob-ficha__alto">
-            <h2 className="ob-ficha__titulo">{r.titulo}</h2>
+            <h2 className="ob-ficha__titulo">
+              <TituloDesenhado trechos={trechosDoTitulo(r)} />
+            </h2>
             <BotaoDeIcone nome="Fechar o painel" data-dica="Fechar (Esc)" icone="fechar" altura={28} onClick={aoFechar} />
           </div>
           <p className="ob-ficha__dados-da-obra">{dados}</p>

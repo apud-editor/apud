@@ -54,6 +54,7 @@ import { ehNomeCompleto } from "./nome-completo";
 import { anoDoItem, compararComLetra, formaDosDados, PARTICULAS, prepararReferencias, semALetraDoAno } from "./preparar";
 import { comIntervalos, formaDoNumero, numeraPeloApud, numerosDasObras, sinaisDoNumero } from "./numerico";
 import { textoDoPedacoNoAviso } from "./sobrescrito";
+import { comInteiros, pedacosDoMarcado, tituloMarcado } from "./titulo-marcado";
 import { ehTextoDaNota, notaSemAsReferencias, notasPeloApud, notasPeloEstilo, originalEmNotaPeloApud, type LatinaDaNota, type NotaMontada, type PedacoDaNota } from "./notas";
 
 /**
@@ -63,6 +64,8 @@ import { ehTextoDaNota, notaSemAsReferencias, notasPeloApud, notasPeloEstilo, or
  */
 export interface Pedaco {
   texto: string;
+  /** Uma fórmula do título da obra (R27e-3): o código dela, por extenso. `texto` é como ela se lê. */
+  formula?: string;
   italico?: boolean;
   negrito?: boolean;
   sobrescrito?: boolean;
@@ -452,13 +455,13 @@ const t = (texto: string): Pedaco => ({ texto });
 const it = (texto: string): Pedaco => ({ texto, italico: true });
 
 const mesmasMarcas = (a: Pedaco, b: Pedaco) =>
-  !!a.italico === !!b.italico && !!a.negrito === !!b.negrito && !!a.sobrescrito === !!b.sobrescrito && !!a.subscrito === !!b.subscrito && !!a.versalete === !!b.versalete;
+  a.formula === undefined && b.formula === undefined && !!a.italico === !!b.italico && !!a.negrito === !!b.negrito && !!a.sobrescrito === !!b.sobrescrito && !!a.subscrito === !!b.subscrito && !!a.versalete === !!b.versalete;
 
 /** Junta pedaços vizinhos com o mesmo destaque. */
 export function juntar(pedacos: Pedaco[]): Pedaco[] {
   const saida: Pedaco[] = [];
   for (const p of pedacos) {
-    if (!p.texto) continue;
+    if (!p.texto && p.formula === undefined) continue;
     const ultimo = saida[saida.length - 1];
     if (ultimo && mesmasMarcas(ultimo, p)) ultimo.texto += p.texto;
     else saida.push({ ...p });
@@ -616,7 +619,8 @@ const emMaiusculas = (regras: Regras, forma: FormaDaChamada) =>
 type FormaDaChamada = "parenteses" | "narrativa" | "nota";
 
 /** A primeira palavra em maiúsculas: a entrada de uma obra sem autor, (GUIA [...], 2025), como na lista. */
-const primeiraPalavraEmMaiusculas = (s: string) => s.replace(/^([^\p{L}\p{N}]*)(\S+)/u, (_, antes: string, palavra: string) => antes + palavra.toLocaleUpperCase("pt-BR"));
+const primeiraPalavraEmMaiusculas = (s: string) =>
+  comInteiros(s, (texto, devolver) => devolver(texto.replace(/^([^\p{L}\p{N}\ufdd0]*)(\S+)/u, (_, antes: string, palavra: string) => antes + palavra.toLocaleUpperCase("pt-BR"))));
 
 /** Obra sem autor (ou lei, na APA): o título, na forma da norma. */
 function tituloNaChamada(obra: Obra, ctx: Contexto, forma: FormaDaChamada = "parenteses"): Pedaco[] {
@@ -626,12 +630,12 @@ function tituloNaChamada(obra: Obra, ctx: Contexto, forma: FormaDaChamada = "par
   const entrada = (s: string) => (emMaiusculas(regras, forma) ? primeiraPalavraEmMaiusculas(s) : s);
   // ABNT: primeira palavra do título e [...], já preparado em preparar.ts.
   const curto = obra.item["title-short"];
-  if (typeof curto === "string") return [t(entrada(curto))];
-  const titulo = entrada(modelo.titulo.trim());
-  if (entraPeloTitulo(modelo.tipo, regras)) return [t(modelo.tipo === "lei" ? semDataNoNome(titulo) : titulo)];
-  if (regras.itens("citação, obra sem autor, título em itálico").includes(tipo)) return [it(titulo)];
-  if (regras.itens("citação, obra sem autor, título entre aspas").includes(tipo)) return [t(`“${titulo}”`)];
-  return [t(titulo)];
+  if (typeof curto === "string") return pedacosDoMarcado(entrada(curto), {});
+  const titulo = entrada(tituloMarcado(modelo).trim());
+  if (entraPeloTitulo(modelo.tipo, regras)) return pedacosDoMarcado(modelo.tipo === "lei" ? semDataNoNome(titulo) : titulo, {});
+  if (regras.itens("citação, obra sem autor, título em itálico").includes(tipo)) return pedacosDoMarcado(titulo, { italico: true });
+  if (regras.itens("citação, obra sem autor, título entre aspas").includes(tipo)) return pedacosDoMarcado(`“${titulo}”`, {});
+  return pedacosDoMarcado(titulo, {});
 }
 
 /**

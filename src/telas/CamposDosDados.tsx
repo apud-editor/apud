@@ -1,5 +1,7 @@
 import { useId, useState, type ReactNode } from "react";
 import { moverAutor, tirarAutor, type DadosDoTrabalho } from "../documento/modelo";
+import { comOTitulo, trechosDoTitulo } from "../documento/titulo-com-forma";
+import CampoDoTitulo from "../editor/CampoDoTitulo";
 import { Ajuda } from "../pecas/Ajuda";
 import { Botao, BotaoDeIcone } from "../pecas/Botao";
 import { LinhaQueAbre } from "../pecas/LinhaQueAbre";
@@ -49,7 +51,7 @@ export default function CamposDosDados({ dados, aoMudar, completo = true, erros 
   const anoErrado = Number.isNaN(lerAno(textoDoAno)) ? "Escreva o ano com números, como 2026." : erros.ano;
 
   const campo = (
-    chave: "subtitulo" | "curso" | "instituicao" | "orientador" | "cidade" | "disciplina" | "identificacaoEDisponibilidade",
+    chave: "curso" | "instituicao" | "orientador" | "cidade" | "disciplina" | "identificacaoEDisponibilidade",
     rotulo: string,
     opcoes: { ajuda?: string; cheio?: boolean; opcional?: boolean } = {},
   ) => (
@@ -63,17 +65,19 @@ export default function CamposDosDados({ dados, aoMudar, completo = true, erros 
       <CartaoDeLinhas titulo="Identificação">
         <div className="dd-grade">
           <CampoEmGrade id={id("titulo")} rotulo="Título do trabalho" erro={erros.titulo} cheio>
-            <CampoDeTexto
+            <CampoDoTitulo
               id={id("titulo")}
+              comCaixa
               rotulo="Título do trabalho"
-              value={dados.titulo}
-              onChange={(v) => mudar({ titulo: v })}
-              autoComplete="off"
-              aria-invalid={erros.titulo ? true : undefined}
-              aria-describedby={erros.titulo ? `${id("titulo")}-erro` : undefined}
+              trechos={trechosDoTitulo(dados)}
+              aoMudar={(t) => aoMudar(comOTitulo(dados, "titulo", t))}
+              invalido={!!erros.titulo}
+              descritoPor={erros.titulo ? `${id("titulo")}-erro` : undefined}
             />
           </CampoEmGrade>
-          {campo("subtitulo", "Subtítulo (se tiver)", { ajuda: "Sai depois do título, separado por dois-pontos.", cheio: true, opcional: true })}
+          <CampoEmGrade id={id("subtitulo")} rotulo="Subtítulo (se tiver)" ajuda="Sai depois do título, separado por dois-pontos." cheio>
+            <CampoDoTitulo comCaixa id={id("subtitulo")} rotulo="Subtítulo (se tiver)" trechos={trechosDoTitulo(dados, "subtitulo")} convite="Opcional" aoMudar={(t) => aoMudar(comOTitulo(dados, "subtitulo", t))} />
+          </CampoEmGrade>
           {campo("cidade", "Cidade")}
           <CampoEmGrade id={id("ano")} rotulo="Ano" erro={anoErrado}>
             <CampoDeTexto

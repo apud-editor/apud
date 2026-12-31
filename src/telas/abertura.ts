@@ -33,6 +33,7 @@ import {
   IDIOMA_OUTRO,
   type TipoDeTrabalho,
   type TrechoDoResumo,
+  type TrechoDoTitulo,
 } from "../documento/modelo";
 import {
   afiliacaoDoTrabalho,
@@ -48,7 +49,8 @@ import {
   PODEM_FICAR_SEM_PAGINA_NOVA,
   tituloCurtoDoTrabalho,
 } from "../forma/abertura";
-import { faixasDaFolha as faixasDasPecas, GRUPO_DAS_PECAS, linhasDoDado } from "../forma/pecas";
+import { faixasDaFolha as faixasDasPecas, GRUPO_DAS_PECAS, linhasDoDado, resumosComTitulo } from "../forma/pecas";
+import { comOTitulo, comUmEspaco, temAparencia, trechosDoTitulo, type CampoDoTitulo } from "../documento/titulo-com-forma";
 import { ENTRADAS_DO_SUMARIO, SINAIS_DOS_SEPARADORES } from "../modelos/elementos";
 import { comPersonalizar, type LinhaDaJanelinha } from "../editor/janelinha";
 import { valorEfetivo } from "../modelos/herdar";
@@ -462,6 +464,8 @@ export interface Peca {
    * etapa 3j-2). Só na peça Banca; `valor` junta as mesmas linhas.
    */
   valorEmLinhas?: string[];
+  /** O título com a aparência dele (R27e-3), quando tem alguma: `valor` é o texto que se lê. */
+  trechos?: readonly TrechoDoTitulo[];
   /** A peça é uma frase montada pelo Apud, que a pessoa pode trocar (a natureza). */
   montada?: boolean;
   /** Campo de várias linhas. */
@@ -631,7 +635,7 @@ export function faixasDaFolha(
         return { tipo: "texto", rotulo: "Texto a mais", valor: x.texto, editavel: x.texto, linhas: true, dica: "Só nesta folha. Em branco, a peça sai.", ...extra };
       const doDado = doCampo(x.campo);
       if (x.texto === undefined) return { ...doDado, ...extra };
-      const { partes: _partes, ...semPartes } = doDado;
+      const { partes: _partes, trechos: _trechos, ...semPartes } = doDado;
       const soAqui: Peca = { ...semPartes, valor: x.texto.replace(/\n/g, "; "), editavel: x.texto, linhas: true, soAqui: true, montada: false, ...extra };
       soAqui.dica = "Escrito só nesta folha: o dado do trabalho não muda. Em branco, volta ao dado.";
       return soAqui;
@@ -671,8 +675,13 @@ export function funcaoPadraoDoOrientador(modelo: ModeloResolvido): string {
 }
 
 /** O valor que a peça mostra e o que vai no campo ao editar. */
-function valorDaPeca(campo: CampoDaPeca, d: DadosDoTrabalho, modelo: ModeloResolvido, abertura?: Abertura): { valor: string; editavel: string } {
+function valorDaPeca(campo: CampoDaPeca, d: DadosDoTrabalho, modelo: ModeloResolvido, abertura?: Abertura): Pick<Peca, "valor" | "editavel" | "trechos"> {
   switch (campo) {
+    case "titulo":
+    case "subtitulo": {
+      const trechos = trechosDoTitulo(d, campo);
+      return { valor: (d[campo] ?? "").trim(), editavel: d[campo] ?? "", ...(temAparencia(trechos) ? { trechos } : {}) };
+    }
     case "autores": {
       const nomes = d.autores.map((a) => a.trim()).filter(Boolean);
       return { valor: nomes.join("; "), editavel: nomes.join("\n") };
@@ -695,7 +704,8 @@ function valorDaPeca(campo: CampoDaPeca, d: DadosDoTrabalho, modelo: ModeloResol
     case "datasDeSubmissaoEAprovacao":
     case "tituloEmOutroIdioma": {
       const linhas = linhasDoDado(campo, d, modelo, "capa", abertura);
-      return { valor: linhas.join("; "), editavel: linhas.join("\n") };
+      const titulos = campo !== "tituloEmOutroIdioma" ? [] : resumosComTitulo(abertura, d).map((r) => comUmEspaco(trechosDoTitulo(r)));
+      return { valor: linhas.join("; "), editavel: linhas.join("\n"), ...(titulos.some(temAparencia) ? { trechos: titulos.flatMap((t, i) => (i ? [{ texto: "; " }, ...t] : t)) } : {}) };
     }
     // Etapa 3h: a afiliação junta o curso e a instituição; a nota do autor tem quatro partes.
     case "afiliacao": {
@@ -715,6 +725,13 @@ function valorDaPeca(campo: CampoDaPeca, d: DadosDoTrabalho, modelo: ModeloResol
 }
 
 export type MudancaDaPeca = { ok: true; dados: DadosDoTrabalho } | { ok: false; erro: string };
+
+/** Os dados com o título ou o subtítulo escrito na folha, com a aparência dele (R27e-3). O título não pode ficar vazio. */
+export function mudarTituloDaPeca(d: DadosDoTrabalho, campo: CampoDoTitulo, escrito: readonly TrechoDoTitulo[]): MudancaDaPeca {
+  const trechos = comUmEspaco(escrito);
+  if (campo === "titulo" && !trechos.length) return { ok: false, erro: "O título do trabalho não pode ficar vazio." };
+  return { ok: true, dados: comOTitulo(d, campo, trechos) };
+}
 
 /**
  * Os dados com a peça mudada: os autores, um por linha; o ano conferido; a

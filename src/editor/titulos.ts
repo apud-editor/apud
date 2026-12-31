@@ -19,7 +19,7 @@ import { Extension } from "@tiptap/core";
 import type { Node as NoPM } from "@tiptap/pm/model";
 import { Plugin, PluginKey, type EditorState, type Transaction } from "@tiptap/pm/state";
 import { Decoration, DecorationSet, type EditorView } from "@tiptap/pm/view";
-import type { Bloco, Excecoes, NivelDeTitulo, TipoDeTrabalho } from "../documento/modelo";
+import type { Bloco, Excecoes, NivelDeTitulo, TipoDeTrabalho, TrechoDoTitulo } from "../documento/modelo";
 import { formaDosTitulos, numeraSozinho, numeroEscritoNoTitulo, type FormaDoTitulo } from "../modelos/titulos";
 import type { ModeloResolvido } from "../modelos/tipos";
 import { parteDeCadaBloco } from "../documento/partes";
@@ -62,6 +62,8 @@ export class TitulosDoTrabalho extends EventTarget {
   tipo: TipoDeTrabalho = "disciplina";
   /** O título do trabalho, por extenso: o bloco dele no começo do texto não é um capítulo e acompanha os Dados (R14h). */
   titulo = "";
+  /** O mesmo com a aparência que os Dados lhe dão (R27e-3). */
+  trechos: readonly TrechoDoTitulo[] = [];
   /** Sobe a cada mudança: quem desenha o que depende do modelo ou do tipo sabe que precisa refazer. */
   versao = 0;
 
@@ -79,9 +81,10 @@ export class TitulosDoTrabalho extends EventTarget {
     return () => this.removeEventListener("mudou", f);
   };
 
-  mudarOTitulo(titulo: string) {
-    if (titulo === this.titulo) return;
+  mudarOTitulo(titulo: string, trechos: readonly TrechoDoTitulo[] = titulo ? [{ texto: titulo }] : []) {
+    if (titulo === this.titulo && JSON.stringify(trechos) === JSON.stringify(this.trechos)) return;
     this.titulo = titulo;
+    this.trechos = trechos;
     this.dispatchEvent(new Event("titulo"));
   }
 

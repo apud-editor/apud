@@ -51,6 +51,7 @@ import type { ObraNaChamada, PedacoDaLista } from "./lista";
 import { citacoesDoTexto, comAMao, comAMaoNaNota, comODepois, criarMotor, ET_SEQ, juntar, type CitacaoMontada, type Pedaco } from "./motor";
 import { ehNomeCompleto } from "./nome-completo";
 import { notasPeloEstilo } from "./notas";
+import { trechosMarcados } from "./titulo-marcado";
 import { montarTodas } from "./todas";
 
 /** O que vai para o processador: as obras citadas e as chamadas, na ordem do texto. */
@@ -115,6 +116,7 @@ const prefixoLivre = (o: ObraCitada, primeira = true) => (o.antes?.trim() ? `${p
 /** O espaço dobrado e o espaço depois do sinal de abrir, que o prefixo de uma obra do meio deixa ("(1,  ver"; "( ver"). */
 function semEspacosDobrados(pedacos: Pedaco[]): Pedaco[] {
   return juntar(pedacos.map((p) => ({ ...p }))).map((p, i, todos) => {
+    if (p.formula !== undefined) return p;
     let texto = p.texto.replace(/ {2,}/g, " ").replace(/([([]) /g, "$1");
     if (i > 0 && texto.startsWith(" ") && /[\s([]$/.test(todos[i - 1].texto)) texto = texto.slice(1);
     return { ...p, texto };
@@ -130,7 +132,7 @@ function semEspacosDobrados(pedacos: Pedaco[]): Pedaco[] {
 function comAsDeFora(pedacos: Pedaco[], fora: Pedaco[]): Pedaco[] {
   const saida = pedacos.map((p) => ({ ...p }));
   const ultimo = saida[saida.length - 1];
-  const fecho = ultimo?.texto.match(/[)\]]$/)?.[0];
+  const fecho = ultimo?.formula === undefined ? ultimo?.texto.match(/[)\]]$/)?.[0] : undefined;
   const texto = saida.map((p) => p.texto).join("");
   const abre = fecho === ")" ? "(" : "[";
   const umPar = fecho !== undefined && texto.split(abre).length === 2 && texto.split(fecho).length === 2;
@@ -159,7 +161,14 @@ function obraNaChamada(o: ObraCitada, regras: LeitorDeCitacoes, sobrescrita: boo
 }
 
 /** Os pedaços como texto com as marcas que o processador lê (<i>), para ir no prefixo. */
-const comoMarcas = (pedacos: Pedaco[]) => pedacos.map((p) => (p.italico ? `<i>${escaparMarcas(p.texto)}</i>` : escaparMarcas(p.texto))).join("");
+const comoMarcas = (pedacos: Pedaco[]) =>
+  pedacos
+    .map((p) => {
+      const marcas = p.sobrescrito ? (["sobrescrito"] as const) : p.subscrito ? (["subscrito"] as const) : undefined;
+      const texto = p.formula !== undefined ? trechosMarcados([{ formula: p.formula, legivel: p.texto }]) : trechosMarcados([{ texto: escaparMarcas(p.texto), ...(marcas ? { marcas: [...marcas] } : {}) }]);
+      return p.italico ? `<i>${texto}</i>` : texto;
+    })
+    .join("");
 
 /** O plano de cada citação do texto e o pedido ao processador. */
 function planejar(doc: Documento, perfil: PerfilResolvido, csl: string): { pedido: PedidoAoEstilo; planos: Plano[] } {
@@ -312,7 +321,7 @@ const ABREVIATURA_NO_FIM = /(?:^|[\s(])(?:ibid|ibidem|id|idem|cit|et al|s\.d|s\.
 function semOPontoFinal(pedacos: Pedaco[]): Pedaco[] {
   const saida = pedacos.map((p) => ({ ...p }));
   const ultimo = saida[saida.length - 1];
-  if (!ultimo || !/\.\s*$/u.test(ultimo.texto)) return saida;
+  if (!ultimo || ultimo.formula !== undefined || !/\.\s*$/u.test(ultimo.texto)) return saida;
   const sem = ultimo.texto.replace(/\.\s*$/u, "");
   const antes = saida.slice(0, -1).map((p) => p.texto).join("") + sem;
   // Um ponto sozinho depois de um pedaço em itálico ("Ibid" + "."): a abreviatura está no pedaço de antes.
@@ -330,6 +339,7 @@ export function pedidoAoEstilo(doc: Documento, perfil: PerfilResolvido, csl: str
 function comoPedaco(p: PedacoDaLista): Pedaco {
   return {
     texto: p.texto,
+    ...(p.formula !== undefined ? { formula: p.formula } : {}),
     ...(p.italico ? { italico: true } : {}),
     ...(p.negrito ? { negrito: true } : {}),
     ...(p.sobrescrito ? { sobrescrito: true } : {}),
@@ -343,6 +353,7 @@ function soOAutor(pedacos: Pedaco[]): Pedaco[] {
   const saida = pedacos.map((p) => ({ ...p }));
   while (saida.length) {
     const ultimo = saida[saida.length - 1];
+    if (ultimo.formula !== undefined) break;
     ultimo.texto = ultimo.texto.replace(/[\s,;:]+$/u, "");
     if (ultimo.texto) break;
     saida.pop();

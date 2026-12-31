@@ -203,7 +203,8 @@ export function depoisDeMontar(bytes: Uint8Array, forma: FormaResolvida, extras:
   trocar("word/fontTable.xml", (xml) => comAsLetrasDoApud(xml, forma));
   trocar("word/document.xml", (xml) => comAsListasArrumadas(xml, forma, extras.itens ?? []));
   trocar("word/document.xml", (xml) => comOSumarioArrumado(xml, forma));
-  if (extras.equacoes?.length) for (const nome of ["word/document.xml", "word/footnotes.xml", "word/endnotes.xml"]) trocar(nome, (xml) => comAsEquacoes(xml, extras.equacoes!));
+  // O cabeçalho pode levar a fórmula do título do trabalho (R27e-3).
+  if (extras.equacoes?.length) for (const nome of ["word/document.xml", "word/footnotes.xml", "word/endnotes.xml", ...Object.keys(arquivos).filter((n) => /^word\/header\d+\.xml$/.test(n))]) trocar(nome, (xml) => comAsEquacoes(xml, extras.equacoes!));
   const estilos = strFromU8(arquivos["word/styles.xml"]);
   for (const nome of ["word/document.xml", "word/footnotes.xml", "word/endnotes.xml"]) trocar(nome, (xml) => comOTamanhoDoCodigo(xml, estilos));
   if (extras.semNotasDeFim?.length) trocar("word/document.xml", (xml) => comNotasDeFimAdiante(xml, extras.semNotasDeFim!));

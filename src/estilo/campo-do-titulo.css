@@ -1,0 +1,52 @@
+/* O campo de um título (R27e-3): a mesma caixa de um campo de uma linha, com um editorzinho dentro, que aceita fórmula. O que não
+   cabe quebra, e a caixa cresce. A caixa, a cor e o foco são os do campo do lugar. */
+.area-do-titulo {
+  box-sizing: border-box;
+  min-width: 0;
+}
+.campo-do-titulo {
+  outline: none;
+  overflow-wrap: anywhere;
+  cursor: text;
+}
+.campo-do-titulo p {
+  margin: 0;
+}
+.campo-do-titulo :is(sup, sub),
+.ab-peca-valor :is(sup, sub) {
+  line-height: 0;
+}
+/* A norma põe o título em negrito, e a fórmula dele fica como é: assim também na tela. */
+.ab-peca-valor .eq-amostra,
+.ob-ficha__titulo .eq-amostra {
+  font-weight: 400;
+}
+.campo-do-titulo p.is-editor-empty:first-child::before {
+  content: attr(data-placeholder);
+  float: left;
+  height: 0;
+  color: var(--texto-2);
+  pointer-events: none;
+}
+.area-do-titulo[data-caixa] {
+  display: flex;
+  align-items: center;
+  min-height: var(--altura-32);
+  border: 1px solid var(--borda);
+  border-radius: var(--canto-8);
+  background: var(--campo);
+  color: var(--texto);
+}
+.area-do-titulo[data-caixa]:focus-within {
+  border-color: var(--texto);
+  box-shadow: var(--contorno-campo);
+}
+.area-do-titulo[data-caixa] > .campo-do-titulo {
+  flex: 1;
+  min-width: 0;
+  padding: var(--esp-4) var(--esp-12);
+  font-family: var(--fonte-interface);
+  font-size: var(--letra-base);
+  line-height: var(--letra-base-linha);
+  font-weight: var(--letra-base-peso);
+}

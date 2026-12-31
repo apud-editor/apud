@@ -137,9 +137,9 @@ describe("formulário que veio do DOI", () => {
     const html = abrir(["O título veio todo em maiúsculas.", "Um autor veio só com um nome."]);
     expect(html).toContain("O título veio todo em maiúsculas.");
     expect(html).toContain("Um autor veio só com um nome.");
-    expect(html).toContain('value="Supervisão no estágio"');
+    expect(html).toContain('<p>Supervisão no estágio</p>');
     expect(html).toContain('value="Lima"');
-    expect(html).toContain('value="Revista de Psicologia Aplicada"');
+    expect(html).toContain('<p>Revista de Psicologia Aplicada</p>');
   });
 
   it("sem avisos, não desenha uma lista vazia", () => {
@@ -211,7 +211,7 @@ describe("formulário na tela", () => {
     const lei: Referencia = { id: "y", tipo: "lei", autores: [{ sobrenome: "Brasil" }], titulo: "Lei nº 10.406", publicacao: { titulo: "Diário Oficial da União", subtitulo: "seção 1" }, paginas: "1-74" };
     const daLei = renderToStaticMarkup(createElement(FormularioDeReferencia, { base: lei, existentes: [], aoSalvar: nada, aoCancelar: nada }));
     expect(daLei).toMatch(/type="checkbox" id="[^"]*grupo-lei-publicada" checked=""/);
-    expect(daLei).toContain('value="Diário Oficial da União"');
+    expect(daLei).toContain('<p>Diário Oficial da União</p>');
     expect(daLei).toContain('value="1-74"');
   });
 

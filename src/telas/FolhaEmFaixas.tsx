@@ -26,7 +26,10 @@ import type { ItemDoMenu } from "../pecas/Menu";
 import { MaisEntre } from "./AberturaEmBlocos";
 import { AbelhaDaEspera } from "../marca/Marca";
 import { useEspera } from "../marca/espera";
-import { FAIXAS, type Abertura, type DadosDoTrabalho, type FaixasDaFolha, type FolhaMontada, type Imagem, type NomeDaFaixa, type PecaDaFolha } from "../documento/modelo";
+import { FAIXAS, type Abertura, type DadosDoTrabalho, type FaixasDaFolha, type FolhaMontada, type Imagem, type NomeDaFaixa, type PecaDaFolha, type TrechoDoTitulo } from "../documento/modelo";
+import { trechosDoTitulo } from "../documento/titulo-com-forma";
+import CampoDoTitulo from "../editor/CampoDoTitulo";
+import { TituloDesenhado } from "../editor/TituloDesenhado";
 import { elementoDaPeca, linhasDoDado } from "../forma/pecas";
 import type { MudarTodos } from "../editor/Ajustes";
 import { JanelinhaDeAjustes } from "../editor/JanelinhaDeAjustes";
@@ -42,7 +45,7 @@ import { formaDasAfiliacoes } from "./afiliacoes";
 import ListaDeAfiliacoes, { type FormaNaTela } from "./ListaDeAfiliacoes";
 import { deslizar, esconderAteOPouso, levantarCopia, medirAntes, type Copia } from "../editor/copia-do-arrasto";
 import { medidorDaRolagem, velocidadeDaRolagem } from "../editor/rolagem-ao-arrastar";
-import { comTituloCurto, faixasDaFolha, funcaoPadraoDoOrientador, linhaDoCabecalho, mudarPartesDaPeca, mudarPeca, tituloCurtoLimpo, type FolhaComPecas, type Peca } from "./abertura";
+import { comTituloCurto, faixasDaFolha, funcaoPadraoDoOrientador, linhaDoCabecalho, mudarPartesDaPeca, mudarPeca, mudarTituloDaPeca, tituloCurtoLimpo, type FolhaComPecas, type Peca } from "./abertura";
 import {
   alturaDaLinhaNaFolha,
   apagarPeca,
@@ -602,12 +605,17 @@ export function PecaNaTela({ peca, dados, aoMudarDados, aoEscrever, soAqui, aoFi
     abrirAgora ? (porMembros ? "membros" : porAfiliacoes ? "afiliacoes" : peca.partes ? "partes" : peca.tipo === "dado" && !peca.soAqui ? "dado" : "peca") : false,
   );
   const [texto, setTexto] = useState(peca.editavel);
+  // O título e o subtítulo do trabalho aceitam fórmula, itálico e índices (R27e-3): o campo deles guarda os trechos.
+  const doTitulo = peca.campo === "titulo" || peca.campo === "subtitulo" ? peca.campo : null;
+  const [trechos, setTrechos] = useState<readonly TrechoDoTitulo[]>(() => (doTitulo ? trechosDoTitulo(dados, doTitulo) : []));
+  const mudouOTitulo = useRef(false);
   // Uma peça de vários campos (a afiliação, a nota do autor): o texto de cada parte.
   const [partes, setPartes] = useState<Record<string, string>>(() => valoresDasPartes(peca));
   const inicialDasPartes = useRef(JSON.stringify(valoresDasPartes(peca)));
   const [erro, setErro] = useState<string | null>(null);
   const id = useId();
   const botao = useRef<HTMLButtonElement>(null);
+  const caixaDaPeca = useRef<HTMLDivElement>(null);
   // O texto que o campo abriu: guardar sem mudar nada não escreve.
   const inicial = useRef(peca.editavel);
 
@@ -640,6 +648,8 @@ export function PecaNaTela({ peca, dados, aoMudarDados, aoEscrever, soAqui, aoFi
     }
     inicial.current = peca.editavel;
     setTexto(peca.editavel);
+    if (doTitulo) setTrechos(trechosDoTitulo(dados, doTitulo));
+    mudouOTitulo.current = false;
     setErro(null);
     setEditando(modo());
   };
@@ -663,6 +673,14 @@ export function PecaNaTela({ peca, dados, aoMudarDados, aoEscrever, soAqui, aoFi
       if (JSON.stringify(partes) === inicialDasPartes.current) return feito();
       const r = mudarPartesDaPeca(dados, peca.campo!, partes);
       if (!r.ok) return recusado(r.erro);
+      aoMudarDados(r.dados);
+      return feito();
+    }
+    if (editando === "dado" && doTitulo) {
+      if (!mudouOTitulo.current) return feito();
+      const r = mudarTituloDaPeca(dados, doTitulo, trechos);
+      if (!r.ok) return recusado(r.erro);
+      mudouOTitulo.current = false;
       aoMudarDados(r.dados);
       return feito();
     }
@@ -728,6 +746,8 @@ export function PecaNaTela({ peca, dados, aoMudarDados, aoEscrever, soAqui, aoFi
                 </span>
               ))}
             </span>
+          ) : peca.trechos ? (
+            <TituloDesenhado trechos={peca.trechos} />
           ) : (
             peca.valor
           )}
@@ -795,8 +815,9 @@ export function PecaNaTela({ peca, dados, aoMudarDados, aoEscrever, soAqui, aoFi
     );
   }
 
-  const teclas = (ev: React.KeyboardEvent<HTMLElement>) => {
-    const caixa = ev.currentTarget.closest<HTMLElement>(".ab-peca")!;
+  const teclas = (ev: React.KeyboardEvent<HTMLElement>) => teclasEm(ev.currentTarget.closest<HTMLElement>(".ab-peca")!, ev);
+  /** Verdadeiro: a tecla era da peça. */
+  const teclasEm = (caixa: HTMLElement, ev: Pick<KeyboardEvent, "key" | "shiftKey" | "ctrlKey" | "altKey" | "metaKey" | "defaultPrevented" | "preventDefault" | "stopPropagation">): boolean => {
     if (ev.key === "Escape") {
       ev.preventDefault();
       ev.stopPropagation();
@@ -809,6 +830,7 @@ export function PecaNaTela({ peca, dados, aoMudarDados, aoEscrever, soAqui, aoFi
       // No último campo da folha, guarda e fecha.
       if (!aoPassar?.(caixa, 1, () => guardar(false))) guardar();
     }
+    return ev.defaultPrevented;
   };
   const varias = peca.linhas || editando === "peca";
   const comum = {
@@ -829,11 +851,26 @@ export function PecaNaTela({ peca, dados, aoMudarDados, aoEscrever, soAqui, aoFi
         : "Escrito só nesta folha: o dado do trabalho não muda. Em branco, volta ao dado."
       : `${peca.dica ? `${peca.dica} ` : ""}É um dado do trabalho: muda em todas as folhas e nas Configurações › Dados.`;
   return (
-    <div className="ab-peca editando">
+    <div ref={caixaDaPeca} className="ab-peca editando">
       <label className="ab-peca-rotulo" htmlFor={id}>
         {peca.rotulo}
       </label>
-      {varias ? (
+      {doTitulo && editando === "dado" ? (
+        <CampoDoTitulo
+          id={id}
+          rotulo={peca.rotulo}
+          trechos={trechos}
+          aoMudar={(t) => {
+            mudouOTitulo.current = true;
+            setTrechos(t);
+          }}
+          autoFocar
+          aoTeclar={(ev) => teclasEm(caixaDaPeca.current!, ev)}
+          aoSair={() => guardar(false)}
+          invalido={!!erro}
+          descritoPor={`${id}-dica`}
+        />
+      ) : varias ? (
         <textarea
           {...comum}
           rows={peca.campo === "natureza" ? 3 : Math.max(2, texto.split("\n").length)}

@@ -36,6 +36,7 @@ import type { PedacoDaPeca } from "../forma/pecas";
 import { larguraDoTextoNaPagina } from "../forma/tabelas";
 import type { Imagem } from "../documento/modelo";
 import { campoQueGuardaAForma } from "./cabecalho";
+import { tituloNoWord, type Escrita } from "./corrido";
 import { ESTILOS, espacoEmTwips, marcasDoDestaque } from "./estilos";
 import { imagemNoWord } from "./imagens";
 import { entrelinha, meiosPontos, twipsDeCm, twipsDePontos } from "./medidas";
@@ -52,6 +53,8 @@ export const PIXELS_POR_CM = 96 / 2.54;
 export interface ContextoDaFolha {
   forma: FormaResolvida;
   notas: NotasDoWord;
+  /** O texto corrido: por ele sai o título com aparência (R27e-3). */
+  escrita: Escrita;
   /** As imagens do trabalho e as do modelo (a logo), pelo código. */
   imagens: Map<string, Imagem>;
   /** As marcas próprias das notas das afiliações, na ordem em que as chamadas aparecem no documento (pos.ts). */
@@ -99,6 +102,7 @@ export function folhaEmFaixasNoWord(folha: FolhaEmFaixas, arrumada: FolhaArrumad
   const curvas = (texto: string) => comAspasCurvas(texto, c.idioma);
   const pedacos = (linha: PedacoDaPeca[], run: IRunOptions, aspas = new TrocaDeAspas()): ParagraphChild[] =>
     linha.flatMap((pd): ParagraphChild[] => {
+      if ("trecho" in pd) return tituloNoWord([pd.trecho], c.escrita, run, aspas);
       if ("texto" in pd) return pd.texto ? [new TextRun({ ...run, text: aspas.trocar(pd.texto, c.idioma) })] : [];
       if (afiliacoes?.forma !== "nota de rodapé") return [new TextRun({ ...run, text: pd.marcas.join(","), superScript: true })];
       // A nota da afiliação, com a marca dela; o segundo autor da mesma afiliação repete a chamada (NOTEREF).

@@ -18,11 +18,13 @@ import { movendoNaLista, type ParaOnde } from "../citacoes/lista-na-tela";
 import { AbelhaDaEspera } from "../marca/Marca";
 import { useEspera } from "../marca/espera";
 import type { ControleDaReferenciaNaLista, ListasNoTexto, VistaDoBloco } from "../editor/listas-no-texto";
+import { FormulaDesenhada } from "../editor/DesenhoDaFormula";
+import { usePecaDasFormulas } from "../editor/TituloDesenhado";
 import { andarPelasReferencias } from "../editor/entrar-nas-referencias";
 
 /** Um pedaço da referência com as marcas (itálico, negrito, sublinhado…). */
 function PedacoNaLista({ p }: { p: PedacoDaLista }) {
-  let e: React.ReactNode = p.texto;
+  let e: React.ReactNode = p.formula === undefined ? p.texto : <FormulaDesenhada codigo={p.formula} />;
   if (p.italico) e = <i>{e}</i>;
   if (p.negrito) e = <b>{e}</b>;
   if (p.sublinhado) e = <u>{e}</u>;
@@ -34,6 +36,7 @@ function PedacoNaLista({ p }: { p: PedacoDaLista }) {
 
 /** Os pedaços de uma referência na tela. */
 export function PedacosDaLista({ pedacos }: { pedacos: PedacoDaLista[] }) {
+  usePecaDasFormulas(pedacos.some((p) => p.formula !== undefined));
   return (
     <>
       {pedacos.map((p, i) => (

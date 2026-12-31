@@ -24,7 +24,9 @@ import {
   type TextoDaAbertura,
   type TipoDaAbertura,
   type TipoDeTrabalho,
+  type TrechoDoTitulo,
 } from "../documento/modelo";
+import { comUmEspaco, temAparencia, trechosDoTitulo } from "../documento/titulo-com-forma";
 import { comoArtigo, descricaoDoTipo } from "../documento/tipos-de-trabalho";
 import { MENOS_EM_ARTIGO, SO_EM_ARTIGO } from "../perfis/valores";
 import { valorNoBloco } from "../modelos/excecoes";
@@ -400,6 +402,8 @@ export interface TituloCurto {
   texto: string;
   /** Veio do título do trabalho, porque a pessoa não escreveu o título curto. */
   doTitulo: boolean;
+  /** O mesmo em trechos, quando o título do trabalho tem aparência (R27e-3). O título curto escrito é só texto. */
+  trechos?: TrechoDoTitulo[];
   /** O que avisar no editor (nada impede o PDF). */
   aviso?: string;
 }
@@ -419,7 +423,10 @@ export function tituloCurtoDoTrabalho(d: DadosDoTrabalho): TituloCurto {
   }
   const titulo = d.titulo.trim().replace(/\s+/g, " ");
   if (!titulo) return { texto: "", doTitulo: true };
-  if (titulo.length <= LIMITE_DO_TITULO_CURTO) return { texto: titulo, doTitulo: true };
+  if (titulo.length <= LIMITE_DO_TITULO_CURTO) {
+    const trechos = comUmEspaco(trechosDoTitulo(d));
+    return { texto: titulo, doTitulo: true, ...(temAparencia(trechos) ? { trechos } : {}) };
+  }
   return {
     texto: "",
     doTitulo: true,

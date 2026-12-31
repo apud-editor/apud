@@ -236,14 +236,16 @@ export default function BarraDeFerramentas({ editor, janela, aoInserir, aoInseri
   const noCampo = (fazer: (c: ChainedCommands) => ChainedCommands) => () => {
     if (naAbertura?.campo) fazer(naAbertura.campo.chain().focus()).run();
   };
+  // O campo de um título (R27e-3) não tem negrito, sublinhado nem código: os botões deles ficam apagados.
+  const aceita = (marca: string) => !!campo && !!naAbertura?.campo?.schema.marks[marca];
   const formatar = naAbertura
     ? [
-        { id: "negrito", icone: "negrito" as const, nome: "Negrito (Ctrl+B)", ligado: !!campo?.negrito, apagado: !campo, fazer: noCampo((c) => c.toggleBold()) },
-        { id: "italico", icone: "italico" as const, nome: "Itálico (Ctrl+I)", ligado: !!campo?.italico, apagado: !campo, fazer: noCampo((c) => c.toggleItalic()) },
-        { id: "sublinhado", icone: "sublinhado" as const, nome: "Sublinhado (Ctrl+U)", ligado: !!campo?.sublinhado, apagado: !campo, fazer: noCampo((c) => c.toggleUnderline()) },
-        { id: "sobrescrito", icone: "sobrescrito" as const, nome: "Sobrescrito (Ctrl+.)", ligado: !!campo?.sobrescrito, apagado: !campo, fazer: noCampo((c) => c.toggleSuperscript()), some: muitoEstreita },
-        { id: "subscrito", icone: "subscrito" as const, nome: NOME_DO_SUBSCRITO, ligado: !!campo?.subscrito, apagado: !campo, fazer: noCampo((c) => c.toggleSubscript()), some: muitoEstreita },
-        { id: "codigo", icone: "codigo-na-frase" as const, nome: NOME_DO_CODIGO_NA_FRASE, ligado: !!campo?.codigo, apagado: !campo, fazer: noCampo((c) => c.alternarCodigo()), some: muitoEstreita },
+        { id: "negrito", icone: "negrito" as const, nome: "Negrito (Ctrl+B)", ligado: !!campo?.negrito, apagado: !aceita("bold"), fazer: noCampo((c) => c.toggleBold()) },
+        { id: "italico", icone: "italico" as const, nome: "Itálico (Ctrl+I)", ligado: !!campo?.italico, apagado: !aceita("italic"), fazer: noCampo((c) => c.toggleItalic()) },
+        { id: "sublinhado", icone: "sublinhado" as const, nome: "Sublinhado (Ctrl+U)", ligado: !!campo?.sublinhado, apagado: !aceita("underline"), fazer: noCampo((c) => c.toggleUnderline()) },
+        { id: "sobrescrito", icone: "sobrescrito" as const, nome: "Sobrescrito (Ctrl+.)", ligado: !!campo?.sobrescrito, apagado: !aceita("superscript"), fazer: noCampo((c) => c.toggleSuperscript()), some: muitoEstreita },
+        { id: "subscrito", icone: "subscrito" as const, nome: NOME_DO_SUBSCRITO, ligado: !!campo?.subscrito, apagado: !aceita("subscript"), fazer: noCampo((c) => c.toggleSubscript()), some: muitoEstreita },
+        { id: "codigo", icone: "codigo-na-frase" as const, nome: NOME_DO_CODIGO_NA_FRASE, ligado: !!campo?.codigo, apagado: !aceita(MARCA_DE_CODIGO), fazer: noCampo((c) => c.alternarCodigo()), some: muitoEstreita },
         { id: "lista", icone: "lista" as const, nome: "Lista", ligado: false, apagado: true, fazer: () => {}, some: muitoEstreita },
         { id: "lista-em-sequencia", icone: "lista-em-sequencia" as const, nome: "Lista em sequência", ligado: false, apagado: true, fazer: () => {}, some: muitoEstreita },
       ]

@@ -95,6 +95,7 @@ import {
   type Resumo,
   type Trecho,
   type TrechoDeTexto,
+  type TrechoDoTitulo,
   type ReferenciaDaObra,
 } from "../documento/modelo";
 import { caminhosDasImagens, ehPaginaInteira, imagensDoTrabalho, larguraDaFigura, PNG_EM_BRANCO, pontoDaCitacaoLonga } from "./elementos";
@@ -113,6 +114,7 @@ import {
   palavrasChave,
   rotulosDoResumo,
   tituloCurtoDoTrabalho,
+  type TituloCurto,
   type ElementoDaAbertura,
 } from "../forma/abertura";
 import { alinhamentosPorCelula, chaveDaCelula, juncoesPorCelula, larguraDaTabela, mapaDaGrade, temGradeDaTabela } from "../documento/tabela";
@@ -137,6 +139,7 @@ import { avisoDoBlocoQueNaoSai, BLOCOS_DO_TYPST, type AvisoDoConversor } from ".
 import { elementosQueSaem, paginasDaAbertura } from "../forma/folhas-da-abertura";
 import { comTexto, textoDe } from "../documento/lista";
 import { ehCapitulo, tituloDoComecoDe } from "../documento/titulo-do-comeco";
+import { semEspacosNasPontas, temAparencia, tituloPorExtensoEmTrechos, trechosDoTitulo } from "../documento/titulo-com-forma";
 import { folhaArrumada, tituloESubtitulo, type PecaVisivel, type TrechoDaFolha } from "../forma/folha-em-faixas";
 import { paginaImpressa, paginaNaoContadaSai, type LugarDoNumero, type ParteDaNumeracao } from "../forma/pagina";
 import type { FormaDoTitulo } from "../modelos/titulos";
@@ -155,7 +158,7 @@ import { alvosDoTrabalho, semOAlvo, type BlocoApontado } from "../modelos/alvos"
 import { fechoDoRotulo, nomePedeParenteses, type NumeroDoEnunciado } from "../modelos/enunciados";
 import { prepararEnunciados, ultimoTextoDaLista, ultimoTextoDoBloco, type PapelNoEnunciado } from "../percurso/enunciados";
 import { formaDasEquacoes, numerarEquacoes, numeroNaEquacao, semRecuoDepoisDaEquacao, type FormaDasEquacoes, type NumeroDaEquacao } from "../modelos/equacoes";
-import { codigoInteiro, formulaVazia, lerFormula, semCifroes } from "../equacoes/ler";
+import { codigoInteiro, formulaVazia, lerFormula, semCifroes, type FormulaEscrita } from "../equacoes/ler";
 import { formulaEmTexto } from "../equacoes/texto";
 import { ajudaDaEquacao, ajudasDaFormula, celulaDaEquacao, codigoComoTexto, codigoNoTitulo, ajudaDaFormulaNaFrase, formulaAlta, formulaNaFrase } from "../equacoes/typst";
 import { escreverFormula, umaLinha } from "../equacoes/latex";
@@ -384,6 +387,8 @@ interface Medidas {
   doComeco: Titulo | undefined;
   /** O título do trabalho com o subtítulo depois de dois-pontos, como ele sai no começo do texto. */
   tituloDoTrabalho: string;
+  /** Ele tem aparência (R27e-3): os índices dele não mudam de letra nas maiúsculas, como na capa. */
+  tituloComAparencia: boolean;
   /** O tipo do trabalho, para a página nova "menos em artigo" da lista de referências. */
   tipoDoTrabalho: TipoDeTrabalho;
 }
@@ -615,6 +620,7 @@ export function documentoParaTypst(original: Documento, modeloDoTrabalho: Modelo
     dentroDeParte,
     doComeco,
     tituloDoTrabalho: tituloParaTypst(doc),
+    tituloComAparencia: temAparencia(tituloPorExtensoEmTrechos(doc.dados)),
     tipoDoTrabalho: doc.dados.tipo,
   };
   escreverTitulos(l, medidas);
@@ -855,6 +861,7 @@ export function documentoParaTypst(original: Documento, modeloDoTrabalho: Modelo
   }
   if (enunciados.numeros.length) linhas.splice(depoisDasRegrasDoTexto, 0, ...ajudasDosEnunciados(enunciados.numeros));
   if (usa(SUBSCRITO)) linhas.splice(depoisDasRegrasDoTexto, 0, REGRA_DO_SUBSCRITO);
+  if (cabecalho.includes(`#${SUBSCRITO}`)) linhas.splice(1, 0, REGRA_DO_SUBSCRITO);
   // R27a-1: as letras de matemática e as ajudas só entram no trabalho que tem fórmula (o motor carrega as letras por elas).
   if (equacoes.size || linhas.some((x) => x.includes("apud-formula"))) {
     const ajudas = {
@@ -866,6 +873,8 @@ export function documentoParaTypst(original: Documento, modeloDoTrabalho: Modelo
     // R27c: o sinal do fim da demonstração na linha da equação. Sem ele, a ajuda é a de antes.
     const comFim = enunciados.numeros.some((e) => e.fim);
     linhas.splice(depoisDasRegrasDoTexto, 0, ...ajudasDaFormula(ajudas), ...(equacoes.size ? [ajudaDaEquacao({ ...ajudas, comFim })] : []), ...escrita.formulasDosTitulos);
+    // A página é escrita antes do texto: o cabeçalho com uma fórmula precisa das ajudas ali (R27e-3).
+    if (cabecalho.includes("apud-formula")) linhas.splice(1, 0, ...ajudasDaFormula(ajudas));
   }
   // R27d-2: as do algoritmo, também antes da página.
   if (usa(AJUDA_DO_ALGORITMO)) linhas.splice(1, 0, ...ajudasDoAlgoritmo(emPontos(forma.texto.tamanho)));
@@ -1014,12 +1023,13 @@ function imagemDeFundo(doc: Documento, forma: FormaResolvida, margens: Medidas["
  * título curto (nem título que caiba).
  */
 function cabecalhoParaTypst(doc: Documento, forma: FormaResolvida, margemEsquerda: string): string {
-  const curto = cabecalhoComTituloCurto(forma.modelo, doc.dados) ? tituloCurtoDoTrabalho(doc.dados).texto : "";
+  const { texto: curto, trechos }: Pick<TituloCurto, "texto" | "trechos"> = cabecalhoComTituloCurto(forma.modelo, doc.dados) ? tituloCurtoDoTrabalho(doc.dados) : { texto: "" };
+  const escrito = trechos ? tituloComAparencia(trechos) : escaparTexto(curto);
   const c = forma.pagina.cabecalho;
   const comSecao = c.tituloDaSecao;
   if (!curto && !comSecao) return "";
   const d = c.destaque;
-  const fixo = curto ? aplicarDestaque(d, d.maiusculas ? `#upper[${escaparTexto(curto)}]` : escaparTexto(curto)) : "";
+  const fixo = curto ? aplicarDestaque(d, d.maiusculas ? `#upper[${escrito}]` : escrito) : "";
   const vertical = medidaTypst(c.distanciaVertical);
   const lugar = c.centralizado ? `top + center, dy: ${vertical}` : `top + left, dx: ${margemEsquerda}, dy: ${vertical}`;
   const caixa = (corpo: string) => `place(${lugar}, text(size: ${medidaTypst(c.tamanho)}, top-edge: "cap-height", bottom-edge: "baseline")[${corpo}])`;
@@ -1436,6 +1446,7 @@ function folhaEmFaixasParaTypst(folha: FolhaEmFaixas, arrumadas: FaixasDaFolha |
   const notasQueSairam = new Set<number>();
   const pedacoParaTypst = (pd: PedacoDaPeca): string => {
     if ("texto" in pd) return escaparTexto(pd.texto);
+    if ("trecho" in pd) return tituloComAparencia([pd.trecho]);
     if (afiliacoes?.forma !== "nota de rodapé") return `#super[${pd.marcas.join(",")}]`;
     // A nota de rodapé da afiliação, com a marca dela (*, †...); o segundo autor da mesma afiliação repete a chamada.
     return pd.afiliacoes
@@ -1777,7 +1788,7 @@ function resumoParaTypst(resumo: Resumo, m: Medidas, e: Escrita, semOTitulo = fa
   const idioma = idiomaParaTypst(resumo.idioma);
   const justificado = m.forma.texto.alinhamento === "justificado";
   const linhas = [
-    resumo.titulo?.trim() && !semOTitulo ? `#align(center, block(below: ${m.passo})[#strong[${escaparTexto(resumo.titulo.trim())}]])` : "",
+    resumo.titulo?.trim() && !semOTitulo ? `#align(center, block(below: ${m.passo})[#strong[${tituloComAparencia(semEspacosNasPontas(trechosDoTitulo(resumo)))}]])` : "",
     rotuloDeSecao(rotulo, m),
     `#{`,
     m.forma.texto.hifenizacao ? `  set text(hyphenate: auto)\n  ${MAIUSCULAS_INTEIRAS}` : "",
@@ -2075,7 +2086,7 @@ function pedacosDaListaParaTypst(pedacos: PedacoDaLista[], escrito: (p: PedacoDa
     pedacos.map((p) => !!enderecoQueAbre(p.endereco)),
     comAspasDoTypst,
   );
-  return pedacos.map((p, k) => escrito(p) ?? `${feitos[k].antes}${pedacoDaListaParaTypst(p, feitos[k].conteudo)}`).join("");
+  return pedacos.map((p, k) => escrito(p) ?? (p.formula !== undefined ? pedacoDaListaParaTypst(p, formulaNaFraseParaTypst({ formula: p.formula })) : undefined) ?? `${feitos[k].antes}${pedacoDaListaParaTypst(p, feitos[k].conteudo)}`).join("");
 }
 
 /** Um pedaço de endereço mais longo que isto vai sem caixa: numa coluna estreita, ele pode não caber numa linha. */
@@ -2202,6 +2213,8 @@ interface Escrita {
   notasDeFim: NotasDeFim;
   /** O trecho está num título (R27a-1): as maiúsculas e os marcadores do PDF pedem cuidado com a fórmula. */
   noTitulo?: boolean;
+  /** O título do trabalho com aparência (R27e-3): as maiúsculas não mudam as letras dos índices. */
+  indicesComoEscritos?: boolean;
   /** Por fórmula de título, na ordem: a regra que a desenha no lugar do texto legível. */
   formulasDosTitulos: string[];
 }
@@ -2216,10 +2229,10 @@ interface NotasDeFim {
 }
 
 /** Os pedaços de uma citação no formato do Typst (num estilo importado, também o negrito, o sobrescrito e o versalete). */
-export function pedacosParaTypst(pedacos: Pedaco[]): string {
+export function pedacosParaTypst(pedacos: Pedaco[], e?: Escrita): string {
   return pedacos
     .map((p, i) => {
-      let c = escaparTexto(p.texto);
+      let c = p.formula === undefined ? escaparTexto(p.texto) : e ? formulaParaTypst({ formula: p.formula }, e) : formulaNaFraseParaTypst({ formula: p.formula });
       if (p.italico) c = `#emph[${c}]`;
       if (p.versalete) c = `#smallcaps[${c}]`;
       if (p.negrito) c = `#strong[${c}]`;
@@ -2339,7 +2352,7 @@ function blocoParaTypst(b: Bloco, m: Medidas, e: Escrita): string {
       const etiqueta = m.titulosComDestaque.get(b) ?? m.etiquetasDasSecoes.get(b);
       // Dentro de um apêndice ou anexo, o título não entra no sumário (etapa 3g); o do trabalho no começo do texto também não.
       const fora = m.dentroDeParte.has(b) || b === m.doComeco ? ", outlined: false" : "";
-      const titulo = `#heading(level: ${b.nivel}, numbering: ${numeracao}${fora})[${b === m.doComeco && soOTituloEscrito(b) ? m.tituloDoTrabalho : trechosParaTypst(semFinal ?? trechos, { ...e, semNota: true, noTitulo: true })}${fim}]${etiqueta ? ` <${etiqueta}>` : ""}`;
+      const titulo = `#heading(level: ${b.nivel}, numbering: ${numeracao}${fora})[${b === m.doComeco && soOTituloEscrito(b) ? m.tituloDoTrabalho : trechosParaTypst(semFinal ?? trechos, { ...e, semNota: true, noTitulo: true, ...(b === m.doComeco && m.tituloComAparencia ? { indicesComoEscritos: true } : {}) })}${fim}]${etiqueta ? ` <${etiqueta}>` : ""}`;
       // 3n-2b: os termos do índice do título deixam a marca depois do heading (dentro dele, o sumário a repetiria).
       const termos = e.termos ? [...marcasDosTermos(b.trechos, e.termos).values()].join("") : "";
       const regra = regraDoTituloComExcecao(b.nivel, b.excecoes, m);
@@ -2464,16 +2477,27 @@ function comOFimEmbaixo(s: string, b: Bloco, m: Medidas): string {
 }
 
 /** A fórmula na frase (R27a-1): desenhada, ou o código dela quando o Apud não a entende. */
-function formulaParaTypst(t: TrechoDeFormula, e: Escrita): string {
+function formulaNaFraseParaTypst(t: TrechoDeFormula): string {
   if (formulaVazia(t.formula)) return "";
   const { formula } = lerFormula(t);
-  if (!e.noTitulo) return formula ? `#${ajudaDaFormulaNaFrase(formula)}(${texto(semCifroes(codigoInteiro(t)))}, $${formulaNaFrase(formula)}$)` : codigoComoTexto(t.formula);
+  return formula ? `#${ajudaDaFormulaNaFrase(formula)}(${texto(semCifroes(codigoInteiro(t)))}, $${formulaNaFrase(formula)}$)` : codigoComoTexto(t.formula);
+}
+
+function formulaParaTypst(t: TrechoDeFormula, e: Escrita): string {
+  if (!e.noTitulo || formulaVazia(t.formula)) return formulaNaFraseParaTypst(t);
+  const { formula } = lerFormula(t);
   // Num título, o que se escreve é o texto legível: os marcadores do PDF só aceitam texto. Uma regra põe a fórmula no lugar dele em
   // todo canto em que o título aparece (o texto, o sumário, o cabeçalho). A letra dela volta ao tamanho do título: a do `raw` é menor.
   const marca = `apud-formula-${e.formulasDosTitulos.length + 1}`;
-  const desenho = formula ? `${ajudaDaFormulaNaFrase(formula)}(${texto(semCifroes(codigoInteiro(t)))}, $${formulaNaFrase(formula, true)}$)` : codigoNoTitulo(t.formula);
+  const desenho = formula ? formulaDoTituloParaTypst(t).slice(1) : codigoNoTitulo(t.formula);
   e.formulasDosTitulos.push(`#show <${marca}>: it => text(size: 1.25em, ${desenho})`);
   return `#[#raw(${texto(formulaEmTexto(t))}) <${marca}>]`;
+}
+
+/** A fórmula de um título, desenhada em letras que as maiúsculas da norma não mudam. */
+function formulaDoTituloParaTypst(t: FormulaEscrita): string {
+  const { formula } = lerFormula(t);
+  return formula ? `#${ajudaDaFormulaNaFrase(formula)}(${texto(semCifroes(codigoInteiro(t)))}, $${formulaNaFrase(formula, true)}$)` : `#apud-formula(${texto(semCifroes(t.formula))}, ${codigoNoTitulo(t.formula)})`;
 }
 
 // ---------------------------------------------------------------------------
@@ -3326,7 +3350,7 @@ function trechosParaTypst(trechos: Trecho[], e: Escrita): string {
     .map((t, i) => {
       if (ehCitacao(t)) {
         const c = e.motor.montar(t.citacao, undefined, e.naNota ? "nota" : e.semNota ? "sem nota" : "texto");
-        return (e.naTabela || e.semLista ? "" : c.obras.map(() => MARCA_DA_OBRA).join("")) + pedacosParaTypst(c.pedacos) + (c.nota ? notaDoApudParaTypst(c.nota, e) : "");
+        return (e.naTabela || e.semLista ? "" : c.obras.map(() => MARCA_DA_OBRA).join("")) + pedacosParaTypst(c.pedacos, e) + (c.nota ? notaDoApudParaTypst(c.nota, e) : "");
       }
       // A forma da nota (fonte, filete, linhas seguintes) está no #show footnote.entry. A nota conta
       // no motor (14d: uma numeração só com as do Apud), antes das citações de dentro dela.
@@ -3336,7 +3360,7 @@ function trechosParaTypst(trechos: Trecho[], e: Escrita): string {
       }
       if (ehReferenciaCruzada(t)) return e.referencia ? e.referencia(t.referenciaCruzada) : escaparTexto(semOAlvo(t.referenciaCruzada.alvo));
       if (ehFormula(t)) return formulaParaTypst(t, e);
-      return textoComMarcas(t, e.noTitulo) + (termos?.get(i) ?? "");
+      return textoComMarcas(t, e.noTitulo, e.indicesComoEscritos) + (termos?.get(i) ?? "");
     });
   return comOsIdiomas(lista, partes);
 }
@@ -3471,12 +3495,12 @@ const REGRA_DO_SUBSCRITO = `#let ${SUBSCRITO}(x) = sub(typographic: false, basel
 const REGRA_DO_SUBLINHADO_BAIXO = `#let ${SUBLINHADO_BAIXO}(x) = underline(evade: false, offset: -0.04em, stroke: 0.05em, x)`;
 
 /** Um pedaço de texto com as marcas (sobrescrito, subscrito, itálico, negrito, sublinhado). */
-function textoComMarcas(t: TrechoDeTexto, noTitulo = false): string {
+function textoComMarcas(t: TrechoDeTexto, noTitulo = false, indicesComoEscritos = false): string {
   // O endereço escrito no texto ou na nota, em caixas que não se partem (R0d-5).
   const m = t.marcas ?? [];
   // R27d-1: o código no meio da frase tem o negrito e o itálico dele, e nada do que está dentro muda.
   const codigo = m.includes("codigo");
-  let s = codigo ? trechoDeCodigo(t.texto, { negrito: m.includes("negrito"), italico: m.includes("italico"), noTitulo }, texto) : comEnderecos([t.texto], [false], escaparTexto)[0].conteudo;
+  let s = codigo ? trechoDeCodigo(t.texto, { negrito: m.includes("negrito"), italico: m.includes("italico"), noTitulo }, texto) : indicesComoEscritos && (m.includes("sobrescrito") || m.includes("subscrito")) ? comAsLetrasEscritas(t.texto) : comEnderecos([t.texto], [false], escaparTexto)[0].conteudo;
   if (m.includes("sobrescrito")) s = `#super[${s}]`;
   else if (m.includes("subscrito")) s = `#${SUBSCRITO}[${s}]`;
   if (m.includes("italico") && !codigo) s = `#emph[${s}]`;
@@ -3484,6 +3508,16 @@ function textoComMarcas(t: TrechoDeTexto, noTitulo = false): string {
   if (m.includes("sublinhado")) s = `#${m.includes("sobrescrito") ? SUBLINHADO_ALTO : m.includes("subscrito") ? SUBLINHADO_BAIXO : SUBLINHADO}[${s}]`;
   return s;
 }
+
+/**
+ * O título do trabalho com a aparência dele (R27e-3), fora dos títulos do texto: na capa, no cabeçalho, no resumo. As maiúsculas da
+ * norma mudam o texto, e não o que muda de sentido com elas: a fórmula e os índices.
+ */
+const tituloComAparencia = (trechos: readonly TrechoDoTitulo[]): string => trechos.map((t) => (ehTexto(t) ? textoComMarcas(t, false, true) : formulaDoTituloParaTypst(t))).join("");
+
+/** Um texto que as maiúsculas em volta não mudam: para o Typst, a ordem de dentro vale por cima da de fora. */
+const comAsLetrasEscritas = (s: string): string =>
+  (s.match(/\p{Ll}+|\p{Lu}+|[^\p{Ll}\p{Lu}]+/gu) ?? []).map((x) => (/^\p{Ll}/u.test(x) ? `#lower[${escaparTexto(x)}]` : /^\p{Lu}/u.test(x) ? `#upper[${escaparTexto(x)}]` : escaparTexto(x))).join("");
 
 /** Só texto com marcas, sem citações nem notas (a errata, as listas de siglas e de símbolos). As pontas em branco saem. */
 function soTextoParaTypst(trechos: TrechoDeTexto[]): string {

@@ -30,6 +30,7 @@
 //   - o `codigo` da biblioteca não se repete: é o que liga as duas pontas.
 
 import type { LigacaoComABiblioteca, Referencia } from "../documento/modelo";
+import { obraComAFormaDe, obraSemForma } from "../documento/titulo-com-forma";
 import { buscarReferencias, ordenarParaGaveta } from "../referencias/lista";
 import { chaveLivre, chavesLegiveis, comChave } from "../referencias/chave";
 import { guardarIndice, indiceDe, type IndiceDasMarcas } from "./mesma-obra";
@@ -139,10 +140,11 @@ export const mesmosDados = (a: Referencia, b: Referencia): boolean => dadosDaObr
 /**
  * Os dados ignorados (R11b) contam para "há algo a gravar ou a levar?" (`mesmosDados`, `dadosDaObra`): a marca passa
  * aos outros trabalhos como qualquer mudança. Para "é a mesma obra?" (`mesmaObra`), não contam: duas obras que só
- * diferem na marca são a mesma obra, e a diferença só na marca não aparece nas janelas de destravar e de juntar.
+ * diferem na marca são a mesma obra, e a diferença só na marca não aparece nas janelas de destravar e de juntar. A
+ * aparência dos títulos (R27e-3) segue a mesma regra: o título com a fórmula e o que diz o mesmo só em texto são o mesmo.
  */
 const semAMarca = (r: Referencia): Referencia => {
-  const { ignorados: _ignorados, ...resto } = r;
+  const { ignorados: _ignorados, ...resto } = obraSemForma(r);
   return resto;
 };
 export const mesmaObra = (a: Referencia, b: Referencia): boolean => mesmosDados(semAMarca(a), semAMarca(b));
@@ -173,9 +175,9 @@ const origemDe = (trabalho: string, r: Referencia, revisao: number): OrigemDaObr
 
 /** Os campos (de cima) em que duas obras diferem, em ordem: "titulo", "paginas", "publicacao"... */
 export function camposDiferentes(a: Referencia, b: Referencia): string[] {
-  // Os dados ignorados (R11b) não são um campo da obra: a diferença só neles não aparece.
-  const x = ordenado({ ...a, id: undefined, biblioteca: undefined, ignorados: undefined }) as Record<string, unknown>;
-  const y = ordenado({ ...b, id: undefined, biblioteca: undefined, ignorados: undefined }) as Record<string, unknown>;
+  // Os dados ignorados (R11b) e a aparência dos títulos (R27e-3) não são campos da obra: a diferença só neles não aparece.
+  const x = ordenado({ ...semAMarca(a), id: undefined, biblioteca: undefined }) as Record<string, unknown>;
+  const y = ordenado({ ...semAMarca(b), id: undefined, biblioteca: undefined }) as Record<string, unknown>;
   return [...new Set([...Object.keys(x), ...Object.keys(y)])].filter((k) => JSON.stringify(x[k]) !== JSON.stringify(y[k])).sort();
 }
 
@@ -328,8 +330,9 @@ function ligarOuCriar(
   if (igual) {
     return {
       biblioteca: trocar(b, comOrigem(igual, origemDe(trabalho, r, igual.revisao))),
-      // A chave da biblioteca vem junto (5f-1a): sem ela, as duas cópias ficariam diferentes.
-      obra: { ...r, ...(r.chave === undefined && igual.obra.chave !== undefined ? { chave: igual.obra.chave } : {}), biblioteca: ligacaoCom(igual) },
+      // A chave da biblioteca vem junto (5f-1a): sem ela, as duas cópias ficariam diferentes. A aparência dos títulos também
+      // (R27e-3): a cópia sem ela a tiraria da biblioteca, ao abrir de novo.
+      obra: { ...obraComAFormaDe(r, igual.obra), ...(r.chave === undefined && igual.obra.chave !== undefined ? { chave: igual.obra.chave } : {}), biblioteca: ligacaoCom(igual) },
     };
   }
   const codigo = novoCodigoDaBiblioteca(
@@ -791,7 +794,7 @@ export function juntarNaBiblioteca(b: Biblioteca, sai: string, fica: string, ago
   // Os dados ignorados (R11b): ficam as marcas das duas obras dos dados que continuam vazios na obra que fica.
   const juntada = dados ?? daQueFica.obra;
   const marcas = marcasQueValem(juntada, daQueFica.obra, daQueSai.obra, juntada);
-  const { ignorados: _antes, ...semMarcas } = juntada;
+  const { ignorados: _antes, ...semMarcas } = obraComAFormaDe(juntada, daQueSai.obra);
   const comMarcas: Referencia = marcas.length ? { ...semMarcas, ignorados: marcas } : semMarcas;
   if (!mesmosDados(daQueFica.obra, comMarcas)) nova = { ...nova, revisao: nova.revisao + 1, modificadaEm: agora, obra: paraABiblioteca(comMarcas, fica) };
   for (const origem of daQueSai.origens ?? []) nova = comOrigem(nova, origem);

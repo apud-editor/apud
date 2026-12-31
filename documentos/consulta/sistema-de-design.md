@@ -471,6 +471,8 @@ As regras de comportamento e de desenho de cada peça comum. A estrutura (o que 
 - **Na coluna do Editor de modelo, nada termina em "…"** (R14f, 22/12/2026; decisão do Francisco): o campo e a lista com palavras descem para baixo do nome, na largura toda (`data-largo`); medida, quantidade, entrelinha e liga-desliga ficam à direita, com 128 px. O texto que não cabe quebra em linhas, no campo (`quebra` no `CampoComLista`), na lista aberta (`quebra` no `Menu`) e no título da coluna. "Voltar ao da APA" fica embaixo do nome, junto de "na APA: duplo", e a explicação longa vai para a dica do nome.
 - **"Como no estilo" sempre diz o valor** (R14f): "Com 3 autores ou mais (como no estilo)". O valor vem do próprio estilo, montado pelo motor (`src/citacoes/valor-do-estilo.ts`); nunca de uma tabela escrita à mão.
 
+- **O campo de um título** (R27e-3): o do trabalho e o de uma obra têm a mesma caixa dos outros campos e aceitam fórmula (Alt+=) e índices; o do trabalho, também itálico. Não têm barra própria. O título que não cabe numa linha passa para a de baixo, e a caixa cresce. A fórmula não fica em negrito onde o título fica. No código: `src/editor/CampoDoTitulo.tsx`, estilo em `src/estilo/campo-do-titulo.css`. Nas listas e onde só cabe texto, sai o texto legível.
+
 - **No código (R5e-1):** `src/pecas/Campo.tsx` (`CampoDeTexto`, com o campo que falta, e `CampoComLista`, com o lugar da lista para o Menu da R5e-2), estilo em `src/estilo/pecas-campo.css`.
 
 ### Busca

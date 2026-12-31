@@ -11,6 +11,8 @@
 // Num título todo em maiúsculas não dá para separar as siglas: tudo vira
 // minúscula, e a pessoa põe de volta o que for sigla.
 
+import { ehTexto, type TrechoDoTitulo } from "../documento/modelo";
+
 /** Uma "palavra": letras (com acento), números e apóstrofo. O hífen separa ("Saúde-Mental" são duas). */
 const PALAVRA = /[\p{L}\p{N}][\p{L}\p{N}'’]*/gu;
 
@@ -61,4 +63,20 @@ export function paraMinusculas(texto: string, primeira: "maiúscula" | "como est
     const comeco = primeira === "maiúscula" || /^\p{Lu}/u.test(p) ? baixa.charAt(0).toLocaleUpperCase("pt-BR") : baixa.charAt(0);
     return comeco + baixa.slice(1);
   });
+}
+
+/** No lugar da fórmula e do índice, que não mudam: nem letra, nem espaço. */
+const LUGAR = "\ufdd0";
+const naoMuda = (t: TrechoDoTitulo): boolean => !ehTexto(t) || !!t.marcas?.length;
+const soOTexto = (trechos: readonly TrechoDoTitulo[]): string => trechos.map((t) => (ehTexto(t) && !naoMuda(t) ? t.texto : LUGAR)).join("");
+
+/** `pedeMinusculas` num título que pode ter fórmula: as letras dela não contam. */
+export const tituloPedeMinusculas = (trechos: readonly TrechoDoTitulo[]): boolean => pedeMinusculas(soOTexto(trechos));
+
+/** `paraMinusculas` num título que pode ter fórmula (R27e-3). O título que começa por ela não tem primeira letra a pôr em maiúscula. */
+export function tituloParaMinusculas(trechos: readonly TrechoDoTitulo[], primeira?: "maiúscula" | "como estava"): TrechoDoTitulo[] {
+  const texto = soOTexto(trechos);
+  const partes = (texto.trimStart().startsWith(LUGAR) ? paraMinusculas(`X ${texto}`).slice(2) : paraMinusculas(texto, primeira)).split(LUGAR);
+  const inteiros = trechos.filter(naoMuda);
+  return partes.flatMap((parte, i): TrechoDoTitulo[] => [...(i ? [inteiros[i - 1]] : []), ...(parte ? [{ texto: parte }] : [])]);
 }

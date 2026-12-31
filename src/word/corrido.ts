@@ -35,7 +35,7 @@ import { pedacosDaLatina, pedacosDaNota, type LatinaDaNota, type NotaMontada, ty
 import { posicionarEnfase } from "../citacoes/enfase";
 import type { CitacoesDoTrabalho } from "../percurso/citacoes";
 import type { FormaDaNota } from "../forma/notas";
-import { formulaVazia, lerFormula, semCifroes, type FormulaLida } from "../equacoes/ler";
+import { formulaVazia, lerFormula, semCifroes, type FormulaEscrita, type FormulaLida } from "../equacoes/ler";
 import { semLinhaPropria, type EquacoesDoWord } from "./equacoes";
 import { comoCodigoNoTexto, comTabulacoes } from "./codigo";
 import { campoDoWord, chamadaReta, pedacosEmItalico } from "./enunciados";
@@ -101,6 +101,8 @@ interface Marcas {
   subscrito?: boolean;
   versalete?: boolean;
   sublinhado?: boolean;
+  /** R27e-3: as maiúsculas da norma não mudam as letras dele (o índice, no título do trabalho). */
+  comoEscrito?: boolean;
 }
 
 /** O marcador (bookmark) da figura ou tabela de número `k` (a partir de 1), na ordem do texto: o alvo do campo REF. */
@@ -110,7 +112,16 @@ export const marcadorDoNumero = (k: number): string => `${marcadorDaIlustracao(k
 /** O marcador do título, do apêndice ou do anexo que alguém aponta (R23), pela ordem entre os apontados. */
 export const marcadorDaSecao = (k: number): string => `_apud_secao_${k}`;
 
-const deUmPedaco = (p: Pedaco | PedacoDaLista): Peca => ({
+/** Uma fórmula, ou o código dela, se ela não se entende. A vazia não é nada. */
+const daFormula = (f: FormulaEscrita): Peca | undefined => {
+  const { formula } = lerFormula(f);
+  if (!formula) return { tipo: "codigo", codigo: codigoDaFormulaNoWord(f.formula) };
+  return formulaVazia(f.formula) ? undefined : { tipo: "formula", formula };
+};
+
+const deUmPedaco = (p: Pedaco | PedacoDaLista): Peca => (p.formula !== undefined && daFormula({ formula: p.formula })) || doTexto(p);
+
+const doTexto = (p: Pedaco | PedacoDaLista): Peca => ({
   tipo: "texto",
   texto: p.texto,
   marcas: {
@@ -183,9 +194,8 @@ export function pecasDosTrechos(trechos: Trecho[], e: Escrita): Peca[] {
     } else if (ehReferenciaCruzada(t)) {
       pecas.push({ tipo: "referencia", ...e.referencia(t.referenciaCruzada) });
     } else if (ehFormula(t)) {
-      const { formula } = lerFormula(t);
-      if (!formula) pecas.push({ tipo: "codigo", codigo: codigoDaFormulaNoWord(t.formula) });
-      else if (!formulaVazia(t.formula)) pecas.push({ tipo: "formula", formula });
+      const peca = daFormula(t);
+      if (peca) pecas.push(peca);
     } else if (ehTexto(t)) {
       const m = t.marcas ?? [];
       pecas.push({
@@ -213,6 +223,7 @@ function marcasDoWord(m: Marcas, extra: IRunOptions): IRunOptions {
     ...(m.versalete ? { smallCaps: true } : {}),
     ...(m.sublinhado ? { underline: { type: UnderlineType.SINGLE } } : {}),
     ...(m.codigo ? comoCodigoNoTexto(!!m.italico) : {}),
+    ...(m.comoEscrito ? { allCaps: false } : {}),
   };
 }
 
@@ -312,3 +323,15 @@ function notaDoWord(p: Extract<Peca, { tipo: "nota" }>, e: Escrita): ParagraphCh
 
 /** Os trechos de um texto como filhos de um parágrafo do Word. */
 export const corrido = (trechos: Trecho[], e: Escrita, extra: IRunOptions = {}, aspas?: TrocaDeAspas, italico?: ComItalico): ParagraphChild[] => filhosDoWord(pecasDosTrechos(trechos, e), e, extra, aspas, italico);
+
+/**
+ * O título do trabalho com a aparência dele (R27e-3), na capa, no cabeçalho, no resumo e no começo do texto: a mesma regra do PDF
+ * (`tituloComAparencia`, typst.ts). As maiúsculas da norma não mudam os índices nem a fórmula.
+ */
+export const tituloNoWord = (trechos: readonly Trecho[], e: Escrita, extra: IRunOptions = {}, aspas?: TrocaDeAspas): ParagraphChild[] =>
+  filhosDoWord(
+    pecasDosTrechos([...trechos], e).map((p) => (p.tipo === "texto" && (p.marcas.sobrescrito || p.marcas.subscrito) ? { ...p, marcas: { ...p.marcas, comoEscrito: true } } : p)),
+    e,
+    extra,
+    aspas,
+  );

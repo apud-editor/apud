@@ -15,6 +15,7 @@ import type { EstiloDoFormulario } from "../estilo-do-formulario";
 import { chaveDoRascunho, esquecerOsRascunhosDasObras, guardarORascunho, lugarDoTrabalho, rascunhoDaObra } from "./rascunho-da-obra";
 import { formularioComSobrenome } from "../../referencias/formulario";
 import { TelaBiblioteca } from "./TelaBiblioteca";
+import { escreverNo, escritoNo } from "../../editor/titulo-no-teste";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -37,11 +38,10 @@ describe("o rascunho da janela da obra na Biblioteca (R7u-3)", () => {
   const clicar = (el: Element | null | undefined) => act(async () => (el as HTMLElement).click());
   const botao = (texto: string, onde: ParentNode = document) => Array.from(onde.querySelectorAll<HTMLButtonElement>("button")).find((b) => b.textContent?.trim() === texto || b.getAttribute("aria-label") === texto);
   const janela = () => document.querySelector<HTMLElement>('[role="dialog"]');
-  const campoDoTitulo = () => janela()!.querySelector<HTMLInputElement>('input[id$="-titulo"]')!;
-  const escrever = (campo: HTMLInputElement, valor: string) =>
+  const campoDoTitulo = () => janela()!.querySelector<HTMLElement>('[contenteditable][id$="-titulo"]')!;
+  const escrever = (campo: HTMLElement, valor: string) =>
     act(async () => {
-      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(campo, valor);
-      campo.dispatchEvent(new Event("input", { bubbles: true }));
+      escreverNo(campo, valor);
     });
   const esc = () => act(async () => void (document.activeElement ?? document.body).dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true })));
   const aviso = () => document.querySelector('[role="status"]')?.textContent ?? "";
@@ -99,7 +99,7 @@ describe("o rascunho da janela da obra na Biblioteca (R7u-3)", () => {
     await clicar(botao("Continuar", document.querySelector('[role="status"]')!));
     await esperar();
     expect(janela()?.querySelector("h2")?.textContent).toBe("Nova obra");
-    expect(campoDoTitulo().value).toBe("Uma obra pela metade");
+    expect(escritoNo(campoDoTitulo())).toBe("Uma obra pela metade");
   });
 
   it("o ✕ faz o mesmo que o Esc", async () => {
@@ -126,7 +126,7 @@ describe("o rascunho da janela da obra na Biblioteca (R7u-3)", () => {
     expect(janela()).toBeNull();
     expect(aviso()).not.toContain("Obra não salva");
     await abrirNova();
-    expect(campoDoTitulo().value).toBe("");
+    expect(escritoNo(campoDoTitulo())).toBe("");
   });
 
   it("“Nova obra” também volta com o rascunho, e ganha “Limpar”, que esvazia a janela e descarta o rascunho", async () => {
@@ -134,16 +134,16 @@ describe("o rascunho da janela da obra na Biblioteca (R7u-3)", () => {
     await escrever(campoDoTitulo(), "Ainda não terminei");
     await esc();
     await abrirNova();
-    expect(campoDoTitulo().value).toBe("Ainda não terminei");
+    expect(escritoNo(campoDoTitulo())).toBe("Ainda não terminei");
     await clicar(botao("Limpar", janela()!));
     await esperar();
-    expect(campoDoTitulo().value).toBe("");
+    expect(escritoNo(campoDoTitulo())).toBe("");
     // Descartado: fechar sem escrever mais nada não avisa, e a próxima abertura vem vazia.
     limparOsAvisos();
     await esc();
     expect(aviso()).not.toContain("Obra não salva");
     await abrirNova();
-    expect(campoDoTitulo().value).toBe("");
+    expect(escritoNo(campoDoTitulo())).toBe("");
   });
 
   it("Editar obra: o rascunho é daquela obra, e só conta se algo mudou", async () => {
@@ -156,12 +156,12 @@ describe("o rascunho da janela da obra na Biblioteca (R7u-3)", () => {
     expect(aviso()).toContain("Obra não salva");
     // Outra obra abre com os dados dela.
     await abrirEditar("Clínica e cuidado");
-    expect(campoDoTitulo().value).toBe("Clínica e cuidado");
+    expect(escritoNo(campoDoTitulo())).toBe("Clínica e cuidado");
     await esc();
     // A obra do rascunho volta com a mudança, que ainda não foi gravada na biblioteca.
     await abrirEditar("Escuta no CAPS");
     expect(janela()?.querySelector("h2")?.textContent).toBe("Editar obra");
-    expect(campoDoTitulo().value).toBe("Escuta no CAPS II");
+    expect(escritoNo(campoDoTitulo())).toBe("Escuta no CAPS II");
     expect(loja.atual()!.obras.map((o) => o.obra.titulo)).not.toContain("Escuta no CAPS II");
   });
 
@@ -174,7 +174,7 @@ describe("o rascunho da janela da obra na Biblioteca (R7u-3)", () => {
     await esperar();
     expect(loja.atual()!.obras.map((o) => o.obra.titulo)).toContain("Escuta no CAPS II");
     await abrirEditar("Escuta no CAPS II");
-    expect(campoDoTitulo().value).toBe("Escuta no CAPS II");
+    expect(escritoNo(campoDoTitulo())).toBe("Escuta no CAPS II");
     limparOsAvisos();
     await esc();
     expect(aviso()).not.toContain("Obra não salva");
@@ -184,7 +184,7 @@ describe("o rascunho da janela da obra na Biblioteca (R7u-3)", () => {
     await escrever(janela()!.querySelector<HTMLInputElement>("#busca-de-obra")!, "10.1234/livro.2019.7");
     await clicar(botao("Buscar", janela()!));
     await esperar();
-    expect(campoDoTitulo().value).toBe("Um livro do DOI");
+    expect(escritoNo(campoDoTitulo())).toBe("Um livro do DOI");
     const faixa = janela()!.querySelector(".fr-aviso")?.textContent ?? "";
     expect(faixa).toContain("Confira cada campo");
     await escrever(campoDoTitulo(), "Um livro do DOI, corrigido");
@@ -192,7 +192,7 @@ describe("o rascunho da janela da obra na Biblioteca (R7u-3)", () => {
     expect(aviso()).toContain("Obra não salva");
     await clicar(botao("Continuar", document.querySelector('[role="status"]')!));
     await esperar();
-    expect(campoDoTitulo().value).toBe("Um livro do DOI, corrigido");
+    expect(escritoNo(campoDoTitulo())).toBe("Um livro do DOI, corrigido");
     expect(janela()!.querySelector(".fr-aviso")?.textContent).toBe(faixa);
   });
 
@@ -200,12 +200,12 @@ describe("o rascunho da janela da obra na Biblioteca (R7u-3)", () => {
     const doTrabalho = chaveDoRascunho(lugarDoTrabalho("2026-12-01T10:00:00.000Z", "Relato.apud"));
     guardarORascunho(doTrabalho, { formulario: { ...formularioComSobrenome("Lima"), texto: { ...formularioComSobrenome("Lima").texto, titulo: "Do trabalho" } } });
     await abrirNova();
-    expect(campoDoTitulo().value).toBe("");
+    expect(escritoNo(campoDoTitulo())).toBe("");
     await escrever(campoDoTitulo(), "Da Biblioteca");
     await esc();
     // Cada um no seu lugar.
     expect(rascunhoDaObra(doTrabalho)?.formulario.texto.titulo).toBe("Do trabalho");
     await abrirNova();
-    expect(campoDoTitulo().value).toBe("Da Biblioteca");
+    expect(escritoNo(campoDoTitulo())).toBe("Da Biblioteca");
   });
 });

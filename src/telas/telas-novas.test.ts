@@ -295,7 +295,8 @@ describe("Abertura em blocos no editor", () => {
     expect(html).toContain('data-etiqueta="Resumo (Inglês)"');
     // Campos que crescem em linhas (R18a): o texto fica dentro do campo, e não num `value`.
     expect(html).toContain(">a; b</textarea>");
-    expect(html).toContain(">Title</textarea>");
+    // O título é um campo que aceita fórmula (R27e-3).
+    expect(html).toContain("<p>Title</p>");
     expect(html).toContain("Keywords");
     // O resumo em português não pede título (é o do trabalho); o vazio avisa que não sai.
     expect(html.match(/Título neste idioma/g)).toHaveLength(1);

@@ -16,14 +16,17 @@ import { deOndeVieram, fraseDaOrigem, TITULO_DA_CONFERENCIA_DO_PDF, tituloDaConf
 import { EscolhaDoTipo } from "./EscolhaDoTipo";
 import { esbocoDaReferencia, obraDeExemploDoTipo, type ChaveMostrada } from "../referencias/previa-do-formulario";
 import { chaveSemLetra } from "../referencias/chave";
-import { paraMinusculas, pedeMinusculas } from "../referencias/minusculas";
-import type { ObraSemCitacao } from "../documento/modelo";
-import type { Referencia, TipoDeReferencia } from "../documento/modelo";
+import { tituloParaMinusculas, tituloPedeMinusculas } from "../referencias/minusculas";
+import { ehTexto, type ObraSemCitacao, type Referencia, type TipoDeReferencia, type TrechoDoTitulo } from "../documento/modelo";
+import { MARCAS_DO_TITULO_DA_OBRA } from "../documento/titulo-com-forma";
+import CampoDoTitulo from "../editor/CampoDoTitulo";
 import {
+  aceitaForma,
   CAMPOS_DA_OBRA_ORIGINAL,
   camposDoTipo,
   casosDoTipo,
   comOCaso,
+  comOTituloNoCampo,
   dadosGuardados,
   DESCRICAO_DOS_TIPOS,
   formularioParaReferencia,
@@ -40,6 +43,7 @@ import {
   rotuloDoCaso,
   temObraOriginal,
   tirarGuardado,
+  trechosDoCampo,
   trocarDeTipo,
   type AutorNoFormulario,
   type CampoDeTexto,
@@ -188,8 +192,9 @@ export default function FormularioDeReferencia({
           );
   const [f, setF] = useState<Formulario>(() => retomado ?? formularioDePartida());
   /** O título e o subtítulo de antes do "Passar para minúsculas", enquanto a pessoa não mexe neles: o botão vira "Desfazer". */
-  const [antesDasMinusculas, setAntesDasMinusculas] = useState<{ chave: ChaveDoCampo; titulo: string; subtitulo: string; depois: string; subDepois: string } | null>(null);
+  const [antesDasMinusculas, setAntesDasMinusculas] = useState<{ chave: ChaveDoCampo; titulo: readonly TrechoDoTitulo[]; subtitulo: readonly TrechoDoTitulo[]; depois: string; subDepois: string } | null>(null);
   const [erros, setErros] = useState<ErroDoFormulario[]>([]);
+  const formulario = useRef<HTMLFormElement>(null);
   /** Os campos raros que a pessoa abriu pelo "+" (os preenchidos já aparecem). */
   const [abertos, setAbertos] = useState<Set<ChaveDoCampo>>(() => new Set());
   /** Os grupos abertos pela pergunta: de início, os que já têm algum dado. */
@@ -326,9 +331,11 @@ export default function FormularioDeReferencia({
   /** "Passar para minúsculas" (5e-4): o título e o subtítulo juntos; depois de usar, "Desfazer" até a pessoa mexer neles. */
   const botaoDasMinusculas = (chave: ChaveDoCampo) => {
     const sub = SUBTITULO_DO_TITULO[chave]!;
-    const [titulo, subtitulo] = [f.texto[chave], f.texto[sub]];
-    const desfazer = antesDasMinusculas?.chave === chave && antesDasMinusculas.depois === titulo && antesDasMinusculas.subDepois === subtitulo ? antesDasMinusculas : null;
-    if (!desfazer && !pedeMinusculas(titulo) && !pedeMinusculas(subtitulo)) return null;
+    const lido = (c: ChaveDoCampo): readonly TrechoDoTitulo[] => (aceitaForma(c) ? trechosDoCampo(f, c) : f.texto[c] ? [{ texto: f.texto[c] }] : []);
+    const com = (g: Formulario, c: ChaveDoCampo, t: readonly TrechoDoTitulo[]): Formulario => (aceitaForma(c) ? comOTituloNoCampo(g, c, t) : { ...g, texto: { ...g.texto, [c]: t.map((x) => (ehTexto(x) ? x.texto : x.legivel)).join("") } });
+    const [titulo, subtitulo] = [lido(chave), lido(sub)];
+    const desfazer = antesDasMinusculas?.chave === chave && antesDasMinusculas.depois === f.texto[chave] && antesDasMinusculas.subDepois === f.texto[sub] ? antesDasMinusculas : null;
+    if (!desfazer && !tituloPedeMinusculas(titulo) && !tituloPedeMinusculas(subtitulo)) return null;
     return (
       <span className="mais-campo">
       <Botao
@@ -339,13 +346,13 @@ export default function FormularioDeReferencia({
           // O botão fica dentro do rótulo do campo: o clique não pode ir para o campo.
           ev.preventDefault();
           if (desfazer) {
-            setF({ ...f, texto: { ...f.texto, [chave]: desfazer.titulo, [sub]: desfazer.subtitulo } });
+            setF(com(com(f, chave, desfazer.titulo), sub, desfazer.subtitulo));
             setAntesDasMinusculas(null);
             return;
           }
-          const [novo, novoSub] = [paraMinusculas(titulo), paraMinusculas(subtitulo, "como estava")];
-          setF({ ...f, texto: { ...f.texto, [chave]: novo, [sub]: novoSub } });
-          setAntesDasMinusculas({ chave, titulo, subtitulo, depois: novo, subDepois: novoSub });
+          const novo = com(com(f, chave, tituloParaMinusculas(titulo)), sub, tituloParaMinusculas(subtitulo, "como estava"));
+          setF(novo);
+          setAntesDasMinusculas({ chave, titulo, subtitulo, depois: novo.texto[chave], subDepois: novo.texto[sub] });
         }}
       >
         {desfazer ? "Desfazer as minúsculas" : "Passar para minúsculas"}
@@ -381,14 +388,18 @@ export default function FormularioDeReferencia({
       placeholder: exemplo,
       "aria-invalid": erroDe(c.chave) ? (true as const) : undefined,
     };
+    const emTitulo = aceitaForma(c.chave) ? c.chave : undefined;
+    // O campo de um título não é um `input`: a caixa não pode ser o `label`, que levaria o cursor para o fim a cada clique.
+    const Caixa = emTitulo ? "div" : "label";
+    const Nome = emTitulo ? "label" : "span";
     return (
-      <label
+      <Caixa
         key={c.chave}
         className={`campo-form ${c.curto ? "" : "inteiro"} ${falta(c) ? "falta" : ""}`}
-        htmlFor={id(c.chave)}
+        {...(emTitulo ? {} : { htmlFor: id(c.chave) })}
         data-dica={falta(c) ? "Vazio: o modelo mostra este dado" : undefined}
       >
-        <span className="campo-form__nome">
+        <Nome className="campo-form__nome" {...(emTitulo ? { htmlFor: id(c.chave) } : {})}>
           {c.raro ? (
             // O campo aberto pelo "+" se fecha pelo "×" (R0c-2; A-10 = B-10): o dado sai, e o "+" volta.
             <span className="rotulo-com-x">
@@ -418,11 +429,28 @@ export default function FormularioDeReferencia({
             c.rotulo
           )}
           {falta(c) && <PontoQueFalta />}
-        </span>
+        </Nome>
         {falta(c) && (
           <span className="oculto"> (vazio; o modelo mostra este dado)</span>
         )}
-        {c.area ? (
+        {emTitulo ? (
+          <CampoDoTitulo
+            id={id(c.chave)}
+            comCaixa
+            rotulo={falta(c) ? `${c.rotulo} (vazio; o modelo mostra este dado)` : c.rotulo}
+            trechos={trechosDoCampo(f, emTitulo)}
+            marcas={MARCAS_DO_TITULO_DA_OBRA}
+            convite={exemplo}
+            invalido={!!erroDe(c.chave)}
+            aoTeclar={(ev) => {
+              // O Enter de um campo comum: envia o formulário.
+              if (ev.key !== "Enter" || ev.isComposing) return false;
+              formulario.current?.requestSubmit();
+              return true;
+            }}
+            aoMudar={(t) => setF((antes) => comOTituloNoCampo(antes, emTitulo, t))}
+          />
+        ) : c.area ? (
           <textarea {...comum} rows={3} onChange={(ev) => setF({ ...f, texto: { ...f.texto, [c.chave]: ev.target.value } })} />
         ) : (
           <input {...comum} onChange={(ev) => setF({ ...f, texto: { ...f.texto, [c.chave]: ev.target.value } })} />
@@ -430,7 +458,7 @@ export default function FormularioDeReferencia({
         {comMinusculas(f.tipo, c.chave) && botaoDasMinusculas(c.chave)}
         {!!estilo && !!mostrados && !c.semNota && !mostrados.has(c.chave) && !!f.texto[c.chave].trim() && <span className="fr-dica sem-uso">{SEM_USO}</span>}
         {erroDe(c.chave) && <span className="fr-erro">{erroDe(c.chave)}</span>}
-      </label>
+      </Caixa>
     );
   };
 
@@ -581,6 +609,7 @@ export default function FormularioDeReferencia({
 
   return (
     <form
+      ref={formulario}
       className="form-ref"
       id={naJanela?.id}
       data-na-janela={naJanela ? "" : undefined}

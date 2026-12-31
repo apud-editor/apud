@@ -38,7 +38,7 @@ describe("a biblioteca da versão 6 (o exemplo gravado antes da R11b)", () => {
   it("abre como está, e a próxima gravação a passa para a de hoje sem mudar nenhuma obra", () => {
     expect(JSON.parse(texto).versao).toBe(6);
     expect(lida.versaoDoArquivo).toBe(6);
-    expect(VERSAO_DA_BIBLIOTECA).toBe(7);
+    expect(VERSAO_DA_BIBLIOTECA).toBe(8);
     expect(b.obras).toHaveLength(27);
     expect(JSON.parse(escreverBiblioteca(b))).toEqual({ ...JSON.parse(texto), versao: VERSAO_DA_BIBLIOTECA });
   });
@@ -68,7 +68,7 @@ describe("a biblioteca da versão 6 (o exemplo gravado antes da R11b)", () => {
     const nova = comMarca(7);
     if (!nova.ok) throw new Error(nova.erro);
     expect(nova.biblioteca.obras[0].obra.ignorados).toEqual(["paginas"]);
-    expect(lerBiblioteca(escreverBiblioteca(nova.biblioteca))).toEqual(nova);
+    expect(lerBiblioteca(escreverBiblioteca(nova.biblioteca))).toEqual({ ...nova, versaoDoArquivo: VERSAO_DA_BIBLIOTECA });
   });
 });
 

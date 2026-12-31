@@ -21,6 +21,7 @@ const TELAS_REFEITAS = [
   "toque.css",
   "moldura.css",
   "texto-do-editor.css",
+  "campo-do-titulo.css",
   "trabalhos.css",
   "comecar.css",
   "exportar.css",

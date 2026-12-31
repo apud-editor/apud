@@ -707,6 +707,21 @@
 // fora a "Fonte" que ficava sozinha na página seguinte (os exemplos da 65 em
 // src/arquivos/exemplos/).
 //
+// Versão 67 (R27e-3): o título com aparência. O do trabalho, ele em outro idioma
+// (no resumo), o de uma obra e o da obra maior dela podem ter itálico,
+// sobrescrito, subscrito e fórmula. O texto legível continua onde estava, e a
+// forma fica ao lado, só quando existe:
+//   "dados": { "titulo": "Fótons com ℏω = 0,50 eV",
+//              "formaDoTitulo": [ { "texto": "Fótons com " },
+//                                 { "formula": "\hbar\omega = 0{,}50", "legivel": "ℏω = 0,50" }, { "texto": " eV" } ] }
+//   { "id": "…", "titulo": "Captura de CO2",
+//     "formaDoTitulo": [ { "texto": "Captura de CO" }, { "texto": "2", "marcas": ["subscrito"] } ] }
+// O subtítulo tem "formaDoSubtitulo". A forma só vale enquanto diz o mesmo que o
+// texto (documento/titulo-com-forma.ts): a que não combina mais não se lê nem se
+// grava. Num arquivo até a 66, ela estraga o arquivo. Não há conversão, nem do
+// documento nem da cópia do modelo, e as saídas são as mesmas (os exemplos da 66
+// em src/arquivos/exemplos/). A biblioteca, pelo mesmo motivo, passou para a 8.
+//
 // Os arquivos das versões 1 a 4 são da versão de testes do Apud (a versão 1 do
 // programa) e não abrem mais (decisão do Francisco, 23/11/2026): são recusados
 // com uma mensagem clara e ficam como estão no disco. Arquivo de uma versão
@@ -800,12 +815,14 @@ import {
   type TrechoDaNota,
   type NotaDeRodape,
   type TrechoDoResumo,
+  type TrechoDoTitulo,
   NUMERACOES_DA_EQUACAO,
   type NumeracaoDaEquacao,
   type LinhaDaEquacao,
   type LinhaDoAlgoritmo,
 } from "../documento/modelo";
 import { semLinhasVazias } from "../documento/equacao";
+import { FORMA_DO_CAMPO, obraSemFormaVelha, semFormaVelha, type ComTitulo } from "../documento/titulo-com-forma";
 import { codigoDeFora, linhasCitadasQueValem, nomeDaLinguagem } from "../documento/codigo";
 import { comNiveisCertos } from "../algoritmo/trechos";
 import { comOsEnunciadosCertos, outroNomeValido, todosOsItens } from "../documento/enunciados";
@@ -850,7 +867,7 @@ import { fimDaAbertura } from "../documento/lista";
 import type { ModeloResolvido } from "../modelos/tipos";
 import { IDIOMAS_DO_APUD } from "../modelos/palavras-dos-idiomas";
 
-export const VERSAO_DO_ARQUIVO = 66;
+export const VERSAO_DO_ARQUIVO = 67;
 
 /** A primeira versão do arquivo na versão 2 do Apud. As anteriores são da versão de testes. */
 export const PRIMEIRA_VERSAO_DA_V2 = 5;
@@ -885,7 +902,8 @@ export function escreverArquivo(t: Trabalho): string {
  * imagens, que são quase todo o tamanho do arquivo, vêm prontas (R0c-4, o primeiro passo de B-M3).
  */
 function montarArquivo(t: Trabalho, imagemNoTexto: (i: Imagem, recuo: string) => string): string {
-  const imagens = t.documento.imagens;
+  const doc = semFormasVelhas(t.documento);
+  const imagens = doc.imagens;
   const arquivo = (documento: unknown) => ({
     formato: "apud",
     versao: VERSAO_DO_ARQUIVO,
@@ -897,13 +915,13 @@ function montarArquivo(t: Trabalho, imagemNoTexto: (i: Imagem, recuo: string) =>
     documento,
   });
   // O que os atalhos de uma fórmula valem se refaz ao abrir: o arquivo guarda só o que a pessoa escreveu.
-  const semVale = t.documento.atalhos?.length ? function (this: unknown, k: string, v: unknown) { return k === "vale" && typeof (this as { formula?: unknown }).formula === "string" ? undefined : v; } : undefined;
-  const inteiro = () => JSON.stringify(arquivo(t.documento), semVale, 2) + "\n";
+  const semVale = doc.atalhos?.length ? function (this: unknown, k: string, v: unknown) { return k === "vale" && typeof (this as { formula?: unknown }).formula === "string" ? undefined : v; } : undefined;
+  const inteiro = () => JSON.stringify(arquivo(doc), semVale, 2) + "\n";
   if (!imagens.length) return inteiro();
   // Cada imagem entra como um marcador (que nenhum texto do trabalho tem: um número sorteado a cada vez) e,
   // depois, o marcador é trocado pelo texto pronto da imagem.
   const marca = `apud-imagem-${Math.random().toString(36).slice(2)}${Date.now().toString(36)}`;
-  const esqueleto = JSON.stringify(arquivo({ ...t.documento, imagens: imagens.map((_, n) => `${marca}-${n}`) }), semVale, 2) + "\n";
+  const esqueleto = JSON.stringify(arquivo({ ...doc, imagens: imagens.map((_, n) => `${marca}-${n}`) }), semVale, 2) + "\n";
   const partes = esqueleto.split(new RegExp(`"${marca}-(\\d+)"`));
   if (partes.length !== 2 * imagens.length + 1) return inteiro();
   let texto = partes[0];
@@ -914,6 +932,16 @@ function montarArquivo(t: Trabalho, imagemNoTexto: (i: Imagem, recuo: string) =>
     texto += imagemNoTexto(imagens[n], recuo) + partes[2 * n + 2];
   }
   return texto;
+}
+
+/** O documento sem a forma de um título que não combina mais com o texto dele (R27e-3). Se nada muda, é o mesmo objeto. */
+function semFormasVelhas(doc: Documento): Documento {
+  const limpar = <T,>(lista: T[], como: (x: T) => T): T[] => (lista.some((x) => como(x) !== x) ? lista.map(como) : lista);
+  const daAbertura = <B extends { tipo: string }>(b: B): B => (b.tipo === "resumo" ? semFormaVelha(b as B & ComTitulo) : b);
+  const [dados, blocos, referencias] = [semFormaVelha(doc.dados), limpar(doc.blocos, daAbertura), limpar(doc.referencias, obraSemFormaVelha)];
+  const guardados = doc.guardados && limpar(doc.guardados, daAbertura);
+  if (dados === doc.dados && blocos === doc.blocos && referencias === doc.referencias && guardados === doc.guardados) return doc;
+  return { ...doc, dados, blocos, referencias, ...(guardados ? { guardados } : {}) };
 }
 
 /** O texto pronto de cada imagem, com o recuo e o que a imagem era quando ele foi feito (R0c-4). */
@@ -1851,6 +1879,35 @@ function conferirTrechosDoResumo(v: unknown, versao?: number): TrechoDoResumo[] 
   return trechos;
 }
 
+/**
+ * A forma do título e do subtítulo de um dono (R27e-3, versão 67): texto com itálico, sobrescrito e subscrito, e fórmulas, cada uma
+ * com o que ela diz no texto. Num arquivo de antes, estraga. A que não diz o mesmo que o texto fica de fora: vale o texto.
+ * Devolve o dono com as formas conferidas, ou null.
+ */
+function comAFormaConferida<T extends ComTitulo>(v: T, versao: number, campos: readonly (keyof typeof FORMA_DO_CAMPO)[] = ["titulo", "subtitulo"]): T | null {
+  const novo: T = { ...v };
+  for (const campo of campos) {
+    const chave = FORMA_DO_CAMPO[campo];
+    const forma: unknown = v[chave];
+    if (forma === undefined) continue;
+    if (versao < 67 || !Array.isArray(forma) || !forma.length) return null;
+    const trechos: TrechoDoTitulo[] = [];
+    for (const t of forma as unknown[]) {
+      if (!objeto(t)) return null;
+      if (t.formula !== undefined) {
+        if (!texto(t.formula) || !texto(t.legivel) || t.texto !== undefined) return null;
+        trechos.push({ formula: t.formula, legivel: t.legivel });
+        continue;
+      }
+      const lido = conferirTrechoDeTexto(t, { indice: false, idioma: false, sublinhado: false, subscrito: true, codigo: false });
+      if (!lido || lido.marcas?.includes("negrito")) return null;
+      trechos.push(lido);
+    }
+    novo[chave] = trechos;
+  }
+  return semFormaVelha(novo);
+}
+
 // ---------------------------------------------------------------------------
 // Dados do trabalho, abertura e imagens (versão 4)
 
@@ -1899,7 +1956,7 @@ function conferirDados(v: unknown, versao: number): DadosDoTrabalho | null {
   // Versão 16 (etapa 3k-1b): as afiliações, cada uma com os autores dela.
   const quantos = v.autores.length;
   if (v.afiliacoes !== undefined && !(Array.isArray(v.afiliacoes) && v.afiliacoes.every((a) => conferirAfiliacao(a, quantos)))) return null;
-  return structuredClone(v) as unknown as DadosDoTrabalho;
+  return comAFormaConferida(structuredClone(v) as unknown as DadosDoTrabalho, versao);
 }
 
 /**
@@ -1939,12 +1996,15 @@ function conferirResumo(v: unknown, versao?: number): Resumo | null {
   if (!opcional(v.rotulo, texto) || !opcional(v.rotuloDasPalavrasChave, texto)) return null;
   const trechos = conferirTrechosDoResumo(v.trechos, versao);
   if (!trechos || !Array.isArray(v.palavrasChave) || !v.palavrasChave.every(texto)) return null;
+  const titulo = comAFormaConferida({ titulo: v.titulo, formaDoTitulo: v.formaDoTitulo } as ComTitulo, versao ?? 0, ["titulo"]);
+  if (!titulo) return null;
   return {
     tipo: "resumo",
     idioma: v.idioma,
     ...(v.rotulo !== undefined ? { rotulo: v.rotulo as string } : {}),
     ...(v.rotuloDasPalavrasChave !== undefined ? { rotuloDasPalavrasChave: v.rotuloDasPalavrasChave as string } : {}),
     ...(v.titulo !== undefined ? { titulo: v.titulo } : {}),
+    ...(titulo.formaDoTitulo ? { formaDoTitulo: titulo.formaDoTitulo } : {}),
     trechos,
     palavrasChave: [...v.palavrasChave],
   };
@@ -2520,5 +2580,9 @@ export function conferirReferencia(v: unknown, versao: number = VERSAO_DO_ARQUIV
     if (versao < 54 || !Array.isArray(lista) || lista.length === 0) return null;
     if (!lista.every((k) => texto(k) && k.trim() === k && !!k) || new Set(lista).size !== lista.length) return null;
   }
-  return structuredClone(v) as unknown as Referencia;
+  // Versão 67 (R27e-3): a forma do título, a do subtítulo e a do título da obra maior.
+  const obra = comAFormaConferida(structuredClone(v) as unknown as Referencia, versao);
+  if (!obra?.publicacao) return obra;
+  const publicacao = comAFormaConferida(obra.publicacao, versao, ["titulo"]);
+  return publicacao && { ...obra, publicacao };
 }

@@ -12,6 +12,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { editorDosBlocos } from "../../documento/tiptap";
 import type { Bloco } from "../../documento/modelo";
 import { ControleDaBarra, extensoesDoApud } from "../../editor/extensoes";
+import { extensoesDoTitulo } from "../../editor/CampoDoTitulo";
 import { focoNaAbertura } from "../../editor/foco-na-abertura";
 import { tabelaNova } from "../../editor/ilustracoes";
 import { TitulosDoTrabalho } from "../../editor/titulos";
@@ -203,5 +204,20 @@ describe("a barra de contexto na barra de ferramentas", () => {
     } finally {
       campo.destroy();
     }
+  });
+
+  it("no campo de um título (R27e-3), o itálico e os índices valem, e o que ele não aceita fica apagado; fechado o campo, tudo", async () => {
+    cursorEm(2);
+    await desenhar();
+    const campo = new Editor({ element: document.createElement("div"), extensions: extensoesDoTitulo(""), content: "<p>Título</p>" });
+    const botao = (nome: string) => Array.from(div.querySelectorAll("button")).find((b) => b.getAttribute("aria-label")?.startsWith(nome))!;
+    const apagados = () => ["Negrito", "Itálico", "Sublinhado", "Sobrescrito", "Subscrito", "Código"].filter((n) => botao(n).disabled);
+    const foco = { nome: "Capa", campo, desfazer: () => {}, refazer: () => {}, podeRefazer: false };
+    await act(async () => focoNaAbertura.pôr({ ...foco, podeDesfazer: false }));
+    expect(apagados()).toEqual(["Negrito", "Sublinhado", "Código"]);
+    // O campo da folha se desmonta ao guardar, e a barra ainda o tem.
+    campo.destroy();
+    await act(async () => focoNaAbertura.pôr({ ...foco, podeDesfazer: true }));
+    expect(apagados()).toHaveLength(6);
   });
 });

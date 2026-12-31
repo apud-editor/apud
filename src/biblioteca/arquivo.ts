@@ -25,6 +25,7 @@
 // nos trabalhos continuam valendo; a biblioteca é um lugar a mais.
 
 import { conferirReferencia } from "../arquivos/formato";
+import { obraSemFormaVelha } from "../documento/titulo-com-forma";
 import type { Biblioteca, ObraDaBiblioteca, OrigemDaObra } from "./biblioteca";
 
 /**
@@ -66,7 +67,12 @@ import type { Biblioteca, ObraDaBiblioteca, OrigemDaObra } from "./biblioteca";
 //      ("ignorados", como no .apud 54). Um arquivo da versão 6 abre como está (nenhuma
 //      obra tem a lista), e nenhuma obra parece mudada por isso. A versão subiu para que
 //      um Apud que só conhece a 6 recuse a biblioteca em vez de recusar a obra marcada.
-export const VERSAO_DA_BIBLIOTECA = 7;
+//   8. Parte R27e-3: o título, o subtítulo e o título da obra maior podem ter fórmula,
+//      sobrescrito e subscrito ("formaDoTitulo", "formaDoSubtitulo", como no .apud 67). Um
+//      arquivo da versão 7 abre como está (nenhuma obra tem a forma), e nenhuma obra parece
+//      mudada por isso. A versão subiu para que um Apud que só conhece a 7 recuse a biblioteca
+//      em vez de perder a fórmula ao gravar um título mudado nele.
+export const VERSAO_DA_BIBLIOTECA = 8;
 
 /** O nome do arquivo, na pasta dos trabalhos. */
 export const ARQUIVO_DA_BIBLIOTECA = "Biblioteca.apudbiblioteca";
@@ -78,7 +84,10 @@ export function escreverBiblioteca(b: Biblioteca): string {
         formato: "apud-biblioteca",
         versao: VERSAO_DA_BIBLIOTECA,
         ...(b.trabalhosLidos ? { trabalhosLidos: true } : {}),
-        obras: b.obras,
+        obras: b.obras.map((o) => {
+          const obra = obraSemFormaVelha(o.obra);
+          return obra === o.obra ? o : { ...o, obra };
+        }),
         ...(b.juntadas && Object.keys(b.juntadas).length ? { juntadas: b.juntadas } : {}),
         ...(b.apagadas?.length ? { apagadas: b.apagadas } : {}),
         ...(b.origensApagadas && Object.keys(b.origensApagadas).length ? { origensApagadas: b.origensApagadas } : {}),
@@ -104,8 +113,11 @@ function conferirOrigem(v: unknown): OrigemDaObra | null {
   return { trabalho: v.trabalho, obra: v.obra, dados: v.dados, revisao: v.revisao };
 }
 
-/** A versão do .apud cujas obras têm a mesma forma das obras da biblioteca de cada versão (a 7 trouxe os ignorados do .apud 54). */
-const versaoDasObras = (versaoDaBiblioteca: number): number => (versaoDaBiblioteca >= 7 ? 54 : 53);
+/**
+ * A versão do .apud cujas obras têm a mesma forma das obras da biblioteca de cada versão: a 7 trouxe os ignorados do .apud 54, e a 8,
+ * a forma dos títulos do .apud 67.
+ */
+const versaoDasObras = (versaoDaBiblioteca: number): number => (versaoDaBiblioteca >= 8 ? 67 : versaoDaBiblioteca >= 7 ? 54 : 53);
 
 function conferirObra(v: unknown, versao: number): ObraDaBiblioteca | null {
   if (!objeto(v) || typeof v.codigo !== "string" || !v.codigo || !inteiroPositivo(v.revisao)) return null;

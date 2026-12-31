@@ -846,7 +846,7 @@ export function citacaoNoEditor(
           dom.replaceChildren(...(m ? [...pedacosNoDom(m.pedacos), ...comANota] : [document.createTextNode(dados ? descrever(dados) : "")]));
           semPartirAsPalavrasComHifen(dom);
           const comNota = nota?.numero !== undefined ? `${m!.pedacos.length ? ", " : ""}nota: ${textoDaNotaComALatina(nota, referenciaDaNota)}` : "";
-          dom.setAttribute("aria-label", `Citação ${dom.textContent}${comNota}${avisos.length ? ". Com aviso: " + avisos.map((a) => a.mensagem).join(" ") : ""}. Enter para editar.`);
+          dom.setAttribute("aria-label", `Citação ${m ? [...m.pedacos, ...(nota?.numero !== undefined ? [] : daNota)].map((p) => p.texto).join("") : dom.textContent}${comNota}${avisos.length ? ". Com aviso: " + avisos.map((a) => a.mensagem).join(" ") : ""}. Enter para editar.`);
           if (aberta) tirarOFecho(dom);
         };
         desenhar();

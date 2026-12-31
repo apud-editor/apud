@@ -783,6 +783,11 @@ button.ob-anotacoes:hover {
   border-color: var(--texto);
   box-shadow: var(--contorno-campo);
 }
+/* O campo de um título (R27e-3) é a caixa dos outros, e cresce com o que ele tem. */
+.form-ref .area-do-titulo[data-caixa] > .campo-do-titulo {
+  padding: var(--esp-4) var(--esp-10);
+}
+.form-ref .area-do-titulo:has([aria-invalid="true"]),
 .form-ref [aria-invalid="true"] {
   border-color: var(--perigo);
 }

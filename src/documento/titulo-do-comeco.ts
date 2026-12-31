@@ -15,7 +15,8 @@
 // Markdown, as citações, a contagem e o editor.
 
 import { textoDe } from "./lista";
-import { ehTexto, textoSimples, type Bloco, type DadosDoTrabalho, type Documento, type Excecoes, type Titulo, type Trecho } from "./modelo";
+import { tituloPorExtensoEmTrechos } from "./titulo-com-forma";
+import { ehFormula, ehTexto, textoSimples, type Bloco, type DadosDoTrabalho, type Documento, type Excecoes, type Titulo, type Trecho } from "./modelo";
 
 /** "Título: subtítulo", como sai no começo do texto. Sem título, vazio. */
 export function tituloPorExtenso(d: Pick<DadosDoTrabalho, "titulo" | "subtitulo">): string {
@@ -51,8 +52,11 @@ export const tituloDoComecoDe = (doc: Pick<Documento, "blocos" | "dados">): Titu
 /** O bloco começa um capítulo: todo Título 1, menos o do começo do texto (`tituloDoComeco`). */
 export const ehCapitulo = (b: Bloco, doComeco: Titulo | undefined): b is Titulo => b.tipo === "titulo" && b.nivel === 1 && b !== doComeco;
 
-/** O título só tem texto: tirá-lo ou trocar o texto dele não perde uma nota nem uma citação da pessoa. */
-export const soTemTexto = (b: Titulo): boolean => b.trechos.every(ehTexto);
+/** O título só tem o que está nos Dados (o texto e as fórmulas de lá, R27e-3): tirá-lo não perde uma nota nem uma citação da pessoa. */
+export function soTemOsDados(b: Titulo, dados: Parameters<typeof tituloPorExtensoEmTrechos>[0]): boolean {
+  const deLa = new Set(tituloPorExtensoEmTrechos(dados).flatMap((t) => (ehFormula(t) ? [t.formula] : [])));
+  return b.trechos.every((t) => ehTexto(t) || (ehFormula(t) && deLa.has(t.formula)));
+}
 
 /** O "só este" que o programa grava no título do começo quando o modelo numera os títulos ou os põe em página nova. */
 export const DO_COMECO: Readonly<Record<string, string>> = { "numerar sozinho": "não", "página nova": "não" };

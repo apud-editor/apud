@@ -22,13 +22,13 @@ const MOEDA = /(?:^|[^\p{L}\\])(?:R|US|U|AU|A|CA|C|NZ|HK|MX)$/u;
 const MOEDA_NO_FIM = /[\s(](?:R|US|U|AU|A|CA|C|NZ|HK|MX)$/u;
 const RELACAO = /[=<>+*/×÷±≤≥≠≈≡∑∏∫√∞→←↔∈∉⊂⊆∪∩∀∃∂∇·]/;
 /** O que só uma fórmula tem: um comando ou um índice. */
-const doLatex = (t: string) => /\\[A-Za-z]|[\^_]/.test(t);
+export const temComandoOuIndice = (t: string) => /\\[A-Za-z]|[\^_]/.test(t);
 /** Tem algum sinal de que é uma fórmula: um comando, um índice, uma conta. A barra sozinha também é de preço ("$5/mês"). */
-const temSinal = (t: string) => doLatex(t) || RELACAO.test(t.replace(/\//g, " "));
+const temSinal = (t: string) => temComandoOuIndice(t) || RELACAO.test(t.replace(/\//g, " "));
 /** Um parêntese fecha antes de abrir, ou abre e não fecha: os cifrões é que estavam entre parênteses ("o custo ($) e o preço ($)"). */
 function parentesesSoltos(t: string): boolean {
   // Um intervalo pode abrir com um sinal e fechar com outro ("(0, 1]").
-  if (doLatex(t) || /[[\]]/.test(t)) return false;
+  if (temComandoOuIndice(t) || /[[\]]/.test(t)) return false;
   let abertos = 0;
   for (const c of t) {
     if (c === "(") abertos++;
@@ -37,13 +37,13 @@ function parentesesSoltos(t: string): boolean {
   return abertos > 0;
 }
 /** Duas palavras comuns seguidas: é uma frase. */
-const ehFrase = (t: string) => /\p{L}{3,}[,;]?\s+\p{L}{2,}/u.test(t.replace(/\\(?:text\w*|mbox|operatorname\*?)\s*\{[^{}]*\}|\\[A-Za-z]+/g, " "));
+export const ehFrase = (t: string) => /\p{L}{3,}[,;]?\s+\p{L}{2,}/u.test(t.replace(/\\(?:text\w*|mbox|operatorname\*?)\s*\{[^{}]*\}|\\[A-Za-z]+/g, " "));
 /** Dois preços e o que está entre eles ("$10, ou 5$"). */
 const saoPrecos = (t: string) => /^\d/.test(t) && /\s\p{L}{2,}(?:[\s.,:;]|$)/u.test(t);
 const pareceFormula = (t: string) => (temSinal(t) || /^\s*\p{L}\s*$/u.test(t)) && !ehFrase(t);
 
 /** O `i` está depois de um número ímpar de barras: o sinal é ele mesmo. */
-function comBarra(t: string, i: number): boolean {
+export function comBarra(t: string, i: number): boolean {
   let n = 0;
   while (t[i - 1 - n] === "\\") n++;
   return n % 2 === 1;
@@ -111,6 +111,14 @@ function sozinha(t: string, i: number, fim: number): boolean {
   return vazia(antes[antes.length - 1]) && vazia(antes[antes.length - 2]) && vazia(depois[0]) && vazia(depois[1]);
 }
 
+/** A fórmula entre os cifrões que abrem em `i`, se não são os de um preço. `certa`: há nela um sinal de conta. */
+export function formulaEntreCifroes(t: string, i: number): { codigo: string; fim: number; certa: boolean } | null {
+  const j = fimDoCifrao(t, i);
+  const codigo = j < 0 ? "" : t.slice(i + 1, j);
+  if (j < 0 || parentesesSoltos(codigo) || emDoisLugares(t, i, codigo)) return null;
+  return temSinal(codigo) || !(ehFrase(codigo) || saoPrecos(codigo)) ? { codigo, fim: j + 1, certa: temSinal(codigo) } : null;
+}
+
 /** Guarda as fórmulas de um texto, e devolve o texto com uma marca no lugar de cada uma. */
 export class FormulasDoMarkdown {
   readonly formulas: (FormulaDeFora | null)[] = [];
@@ -158,10 +166,8 @@ export class FormulasDoMarkdown {
       return codigo.trim() && (!ehFrase(codigo) || temSinal(codigo) || sozinha(t, i, j + 2)) ? { codigo, fim: j + 2, propria: true, certa: true } : null;
     }
     if (t[i] === "$") {
-      const j = fimDoCifrao(t, i);
-      const codigo = j < 0 ? "" : t.slice(i + 1, j);
-      if (j < 0 || parentesesSoltos(codigo) || emDoisLugares(t, i, codigo)) return null;
-      return (temSinal(codigo) || !(ehFrase(codigo) || saoPrecos(codigo))) ? { codigo, fim: j + 1, propria: false, certa: temSinal(codigo) } : null;
+      const achada = formulaEntreCifroes(t, i);
+      return achada && { ...achada, propria: false };
     }
     const propria = t.startsWith("\\[", i);
     if (!propria && !t.startsWith("\\(", i)) return null;

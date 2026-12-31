@@ -20,12 +20,15 @@ import { TERMOS_DO_CSL } from "./termos-do-csl";
 import type { PlanoDasListas } from "./dados-da-lista";
 import { naOrdemPedida, ordemDasListas, ordemNoEstilo, type OrdemDasListas } from "./ordem-da-lista";
 import { estiloNumerado } from "./numerico";
+import { comFormulas, tirarFormulas } from "./titulo-marcado";
 
 export type { ItemCsl } from "./csl-json";
 
 /** Um pedaço de uma referência pronta: um texto com as marcas dele. */
 export interface PedacoDaLista {
   texto: string;
+  /** O pedaço é uma fórmula do título da obra (R27e-3): o código dela, por extenso. `texto` é como ela se lê. */
+  formula?: string;
   italico?: true;
   negrito?: true;
   sublinhado?: true;
@@ -89,7 +92,7 @@ function desfazerEntidades(texto: string): string {
   );
 }
 
-type Marcas = Omit<PedacoDaLista, "texto">;
+type Marcas = Omit<PedacoDaLista, "texto" | "formula">;
 
 /** O que cada etiqueta do HTML do citeproc-js liga ou desliga. */
 function marcasDaEtiqueta(etiqueta: string): Partial<Record<keyof Marcas, true | false | string>> | undefined {
@@ -113,7 +116,9 @@ function marcasDaEtiqueta(etiqueta: string): Partial<Record<keyof Marcas, true |
 }
 
 /** Uma referência do HTML do citeproc-js em pedaços com marcas. */
-export function pedacosDoHtml(html: string): PedacoDaLista[] {
+export function pedacosDoHtml(doProcessador: string): PedacoDaLista[] {
+  const { html, formulas } = tirarFormulas(doProcessador);
+  let lidas = 0;
   const pedacos: PedacoDaLista[] = [];
   const pilha: Array<{ nome: string; antes: Marcas }> = [];
   let atuais: Marcas = {};
@@ -149,12 +154,14 @@ export function pedacosDoHtml(html: string): PedacoDaLista[] {
     // A quebra de linha e o recuo que o citeproc-js põe entre as margens de um estilo numérico
     // ("\n    <div class="csl-left-margin">") são só a forma do HTML, e não texto da referência (4a-3).
     if (/^\s*\n\s*$/.test(parte)) continue;
-    pedacos.push({ texto: desfazerEntidades(parte), ...atuais });
+    pedacos.push(...comFormulas(desfazerEntidades(parte), atuais, () => formulas[lidas++]));
   }
   return juntarPedacos(pedacos);
 }
 
 const mesmasMarcas = (a: PedacoDaLista, b: PedacoDaLista) =>
+  a.formula === undefined &&
+  b.formula === undefined &&
   a.italico === b.italico &&
   a.negrito === b.negrito &&
   a.sublinhado === b.sublinhado &&
@@ -167,7 +174,7 @@ const mesmasMarcas = (a: PedacoDaLista, b: PedacoDaLista) =>
 export function juntarPedacos(pedacos: PedacoDaLista[]): PedacoDaLista[] {
   const saida: PedacoDaLista[] = [];
   for (const p of pedacos) {
-    if (!p.texto) continue;
+    if (!p.texto && p.formula === undefined) continue;
     const ultimo = saida[saida.length - 1];
     if (ultimo && mesmasMarcas(ultimo, p)) ultimo.texto += p.texto;
     else saida.push({ ...p });
@@ -192,6 +199,10 @@ export function acabamento(pedacos: PedacoDaLista[]): PedacoDaLista[] {
   const saida: PedacoDaLista[] = [];
   for (const original of pedacos) {
     const p = { ...original };
+    if (p.formula !== undefined) {
+      saida.push(p);
+      continue;
+    }
     if (p.italico && /(^|\s)et al\.$/.test(p.texto)) {
       saida.push({ ...p, texto: p.texto.slice(0, -1) });
       saida.push({ ...semMarcas(p), texto: "." });

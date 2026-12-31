@@ -29,6 +29,11 @@ interface Passo {
   dados: Partial<DadosDoTrabalho>;
 }
 
+const TITULO_E_FORMA: (keyof DadosDoTrabalho)[][] = [
+  ["titulo", "formaDoTitulo"],
+  ["subtitulo", "formaDoSubtitulo"],
+];
+
 const chaves = (d: object) => Object.keys(d) as (keyof DadosDoTrabalho)[];
 
 /** Os valores destas chaves (a que falta vai como undefined, para voltar a faltar). */
@@ -63,7 +68,9 @@ export class HistoricoDaAbertura {
     const continua = grupo !== undefined && this.ultimo?.grupo === grupo && quando - this.ultimo.quando < PAUSA_ENTRE_PASSOS;
     this.ultimo = grupo !== undefined ? { grupo, quando } : null;
     this.desfeitos = [];
-    const mudaram = depois ? [...new Set([...chaves(antes.dados), ...chaves(depois)])].filter((k) => antes.dados[k] !== depois[k]) : [];
+    const outros = depois ? [...new Set([...chaves(antes.dados), ...chaves(depois)])].filter((k) => antes.dados[k] !== depois[k]) : [];
+    // R27e-3: um título e a aparência dele andam juntos.
+    const mudaram = [...new Set(outros.flatMap((k) => TITULO_E_FORMA.find((par) => par.includes(k)) ?? [k]))];
     const dados = valoresDe(antes.dados, mudaram);
     const passo = this.feitos.at(-1);
     if (continua && passo) {
@@ -92,8 +99,11 @@ export class HistoricoDaAbertura {
   }
 
   /** Os atalhos das fórmulas mudaram (R27e-1): os estados guardados falam deles pelo nome de agora, para o desfazer não trazer o velho. */
-  mapear(fazer: (a: Abertura) => Abertura) {
-    for (const p of [...this.feitos, ...this.desfeitos]) p.abertura = fazer(p.abertura);
+  mapear(fazer: <T>(v: T) => T) {
+    for (const p of [...this.feitos, ...this.desfeitos]) {
+      p.abertura = fazer(p.abertura);
+      p.dados = fazer(p.dados);
+    }
   }
 
   private andar(atual: EstadoDaAbertura, de: Passo[], para: Passo[]): EstadoDaAbertura | null {
