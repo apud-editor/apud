@@ -16,6 +16,9 @@ import { Vazio } from "../pecas/Vazio";
 import { Menu, type ItemDoMenu } from "../pecas/Menu";
 import { completarValor, escritaDaLinha, linhasNaTela, valorDoModeloNaLinha, type ModoDoPainel } from "../editor/painel-controles";
 import type { OpcoesDoBloco } from "../editor/opcoes-do-bloco";
+import type { Atalho } from "../equacoes/atalhos";
+import type { MudancaDosAtalhos } from "../equacoes/lista-de-atalhos";
+import AtalhosDasFormulas from "./AtalhosDasFormulas";
 import CartaoDeLinhas from "./CartaoDeLinhas";
 import PaginaDoBloco from "./PaginaDoBloco";
 import { ELEMENTO_DA_ABERTURA, pedidoNoModelo } from "../forma/abertura";
@@ -46,6 +49,7 @@ import {
   type AssuntoDasConfiguracoes,
   type FolhaLida,
   type GrupoLido,
+  type ResultadoDaBusca,
 } from "./configuracoes-assuntos";
 import EscolhasDoAutor, { Escolha } from "./EscolhasDoAutor";
 import ListaDaJanela from "./ListaDaJanela";
@@ -56,6 +60,9 @@ import { IDIOMAS_DO_APUD, idiomaDoApud } from "../modelos/idiomas";
 import { TIPOS } from "./trabalho";
 
 export type { AssuntoDasConfiguracoes } from "./configuracoes-assuntos";
+
+/** Os atalhos das fórmulas não são uma linha do painel: a busca leva à lista deles. */
+const ATALHOS_NA_BUSCA: ResultadoDaBusca = { tipo: "assunto", assunto: "equacoes", caminho: ["Equações", "Atalhos das fórmulas"] };
 
 /** Uma linha da lista da esquerda: um assunto, ou uma folha da Abertura (recuada). */
 interface ItemDaLista {
@@ -135,6 +142,8 @@ interface Props {
   tiposNoTexto?: readonly string[];
   /** Fecha as Configurações e abre a Abertura no texto (no bloco pedido; sem ele, no primeiro). */
   aoEditarNaAbertura?: (bloco?: number) => void;
+  /** Os atalhos da pessoa nas fórmulas (R27e-1), em Equações. São do trabalho: num modelo aberto para mudar, não há. */
+  atalhos?: { lista: readonly Atalho[]; contarUsos: (nome: string) => number; aoMudar: (m: MudancaDosAtalhos) => void };
   aoFechar: () => void;
 }
 
@@ -176,7 +185,11 @@ export default function Configuracoes(p: Props) {
   const totalQueMudou = mudancas.length + (foraLido?.fora.blocos.length ?? 0);
   /** "Ir à configuração": a linha que a página deve mostrar, com o foco nela (pela chave da mudança ou pelo lugar dela). */
   const [destino, setDestino] = useState<{ chave: string } | { lugar: string } | { primeira: true } | null>(null);
-  const entradas = useMemo(() => entradasDaBusca(lido, p.escolhas, !!p.lerForaDaNorma, doResto), [lido, p.escolhas, p.lerForaDaNorma, doResto]);
+  const temAtalhos = !!p.atalhos;
+  const entradas = useMemo(
+    () => [...entradasDaBusca(lido, p.escolhas, !!p.lerForaDaNorma, doResto), ...(temAtalhos ? [ATALHOS_NA_BUSCA] : [])],
+    [lido, p.escolhas, p.lerForaDaNorma, doResto, temAtalhos],
+  );
   const procurando = consulta.trim().length > 0;
   const resultados = useMemo(() => buscar(consulta, entradas), [consulta, entradas]);
 
@@ -204,7 +217,7 @@ export default function Configuracoes(p: Props) {
     if (!linha) return;
     linha.scrollIntoView?.({ block: "center" });
     // Numa escolha entre poucas, o foco vai para a marcada; nos outros, para o campo.
-    const controle = linha.querySelector<HTMLElement>(".pc-controle [aria-checked=true]") ?? linha.querySelector<HTMLElement>(".pc-controle :is(input, button, [tabindex]):not([disabled])");
+    const controle = linha.querySelector<HTMLElement>(".pc-controle [aria-checked=true]") ?? linha.querySelector<HTMLElement>(".pc-controle :is(input, button, [tabindex]):not([disabled]), .cfg-atalho button, [data-novo-atalho]");
     controle?.focus({ preventScroll: true });
   }, [destino, assunto, abertas]);
 
@@ -383,6 +396,7 @@ export default function Configuracoes(p: Props) {
           </div>
         )}
         {grupos}
+        {a === "equacoes" && comTodas && p.atalhos && <AtalhosDasFormulas atalhos={p.atalhos.lista} contarUsos={p.atalhos.contarUsos} aoMudar={p.atalhos.aoMudar} />}
         {comTodas && desenharResto(a)}
       </>
     );
@@ -441,7 +455,7 @@ export default function Configuracoes(p: Props) {
         <div key={`${r.caminho.join("/")}-${i}`} className="cfg-resultado">
           {/* Os resultados seguidos do mesmo lugar (as quatro linhas do Nível 2) dividem um caminho só. */}
           {(i === 0 || caminhoAteOGrupo(resultados[i - 1]) !== caminhoAteOGrupo(r)) && (
-            <button type="button" className="cfg-caminho" onClick={() => abrirAssunto(r.assunto, soEstaNoResto(r))} data-dica={`Abrir ${nomeDoAssunto(r.assunto)}`}>
+            <button type="button" className="cfg-caminho" onClick={() => (r === ATALHOS_NA_BUSCA ? irA("equacoes", { lugar: "atalhos" })() : abrirAssunto(r.assunto, soEstaNoResto(r)))} data-dica={`Abrir ${nomeDoAssunto(r.assunto)}`}>
               {caminhoAteOGrupo(r)}
             </button>
           )}

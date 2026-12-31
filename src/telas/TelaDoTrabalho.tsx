@@ -9,7 +9,7 @@ import { ligarAsFormulasDoTrabalho } from "../editor/equacao-aberta";
 import { avisarOsAtalhos, ligarOsAtalhosDoTrabalho } from "../editor/atalhos-no-texto";
 import { comAMudanca } from "../documento/atalhos";
 import type { Atalho } from "../equacoes/atalhos";
-import type { Reescrita } from "../equacoes/lista-de-atalhos";
+import { vezesQueSeUsa, type MudancaDosAtalhos, type Reescrita } from "../equacoes/lista-de-atalhos";
 import { mudarIdiomaDoTexto } from "../editor/idioma-do-texto";
 import Editor from "../editor/Editor";
 import type { PalavrasEscolhidas } from "../editor/Editor";
@@ -515,7 +515,8 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAb
   useEffect(() => restaurarExibicao, []);
 
   // Os símbolos usados neste trabalho, na busca das equações (R27a-2).
-  useEffect(() => ligarAsFormulasDoTrabalho(() => formulasDoTrabalho(abertura.current.blocos, lerTexto.current ? lerTexto.current() : ultimoTexto.current)), []);
+  const formulasDaqui = () => formulasDoTrabalho(abertura.current.blocos, lerTexto.current ? lerTexto.current() : ultimoTexto.current);
+  useEffect(() => ligarAsFormulasDoTrabalho(formulasDaqui), []); // eslint-disable-line react-hooks/exhaustive-deps
 
   // A contagem de palavras (17c): o número da barra de status e a janela por parte. Refeita 300 ms depois de uma mudança
   // no texto, na Abertura, nas citações ou nas listas montadas.
@@ -2347,6 +2348,15 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAb
           aoTirarExcecaoDoBloco={tirarExcecaoDoBloco}
           tiposNoTexto={textoDe(lerDocumento.current()).map((b) => b.tipo)}
           aoEditarNaAbertura={editarNaAbertura}
+          {...(edicao
+            ? {}
+            : {
+                atalhos: {
+                  lista: atalhos.current,
+                  contarUsos: (nome: string) => vezesQueSeUsa(nome, formulasDaqui(), atalhos.current),
+                  aoMudar: (m: MudancaDosAtalhos) => void configuracao.mudarOsAtalhos(m),
+                },
+              })}
           aoFechar={fecharConfiguracoes}
         />
       )}
