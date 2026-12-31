@@ -98,8 +98,30 @@ function fimDasChaves(t: string, i: number): number {
 const COMANDO_SOLTO = /^\\(ce|ensuremath|qty|SI|unit|si|num)(?![A-Za-z])\s*/;
 const DUAS_CAIXAS = new Set(["qty", "SI"]);
 
-/** A fórmula que começa em `i`, e onde ela acaba. `sempre`: ela é uma fórmula mesmo se couber em letras. */
-function formulaEm(t: string, i: number): { codigo: string; fim: number; sempre?: boolean } | null {
+// No BibTeX, o cifrão sem barra é sempre de matemática: o de um sinal só ("$<$5 years", "1$-$2", "n$=$5"), o de uma letra com
+// espaços ("$ x $") e o de palavras ("$E. coli$"). Só o que parece um preço fica como está: "$5 and $10".
+/** Só sinais, ou o que acaba num sinal de conta e não começa por um número ("n=", "p<"). */
+const SO_SINAIS = /^[\s<>=+\-–±·*/|:.,;()]+$|^\s*\p{L}[^$]*[<>=]\s*$/u;
+const UMA_LETRA = /^\s*\p{L}\s*$/u;
+/** Um índice com letras, solto do que vem antes ("19$^{th}$", "k$_B$T", "T$_{\\rm c}$"): é um texto levantado ou abaixado. */
+const INDICE_DE_LETRAS = /^\s*([\^_])\s*(?:([A-Za-z])|\{\s*(?:\\(?:rm|it|textrm|mathrm|text)(?![A-Za-z])\s*)?\{?\s*([A-Za-z][A-Za-z0-9 ,.+-]*?)\s*\}{1,2})\s*$/;
+/** Um sinal ou um acento do texto posto entre cifrões ("Prozac$^{\\textregistered}$", "$\\'e$"): os cifrões saem, e a citation-js o lê. */
+const SINAL_DE_TEXTO = /^\s*\^?\s*\{?\s*(\\text(?:registered|trademark|copyright)|\\['`^"~=.]\s*(?:\{\\?\p{L}\}|\p{L}))\s*(?:\{\})?\s*\}?\s*$/u;
+
+/** O código, sozinho, viria do BibTeX como letras com um índice, e não como fórmula. */
+export const ehIndiceDeLetras = (codigo: string): boolean => INDICE_DE_LETRAS.test(codigo);
+
+interface Achada {
+  codigo: string;
+  fim: number;
+  /** É uma fórmula mesmo se couber em letras. */
+  sempre?: boolean;
+  /** Entra como texto, e não como fórmula: já como o formato o escreve. */
+  texto?: string;
+}
+
+/** A fórmula que começa em `i`, e onde ela acaba. */
+function formulaEm(t: string, i: number, noBibtex: boolean): Achada | null {
   const entre = (abre: string, fecha: string) => {
     const j = procurar(t, fecha, i + abre.length);
     const codigo = j < 0 ? "" : t.slice(i + abre.length, j);
@@ -108,8 +130,21 @@ function formulaEm(t: string, i: number): { codigo: string; fim: number; sempre?
   if (t[i] === "$") {
     const dupla = t.startsWith("$$", i);
     const achada = dupla ? entre("$$", "$$") : entre("$", "$");
-    // Um comando ou um índice dizem que é fórmula, mesmo encostada numa letra ("C$_{60}$"); sem eles, vale a regra do dinheiro.
-    if (achada && temComandoOuIndice(achada.codigo) && !ehFrase(achada.codigo)) return achada;
+    if (!noBibtex) {
+      // Fora do BibTeX, o cifrão é um cifrão ("Ke$ha and A$AP"): só com um comando ou um índice, e sem espaço nas pontas, é LaTeX.
+      return achada && temComandoOuIndice(achada.codigo) && !ehFrase(achada.codigo) && (dupla || (!/^\s|\s$/.test(achada.codigo) && !/\d/.test(t[achada.fim] ?? ""))) ? achada : null;
+    }
+    if (achada) {
+      const { codigo } = achada;
+      const sinal = SINAL_DE_TEXTO.exec(codigo);
+      if (sinal) return { ...achada, texto: `${sinal[1]}${/[A-Za-z]$/.test(sinal[1]) && sinal[1].startsWith("\\text") ? "{}" : ""}` };
+      const indice = INDICE_DE_LETRAS.exec(codigo);
+      if (indice) return { ...achada, texto: `\\text${indice[1] === "^" ? "super" : "sub"}script{${indice[2] ?? indice[3]}}` };
+      // Um comando ou um índice dizem que é fórmula, mesmo encostada numa letra ("C$_{60}$").
+      if ((temComandoOuIndice(codigo) && !ehFrase(codigo)) || UMA_LETRA.test(codigo)) return achada;
+      if (SO_SINAIS.test(codigo)) return { ...achada, texto: codigo };
+      if (ehFrase(codigo) && /^\p{L}.*\p{L}$/u.test(codigo) && !/[\p{L}\p{N}]/u.test(t[i - 1] ?? "") && !/[\p{L}\p{N}]/u.test(t[achada.fim] ?? "")) return { ...achada, texto: codigo };
+    }
     return dupla ? null : formulaEntreCifroes(t, i);
   }
   if (t[i] !== "\\") return null;
@@ -127,21 +162,24 @@ function formulaEm(t: string, i: number): { codigo: string; fim: number; sempre?
 }
 
 /**
- * O texto com as fórmulas em LaTeX dele guardadas (ou em letras). `letras` e `cifrao` dizem como o formato escreve o que entra em
- * letras e o cifrão que não é de fórmula: no BibTeX, com a barra.
+ * O texto com as fórmulas em LaTeX dele guardadas (ou em letras). `escapar` é como o BibTeX escreve o que entra em letras; nele, o
+ * cifrão que não é de fórmula ganha a barra. Sem isso, o texto não é um BibTeX.
  */
-export function comFormulasGuardadas(texto: string, { letras = (s: string) => s, cifrao = "$" } = {}): string {
+export function comFormulasGuardadas(texto: string, escapar?: (s: string) => string): string {
   if (!/[$\\]/.test(texto)) return texto;
   let saida = "";
   let i = 0;
   while (i < texto.length) {
-    const achada = comBarra(texto, i) ? null : formulaEm(texto, i);
-    if (achada) {
+    const achada = comBarra(texto, i) ? null : formulaEm(texto, i, !!escapar);
+    if (achada?.texto !== undefined) {
+      saida += achada.texto;
+      i = achada.fim;
+    } else if (achada) {
       const entra = comoEntra(achada.codigo.replace(/\s+/g, " "), achada.sempre);
-      saida += /^[\uE012\uE013]/.test(entra) ? entra : letras(entra);
+      saida += /^[\uE012\uE013]/.test(entra) ? entra : (escapar?.(entra) ?? entra);
       i = achada.fim;
     } else {
-      saida += texto[i] === "$" && !comBarra(texto, i) ? cifrao : texto[i];
+      saida += texto[i] === "$" && !comBarra(texto, i) && escapar ? "\\$" : texto[i];
       i++;
     }
   }
@@ -187,15 +225,18 @@ export function semGuardadas<T>(valor: T): T {
   return valor;
 }
 
-/** O título de um campo em trechos, e as fórmulas que não deu para ler, que ficaram como o código delas. */
-export function tituloDeFora(texto: string): { trechos: Trecho[]; naoLidas: string[] } {
+/**
+ * O título de um campo em trechos, e as fórmulas que não deu para ler, que ficaram como o código delas. `latexLido`: as fórmulas em
+ * LaTeX já estão guardadas, e um cifrão que ficou é mesmo um cifrão.
+ */
+export function tituloDeFora(texto: string, latexLido = false): { trechos: Trecho[]; naoLidas: string[] } {
   const trechos: Trecho[] = [];
   const naoLidas: string[] = [];
   const altura: ("sobrescrito" | "subscrito")[] = [];
   const escrever = (s: string) => {
     if (s) trechos.push({ texto: s, ...(altura.length ? { marcas: [altura.at(-1)!] } : {}) });
   };
-  const pronto = comMathmlGuardado(comFormulasGuardadas(semSinais(texto)));
+  const pronto = comMathmlGuardado(latexLido ? semSinais(texto) : comFormulasGuardadas(semSinais(texto)));
   let ate = 0;
   for (const m of pronto.matchAll(new RegExp(`${GUARDADAS.source}|<(/?)(sup|sub)>|${MARCAS_DO_CSL.source}`, "gi"))) {
     escrever(pronto.slice(ate, m.index));

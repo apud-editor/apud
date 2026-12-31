@@ -59,6 +59,7 @@ describe("“Passar para minúsculas” com fórmula", () => {
 
   it("o título que começa pela fórmula não ganha maiúscula depois dela", () => {
     expect(passar("$B^0$ Em Colisões Novas")).toEqual(trechos("$B^0$ em colisões novas"));
+    expect(passar("$B^0$ DECAYS IN HIGH ENERGY")).toEqual(trechos("$B^0$ decays in high energy"));
     expect(passar("Um Limite Novo", "como estava")).toEqual(trechos("Um limite novo"));
   });
 

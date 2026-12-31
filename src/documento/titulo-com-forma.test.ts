@@ -171,6 +171,8 @@ describe("a biblioteca da versão 7 e a forma do título de uma obra", () => {
     const comSinal = { ...obra, id: "a2", titulo: "Captura de CO₂" };
     expect(mesmaObra(comSinal, comForma(obra))).toBe(true);
     expect(mesmaObra(comSinal, { ...obra, titulo: "Captura de CO3" })).toBe(false);
+    // O "™" não é um índice: continua sem contar.
+    expect(mesmaObra({ ...obra, titulo: "Ensaio com Prozac™" }, { ...obra, titulo: "Ensaio com Prozac" })).toBe(true);
     const comFormula = comOTitulo({ ...obra, titulo: "" }, "titulo", [{ texto: "Jatos a " }, { formula: RAIZ }, { texto: " TeV" }]);
     expect(mesmaObra(comFormula, { ...obra, titulo: "Jatos a √s_NN = 5,02 TeV" })).toBe(true);
     expect(buscarReferencias([comSinal, comForma(obra)], "co2")).toHaveLength(2);

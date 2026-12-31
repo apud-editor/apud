@@ -23,7 +23,7 @@ import type { ItemCsl } from "../citacoes/csl-json";
 import { codigoInteiro } from "../equacoes/ler";
 import { antesDaCitationJs, type NoArxiv } from "./bibtex-antes";
 import { CAMPO_DO_APUD, deCslJson, enderecoNoArxiv, levarEmCslJson, type ArquivoTrazido, type OpcoesDeTrazer } from "./csl-json";
-import { cabeEmLetras, formulaGuardada, semSinaisDeDentro, trocarGuardadas } from "./titulo-de-fora";
+import { cabeEmLetras, ehIndiceDeLetras, formulaGuardada, semSinaisDeDentro, trocarGuardadas } from "./titulo-de-fora";
 
 // O .bib com os acentos como são (o BibLaTeX e o Zotero leem UTF-8): sem isso, a citation-js troca
 // "ã" por {\~ a} e o "º" de "Lei nº" se perde ("Lei no").
@@ -159,7 +159,7 @@ export function lerBibtex(doArquivo: string, opcoes: OpcoesDeTrazer): ArquivoTra
     };
   };
   try {
-    return trazerItens(lerComACitationJs(texto, "@biblatex/text").map(comoItem()), opcoes);
+    return trazerItens(lerComACitationJs(texto, "@biblatex/text").map(comoItem()), { ...opcoes, latexLido: true });
   } catch {
     // O arquivo inteiro não se leu: uma obra a uma, e o aviso diz qual não deu.
   }
@@ -172,7 +172,7 @@ export function lerBibtex(doArquivo: string, opcoes: OpcoesDeTrazer): ArquivoTra
     }
   });
   if (!itens.some((i) => !("erro" in i))) return { erro: "o arquivo BibTeX está estragado e não pôde ser lido" };
-  return trazerItens(itens, opcoes);
+  return trazerItens(itens, { ...opcoes, latexLido: true });
 }
 
 /** A data com o mês de um registro RIS ("DA  - 2020/03/04/"), ou nada. */
@@ -257,13 +257,17 @@ const tituloNoBibtex = (t: TrechoDoTitulo): string => {
   return marca ? marca + t.texto + VOLTA : t.texto;
 };
 const comOsTitulos = (texto: string): string =>
-  trocarGuardadas(texto, (codigo) => (cabeEmLetras(codigo) ? `\\ensuremath{${codigo}}` : `$${codigo}$`))
+  trocarGuardadas(texto, (codigo) => (cabeEmLetras(codigo) || ehIndiceDeLetras(codigo) ? `\\ensuremath{${codigo}}` : `$${codigo}$`))
     .replace(/\uE015/g, "\\textsuperscript{")
     .replace(/\uE016/g, "\\textsubscript{")
     .replace(/\uE017/g, "}");
 
-/** O arXiv no BibTeX, como o próprio arXiv o escreve: o número no "eprint". Ele sai do link ou do DOI da obra. */
+/**
+ * O arXiv no BibTeX, como o próprio arXiv o escreve: o número no "eprint". Ele sai do link ou do DOI da obra. Só na pré-impressão e no
+ * artigo de revista: noutro tipo, o "eprint" a faria voltar como uma pré-impressão, e o link já diz onde ela está.
+ */
 function eprintDe(r: Referencia): string | undefined {
+  if (r.tipo !== "pre-impressao" && !(r.tipo === "artigo" && r.publicacao?.titulo?.trim())) return undefined;
   const doLink = /^https?:\/\/(?:www\.)?arxiv\.org\/(?:abs|pdf)\/([^\s?#]+?)(?:\.pdf)?$/i.exec(r.url?.trim() ?? "")?.[1];
   return doLink ?? /^10\.48550\/arxiv\.(\S+)$/i.exec(r.doi ?? "")?.[1];
 }

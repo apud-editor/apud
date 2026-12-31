@@ -128,7 +128,7 @@ export function tituloDoMarkdown(texto: string): TrechoDoTitulo[] {
   const comoEsta: TrechoDoTitulo[] = [{ texto }];
   if (!/[$*_<\\]/.test(texto)) return comoEsta;
   const { texto: pronto, formulas } = prepararAFonte(texto, { comObras: false, proteger: (t) => t });
-  const arvore = fromMarkdown(`# ${pronto}`, { extensions: [gfm()], mdastExtensions: [gfmFromMarkdown()] });
+  const arvore = fromMarkdown(`# ${pronto.replace(/#+\s*$/, "\\$&")}`, { extensions: [gfm()], mdastExtensions: [gfmFromMarkdown()] });
   const pedacos = new LeitorDeMarkdown(arvore, [], { nome: "", apoio: [] }, formulas).umTitulo();
   // Uma fórmula que o programa não entende: o código dela não se perde.
   if (!pedacos || formulas.formulas.includes(null)) return comoEsta;
@@ -138,8 +138,9 @@ export function tituloDoMarkdown(texto: string): TrechoDoTitulo[] {
     else if (p.tipo === "texto") trechos.push({ texto: p.texto, ...(p.marcas ? { marcas: p.marcas } : {}) });
     else return comoEsta;
   }
-  const { forma } = comoTitulo(trechos);
-  return forma ? semEspacosNasPontas(forma) : comoEsta;
+  const { forma, texto: lido } = comoTitulo(trechos);
+  // Só texto: as barras que o Markdown pede antes dos sinais ("M\*A\*S\*H") não são do título.
+  return forma ? semEspacosNasPontas(forma) : /\\[!-/:-@[-`{-~]/.test(texto) ? [{ texto: lido.trim() }] : comoEsta;
 }
 
 /** Os dados do cabeçalho com a aparência do título e do subtítulo. */

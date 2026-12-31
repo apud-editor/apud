@@ -3,7 +3,7 @@
 // subscrito, e que segue o valor de quem o usa.
 
 import type { Editor } from "@tiptap/core";
-import { act, useState } from "react";
+import { act, useLayoutEffect, useState } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { DadosDoTrabalho, TrechoDoTitulo } from "../documento/modelo";
@@ -111,6 +111,32 @@ describe("o campo do título", () => {
     await act(async () => trocar([{ texto: "Outro " }, { formula: "x", legivel: "x" }]));
     expect(campo().textContent).toBe("Outro x");
     expect(vezes).toBe(1);
+  });
+
+  it("uma letra que chega antes de a tela responder à anterior não leva o cursor para o fim", async () => {
+    let titulo: readonly TrechoDoTitulo[] = [{ texto: "Um titulo longo" }];
+    let deFora: (t: readonly TrechoDoTitulo[]) => void = () => {};
+    let fez = false;
+    function Lenta() {
+      const [t, setT] = useState(titulo);
+      titulo = t;
+      deFora = setT;
+      // Entre o desenho com o "X" e o efeito do campo, chega o "Y".
+      useLayoutEffect(() => {
+        if (fez || (t[0] as { texto: string }).texto !== "Um Xtitulo longo") return;
+        fez = true;
+        editor().commands.insertContent("Y");
+      });
+      return <CampoDoTitulo id="t" rotulo="Título" trechos={t} aoMudar={setT} />;
+    }
+    await act(async () => raiz.render(<Lenta />));
+    await act(async () => void editor().chain().setTextSelection(4).insertContent("X").run());
+    expect(fez).toBe(true);
+    expect(titulo).toEqual([{ texto: "Um XYtitulo longo" }]);
+    expect(editor().state.selection.from).toBe(6);
+    // E um valor que o campo já teve, quando vem de fora (o Ctrl+Z do trabalho), vale.
+    await act(async () => deFora([{ texto: "Um Xtitulo longo" }]));
+    expect(campo().textContent).toBe("Um Xtitulo longo");
   });
 
   it("o atalho de fórmula do trabalho vale aqui, e a mudança dele não conta como escrita", async () => {

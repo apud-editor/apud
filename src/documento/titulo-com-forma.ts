@@ -56,7 +56,8 @@ export function comoTitulo(trechos: readonly Trecho[], marcas: readonly Marca[] 
       if (!formulaVazia(t.formula)) forma.push(formulaDoTitulo(t));
     } else if (ehTexto(t)) {
       const texto = numaLinha(t.texto);
-      const ficam = t.marcas?.filter((m) => marcas.includes(m)) ?? [];
+      // O sobrescrito e o subscrito juntos (um dentro do outro, num texto de fora) não existem no arquivo: fica o de cima.
+      const ficam = (t.marcas ?? []).filter((m) => marcas.includes(m) && !(m === "subscrito" && t.marcas!.includes("sobrescrito")));
       const antes = forma.at(-1);
       if (!texto) continue;
       if (antes && ehTexto(antes) && (antes.marcas ?? []).join() === ficam.join()) antes.texto += texto;

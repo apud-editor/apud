@@ -100,6 +100,10 @@ export default function CampoDoTitulo({ id, rotulo, trechos, aoMudar, marcas = M
     ...(descritoPor ? { "aria-describedby": descritoPor } : {}),
   };
   const lidos = (json: Parameters<typeof campoParaParagrafos>[0]) => comoTrechos(campoParaParagrafos(json, true)[0] ?? [], marcas);
+  // O que o campo já mandou e ainda não voltou, e o último título que chegou: o eco de uma letra, que chega depois da seguinte, não é
+  // uma mudança de fora, e não pode refazer o campo com o cursor no fim.
+  const escritos = useRef<string[]>([]);
+  const chegou = useRef<string>(undefined);
   const campo = useEditor({
     extensions: extensoesDoTitulo(convite, marcas),
     immediatelyRender: false,
@@ -116,17 +120,25 @@ export default function CampoDoTitulo({ id, rotulo, trechos, aoMudar, marcas = M
     },
     onUpdate: ({ editor, transaction }) => {
       if (transaction.getMeta(PELOS_ATALHOS)) return;
-      agora.current.aoMudar(lidos(editor.getJSON()));
+      const escrito = lidos(editor.getJSON());
+      escritos.current.push(chave(escrito, marcas));
+      agora.current.aoMudar(escrito);
     },
   });
 
   const deFora = chave(trechos, marcas);
   useEffect(() => {
-    if (!campo || campo.isDestroyed || chave(lidos(campo.getJSON()), marcas) === deFora) return;
+    if (!campo || campo.isDestroyed) return;
+    const eco = escritos.current.lastIndexOf(deFora);
+    const deAntes = chegou.current === deFora;
+    chegou.current = deFora;
+    if (eco >= 0) escritos.current.splice(0, eco + 1);
+    if (escritos.current.length && (eco >= 0 || deAntes)) return;
+    escritos.current = [];
+    if (chave(lidos(campo.getJSON()), marcas) === deFora) return;
     campo.commands.setContent(noCampo(trechos), { emitUpdate: false });
     // `trechos` e `marcas` são novos a cada desenho: quem diz se o título mudou é a chave.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [campo, deFora]);
+  });
 
   // Mudou um atributo (o idioma do resumo, o erro): uma transação vazia os refaz, sem mudar o texto.
   useEffect(() => {

@@ -122,7 +122,7 @@ export function antesDaCitationJs(texto: string, escapar: (s: string) => string)
     for (const { nome, pedacos } of e.campos) {
       if (AO_PE_DA_LETRA.has(nome)) continue;
       for (const [de, fim] of pedacos) {
-        saida += texto.slice(ate, de) + comFormulasGuardadas(texto.slice(de, fim), { letras: escapar, cifrao: "\\$" });
+        saida += texto.slice(ate, de) + comFormulasGuardadas(texto.slice(de, fim), escapar);
         ate = fim;
       }
     }

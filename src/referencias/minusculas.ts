@@ -76,7 +76,7 @@ export const tituloPedeMinusculas = (trechos: readonly TrechoDoTitulo[]): boolea
 /** `paraMinusculas` num título que pode ter fórmula (R27e-3). O título que começa por ela não tem primeira letra a pôr em maiúscula. */
 export function tituloParaMinusculas(trechos: readonly TrechoDoTitulo[], primeira?: "maiúscula" | "como estava"): TrechoDoTitulo[] {
   const texto = soOTexto(trechos);
-  const partes = (texto.trimStart().startsWith(LUGAR) ? paraMinusculas(`x ${texto}`).slice(2) : paraMinusculas(texto, primeira)).split(LUGAR);
+  const partes = (texto.trimStart().startsWith(LUGAR) ? paraMinusculas(`X ${texto}`).slice(2) : paraMinusculas(texto, primeira)).split(LUGAR);
   const inteiros = trechos.filter(naoMuda);
   return partes.flatMap((parte, i): TrechoDoTitulo[] => [...(i ? [inteiros[i - 1]] : []), ...(parte ? [{ texto: parte }] : [])]);
 }

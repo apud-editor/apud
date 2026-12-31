@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import { carregarNorma } from "../../../scripts/prova-lib";
 import { trabalhoDosTitulos } from "../../../scripts/prova-dos-titulos";
 import { documentoParaMarkdownComLista } from "../../markdown/com-lista";
-import { comOTitulo, trechosDoTitulo } from "../../documento/titulo-com-forma";
+import { comOTitulo, comoTitulo, trechosDoTitulo } from "../../documento/titulo-com-forma";
 import type { DadosDoTrabalho, TrechoDoTitulo } from "../../documento/modelo";
 import { tituloEmMarkdown } from "../../markdown/titulo";
 import { abrirArquivo, comAsSugestoes, type ArquivoAberto } from "./abrir";
@@ -46,6 +46,15 @@ describe("o título com aparência no Markdown", () => {
   it.each(["De $5 a $10 por dia", "Os $5 and $10 bills", "a * b * c", "snake_case_aqui", "1. Introdução", "# Título", "Um <título> [assim]", "C:\\pasta", "R$ 5 e R$ 10"])("um título só de texto fica como está: %s", (texto) => {
     expect(tituloDoMarkdown(texto)).toEqual([{ texto }]);
     expect(tituloEmMarkdown([{ texto }])).toBe(texto);
+  });
+
+  it.each(["M*A*S*H e a televisão", "Uso de List<T> e *y*", "5*3*2", "_x_ no meio", "a\\*b", "$x$ e $y_1$", "C #", "*x* em C #", "<b>x</b> &amp; `y`", "**A**"])("um título só de texto que o Markdown leria como marcas volta o mesmo: %s", (texto) => {
+    expect(comoTitulo(tituloDoMarkdown(tituloEmMarkdown([{ texto }])))).toEqual({ texto });
+  });
+
+  it("um índice dentro do outro entra como um só: os dois juntos não se guardam, e o trabalho não se salvaria", () => {
+    const dados = comOTitulo({ tipo: "tcc", idioma: "pt-BR", titulo: "", autores: [] } as DadosDoTrabalho, "titulo", tituloDoMarkdown("Um <sup><sub>x</sub></sup> título"));
+    expect(dados.formaDoTitulo).toEqual([{ texto: "Um " }, { texto: "x", marcas: ["sobrescrito"] }, { texto: " título" }]);
   });
 
   it("uma fórmula que o programa não entende fica escrita no título, e nada se perde", () => {

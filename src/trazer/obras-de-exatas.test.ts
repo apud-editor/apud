@@ -83,6 +83,38 @@ describe("o título do BibTeX", () => {
     expect(lidas.map((o) => o.referencia.titulo)).toEqual(["The $5 book", "Outro"]);
   });
 
+  // O cifrão sem barra, num .bib, é sempre de matemática: também nos .bib de outras áreas.
+  it.each([
+    ["Children $<$5 years", "Children <5 years"],
+    ["Adults $>$65 and p$<$0.05", "Adults >65 and p<0.05"],
+    ["n$=$5 e 1$-$2 e ($n=$25)", "n=5 e 1-2 e (n=25)"],
+    ["$ x $ and $ y $", "x and y"],
+    ["$Escherichia coli$ in water", "Escherichia coli in water"],
+    ["19$^{th}$ century", "19^{th} century"],
+    ["T$_{\\rm c}$ de k$_B$T", "T_{c} de k_{B}T"],
+    ["Prozac$^{\\textregistered}$", "Prozac®"],
+    ["$\\'e$tude", "étude"],
+    // E o que não é uma fórmula fica com os cifrões.
+    ["Trading at $5 and $10", "Trading at $5 and $10"],
+    ["$HOME and $PATH", "$HOME and $PATH"],
+    ["Cost ($) and price ($)", "Cost ($) and price ($)"],
+  ])("os cifrões de um .bib comum: %s", (noArquivo, certo) => {
+    expect(titulo(noArquivo).titulo).toBe(certo);
+  });
+  it("fora do título também: as páginas “123$-$145”", () => {
+    expect(doBib("title = {Um}, pages = {123$-$145}").referencia).toMatchObject({ paginas: "123-145" });
+  });
+
+  it.each([
+    ["Ke\\$ha and A\\$AP", "Ke$ha and A$AP"],
+    ["\\$x\\$", "$x$"],
+    ["The 1\\$-2\\$ and {\\$}5", "The 1$-2$ and $5"],
+    ["Option \\$S$_t$-\\$K", "Option $S_{t}-$K"],
+    ["The \\$$x_1$/\\$ ratio", "The $x₁/$ ratio"],
+  ])("o cifrão com barra é um cifrão, e não se lê de novo: %s", (noArquivo, certo) => {
+    expect(titulo(noArquivo).titulo).toBe(certo);
+  });
+
   it("os sinais que só o programa põe não entram de fora", () => {
     const { legivel } = titulo("A\u{e007b}\u{e007d}B \ue0120041\ue014 C");
     expect(legivel).toBe("AB 0041 C");
@@ -153,6 +185,13 @@ describe("o RIS, o CSL-JSON e a busca pelo DOI", () => {
     expect(tituloDe(doDoi("A </sub> b <sub>c"))).toBe("A b c");
   });
 
+  it("fora do BibTeX, um cifrão sem comando nem índice é só um cifrão", () => {
+    for (const title of ["Ke$ha and A$AP", "Regex ^a$ and ^b$", "$x$ marks", "$5M to $10M"]) {
+      expect(obras(lerCslJson(JSON.stringify([{ id: "a", type: "book", title }]), OPCOES))[0].referencia.titulo).toBe(title);
+      expect(obras(lerRis(`TY  - BOOK\nTI  - ${title}\nER  - \n`, OPCOES))[0].referencia.titulo).toBe(title);
+    }
+  });
+
   it("o CSL-JSON e o RIS do Zotero", () => {
     const [csl] = obras(lerCslJson(JSON.stringify([{ id: "a", type: "article-journal", title: "CO<sub>2</sub> at $\\sqrt{s}$: <i>E. coli</i>" }]), OPCOES));
     expect(tituloDe(csl.referencia)).toBe("CO_{2} at $\\sqrt{s}$");
@@ -188,6 +227,17 @@ describe("levar e trazer de volta", () => {
     expect(bib).toContain("\\$5 and \\$10");
     expect(bib).not.toMatch(/[\ue000-\uf8ff]/);
     expect(obras(lerBibtex(bib, OPCOES)).map((o) => semId(o.referencia))).toEqual(OBRAS.map(semId));
+  });
+
+  it("BibTeX: a obra que só tem o link do arXiv não muda de tipo, e o índice de letras não vira outro", () => {
+    const url = "https://arxiv.org/abs/2001.00001";
+    const outras: Referencia[] = [
+      base("a2020", { url }, "Um artigo sem revista"),
+      base("b2020", { tipo: "site", url }, "Um site"),
+      base("c2020", { tipo: "generica", doi: "10.48550/arxiv.2001.00001" }, "Outra coisa"),
+      base("d2020", { publicacao: { titulo: "Revista" }, url }, "O $_B$ e o T~c~ do $E$"),
+    ];
+    expect(obras(lerBibtex(textoEmBibtex(outras), OPCOES)).map((o) => semId(o.referencia))).toEqual(outras.map(semId));
   });
 
   it("CSL-JSON: <sub> e <sup>, a fórmula em texto legível, e a obra inteira na cópia do programa", () => {

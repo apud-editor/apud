@@ -337,6 +337,8 @@ export interface OpcoesDeTrazer {
   /** Os códigos que já existem (no trabalho ou na biblioteca), para o código novo não repetir. */
   existentes: Iterable<string>;
   sorteio?: () => number;
+  /** As fórmulas em LaTeX já foram lidas (R27e-3: no BibTeX, antes da citation-js): um cifrão que ficou é um cifrão. */
+  latexLido?: true;
 }
 
 /** Um item do CSL-JSON no Apud, ou o motivo de não dar. */
@@ -350,7 +352,7 @@ export function deCslJson(item: unknown, opcoes: OpcoesDeTrazer): ObraTrazida | 
   const copia = objeto(bruta) ? conferirReferencia({ ...bruta, id }) : null;
   if (copia && comoComparar(paraFora(copia)) === comoComparar(item)) return { referencia: copia, perdas: [] };
 
-  const convertida = converter(item, id);
+  const convertida = converter(item, id, opcoes.latexLido);
   if ("erro" in convertida) return convertida;
   const { referencia, perdas } = convertida;
   const final = copia ? { ...referencia, ...soDoApud(copia), papeis: { ...referencia.papeis, ...soDoApud(copia).papeis } } : referencia;
@@ -360,7 +362,7 @@ export function deCslJson(item: unknown, opcoes: OpcoesDeTrazer): ObraTrazida | 
   return { referencia: conferida, perdas };
 }
 
-function converter(item: Record<string, unknown>, id: string): { referencia: Referencia; perdas: string[] } | { erro: string } {
+function converter(item: Record<string, unknown>, id: string, latexLido?: true): { referencia: Referencia; perdas: string[] } | { erro: string } {
   const perdas: string[] = [];
   const usados = new Set<string>(NUNCA_SEM_FORMA);
   const pegar = (campo: string): unknown => {
@@ -405,7 +407,7 @@ function converter(item: Record<string, unknown>, id: string): { referencia: Ref
   // Um título com a aparência dele (R27e-3); sem nenhuma, o texto de sempre. Vazio: não veio.
   const umTitulo = (campo: string, comSubtitulo: boolean): Partial<ComTitulo> => {
     const inteiro = texto(campo) ?? "";
-    const { trechos, naoLidas } = tituloDeFora(typeof item[campo] === "string" ? (item[campo] as string) : "");
+    const { trechos, naoLidas } = tituloDeFora(typeof item[campo] === "string" ? (item[campo] as string) : "", latexLido);
     for (const codigo of naoLidas) perdas.push(`não deu para ler uma fórmula do título, e ela entrou como o código: ${codigo}`);
     const lido = comoTitulo(trechos, MARCAS_DO_TITULO_DA_OBRA);
     const { texto: escrito, forma } = comoTitulo(comUmEspaco(lido.forma ?? [{ texto: lido.texto }]), MARCAS_DO_TITULO_DA_OBRA);
