@@ -232,7 +232,8 @@
     outline: 1px solid Highlight !important;
   }
   .texto .tabela :is(.selectedCell, .celula-em-destaque),
-  .texto .figura-parte.selecionada {
+  .texto .figura-parte.selecionada,
+  .pp-pagina[aria-checked="true"] {
     outline: 2px solid Highlight !important;
     outline-offset: -2px !important;
   }

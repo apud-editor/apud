@@ -61,13 +61,12 @@ export function tamanhoParaImpressao(largura: number, altura: number): { largura
 /** Só imagens que perdem pouco ao serem refeitas: GIF (pode ser animado) e SVG (é desenho, não tem pixels) ficam como estão. */
 export const PODE_REDUZIR: readonly FormatoDeImagem[] = ["png", "jpeg", "webp"];
 
-/** Os formatos que a figura aceita: o PDF é só da ficha catalográfica (o editor mostra a figura com <img>). */
-export const FORMATOS_DA_FIGURA: readonly FormatoDeImagem[] = FORMATOS_DE_IMAGEM.filter((f) => f !== "pdf");
+/** Os formatos que a logo aceita: o PDF é das figuras, da ficha catalográfica e das folhas prontas (a logo se mostra com <img>). */
+export const TIPOS_ACEITOS = FORMATOS_DE_IMAGEM.filter((f) => f !== "pdf").map((f) => tipoDoFormato(f)).join(",");
 
-export const TIPOS_ACEITOS = FORMATOS_DA_FIGURA.map((f) => tipoDoFormato(f)).join(",");
-
-/** O que a janela de arquivo da ficha catalográfica mostra: as imagens da figura e o PDF. */
-export const TIPOS_DA_FICHA = `${TIPOS_ACEITOS},application/pdf`;
+/** O que a janela de arquivo da figura (R27e-2) e a da ficha catalográfica mostram: as imagens e o PDF. */
+export const TIPOS_DA_FIGURA = `${TIPOS_ACEITOS},application/pdf`;
+export const TIPOS_DA_FICHA = TIPOS_DA_FIGURA;
 
 // ---------------------------------------------------------------------------
 // Código e base64
@@ -75,19 +74,30 @@ export const TIPOS_DA_FICHA = `${TIPOS_ACEITOS},application/pdf`;
 // O base64 mora com o deBase64 (conversor/elementos.ts): o worker do Word também o usa (6b-1c).
 export { paraBase64 };
 
-/** O código da imagem: os 16 primeiros dígitos do SHA-256 do conteúdo (a mesma imagem, o mesmo código). */
-export async function codigoDaImagem(bytes: Uint8Array): Promise<string> {
-  const resumo = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes as BufferSource));
+/**
+ * O código da imagem: os 16 primeiros dígitos do SHA-256 do conteúdo (a mesma imagem, o mesmo código). A página de um PDF entra
+ * na conta, menos a primeira: duas figuras com páginas diferentes do mesmo arquivo são duas imagens (R27e-2).
+ */
+export async function codigoDaImagem(bytes: Uint8Array, pagina = 1): Promise<string> {
+  let conta = bytes;
+  if (pagina > 1) {
+    const daPagina = new TextEncoder().encode(`#page=${pagina}`);
+    conta = new Uint8Array(bytes.length + daPagina.length);
+    conta.set(bytes);
+    conta.set(daPagina, bytes.length);
+  }
+  const resumo = new Uint8Array(await crypto.subtle.digest("SHA-256", conta as BufferSource));
   return Array.from(resumo, (b) => b.toString(16).padStart(2, "0"))
     .join("")
     .slice(0, 16);
 }
 
-/** Monta a imagem do .apud a partir dos bytes já prontos. */
-export async function imagemDosBytes(bytes: Uint8Array, formato: FormatoDeImagem, nome: string, tamanho?: { largura: number; altura: number }): Promise<Imagem> {
+/** Monta a imagem do .apud a partir dos bytes já prontos. `pagina`: a de um PDF, quando não é a primeira. */
+export async function imagemDosBytes(bytes: Uint8Array, formato: FormatoDeImagem, nome: string, tamanho?: { largura: number; altura: number }, pagina = 1): Promise<Imagem> {
   return {
-    id: await codigoDaImagem(bytes),
+    id: await codigoDaImagem(bytes, pagina),
     formato,
+    ...(pagina > 1 ? { pagina } : {}),
     dados: paraBase64(bytes),
     ...(tamanho ? { largura: tamanho.largura, altura: tamanho.altura } : {}),
     nome,
@@ -104,9 +114,9 @@ export class ImagemRecusada extends Error {}
  * for maior que a folha pode mostrar, reduz ao tamanho de impressão. Lança
  * ImagemRecusada com uma frase pronta para mostrar, se não der.
  */
-export async function lerImagemDoArquivo(arquivo: File): Promise<Imagem> {
+export async function lerImagemDoArquivo(arquivo: File, aceitaPdf = false): Promise<Imagem> {
   const formato = formatoDaImagem(arquivo.type, arquivo.name);
-  if (!formato) throw new ImagemRecusada("Esse arquivo não é uma imagem que o programa aceite. Use PNG, JPEG, GIF, WebP ou SVG.");
+  if (!formato) throw new ImagemRecusada(`Esse arquivo não é uma imagem que o programa aceite. Use ${aceitaPdf ? "PNG, JPEG, GIF, WebP, SVG ou PDF" : "PNG, JPEG, GIF, WebP ou SVG"}.`);
   const bytes = new Uint8Array(await arquivo.arrayBuffer());
   const tamanho = await medir(bytes, formato).catch(() => null);
   if (!tamanho && formato !== "svg") throw new ImagemRecusada("Não consegui abrir essa imagem. Ela pode estar estragada.");

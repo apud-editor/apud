@@ -605,7 +605,8 @@
 .pb-folha,
 .ab-logo-miniatura,
 .ab-ficha-miniatura,
-.em-logo-pdf {
+.em-logo-pdf,
+.pp-folha {
   color-scheme: light;
 
   /* As cores do sistema de design (seção 2 da ficha, o kit "tinta e mel" da etapa 10) e as sombras (seção 3). */

@@ -4,5 +4,6 @@ Gráficos nossos, com dados fictícios, que saem de um programa de cálculo em P
 
 - `estados.pdf`, `energia.pdf`, `teia.pdf` e `ajuste.pdf`: uma página cada um, com o texto em letras de verdade.
 - `energia.svg` e `teia.svg`: os mesmos desenhos em SVG.
+- `quatro-paginas.pdf`: os quatro num arquivo só. A página 2 está virada, a 3, recortada, e a 4 tem um link; o arquivo leva um comando e um anexo, que não podem passar para o trabalho.
 
 Quem os usa: `scripts/prova-de-tabelas.ts`, os testes da figura em PDF e a prova no Windows.

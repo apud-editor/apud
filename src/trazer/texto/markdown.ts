@@ -29,7 +29,7 @@ import { fromMarkdown } from "mdast-util-from-markdown";
 import { gfmFromMarkdown } from "mdast-util-gfm";
 import { gfm } from "micromark-extension-gfm";
 import { linguagemDeFora } from "../../codigo/linguagens";
-import { formatoDaImagem } from "../../editor/imagens";
+import { parecePdf } from "../../pdf/leitor";
 import { acharNoApoio, caminhoDoEndereco, nomeDoCaminho, pastaDoCaminho, type ArquivoDeApoio } from "./apoio";
 import { lerArquivoDeFora } from "../arquivo";
 import { lerOCabecalho, separarOCabecalho } from "./cabecalho";
@@ -159,7 +159,7 @@ async function lerAsObras(contexto: ContextoDoMarkdown, nomes: string[], avisos:
 // ---------------------------------------------------------------------------
 // As imagens
 
-const FORMATOS_DE_FORA: ImagemDeFora["formato"][] = ["png", "jpeg", "gif", "webp", "svg"];
+const FORMATOS_DE_FORA: ImagemDeFora["formato"][] = ["png", "jpeg", "gif", "webp", "svg", "pdf"];
 
 /** O formato pelo começo do arquivo (o nome pode mentir); nulo se não for um que o Apud abre. */
 function formatoDosBytes(bytes: Uint8Array): ImagemDeFora["formato"] | null {
@@ -168,6 +168,7 @@ function formatoDosBytes(bytes: Uint8Array): ImagemDeFora["formato"] | null {
   if (comeca(0xff, 0xd8, 0xff)) return "jpeg";
   if (comeca(0x47, 0x49, 0x46, 0x38)) return "gif";
   if (comeca(0x52, 0x49, 0x46, 0x46) && bytes[8] === 0x57 && bytes[9] === 0x45 && bytes[10] === 0x42 && bytes[11] === 0x50) return "webp";
+  if (parecePdf(bytes)) return "pdf";
   if (/<svg[\s>]/i.test(new TextDecoder().decode(bytes.subarray(0, 1024)))) return "svg";
   return null;
 }
@@ -345,18 +346,23 @@ class LeitorDeMarkdown {
       grupo = [];
       if (textoCorrido(conteudo) || conteudo.some((p) => p.tipo === "nota" || p.tipo === "citacao" || p.tipo === "formula")) saida.push({ tipo: "paragrafo", conteudo });
     };
-    for (const c of n.children) {
+    for (const [i, c] of n.children.entries()) {
       const imagem = c.type === "link" && c.children.length === 1 && (c.children[0].type === "image" || c.children[0].type === "imageReference") ? c.children[0] : c;
       if (imagem.type === "image" || imagem.type === "imageReference") {
         despejar();
         const url = imagem.type === "image" ? imagem.url : (this.definicoes.get(imagem.identifier) ?? "");
-        saida.push(await this.figura(url, imagem.alt ?? ""));
+        // A página de um PDF, como o Pandoc a escreve (e o "Para o Pandoc" do programa também): `![](grafico.pdf){page=2}` (R27e-2).
+        const seguinte = n.children[i + 1];
+        const atributos = seguinte?.type === "text" ? /^\{[^{}\n]*\bpage="?(\d+)"?[^{}\n]*\}/.exec(seguinte.value) : null;
+        if (atributos && seguinte?.type === "text") seguinte.value = seguinte.value.slice(atributos[0].length);
+        saida.push(await this.figura(url, imagem.alt ?? "", atributos ? Number(atributos[1]) : undefined));
       } else grupo.push(c);
     }
     despejar();
   }
 
-  private async figura(doEndereco: string, comMarcas: string): Promise<BlocoDeFora> {
+  /** `pagina`: a de um PDF, dita pelo atributo do Pandoc (`{page=2}`). */
+  private async figura(doEndereco: string, comMarcas: string, pagina?: number): Promise<BlocoDeFora> {
     const url = this.formulas.devolver(doEndereco);
     const alt = this.formulas.devolver(comMarcas);
     const titulo = altSignificativo(alt, url) ? this.comAsPecas(comMarcas.replace(/\s+/g, " ").trim(), (texto) => ({ tipo: "texto", texto })) : undefined;
@@ -379,10 +385,10 @@ class LeitorDeMarkdown {
     }
     const formato = formatoDosBytes(bytes);
     if (!formato) {
-      const doNome = formatoDaImagem("", arquivo.caminho);
-      return comTitulo({ tipo: "figura", descricao: `${caminho} (${doNome === "pdf" ? "um PDF, que a figura não aceita" : "formato que o programa não abre"})` });
+      return comTitulo({ tipo: "figura", descricao: `${caminho} (formato que o programa não abre)` });
     }
-    return comTitulo({ tipo: "figura", imagem: { bytes, formato, nome: nomeDoCaminho(arquivo.caminho) }, descricao: caminho });
+    const qual = formato === "pdf" ? (pagina ?? (Number(/#page=(\d+)$/i.exec(url)?.[1]) || 1)) : 1;
+    return comTitulo({ tipo: "figura", imagem: { bytes, formato, nome: nomeDoCaminho(arquivo.caminho), ...(qual > 1 ? { pagina: qual } : {}) }, descricao: caminho });
   }
 
   private async citacaoLonga(n: Blockquote, saida: BlocoDeFora[]) {

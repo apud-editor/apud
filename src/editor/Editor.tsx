@@ -64,7 +64,9 @@ import { AvisoDoColarNoCampo } from "./CampoDeParagrafos";
 import JanelaDoCronograma from "./JanelaDoCronograma";
 import { ControleDaNota, inserirNota, notaNaTransacao, trocarNota } from "./notas";
 import { ELEMENTO_DA_NOTA } from "../modelos/excecoes";
-import { ImagensNoEditor, ImagemRecusada, TIPOS_ACEITOS, lerImagemDoArquivo } from "./imagens";
+import { lerFiguraDoArquivo, type PdfParaEscolher } from "./figura-em-pdf";
+import { ImagensNoEditor, ImagemRecusada, TIPOS_DA_FIGURA } from "./imagens";
+import JanelaDaPaginaDoPdf from "./JanelaDaPaginaDoPdf";
 import { inserirCronograma, ilustracaoComOId, inserirFigura, inserirFigurasNoPonto, inserirQuadro, inserirTabela, mudarIlustracao } from "./ilustracoes";
 import { seguirOBloco, seguirOTrecho } from "./lugar-que-segue";
 import type { ControlesDosNos } from "./nos";
@@ -882,6 +884,18 @@ export default function Editor({
     return { ler: () => lugar.ler() ?? (onde.tipo === "parte" ? null : ilustracaoComOId(editor.state.doc, id)), parar: lugar.parar };
   };
 
+  // O PDF de várias páginas (R27e-2): a janela pergunta qual entra, de um arquivo em um.
+  const [paginaDoPdf, setPaginaDoPdf] = useState<{ pdf: PdfParaEscolher; responder: (pagina: number | null) => void } | null>(null);
+  const escolherPagina = (pdf: PdfParaEscolher) => {
+    setPreparandoImagem(false);
+    return new Promise<number | null>((responder) => setPaginaDoPdf({ pdf, responder }));
+  };
+  const paginaEscolhida = (pagina: number | null) => {
+    setPreparandoImagem(true);
+    paginaDoPdf?.responder(pagina);
+    setPaginaDoPdf(null);
+  };
+
   /** Lê os arquivos de imagem e os põe no lugar. O que não entrou vira um aviso, e o resto entra. */
   const porImagens = async (arquivos: File[], onde: LugarDaImagem, lugar: ReturnType<typeof seguirOLugar>) => {
     if (!editor) return;
@@ -892,7 +906,8 @@ export default function Editor({
       const lidas: Imagem[] = [];
       for (const arquivo of arquivos)
         try {
-          lidas.push(await lerImagemDoArquivo(arquivo));
+          const lida = await lerFiguraDoArquivo(arquivo, { escolherPagina });
+          if (lida) lidas.push(lida);
         } catch (e) {
           problema ??= e instanceof ImagemRecusada ? e.message : "Não consegui colocar essa imagem. Tente outro arquivo.";
         }
@@ -935,7 +950,7 @@ export default function Editor({
     if (!editor) return;
     const campo = document.createElement("input");
     campo.type = "file";
-    campo.accept = TIPOS_ACEITOS;
+    campo.accept = TIPOS_DA_FIGURA;
     campo.multiple = onde.tipo === "acrescentar";
     const lugar = seguirOLugar(onde);
     campo.oncancel = () => lugar?.parar();
@@ -1315,6 +1330,7 @@ export default function Editor({
       <JanelinhaDaReferenciaNaLista controle={referenciaNaLista} listas={listas} editor={editor} />
       <AvisoDeCitacao controle={reconhecimento} />
       {podeCitar && <DicaDaCitacaoAberta controle={aberta} />}
+      {paginaDoPdf && <JanelaDaPaginaDoPdf pdf={paginaDoPdf.pdf} aoEscolher={paginaEscolhida} aoFechar={() => paginaEscolhida(null)} />}
       {cronograma !== null && (
         <JanelaDoCronograma
           key={`cronograma-${cronograma}`}

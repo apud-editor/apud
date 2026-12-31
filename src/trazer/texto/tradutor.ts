@@ -114,7 +114,7 @@ export interface OpcoesDoTradutor {
 }
 
 const prepararComoVeio = (i: ImagemDeFora) =>
-  imagemDosBytes(i.bytes, i.formato, i.nome ?? "imagem", i.largura && i.altura ? { largura: i.largura, altura: i.altura } : undefined);
+  imagemDosBytes(i.bytes, i.formato, i.nome ?? "imagem", i.largura && i.altura ? { largura: i.largura, altura: i.altura } : undefined, i.pagina);
 
 /** Quantas coisas a conferência tem para mostrar além dos números (o colar só avisa quando há). */
 export const quantosAvisos = (c: Conferencia) => c.simples.reduce((n, l) => n + l.ocorrencias.length, 0) + c.naoVeio.reduce((n, l) => n + l.ocorrencias.length, 0);

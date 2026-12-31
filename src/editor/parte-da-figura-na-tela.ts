@@ -8,7 +8,8 @@ import { NodeSelection } from "@tiptap/pm/state";
 import { NO_DA_PARTE_DA_FIGURA } from "../documento/tiptap";
 import { codigoNaCopia, idNaCopia } from "./copia-do-apud";
 import { deslizar, esconderAteOPouso, levantarCopia, medirAntes, type Copia } from "./copia-do-arrasto";
-import { enderecoDaImagem, type ImagensNoEditor } from "./imagens";
+import { imagemNaTela, NAO_SE_DESENHA } from "./figura-na-tela";
+import type { ImagensNoEditor } from "./imagens";
 import { moverParte, partesDaFigura } from "./partes-da-figura";
 
 /** Quanto o mouse precisa andar (em px) para um clique virar arrastar. */
@@ -152,18 +153,22 @@ export const parteDaFigura = (imagens: ImagensNoEditor) =>
         dom.append(quadro, legenda);
 
         let desenhada: string | null = null;
+        let soltarImagem = () => {};
         const desenhar = () => {
           const id = String(atual.attrs.imagem ?? "");
           const imagem = imagens.buscar(id);
           const chave = `${id}|${imagem ? "sim" : "nao"}`;
           if (chave === desenhada) return;
           desenhada = chave;
+          soltarImagem();
           quadro.replaceChildren();
           quadro.className = `figura-imagem${imagem ? "" : " sem-imagem"}`;
           if (imagem) {
-            const el = document.createElement("img");
-            el.src = enderecoDaImagem(imagem);
-            el.alt = imagem.nome ?? "Imagem da figura";
+            const { el, soltar } = imagemNaTela(imagem, () => {
+              quadro.className = "figura-imagem sem-imagem";
+              quadro.textContent = `${NAO_SE_DESENHA} Clique aqui e use “Trocar…” para escolher outro arquivo.`;
+            });
+            soltarImagem = soltar;
             el.draggable = false;
             quadro.append(el);
           } else quadro.textContent = "Atenção: esta imagem não está no arquivo. Clique aqui e use “Trocar…” para escolher de novo.";
@@ -192,7 +197,10 @@ export const parteDaFigura = (imagens: ImagensNoEditor) =>
           deselectNode: () => dom.classList.remove("selecionada"),
           ignoreMutation: (m) => !legenda.contains(m.target),
           stopEvent: (ev) => !passaPorCima(ev) && quadro.contains(ev.target as globalThis.Node),
-          destroy: () => imagens.removeEventListener("mudou", aoMudarImagens),
+          destroy: () => {
+            soltarImagem();
+            imagens.removeEventListener("mudou", aoMudarImagens);
+          },
         };
       };
     },

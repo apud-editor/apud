@@ -27,7 +27,7 @@ import { closeHistory } from "@tiptap/pm/history";
 import { NodeSelection, Plugin, PluginKey, Selection, TextSelection, type EditorState, type Transaction } from "@tiptap/pm/state";
 import type { Bloco, Imagem, Referencia } from "../documento/modelo";
 import { aplicarSugestoes, reconhecer, type ContextoDoReconhecimento, type SugestaoDaConferencia } from "../trazer/texto/reconhecer";
-import { editorDosBlocos } from "../documento/tiptap";
+import { editorDosBlocos, NO_DA_FIGURA } from "../documento/tiptap";
 import { ehDePlanilha, lerHtml } from "../trazer/texto/html";
 import { traduzir, type TextoTrazido } from "../trazer/texto/tradutor";
 import { formatoPelosBytes, type ImagemDeFora } from "../trazer/texto/forma";
@@ -48,7 +48,8 @@ import { parteSelecionada } from "./partes-da-figura";
 import { acertarACopia, colarACopia } from "./pedacos-da-copia";
 import { seguirOTrecho } from "./lugar-que-segue";
 import { limitarAoCampo } from "./limitar-ao-campo";
-import { lerImagemDoArquivo, tipoDoFormato, type ImagensNoEditor } from "./imagens";
+import { lerFiguraDoArquivo } from "./figura-em-pdf";
+import { tipoDoFormato, type ImagensNoEditor } from "./imagens";
 
 export type JeitoDeColar = "apud" | "planilha" | "texto" | "estrutura";
 
@@ -66,11 +67,11 @@ export function jeitoDeColar(o: { html: string; texto: string; soTexto: boolean;
 /**
  * A imagem colada, pronta para o trabalho: a foto grande é reduzida ao tamanho de impressão, como ao
  * inserir uma figura (imagens.ts). Se o navegador não conseguir abri-la (estragada), nulo: a figura vai
- * para "não veio".
+ * para "não veio". O PDF de um Markdown entra na página que ele diz, ou na primeira.
  */
 export function prepararImagemColada(i: ImagemDeFora): Promise<Imagem | null> {
   const nome = i.nome ?? `imagem.${i.formato}`;
-  return lerImagemDoArquivo(new File([i.bytes as BlobPart], nome, { type: tipoDoFormato(i.formato) })).catch(() => null);
+  return lerFiguraDoArquivo(new File([i.bytes as BlobPart], nome, { type: tipoDoFormato(i.formato) }), { pagina: i.pagina }).catch(() => null);
 }
 
 /**
@@ -784,6 +785,16 @@ export function colarDoApud(opcoes: OpcoesDoColar = {}) {
               const html = event.clipboardData?.getData("text/html") ?? "";
               const texto = event.clipboardData?.getData("text/plain") ?? "";
               const doVsCode = event.clipboardData?.getData(DADOS_DO_VS_CODE) ?? "";
+              // Um arquivo de imagem copiado no Explorador (um gráfico em PDF, R27e-2) ou um recorte da tela: na figura em que
+              // o cursor está, como ao soltar em cima dela, ou numa figura nova. Quando o texto vem junto (o Word, uma página), vale ele.
+              const arquivos = Array.from(event.clipboardData.files ?? []);
+              const receber = arquivos.length && !html.trim() && !texto.trim() ? opcoes.soltarImagens?.() : null;
+              if (receber) {
+                const { $from, from } = view.state.selection;
+                const figura = Array.from({ length: $from.depth }, (_, k) => k + 1).find((nivel) => $from.node(nivel).type.name === NO_DA_FIGURA);
+                receber(arquivos, figura ? { figura: $from.before(figura) } : { ponto: from });
+                return true;
+              }
               if (colarNoEditor(editor, { html, texto, soTexto, doVsCode }, { lerHtml: lerHtmlCopiado, ...opcoes }).tratado) return true;
               // O que veio do próprio programa: o colar do editor, menos onde ele estragaria o lugar.
               const tr = colarACopia(view.state, slice, soUmaLinha(view.state), opcoes.idioma?.());
