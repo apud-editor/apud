@@ -627,14 +627,14 @@ describe("o que o programa inteiro sabe do enunciado", () => {
     expect(de(blocosDe("teo:Banach( um dois três )"))).toBe(4);
   });
 
-  it("o marcador da lista é o da página dentro do enunciado e na lista que tem um só dela; nas outras, o de sempre", () => {
+  it("o marcador de toda lista é o da página, dentro e fora do enunciado (R27f)", () => {
     const e = abrir("teo( a L ) L");
     const modelo = normaDosTeoremas().modelo;
     const titulos = { modelo, ouvir: () => () => {} } as unknown as TitulosDoTrabalho;
     const [plugin] = marcadorDaListaNoTexto(titulos).config.addProseMirrorPlugins!.call({} as never);
     const estado = EditorState.create({ doc: e.state.doc, plugins: [plugin] });
     const marcas = (plugin.props.decorations as (s: EditorState) => DecorationSet).call(plugin, estado).find();
-    expect(marcas.map((m) => (m as unknown as { type: { attrs: Record<string, string> } }).type.attrs["data-marcador"])).toEqual(["a) ", "b) "]);
+    expect(marcas.map((m) => (m as unknown as { type: { attrs: Record<string, string> } }).type.attrs["data-marcador"])).toEqual(["a) ", "b) ", "a) ", "b) "]);
   });
 });
 

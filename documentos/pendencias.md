@@ -400,7 +400,6 @@ A etapa 7 não mudou código: entregou a lista dos problemas, com a prioridade. 
   - **o que se copia do Word com equação** foi escrito à mão no formato dele (`testes/colar/word-equacoes.html`). Um exemplo de verdade entra no lugar, como os da pendência 1 do item 16;
   - **o LibreOffice estraga a equação de um .docx** ao abrir, também a de outros programas: troca o sinal que fecha e junta as linhas de uma conta. Quem usa o LibreOffice deve receber o PDF.
 - **A R27c deixou:**
-  - **o marcador das listas na tela** é o da página só dentro de um enunciado ou numa lista com um marcador só dela (`src/editor/marcador-da-lista.ts`). Nas outras, a tela mostra o de sempre, mesmo que o modelo peça outro. Mostrar o do modelo em todas é uma mudança na tela de todo trabalho: pede o aval do Francisco;
   - **duas listas encostadas dentro do mesmo enunciado** voltam do .docx como uma só (achado da revisão; não se sabe se já era assim fora dele);
   - **Backspace ou Delete ao lado de uma tabela** deu "Position NaN" no `prosemirror-tables`, só no jsdom (o navegador de mentira dos testes) e sem passar pelo código da R27c. Falta ver num Chrome;
   - **`scripts/medir-areas-de-clique.mjs`** não acha mais "Sobre o Apud" na tela de Trabalhos: a linha do roteiro precisa do nome de hoje;
