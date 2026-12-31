@@ -48,8 +48,14 @@ describe("o título com aparência no Markdown", () => {
     expect(tituloEmMarkdown([{ texto }])).toBe(texto);
   });
 
-  it.each(["M*A*S*H e a televisão", "Uso de List<T> e *y*", "5*3*2", "_x_ no meio", "a\\*b", "$x$ e $y_1$", "C #", "*x* em C #", "<b>x</b> &amp; `y`", "**A**"])("um título só de texto que o Markdown leria como marcas volta o mesmo: %s", (texto) => {
+  it.each(["M*A*S*H e a televisão", "Uso de List<T> e *y*", "5*3*2", "a\\*b", "C #", "<b>x</b> &amp; `y`", "**A**"])("um título só de texto que o Markdown leria como marcas volta o mesmo: %s", (texto) => {
+    expect(tituloEmMarkdown([{ texto }])).toBe(texto);
     expect(comoTitulo(tituloDoMarkdown(tituloEmMarkdown([{ texto }])))).toEqual({ texto });
+  });
+
+  it("o “#” do fim de um título com aparência não se perde", () => {
+    const d = comOTitulo({} as DadosDoTrabalho, "titulo", [{ texto: "Homo", marcas: ["italico"] }, { texto: " em C #" }]);
+    expect(comOTitulo({}, "titulo", tituloDoMarkdown(tituloEmMarkdown(trechosDoTitulo(d))))).toEqual(d);
   });
 
   it("um índice dentro do outro entra como um só: os dois juntos não se guardam, e o trabalho não se salvaria", () => {

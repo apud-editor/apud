@@ -429,6 +429,7 @@ A etapa 7 não mudou código: entregou a lista dos problemas, com a prioridade. 
   - **o itálico no título de uma obra** (um nome de espécie, na Biologia): o arquivo já o aceita, e falta o campo, a lista de referências e a importação (`MARCAS_DO_TITULO_DA_OBRA`, `src/documento/titulo-com-forma.ts`);
   - **um campo próprio para o número do arXiv e a busca por ele,** que não entraram por decisão do prompt;
   - **o .bib do Google Acadêmico** põe "arXiv preprint arXiv:1706.03762" no lugar da revista: a obra entra como artigo, com esse nome de revista, e ganha o link. Podia entrar como pré-impressão;
+  - **um título com asteriscos escritos pela pessoa** ("*cuidado*") volta de um Markdown em itálico. A saída não mudou, para os trabalhos de antes saírem iguais;
   - **a referência mudada à mão** começa do texto legível, e a fórmula do título perde o desenho;
   - **num estilo que põe os títulos em maiúsculas,** uma letra grega escrita como letra (e não como fórmula) também vira maiúscula. É de antes.
 - **A prova do pop-up "Anotar lendo" no Windows falhou uma vez** (na R27b, em 30/12/2026) e passou na segunda, com o mesmo programa: em 1 de 6, ao soltar a pastilha, um quadro da tela saiu sem ela. É de antes da R27b. A causa provável, não provada: em `src-tauri/src/recorte.rs` (`andar`), o lugar e o recorte da janela são dois pedidos separados ao Windows. Se falhar de novo, anote aqui quando e como.

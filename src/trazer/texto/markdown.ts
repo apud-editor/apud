@@ -120,13 +120,23 @@ export function pedacosDoMarkdown(texto: string, comLiterais = false): PedacoDeF
   return new LeitorDeMarkdown(arvore, [], { nome: "", apoio: [], anotacoes: true }, formulas).umParagrafo();
 }
 
+/** Uma marca que não é de um título: "List<T>". O programa escreve o sinal com a barra. */
+const OUTRA_MARCA = /(?<!\\)<(?!\/?su[bp]>)\/?[a-z][a-z0-9-]*[\s/>]/i;
+/** Um asterisco no meio de uma palavra, dos dois lados. */
+const NO_MEIO = /(?<=[\p{L}\p{N}])\*(?=[\p{L}\p{N}])/gu;
+/**
+ * O programa escreve um título só de texto como ele é, sem barra nenhuma, e tem de o ler de volta igual: "Uso de List<T>" não tem
+ * marcas, e os asteriscos de "M*A*S*H" e "5*3*2" não são de itálico.
+ */
+const temMarcasDeTitulo = (texto: string): boolean => !OUTRA_MARCA.test(texto) && /[$_<\\]|\*/.test(texto.replace(NO_MEIO, ""));
+
 /**
  * O título de um cabeçalho (`title:`), que é um texto em Markdown (R27e-3): a fórmula entre cifrões, o itálico e os índices. Sem
  * nada disso, e também se ele tem o que um título não aceita, é o texto como está escrito.
  */
 export function tituloDoMarkdown(texto: string): TrechoDoTitulo[] {
   const comoEsta: TrechoDoTitulo[] = [{ texto }];
-  if (!/[$*_<\\]/.test(texto)) return comoEsta;
+  if (!/[$*_<\\]/.test(texto) || !temMarcasDeTitulo(texto)) return comoEsta;
   const { texto: pronto, formulas } = prepararAFonte(texto, { comObras: false, proteger: (t) => t });
   const arvore = fromMarkdown(`# ${pronto.replace(/#+\s*$/, "\\$&")}`, { extensions: [gfm()], mdastExtensions: [gfmFromMarkdown()] });
   const pedacos = new LeitorDeMarkdown(arvore, [], { nome: "", apoio: [] }, formulas).umTitulo();
@@ -138,9 +148,8 @@ export function tituloDoMarkdown(texto: string): TrechoDoTitulo[] {
     else if (p.tipo === "texto") trechos.push({ texto: p.texto, ...(p.marcas ? { marcas: p.marcas } : {}) });
     else return comoEsta;
   }
-  const { forma, texto: lido } = comoTitulo(trechos);
-  // Só texto: as barras que o Markdown pede antes dos sinais ("M\*A\*S\*H") não são do título.
-  return forma ? semEspacosNasPontas(forma) : /\\[!-/:-@[-`{-~]/.test(texto) ? [{ texto: lido.trim() }] : comoEsta;
+  const { forma } = comoTitulo(trechos);
+  return forma ? semEspacosNasPontas(forma) : comoEsta;
 }
 
 /** Os dados do cabeçalho com a aparência do título e do subtítulo. */
