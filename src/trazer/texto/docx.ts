@@ -1386,14 +1386,24 @@ class LeitorDoDocx {
   private contaDoApud(tbl: Element): FormulaDeFora | null {
     const trs = linhasDa(tbl);
     const marcas = trs.map((tr) => marcadoresDe(tr));
-    if (!marcas.flat().some((m) => (trs.length < 2 ? /^_apud_conta_\d/ : /^_apud_(?:equacao|conta)_\d/).test(m))) return null;
+    if (!marcas.flat().some((m) => /^_apud_(?:equacao|conta)_\d/.test(m))) return null;
     const celulas = trs.map((tr) => celulasDa(tr).map((tc) => ({ mat: primeiroDescendente(tc, "m:oMathPara"), texto: textoDosT(tc).trim() })));
+    // O número que desceu, por não caber ao lado, está na coluna de uma equação, também na linha em que a célula dela é vazia.
+    const daEquacao = (coluna: number) => celulas.some((l) => l[coluna]?.mat);
+    const deBaixo = celulas.map((l) => {
+      const c = l.find((x, i) => daEquacao(i) && numeroDoLado(x.texto));
+      const numero = c && numeroDoLado(c.texto);
+      if (c) c.texto = "";
+      return numero;
+    });
+    // A equação com o número ao lado é uma linha só, e quem a lê é `equacoesDaTabela`.
+    if (trs.length < 2 && !deBaixo[0] && !marcas.flat().some((m) => m.startsWith("_apud_conta_"))) return null;
     // R27c: a coluna do sinal do fim da demonstração, já sem ele.
     while (celulas.every((l) => l.length > 1 && !l[l.length - 1].mat && !l[l.length - 1].texto)) celulas.forEach((l) => l.pop());
     if (trs.length === 1) {
       const comEla = celulas[0].filter((c) => c.mat);
       const lida = comEla.length === 1 && celulas[0].every((c) => !c.texto) ? doWord(filhos(comEla[0].mat!).filter((f) => f.nodeName === "m:oMath"), { propria: true }) : null;
-      return lida && { tipo: "formula", propria: true, ...lida, marcadores: marcas[0] };
+      return lida && { tipo: "formula", propria: true, ...lida, ...(deBaixo[0] && !lida.numeros ? { numero: deBaixo[0] } : {}), marcadores: marcas[0] };
     }
     const quantas = Math.max(...celulas.map((l) => l.length));
     const doNumero = [0, quantas - 1].find((c) => celulas.some((l) => l[c] && !l[c].mat && numeroDoLado(l[c].texto)));
@@ -1414,7 +1424,7 @@ class LeitorDoDocx {
     const linhas = corpo.map((l) => l.slice(alinhada ? primeira : 0).map((mat) => (mat && primeiroDescendente(mat, "m:oMath")) ?? undefined));
     const lida = contaDoWord(alinhada ? linhas.map((l) => l.slice(0, 1 + Math.max(...linhas.map((x) => x.reduce((u, mat, c) => (mat ? c : u), 0))))) : linhas.map((l) => l.filter(Boolean)), alinhada);
     if (!lida) return null;
-    const numeros = celulas.map((l) => (doNumero === undefined ? undefined : numeroDoLado(l[doNumero].texto)));
+    const numeros = celulas.map((l, i) => deBaixo[i] ?? (doNumero === undefined ? undefined : numeroDoLado(l[doNumero].texto)));
     const escritos = numeros.filter(Boolean);
     // Um número só, com o marcador da equação inteira: é o do conjunto, que a conta alta mostra na última linha.
     const doConjunto = escritos.length === 1 && !/\p{L}$/u.test(escritos[0]!) && marcas.flat().some((m) => /^_apud_equacao_\d+$/.test(m));

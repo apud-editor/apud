@@ -22,7 +22,6 @@ import {
   NextAttributeComponent,
   PageNumber,
   Paragraph,
-  SimpleField,
   Tab,
   TabStopType,
   TextRun,
@@ -35,6 +34,7 @@ import {
 import type { FormaResolvida } from "../forma";
 import { formaDeitada } from "../forma/pagina-deitada";
 import type { LugarDoNumero, ParteDaNumeracao } from "../forma/pagina";
+import { campoDoWord } from "./enunciados";
 import { marcasDoDestaque } from "./estilos";
 import type { imagemNoWord } from "./imagens";
 import { meiosPontos, twipsDeCm } from "./medidas";
@@ -76,16 +76,11 @@ export interface CabecalhoDaSecao {
 
 type Lado = "esquerda" | "centro" | "direita";
 
-/** A instrução do campo do título da seção. `\l`: o último título da página, como o PDF; MERGEFORMAT: o destaque fica ao atualizar. */
-export const CAMPO_DO_TITULO_DA_SECAO = 'STYLEREF "Heading 1" \\l \\* MERGEFORMAT';
-
-/** Um campo simples do Word com o resultado já escrito, na forma pedida (o SimpleField da `docx` escreve o resultado sem forma). */
-export class CampoComForma extends SimpleField {
-  constructor(instrucao: string, resultado: string, run: IRunOptions) {
-    super(instrucao);
-    (this as unknown as { root: unknown[] }).root.push(new TextRun({ ...run, text: resultado }));
-  }
-}
+/**
+ * A instrução do campo do título da seção. `1`: o "Título 1", pelo nível, porque o nome do estilo muda com a língua do Word ("Heading 1"
+ * não existe no Word em português); `\l`: o último título da página, como o PDF; MERGEFORMAT: o destaque fica ao atualizar.
+ */
+export const CAMPO_DO_TITULO_DA_SECAO = "STYLEREF 1 \\l \\* MERGEFORMAT";
 
 /** A instrução de um campo completo do Word (`w:instrText`). */
 class InstrucaoDoCampo extends XmlComponent {
@@ -173,7 +168,7 @@ function paragrafo(p: PaginaDoWord, c: CabecalhoDaSecao, lado: "frente" | "verso
     if (secao) {
       // 3n-1a (ideia 21): depois do título curto e de " – ".
       if (p.curto) pecas.push(new TextRun({ ...run, text: " – " }));
-      pecas.push("campo" in secao ? new CampoComForma(CAMPO_DO_TITULO_DA_SECAO, secao.campo, run) : new TextRun({ ...run, text: secao.texto }));
+      pecas.push(...("campo" in secao ? campoDoWord(CAMPO_DO_TITULO_DA_SECAO, secao.campo, run) : [ new TextRun({ ...run, text: secao.texto })]));
     }
     // O título fica antes do número quando os dois estão do mesmo lado.
     grupos[l].unshift(...pecas, ...(grupos[l].length ? [new TextRun({ ...run, text: " " })] : []));

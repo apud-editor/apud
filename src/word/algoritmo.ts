@@ -10,12 +10,16 @@
 // - O algoritmo, as linhas citadas e o "fim" do programa têm um marcador: é por eles que o .docx volta como algoritmo.
 
 import { AlignmentType, Bookmark, BorderStyle, LevelFormat, LevelSuffix, LineRuleType, Paragraph, Table, TableCell, TableLayoutType, TableRow, VerticalAlignTable, WidthType, type IParagraphStyleOptions, type NumberingDefinition, type ParagraphChild } from "docx";
-import { alturaPorCima, numeroNoMeio } from "../algoritmo/typst";
+import { alturaPorCima } from "../algoritmo/typst";
 import type { LinhaPronta } from "../algoritmo/trechos";
+import { ehFormula, ehTexto } from "../documento/modelo";
+import { lerFormula } from "../equacoes/ler";
+import { linhaDoWord, medidaDaFormula } from "../equacoes/medida";
 import type { FormaResolvida } from "../forma";
 import { emPontos, PONTOS_POR_CM } from "../forma/medidas";
 import { ESTILO_DO_ALGORITMO, marcadorDoAlgoritmo, marcadorDoFim, NOME_DO_ALGORITMO } from "./marcadores-do-algoritmo";
 import { marcadorDaLinha } from "./marcadores-do-codigo";
+import { larguraDoTexto } from "./largura-do-texto";
 import { twipsDePontos } from "./medidas";
 
 const NUMERACAO = "linhas-do-algoritmo";
@@ -59,6 +63,39 @@ export const numeracaoDoAlgoritmo = (forma: FormaResolvida): NumberingDefinition
   ],
 });
 
+/** Quanto uma linha da letra do texto sobe, e a largura de uma citação, em vezes o tamanho dela: só para a conta de baixo. */
+const SOBE_O_TEXTO = 0.9;
+const LARGURA_DE_OUTRA_PECA = 8;
+
+/**
+ * Onde fica o número ao lado de uma fórmula alta: no meio da altura, no passo de uma linha só; no de várias, descido até o texto da
+ * primeira delas. A largura é a da fórmula desenhada, e não a do código dela, que é bem maior. `cabe`: a do passo, em pontos.
+ */
+export function lugarDoNumero(l: LinhaPronta, cabe: number, fonte: string, tamanho: number): { noMeio: boolean; desce: number } {
+  let x = 0;
+  let umaLinha = true;
+  let sobe = 0;
+  let alta = false;
+  const por = (largura: number, sobeAte: number, desce: number) => {
+    if (x && x + largura > cabe) umaLinha = false;
+    x += largura;
+    if (sobeAte <= 1 && desce <= 0.35) return;
+    alta = true;
+    if (umaLinha) sobe = Math.max(sobe, sobeAte);
+  };
+  for (const t of l.trechos) {
+    if (ehTexto(t)) for (const palavra of t.texto.split(/(?<= )/)) por(larguraDoTexto(palavra, fonte, tamanho, !!t.marcas?.includes("negrito")), 0, 0);
+    else if (ehFormula(t)) {
+      const { formula } = lerFormula(t);
+      const m = formula && linhaDoWord(medidaDaFormula(formula, false));
+      if (m) por(m.largura * tamanho, m.sobe, m.desce);
+    } else por(LARGURA_DE_OUTRA_PECA * tamanho, 0, 0);
+  }
+  // Perto do fim da linha, a estimativa não diz se ela quebra: descido, o número fica certo nos dois casos.
+  const noMeio = alta && x <= cabe * 0.9;
+  return { noMeio, desce: noMeio || !sobe ? 0 : Math.max(0, sobe - SOBE_O_TEXTO) * tamanho };
+}
+
 interface AlgoritmoNoWord {
   k: number;
   linhas: readonly LinhaPronta[];
@@ -95,6 +132,7 @@ export function linhasDoAlgoritmoNoWord({ k, linhas, corpos, semNumeros, forma, 
 
   return new Table({
     rows: passos.map((l, i) => {
+      const lugar = lugarDoNumero(l, (total - doNumero - l.nivel * passo) / 20, forma.texto.fonte, tamanho);
       const marcadores: ParagraphChild[] = [
         ...(i === 0 ? [new Bookmark({ id: marcadorDoAlgoritmo(k, semNumeros), children: [] })] : []),
         ...(l.indice !== undefined && apontadas?.has(l.indice) ? [new Bookmark({ id: marcadorDaLinha(k, l.indice), children: [] })] : []),
@@ -104,14 +142,14 @@ export function linhasDoAlgoritmoNoWord({ k, linhas, corpos, semNumeros, forma, 
         new TableCell({
           ...(quantas > 1 ? { columnSpan: quantas } : {}),
           width: { size: colunas.slice(coluna, coluna + quantas).reduce((s, c) => s + c, 0), type: WidthType.DXA },
-          ...(numero && numeroNoMeio(l, largura / tamanho) ? { verticalAlign: VerticalAlignTable.CENTER } : {}),
+          ...(numero && lugar.noMeio ? { verticalAlign: VerticalAlignTable.CENTER } : {}),
           borders: { top: i === 0 ? FIO : SEM_FIO, bottom: i === ultima ? FIO : SEM_FIO, left: traco ? FIO : SEM_FIO, right: SEM_FIO },
           margins: { left: margem, right: numero ? twipsDePontos(VAO_DO_NUMERO * tamanho) : 0, top: 0, bottom: 0 },
           children: [
             new Paragraph({
               style: ESTILO_DO_ALGORITMO,
               ...(presa(i) ? { keepNext: true } : {}),
-              spacing: { before: twipsDePontos(i === 0 ? RESPIRO : ENTRE_AS_LINHAS), after: twipsDePontos(i === ultima ? RESPIRO : ENTRE_AS_LINHAS) },
+              spacing: { before: twipsDePontos((i === 0 ? RESPIRO : ENTRE_AS_LINHAS) + (numero ? lugar.desce : 0)), after: twipsDePontos(i === ultima ? RESPIRO : ENTRE_AS_LINHAS) },
               ...(numero ? { alignment: AlignmentType.RIGHT } : {}),
               ...(numero && l.numero !== undefined ? { numbering: { reference: NUMERACAO, level: 0, instance: k }, indent: { left: 0, firstLine: 0 } } : {}),
               children,

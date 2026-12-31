@@ -293,7 +293,9 @@ describe("os campos do Word", () => {
     const uma = await word(blocos);
     expect(new Set(seq(uma.xml))).toEqual(new Set(["Enunciado", "Equação"]));
     expect(new Set(seq((await word(blocos, aj({ contagem: "cada tipo com a sua" }))).xml))).toEqual(new Set(["Enunciado_Teorema", "Enunciado_Lema", "Enunciado_Outro_1", "Equação"]));
-    expect(uma.xml).toMatch(/REF _apud_enunciado_1_numero/);
+    // O campo aberto, com o espaço no fim: no simples, o Word troca o número por "Erro! Argumento de opção desconhecido." (31/12/2026).
+    expect(uma.xml).toMatch(/<w:instrText xml:space="preserve"> REF _apud_enunciado_1_numero \\h \\\* MERGEFORMAT <\/w:instrText>/);
+    expect(uma.xml).not.toMatch(/w:instr="[^"]*MERGEFORMAT/);
     // O número é um campo: ao lado dele, o marcador que a referência lê.
     expect(uma.xml).toMatch(/w:name="_apud_enunciado_1_numero"/);
   });

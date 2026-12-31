@@ -82,6 +82,26 @@ describe("pelo Word, o que não pode mudar na volta", () => {
     expect(JSON.stringify(blocos[0])).toContain("referenciaCruzada");
   });
 
+  it("a larga, com o número embaixo e a letra menor, e a de mais de quatro linhas", async () => {
+    const soma = (n: number) => Array.from({ length: n }, (_, i) => `a_{${i}}`).join("+");
+    const casos: Equacao[] = [
+      { tipo: "equacao", formula: soma(34) },
+      { tipo: "equacao", formula: `x&=${soma(60)}\\\\\n&=b` },
+      { tipo: "equacao", formula: `x&=${soma(60)}\\\\\n&=b`, numeracao: "nenhuma" },
+      { tipo: "equacao", formula: `x&=${soma(60)}\\\\\n&=b`, numeracao: "linhas" },
+      { tipo: "equacao", formula: `x&=${soma(60)}\\\\\n&=b`, numeracao: "letras" },
+      { tipo: "equacao", formula: "x&=1\\\\\n&=2\\\\\n&=3\\\\\n&=4\\\\\n&=5" },
+      { tipo: "equacao", formula: "x&=1\\\\\n&=2\\\\\n&=3\\\\\n&=4\\\\\n&=5", numeracao: "nenhuma" },
+    ];
+    for (const ajustes of [{}, { "Equações › lado do número": "esquerdo" }] as Record<string, string>[]) {
+      const { blocos } = await volta(casos.flatMap((e, i): Bloco[] => [{ tipo: "paragrafo", trechos: [{ texto: `Caso ${i}.` }] }, e]), ajustes);
+      const lidas = blocos.filter((b): b is Equacao => b.tipo === "equacao");
+      expect(blocos.filter((b) => b.tipo === "tabela")).toEqual([]);
+      expect(lidas.map((e, i) => mesmaFormula(casos[i].formula, e.formula))).toEqual(casos.map(() => true));
+      expect(lidas.map((e) => e.numeracao)).toEqual(casos.map((e) => e.numeracao));
+    }
+  });
+
   it("a que não desenha nada, e o til dentro de um texto", async () => {
     const { blocos, conferencia } = await volta([
       { tipo: "paragrafo", trechos: [{ texto: "a" }] },

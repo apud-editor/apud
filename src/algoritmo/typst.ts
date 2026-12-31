@@ -92,9 +92,6 @@ const linhasDeTexto = (l: LinhaPronta, larguraEmLetras: number): number => {
 /** Uma conta por cima de quantas linhas da página um passo ocupa: só para saber se ele, ou o algoritmo, é grande demais. */
 const linhasQueOcupa = (l: LinhaPronta, larguraEmLetras: number): number => linhasDeTexto(l, larguraEmLetras) + (temFormulaAlta(l) ? 2 : 0);
 
-/** O passo de uma linha só, com uma fórmula alta: no Word, o número fica no meio da altura dele, onde está o texto. */
-export const numeroNoMeio = (l: LinhaPronta, larguraEmLetras: number): boolean => temFormulaAlta(l) && linhasDeTexto(l, larguraEmLetras) === 1;
-
 /** A altura do algoritmo na página, em pontos, contada por cima. */
 export const alturaPorCima = (a: Pick<AlgoritmoNaPagina, "linhas" | "largura" | "tamanho">): number =>
   a.linhas.reduce((s, l) => s + linhasQueOcupa(l, a.largura / a.tamanho), 0) * a.tamanho * 1.31;
