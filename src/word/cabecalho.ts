@@ -80,7 +80,7 @@ type Lado = "esquerda" | "centro" | "direita";
 export const CAMPO_DO_TITULO_DA_SECAO = "STYLEREF 1 \\l \\* MERGEFORMAT";
 
 /**
- * Um campo com `\\* CHARFORMAT`: o Word dá ao resultado atualizado (F9) a forma do primeiro caractere da instrução; no campo
+ * Um campo com `\* CHARFORMAT`: o Word dá ao resultado atualizado (F9) a forma do primeiro caractere da instrução; no campo
  * simples, a instrução não tem forma, e o resultado atualizado perde a dele (R0d-1). R27j: a instrução acaba num espaço
  * (`campoDoWord`). Colada no fim, "CHARFORMAT" dá "Erro! Argumento de opção desconhecido." no Word em português.
  */
