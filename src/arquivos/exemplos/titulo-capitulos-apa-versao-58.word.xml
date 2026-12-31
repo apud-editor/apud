@@ -2735,9 +2735,15 @@
   <w:defaultTabStop w:val="720"/>
   <w:autoHyphenation w:val="false"/>
   <w:evenAndOddHeaders/>
+  <w:footnotePr>
+    <w:footnote w:id="-1"/>
+    <w:footnote w:id="0"/>
+  </w:footnotePr>
   <w:endnotePr>
     <w:pos w:val="sectEnd"/>
     <w:numFmt w:val="decimal"/>
+    <w:endnote w:id="-1"/>
+    <w:endnote w:id="0"/>
   </w:endnotePr>
   <w:compat>
     <w:compatSetting w:val="15" w:name="compatibilityMode" w:uri="http://schemas.microsoft.com/office/word"/>

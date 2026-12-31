@@ -85,7 +85,10 @@ const citacao = (pagina: string): Trecho => ({
 
 describe("o filete e a forma das notas", () => {
   it("ABNT: o filete de 5 cm no separador (e na continuação), as linhas sob a primeira letra", async () => {
-    const { rodape, estilos } = await doCaso("nota-automatica-abnt");
+    const { rodape, estilos, configuracoes } = await doCaso("nota-automatica-abnt");
+    // R27i: sem apontar para os separadores, o Word põe o traço padrão dele, 1,25 cm para dentro.
+    expect(configuracoes).toContain('<w:footnotePr><w:footnote w:id="-1"/><w:footnote w:id="0"/></w:footnotePr><w:compat>');
+    expect(configuracoes).not.toContain("<w:endnotePr>");
     // A4, margens de 3 e 2 cm: 16 cm de texto; o filete de 5 cm deixa 11 cm de recuo direito (6236 twips).
     const separadores = [
       ...rodape.matchAll(
@@ -99,8 +102,6 @@ describe("o filete e a forma das notas", () => {
     for (const [, , xml] of separadores) {
       expect(xml).toContain('<w:top w:val="single" w:sz="4"');
       expect(xml).toContain('w:right="6236"');
-      // R27i: o Word ignora aqui um recuo zero e usa o do parágrafo do texto; o filete começaria 1,25 cm para dentro.
-      expect(xml).toMatch(/w:firstLine="1"/);
       // Sem o separador do Word, que desenharia a linha dele por cima.
       expect(xml).not.toContain("<w:separator/>");
     }
@@ -186,7 +187,7 @@ describe("as notas de fim", () => {
     expect(notas(rodape)).toHaveLength(0);
     expect(notas(fim).length).toBeGreaterThan(0);
     expect(configuracoes).toContain(
-      '<w:endnotePr><w:pos w:val="sectEnd"/><w:numFmt w:val="decimal"/></w:endnotePr>',
+      '<w:footnotePr><w:footnote w:id="-1"/><w:footnote w:id="0"/></w:footnotePr><w:endnotePr><w:pos w:val="sectEnd"/><w:numFmt w:val="decimal"/><w:endnote w:id="-1"/><w:endnote w:id="0"/></w:endnotePr>',
     );
     // O separador das notas de fim fica vazio (no PDF, elas não têm filete).
     expect(fim).not.toMatch(

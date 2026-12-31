@@ -987,3 +987,6 @@ A R20a, a R20b e a R20c ele deu por certas no uso. A pinça do touchpad não faz
 
 ## Resolvido na R27h (31/12/2026)
 - **Os números no Word** (item 101, da R27g), conferidos no Word do computador do Francisco (16.0.20625, em português): os nove .docx de prova abrem sem erro; o F9 mantém os números e o título da seção no cabeçalho; a equação larga sai inteira, com o número embaixo; o número da linha do algoritmo está na altura do passo; a conta longa se divide entre as páginas, com o número na última linha. O Word quebra sozinho a equação comprida dentro de parênteses comuns, e a letra dela não precisa diminuir.
+
+## Resolvido na R27i (31/12/2026)
+- **O título da seção na primeira página do texto** (item 102, da R27h), conferido no Word do computador do Francisco: a página do título do trabalho mostra o capítulo, antes e depois do F9, e as seguintes estão certas.

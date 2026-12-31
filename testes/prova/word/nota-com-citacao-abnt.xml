@@ -3227,6 +3227,10 @@
   <w:autoHyphenation/>
   <w:doNotHyphenateCaps/>
   <w:evenAndOddHeaders w:val="false"/>
+  <w:footnotePr>
+    <w:footnote w:id="-1"/>
+    <w:footnote w:id="0"/>
+  </w:footnotePr>
   <w:compat>
     <w:compatSetting w:val="15" w:name="compatibilityMode" w:uri="http://schemas.microsoft.com/office/word"/>
   </w:compat>

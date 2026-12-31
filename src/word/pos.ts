@@ -50,12 +50,6 @@ import { comOSumarioArrumado } from "./sumario";
 /** Os pontos de um centímetro. */
 const PONTOS_POR_CM = 72 / 2.54;
 
-/**
- * R27i: a primeira linha do filete na margem. No separador das notas, o Word ignora um recuo zero e fica com o do parágrafo do
- * texto (1,25 cm, na ABNT); um vigésimo de ponto, que não se vê, ele respeita.
- */
-const SEM_O_RECUO_DO_TEXTO = `w:firstLine="1"`;
-
 /** O parágrafo do filete: vazio, com a borda em cima e o recuo direito que deixa o comprimento do filete. */
 export function paragrafoDoFilete(forma: FormaResolvida): string {
   const largura = larguraDoTextoNaPagina(forma.modelo);
@@ -63,7 +57,7 @@ export function paragrafoDoFilete(forma: FormaResolvida): string {
   const direito = twipsDeCm(Math.max(0, largura - filete));
   return (
     `<w:p><w:pPr><w:pBdr><w:top w:val="single" w:sz="4" w:space="0" w:color="auto"/></w:pBdr>` +
-    `<w:spacing w:before="0" w:after="0" w:line="240" w:lineRule="auto"/><w:ind w:left="0" w:right="${direito}" ${SEM_O_RECUO_DO_TEXTO}/>` +
+    `<w:spacing w:before="0" w:after="0" w:line="240" w:lineRule="auto"/><w:ind w:left="0" w:right="${direito}" w:firstLine="0"/>` +
     `<w:rPr><w:sz w:val="${meiosPontos(forma.notas.tamanho)}"/></w:rPr></w:pPr></w:p>`
   );
 }
@@ -80,7 +74,7 @@ export function paragrafoDoFileteEmQualquerPagina(forma: FormaResolvida): string
   const resto = Math.max(0, twipsDePontos(emPontos(forma.notas.tamanho) * 1.15 - doFilete));
   return (
     `<w:p><w:pPr><w:tabs><w:tab w:val="left" w:pos="${twipsDeCm(filete)}"/></w:tabs>` +
-    `<w:spacing w:before="0" w:after="${resto}" w:line="${twipsDePontos(doFilete)}" w:lineRule="exact"/><w:ind w:left="0" w:right="0" ${SEM_O_RECUO_DO_TEXTO}/></w:pPr>` +
+    `<w:spacing w:before="0" w:after="${resto}" w:line="${twipsDePontos(doFilete)}" w:lineRule="exact"/><w:ind w:left="0" w:right="0" w:firstLine="0"/></w:pPr>` +
     `<w:r><w:rPr><w:sz w:val="${meiosPontos(forma.notas.tamanho)}"/><w:u w:val="single"/></w:rPr><w:tab/></w:r></w:p>`
   );
 }
@@ -93,12 +87,18 @@ function comOsSeparadores(xml: string, elemento: "footnote" | "endnote", paragra
   return xml.replace(new RegExp(`(<w:${elemento} w:type="(?:separator|continuationSeparator)"[^>]*>)[\\s\\S]*?(</w:${elemento}>)`, "g"), `$1${paragrafo}$2`);
 }
 
-/** As notas de fim no fim de cada seção e em algarismos, nas configurações (antes de `w:compat`, onde o esquema as quer). */
-function comAsNotasDeFim(xml: string): string {
-  const notas = `<w:endnotePr><w:pos w:val="sectEnd"/><w:numFmt w:val="decimal"/></w:endnotePr>`;
-  if (xml.includes("<w:endnotePr")) return xml.replace(/<w:endnotePr>[\s\S]*?<\/w:endnotePr>|<w:endnotePr\/>/, notas);
-  if (xml.includes("<w:compat")) return xml.replace("<w:compat", `${notas}<w:compat`);
-  return xml.replace("</w:settings>", `${notas}</w:settings>`);
+/**
+ * As notas nas configurações (antes de `w:compat`, onde o esquema as quer). R27i: o Word só usa os separadores do arquivo se as
+ * configurações apontam para eles (os números são os que a biblioteca dá); sem isso, põe o traço padrão dele, com o recuo do
+ * parágrafo do texto. As notas de fim ficam no fim de cada seção e em algarismos.
+ */
+function comAsNotas(xml: string, deFim: boolean): string {
+  const separadores = (elemento: "footnote" | "endnote") => `<w:${elemento} w:id="-1"/><w:${elemento} w:id="0"/>`;
+  const notas =
+    `<w:footnotePr>${separadores("footnote")}</w:footnotePr>` +
+    (deFim ? `<w:endnotePr><w:pos w:val="sectEnd"/><w:numFmt w:val="decimal"/>${separadores("endnote")}</w:endnotePr>` : "");
+  const limpo = xml.replace(/<w:(footnotePr|endnotePr)>[\s\S]*?<\/w:\1>|<w:(?:footnotePr|endnotePr)\/>/g, "");
+  return limpo.includes("<w:compat") ? limpo.replace("<w:compat", `${notas}<w:compat`) : limpo.replace("</w:settings>", `${notas}</w:settings>`);
 }
 
 /** As margens espelhadas, nas configurações (logo depois de `w:displayBackgroundShape`, ou no começo, onde o esquema as quer). */
@@ -203,7 +203,7 @@ export function depoisDeMontar(bytes: Uint8Array, forma: FormaResolvida, extras:
   const temPaginaDeitada = /<w:pgSz\b[^>]*w:orient="landscape"/.test(strFromU8(arquivos["word/document.xml"]));
   trocar("word/footnotes.xml", (xml) => comOsSeparadores(xml, "footnote", temPaginaDeitada ? paragrafoDoFileteEmQualquerPagina(forma) : paragrafoDoFilete(forma)));
   trocar("word/endnotes.xml", (xml) => comOsSeparadores(xml, "endnote", PARAGRAFO_VAZIO));
-  if (forma.notas.lugar !== "pe") trocar("word/settings.xml", comAsNotasDeFim);
+  trocar("word/settings.xml", (xml) => comAsNotas(xml, forma.notas.lugar !== "pe"));
   if (forma.pagina.impressa.invertidasNoVerso) trocar("word/settings.xml", comAsMargensEspelhadas);
   trocar("word/numbering.xml", comOsTitulosSemRecomecar);
   trocar("word/fontTable.xml", (xml) => comAsLetrasDoApud(xml, forma));
