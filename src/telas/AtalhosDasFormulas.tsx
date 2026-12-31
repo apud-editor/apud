@@ -3,7 +3,7 @@
 
 import { useEffect, useRef, useState, type ClipboardEvent, type KeyboardEvent } from "react";
 import { DesenhoDaFormula } from "../editor/DesenhoDaFormula";
-import { caixasDoValor, lerDefinicoes, porExtenso, problemaDoAtalho, temDefinicoes, type Atalho } from "../equacoes/atalhos";
+import { amostraDoAtalho, caixasDoValor, lerDefinicoes, problemaDoAtalho, temDefinicoes, type Atalho } from "../equacoes/atalhos";
 import { comMudado, comNovos, semEsse, type MudancaDosAtalhos } from "../equacoes/lista-de-atalhos";
 import { semCifroes } from "../equacoes/ler";
 import { carregarAPeca } from "../equacoes/peca";
@@ -18,12 +18,6 @@ interface Props {
   contarUsos: (nome: string) => number;
   aoMudar: (m: MudancaDosAtalhos) => void;
 }
-
-/** O atalho como se vê: o nome com a barra e o desenho do que ele vale, com as caixas por preencher. */
-export const amostraDoAtalho = (a: Atalho, atalhos: readonly Atalho[]): string => {
-  const r = porExtenso(`\\${a.nome}${"{}".repeat(a.caixas ?? 0)}`, atalhos);
-  return "codigo" in r ? r.codigo : "";
-};
 
 /** O que se escreveu nos dois campos, como um atalho. As caixas são as que a fórmula usa. */
 function atalhoEscrito(nome: string, valor: string, antes?: Atalho): Atalho {
@@ -51,6 +45,11 @@ export default function AtalhosDasFormulas({ atalhos, contarUsos, aoMudar }: Pro
     const linha = [...(caixa.current?.querySelectorAll<HTMLElement>("[data-atalho]") ?? [])].find((l) => l.dataset.atalho === quer);
     (linha?.querySelector<HTMLElement>("button") ?? caixa.current?.querySelector<HTMLElement>("[data-novo-atalho]"))?.focus();
   });
+
+  // O recado fica embaixo da lista: numa lista comprida, ele vem à vista.
+  useEffect(() => {
+    if (recado.length) caixa.current?.querySelector(".cfg-atalhos__recado")?.scrollIntoView?.({ block: "nearest" });
+  }, [recado]);
 
   const fechar = (foco: string) => {
     focoEm.current = foco;
@@ -164,6 +163,7 @@ function Escrever({ antes, atalhos, aoSalvar, aoCancelar, aoColar }: { antes?: A
     const campo = caixa.current?.querySelector("input");
     campo?.focus();
     campo?.select();
+    caixa.current?.scrollIntoView?.({ block: "nearest" });
   }, []);
 
   const salvar = () => {

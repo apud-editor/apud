@@ -528,6 +528,9 @@ button.eq-numero[data-sem-numero] {
   justify-content: flex-start;
   overflow: hidden;
 }
+.cfg-atalho .eq-amostra {
+  font-size: var(--letra-titulo);
+}
 .cfg-atalho__codigo {
   overflow: hidden;
   font-family: var(--fonte-maquina);

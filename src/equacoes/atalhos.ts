@@ -374,6 +374,16 @@ export function caixasDoValor(valor: string): { quantas: number; falta?: number 
 /** O valor com uma letra em cada caixa, para se ver e se ler. */
 export const comLetrasNasCaixas = (valor: string): string => valor.replace(/\\[^]|#([1-9])/g, (tudo, k?: string) => (k ? `{${"xyzw"[Number(k) - 1] ?? "x"}}` : tudo));
 
+/** O que o atalho vale, com um quadrado em cada caixa: é como ele se mostra numa lista e na busca. Vazio se ele não se abre. */
+export function amostraDoAtalho(a: Atalho, atalhos: readonly Atalho[]): string {
+  const caixas = a.caixas ?? 0;
+  for (const caixa of caixas ? ["{\\square}", "{1}"] : [""]) {
+    const r = porExtenso(`\\${a.nome}${caixa.repeat(caixas)}`, atalhos);
+    if ("codigo" in r && lerCodigo(r.codigo).formula) return r.codigo;
+  }
+  return "";
+}
+
 /** O que há de errado com o nome. */
 export function problemaDoNome(nome: string, outros: readonly Atalho[]): string | null {
   if (!nome) return "Falta o nome.";
