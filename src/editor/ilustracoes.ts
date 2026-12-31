@@ -6,7 +6,7 @@
 import { Selection, TextSelection, type EditorState, type Transaction } from "@tiptap/pm/state";
 import type { Node as NoPM } from "@tiptap/pm/model";
 import type { JSONContent } from "@tiptap/core";
-import { NO_DA_FIGURA, NO_DA_TABELA, editorDosBlocos, gradeParaJson, linhasDoJson } from "../documento/tiptap";
+import { NO_DA_FIGURA, NO_DA_TABELA, NO_DO_CODIGO, NOS_DAS_ILUSTRACOES, editorDosBlocos, gradeParaJson, linhasDoJson } from "../documento/tiptap";
 import { colarNaGradeGuardada, colunaDaCelula, gradeDoEditor, mapaDaGrade } from "../documento/tabela";
 import type { AlinhamentoNaCelula, Bloco } from "../documento/modelo";
 import { novoIdDeIlustracao } from "./partes";
@@ -155,18 +155,19 @@ export const inserirQuadro = (state: EditorState) => inserirTabela(state, 3, 2, 
 // Onde o cursor está
 
 export interface IlustracaoDoCursor {
-  tipo: "figura" | "tabela";
+  tipo: "figura" | "tabela" | "codigo";
   pos: number;
   no: NoPM;
 }
 
-/** A figura ou tabela onde o cursor está (em qualquer parte dela), se estiver. */
+/** A figura, a tabela ou o código de programação onde o cursor está (em qualquer parte), se estiver. */
 export function ilustracaoDoCursor(state: EditorState): IlustracaoDoCursor | null {
   const { $from } = state.selection;
   for (let d = $from.depth; d >= 1; d--) {
     const no = $from.node(d);
     if (no.type.name === NO_DA_FIGURA) return { tipo: "figura", pos: $from.before(d), no };
     if (no.type.name === NO_DA_TABELA) return { tipo: "tabela", pos: $from.before(d), no };
+    if (no.type.name === NO_DO_CODIGO) return { tipo: "codigo", pos: $from.before(d), no };
   }
   return null;
 }
@@ -174,7 +175,7 @@ export function ilustracaoDoCursor(state: EditorState): IlustracaoDoCursor | nul
 /** Muda os atributos da figura ou tabela (espécie, largura, imagem, "elaborado pelo autor"). */
 export function mudarIlustracao(state: EditorState, pos: number, parcial: Record<string, unknown>): Transaction | null {
   const no = state.doc.nodeAt(pos);
-  if (!no || (no.type.name !== NO_DA_FIGURA && no.type.name !== NO_DA_TABELA)) return null;
+  if (!no || !NOS_DAS_ILUSTRACOES.includes(no.type.name)) return null;
   return state.tr.setNodeMarkup(pos, undefined, { ...no.attrs, ...parcial });
 }
 
@@ -183,7 +184,7 @@ export function ilustracaoComOId(doc: NoPM, id: string | null | undefined): numb
   let achada: number | null = null;
   if (id)
     doc.forEach((no, pos) => {
-      if (achada === null && (no.type.name === NO_DA_FIGURA || no.type.name === NO_DA_TABELA) && no.attrs.id === id) achada = pos;
+      if (achada === null && NOS_DAS_ILUSTRACOES.includes(no.type.name) && no.attrs.id === id) achada = pos;
     });
   return achada;
 }
@@ -191,7 +192,7 @@ export function ilustracaoComOId(doc: NoPM, id: string | null | undefined): numb
 /** Apaga a figura ou tabela inteira. Se era o único bloco do texto, deixa um parágrafo vazio. */
 export function apagarIlustracao(state: EditorState, pos: number): Transaction | null {
   const no = state.doc.nodeAt(pos);
-  if (!no || (no.type.name !== NO_DA_FIGURA && no.type.name !== NO_DA_TABELA)) return null;
+  if (!no || !NOS_DAS_ILUSTRACOES.includes(no.type.name)) return null;
   const tr = state.tr;
   if (state.doc.childCount === 1) tr.replaceWith(pos, pos + no.nodeSize, state.schema.nodes.paragraph.create());
   else tr.delete(pos, pos + no.nodeSize);

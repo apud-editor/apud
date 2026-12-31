@@ -30,6 +30,7 @@ import { alvosDoEditor, referenciaDoNo } from "./alvos-no-editor";
 import { simplificar } from "./blocos";
 import { novoIdDeEnunciado, novoIdDeEquacao, novoIdDeIlustracao, novoIdDeItem, novoIdDeLinha, novoIdDeSecao } from "./partes";
 import { lugarNaLegenda } from "./partes-da-figura";
+import { cursorNoCodigo } from "./codigo-no-texto";
 import type { Posicao } from "./posicao";
 import type { TitulosDoTrabalho } from "./titulos";
 
@@ -115,7 +116,9 @@ export function semOQueSeDigita(doc: NoPM, alvos: AlvoDaReferencia[], cursor: nu
     if (a.tipo === "enunciado") for (let no = doc.nodeAt(ate); no?.attrs.noEnunciado; no = doc.nodeAt(ate)) ate += no.nodeSize;
     return ate;
   };
-  return alvos.map((a) => (cursor > a.pos && cursor < fim(a) ? { ...a, titulo: a.titulo.replace(digitado, "").trim(), trechos: undefined } : a));
+  // Sem número (como na APA), o título de uma seção está também no texto da referência. Já o "#" de dentro de um código é do programa.
+  const sem = (t: string) => t.replace(digitado, "").trim();
+  return alvos.map((a) => (a.tipo !== "linha" && cursor > a.pos && cursor < fim(a) ? { ...a, texto: sem(a.texto), titulo: sem(a.titulo), trechos: undefined } : a));
 }
 
 /**
@@ -375,6 +378,7 @@ export function referenciaCruzadaRapida(controle: ControleDaReferenciaCruzada, t
           allowSpaces: false,
           // Se o que foi digitado depois do sinal não combina com nada, a lista some sozinha: a pessoa está escrevendo.
           allow: ({ state, range }) => {
+            if (cursorNoCodigo(state)) return false;
             const digitado = state.doc.textBetween(range.from + 1, range.to, undefined, "￼");
             return !digitado || queCombinam(state.doc, range.from, digitado).length > 0;
           },

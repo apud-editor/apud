@@ -8,7 +8,7 @@
 
 import { Selection, type EditorState, type Transaction } from "@tiptap/pm/state";
 import type { Node as NoPM } from "@tiptap/pm/model";
-import { NO_DA_CITACAO, NO_DA_FIGURA, NO_DA_FONTE_DA_ILUSTRACAO, NO_DA_TABELA } from "../documento/tiptap";
+import { NO_DA_CITACAO, NO_DA_FONTE_DA_ILUSTRACAO, NOS_DAS_ILUSTRACOES } from "../documento/tiptap";
 import type { Citacao } from "../documento/modelo";
 
 export const TEXTO_ADAPTADO_DE = "Adaptado de ";
@@ -54,7 +54,7 @@ export interface FonteNova {
  */
 export function acrescentarFonte(state: EditorState, pos: number, nova: FonteNova): Transaction | null {
   const ilustracao = state.doc.nodeAt(pos);
-  if (!ilustracao || (ilustracao.type.name !== NO_DA_FIGURA && ilustracao.type.name !== NO_DA_TABELA)) return null;
+  if (!ilustracao || !NOS_DAS_ILUSTRACOES.includes(ilustracao.type.name)) return null;
   const fonte = fonteDe(ilustracao, pos);
   if (!fonte) return null;
   const { schema } = state;

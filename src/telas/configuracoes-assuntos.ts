@@ -115,6 +115,7 @@ export const LINHAS_COMUNS: Record<AssuntoComLinhas, readonly GrupoComum[]> = {
   citacoes: [{ elemento: "citacaoLonga", titulo: "Citação longa", linhas: ["tamanho", "recuo à esquerda"] }],
   ilustracoes: [
     { elemento: "ilustracoes.figura", titulo: "Figura", linhas: ["numeração", "letra das partes", "lugar da letra e da legenda"] },
+    { elemento: "ilustracoes.codigo", titulo: "Código", linhas: ["destaque do código"] },
     { elemento: "ilustracoes.fonte", titulo: "Fonte e nota", linhas: ["tamanho"] },
   ],
   // R27a-2: são poucas, e nenhuma fica escondida.
@@ -215,6 +216,7 @@ const ELEMENTOS_DO_RESTO: Record<Exclude<AssuntoComLinhas, "abertura">, readonly
     { elemento: "ilustracoes.figura", titulo: "Figura" },
     { elemento: "ilustracoes.tabela", titulo: "Tabela" },
     { elemento: "ilustracoes.tabela.quadro", titulo: "Quadro" },
+    { elemento: "ilustracoes.codigo", titulo: "Código" },
   ],
   equacoes: [{ elemento: "equacoes", titulo: "Equações" }],
   enunciados: [{ elemento: "enunciados", titulo: "Teoremas e definições" }],

@@ -13,6 +13,7 @@ import { campoParaParagrafos, paragrafosParaCampo } from "./campo";
 import { formulaNoEditor } from "./equacoes-no-texto";
 import { TeclasDaEquacao } from "./teclas-da-equacao";
 import { IdiomaDoTrechoNoEditor } from "./idioma-do-trecho";
+import { MarcaDeCodigo } from "./marca-de-codigo";
 import { MARCAS_DA_ALTURA } from "./marcas-da-altura";
 import { colarDoCampo } from "./colar-no-campo";
 import type { Conferencia } from "../trazer/texto/tradutor";
@@ -50,7 +51,7 @@ type Props = TextoDoCampo & {
 };
 
 /**
- * Só texto com negrito, itálico, sublinhado, sobrescrito, subscrito e o trecho em outro idioma: nada de títulos, listas ou citações. O
+ * Só texto com negrito, itálico, sublinhado, sobrescrito, subscrito, código e o trecho em outro idioma: nada de títulos, listas ou citações. O
  * colar (16f-2) traz só isso, pela porta de entrada; `aoColar` mostra o que não veio.
  */
 export const extensoesDoCampo = (convite: string, colar: { unico?: boolean; comFormulas?: boolean; aoColar?: () => ((c: Conferencia) => void) | null } = {}) => [
@@ -69,6 +70,7 @@ export const extensoesDoCampo = (convite: string, colar: { unico?: boolean; comF
     strike: false,
   }),
   ...MARCAS_DA_ALTURA,
+  MarcaDeCodigo,
   // 3n-3b: o trecho em outro idioma (a epígrafe em inglês, por exemplo).
   IdiomaDoTrechoNoEditor,
   // R27a-1: a fórmula na frase, só onde o texto a aceita (o resumo). Nos outros, a colada entra como o código dela.

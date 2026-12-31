@@ -61,6 +61,14 @@ export function textoDoParagrafo(no: NoPM): { texto: string; posicoes: number[];
   return { texto, posicoes, tamanhos };
 }
 
+/** A linha do programa em que o cursor está. */
+function linhaDoCursor(texto: string, cursor: number): { de: number; ate: number } | null {
+  const de = texto.lastIndexOf("\n", cursor - 1) + 1;
+  const quebra = texto.indexOf("\n", cursor);
+  const ate = quebra < 0 ? texto.length : quebra;
+  return ate > de ? { de, ate } : null;
+}
+
 /** As marcas do modo foco para um estado: o parágrafo do cursor e a frase dele. Vazio sem cursor num parágrafo. */
 export function marcasDoFoco(estado: EditorState): Decoration[] {
   const { selection } = estado;
@@ -71,7 +79,8 @@ export function marcasDoFoco(estado: EditorState): Decoration[] {
   const inicio = $cursor.start();
   const marcas = [Decoration.inline(inicio, inicio + pai.content.size, { class: "foco-paragrafo" })];
   const { texto, posicoes, tamanhos } = textoDoParagrafo(pai);
-  const frase = fraseDoCursor(texto, $cursor.parentOffset);
+  // Num programa (R27d-1), o que se escreve por vez é a linha.
+  const frase = pai.type.spec.code ? linhaDoCursor(texto, $cursor.parentOffset) : fraseDoCursor(texto, $cursor.parentOffset);
   if (frase) {
     const de = inicio + posicoes[frase.de]!;
     const ate = inicio + posicoes[frase.ate - 1]! + tamanhos[frase.ate - 1]!;

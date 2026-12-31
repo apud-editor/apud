@@ -189,6 +189,7 @@ export function TrechosParados({ trechos }: { trechos: TrechoDeTexto[] }) {
         if (t.marcas?.includes("italico")) no = <em>{no}</em>;
         if (t.marcas?.includes("sobrescrito")) no = <sup>{no}</sup>;
         if (t.marcas?.includes("subscrito")) no = <sub>{no}</sub>;
+        if (t.marcas?.includes("codigo")) no = <code className="codigo-na-frase">{no}</code>;
         if (t.marcas?.includes("sublinhado")) no = <u>{no}</u>;
         return <Fragment key={i}>{no}</Fragment>;
       })}

@@ -19,6 +19,7 @@ import {
   inserirReferenciaCruzada,
   mostrarSoONumero,
   referenciaSelecionada,
+  semOQueSeDigita,
   SINAL_DA_REFERENCIA,
   trocarReferenciaCruzada,
 } from "./referencia-cruzada";
@@ -197,6 +198,37 @@ describe("os jeitos de abrir", () => {
     expect(buscarBlocos("cruzada").find((b) => b.id === "referencia-cruzada")!.pedir).toBe("referencia");
     expect(SINAL_DA_REFERENCIA).toBe("#");
     expect(SINAL_DA_REFERENCIA).not.toBe("&");
+  });
+});
+
+describe("o que se digita no “#” não é achado nele mesmo (R27d-1)", () => {
+  /** A lista com o cursor logo depois do "#…" que está escrito em `blocos`. */
+  const combinam = (blocos: Bloco[], titulos = abnt) => {
+    const { doc } = estado(blocos);
+    let onde = -1;
+    let digitado = "";
+    doc.descendants((no, pos) => {
+      const achado = no.isText && /#\p{L}+/u.exec(no.text!);
+      if (achado) [onde, digitado] = [pos + achado.index + achado[0].length, achado[0]];
+      return true;
+    });
+    return filtrarAlvos(semOQueSeDigita(doc, alvosDaReferencia(doc, titulos), onde, digitado), digitado.slice(1)).map((a) => a.texto);
+  };
+  const BANACH: Bloco[] = [{ tipo: "enunciado", especie: "teorema", trechos: t("Banach, 1922") }, { ...paragrafo("Toda contração tem um ponto fixo."), noEnunciado: true } as Bloco];
+
+  it("num lema sem nome, o “#banach” escrito no começo do texto acha o teorema, e não o próprio lema", () => {
+    const lema: Bloco[] = [{ tipo: "enunciado", especie: "lema", trechos: [] }, { ...paragrafo("Pelo #banach"), noEnunciado: true } as Bloco];
+    expect(combinam([...BANACH, ...lema])).toEqual(["teorema 1"]);
+    expect(combinam([...lema, ...BANACH])).toEqual(["teorema 2"]);
+  });
+
+  it("nem no nome de um lema, nem no título de uma figura, de um código ou de uma seção", () => {
+    const outra: Bloco = { tipo: "figura", imagem: "y", titulo: t("O gráfico de Banach"), fonte: [] };
+    expect(combinam([...BANACH, { tipo: "enunciado", especie: "lema", trechos: t("Do #banach") }, { ...paragrafo("Texto."), noEnunciado: true } as Bloco])).toEqual(["teorema 1"]);
+    expect(combinam([{ tipo: "figura", imagem: "x", titulo: t("Do #banach"), fonte: [] }, outra])).toEqual(["Figura 2"]);
+    expect(combinam([{ tipo: "codigo", codigo: "a\nb", numerarLinhas: true, titulo: t("Do #banach"), fonte: [] }, outra])).toEqual(["Figura 1"]);
+    // Na APA, a seção não tem número, e o título dela está no texto da referência.
+    expect(combinam([paragrafo("Texto."), { tipo: "titulo", nivel: 1, trechos: t("Do #banach") }, outra], apa)).toEqual(["Figura 1"]);
   });
 });
 

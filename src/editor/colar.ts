@@ -38,6 +38,10 @@ import { colagemComPecas, colagemDoApud } from "./citar";
 import { EscritorDaCopia, guardarImagensDaCopia, semOQueEDoOutroTrabalho, trazerImagensDaCopia } from "./copia-do-apud";
 import { obrasNoHtmlColado, trocarObrasNoHtml } from "./copiar-e-colar";
 import { semControles } from "../documento/texto-limpo";
+import { linguagemDeFora } from "../codigo/linguagens";
+import { codigoDeFora, semAQuebraDoFim } from "../documento/codigo";
+import { blocoDeCodigoNovo, codigoDoCursor, ehTextoDoCodigo, inserirCodigo } from "./codigo-no-texto";
+import { MARCA_DE_CODIGO } from "./marca-de-codigo";
 import { colarNaGrade, cursorNaGrade, planilhaColada, tabelaDaPlanilha } from "./ilustracoes";
 import { parteSelecionada } from "./partes-da-figura";
 import { acertarACopia, colarACopia } from "./pedacos-da-copia";
@@ -435,6 +439,68 @@ export interface OpcoesDoColar {
   soltarImagens?: () => ((arquivos: File[], onde: { figura: number } | { ponto: number }) => void) | null | undefined;
 }
 
+// ---------------------------------------------------------------------------
+// O código de programação (R27d-1)
+
+/** O que se copiou de um editor de programas: o programa e a linguagem dele, se ele a diz. */
+export interface CodigoColado {
+  codigo: string;
+  linguagem?: string;
+}
+
+/** O que o VS Code (e os editores feitos dele) põe na área de transferência ao lado do texto. */
+export const DADOS_DO_VS_CODE = "vscode-editor-data";
+
+/** Os arquivos de texto corrido, abertos num editor de programas: o que se copia deles é texto. */
+const DE_TEXTO_CORRIDO = new Set(["plaintext", "markdown", "quarto", "rmd", "restructuredtext", "log", "prompt", "scminput", "git-commit"]);
+
+/**
+ * O que se cola veio de um editor de programas? O VS Code diz a linguagem (`mode`). Pelo menu Editar › Colar, esse dado não
+ * chega, mas o HTML dele se reconhece: uma caixa só, com letra de máquina de escrever e `white-space: pre`.
+ */
+export function codigoColado(o: { html: string; texto: string; doVsCode?: string }): CodigoColado | null {
+  if (!o.texto.trim()) return null;
+  if (o.doVsCode) {
+    try {
+      const { mode } = JSON.parse(o.doVsCode) as { mode?: unknown };
+      if (typeof mode === "string") {
+        if (DE_TEXTO_CORRIDO.has(mode.toLowerCase())) return null;
+        const linguagem = linguagemDeFora(mode);
+        return { codigo: o.texto, ...(linguagem ? { linguagem } : {}) };
+      }
+    } catch {
+      // Um dado estragado: vale o que o HTML diz.
+    }
+  }
+  const caixa = /^\s*(?:<html>\s*<body>\s*)?(?:<!--StartFragment-->\s*)?(?:<meta[^>]*>\s*)?(?:<!--StartFragment-->\s*)?<div style=(?:"([^"]*)"|'([^']*)')/i.exec(o.html);
+  const estilo = caixa?.[1] ?? caixa?.[2] ?? "";
+  return /white-space:\s*pre\b/i.test(estilo) && /font-family:[^;]*mono/i.test(estilo) ? { codigo: o.texto } : null;
+}
+
+/** Cola um programa. Com o cursor no meio de uma frase, uma linha só entra nela, com a letra de código. */
+export function colarCodigo(state: EditorState, { codigo, linguagem }: CodigoColado): Transaction | null {
+  const { selection } = state;
+  const { $from } = selection;
+  const limpo = codigoDeFora(codigo);
+  if (!limpo.trim()) return null;
+  const vazio = noParagrafoVazio(selection);
+  if (!vazio && $from.parent.inlineContent && !semAQuebraDoFim(limpo).includes("\n")) {
+    const texto = limpo.trim();
+    const tr = state.tr;
+    if (!selection.empty) tr.deleteSelection();
+    return tr.replaceSelectionWith(state.schema.text(texto, [...tr.selection.$from.marks().filter((m) => m.type.name !== MARCA_DE_CODIGO), state.schema.marks[MARCA_DE_CODIGO].create()]), false).scrollIntoView();
+  }
+  const bloco = blocoDeCodigoNovo(limpo, linguagem);
+  // Num item de lista ou numa citação longa não cabe um bloco: o código entra depois.
+  return vazio || $from.depth !== 1 ? inserirCodigo(state, bloco) : colarBlocos(state, [bloco]);
+}
+
+/** Dentro de um programa entra o texto como está, com os espaços e as linhas em branco, e mais nada. */
+function colarNoPrograma(editor: Editor, texto: string): void {
+  const limpo = codigoDeFora(texto);
+  if (limpo) editor.view.dispatch(editor.state.tr.insertText(limpo).setMeta("paste", true).setMeta("uiEvent", "paste").scrollIntoView());
+}
+
 /** Um espaço (de qualquer tipo, ou a marca de uma nota) entre uma letra e a pontuação: pode ser o lugar de uma nota. */
 const ESPACO_ANTES_DA_PONTUACAO = /\S(?:[^\S\r\n\v]|[\u200b-\u200d\u2060\ufffc])+[.,;:!?…)\]]/u;
 
@@ -445,12 +511,24 @@ const ESPACO_ANTES_DA_PONTUACAO = /\S(?:[^\S\r\n\v]|[\u200b-\u200d\u2060\ufffc])
  */
 export function colarNoEditor(
   editor: Editor,
-  o: { html: string; texto: string; soTexto: boolean },
+  o: { html: string; texto: string; soTexto: boolean; doVsCode?: string },
   opcoes: OpcoesDoColar = {},
 ): { tratado: boolean; pronto: Promise<void> } {
   const estado = editor.state;
+  if (codigoDoCursor(estado)) {
+    colarNoPrograma(editor, o.texto);
+    return { tratado: true, pronto: Promise.resolve() };
+  }
   const naGrade = cursorNaGrade(estado);
   const jeito = jeitoDeColar({ ...o, naGrade });
+  if (jeito !== "apud" && !o.soTexto && !soUmaLinha(estado)) {
+    const codigo = codigoColado(o);
+    const tr = codigo && colarCodigo(estado, codigo);
+    if (tr) {
+      editor.view.dispatch(tr.setMeta("paste", true).setMeta("uiEvent", "paste"));
+      return { tratado: true, pronto: Promise.resolve() };
+    }
+  }
   // Numa linha só (o título de uma figura, um termo do glossário), blocos inteiros não cabem: entra o texto.
   // Com uma imagem de uma figura selecionada, a figura colada entra ao lado dela (partes-da-figura.ts).
   if (jeito === "apud" && (colagemComPecas(o.html) || !soUmaLinha(estado) || parteSelecionada(estado))) return { tratado: false, pronto: Promise.resolve() };
@@ -634,7 +712,8 @@ export function colarDoApud(opcoes: OpcoesDoColar = {}) {
               soTextoAte = 0;
               const html = event.clipboardData?.getData("text/html") ?? "";
               const texto = event.clipboardData?.getData("text/plain") ?? "";
-              if (colarNoEditor(editor, { html, texto, soTexto }, { lerHtml: lerHtmlCopiado, ...opcoes }).tratado) return true;
+              const doVsCode = event.clipboardData?.getData(DADOS_DO_VS_CODE) ?? "";
+              if (colarNoEditor(editor, { html, texto, soTexto, doVsCode }, { lerHtml: lerHtmlCopiado, ...opcoes }).tratado) return true;
               // O que veio do próprio programa: o colar do editor, menos onde ele estragaria o lugar.
               const tr = colarACopia(view.state, slice, soUmaLinha(view.state));
               if (tr === "texto") colarTexto(editor, texto, html);
@@ -678,6 +757,22 @@ export function colarDoApud(opcoes: OpcoesDoColar = {}) {
             // Texto arrastado de fora entra sem formatação.
             // Ele cai onde a pessoa solta, e entra como texto: um "<" escrito é um "<" (R17b).
             handleDrop: (view, event, _slice, moved) => {
+              const alvo = view.posAtCoords({ left: event.clientX, top: event.clientY });
+              // Dentro de um programa (R27d-1) cai só o texto, com as linhas dele.
+              if (alvo && !event.dataTransfer?.files.length && ehTextoDoCodigo(view.state.doc.resolve(alvo.pos).parent)) {
+                const solto = codigoDeFora(event.dataTransfer?.getData("text/plain") ?? "");
+                const { from, to } = view.state.selection;
+                if (!solto || (moved && alvo.pos >= from && alvo.pos <= to)) return true;
+                const tr = view.state.tr;
+                if (moved) tr.deleteSelection();
+                const onde = tr.mapping.map(alvo.pos);
+                if (ehTextoDoCodigo(tr.doc.resolve(onde).parent)) {
+                  tr.insertText(solto, onde);
+                  view.dispatch(tr.setSelection(TextSelection.create(tr.doc, onde, onde + solto.length)).setMeta("uiEvent", "drop").scrollIntoView());
+                  view.focus();
+                }
+                return true;
+              }
               if (moved) return false;
               // R26b: arquivos de imagem. Em cima de uma figura, entram nela; fora, viram figuras novas ali.
               const arquivos = Array.from(event.dataTransfer?.files ?? []);

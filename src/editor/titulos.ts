@@ -23,7 +23,7 @@ import type { Bloco, Excecoes, NivelDeTitulo, TipoDeTrabalho } from "../document
 import { formaDosTitulos, numeraSozinho, numeroEscritoNoTitulo, type FormaDoTitulo } from "../modelos/titulos";
 import type { ModeloResolvido } from "../modelos/tipos";
 import { parteDeCadaBloco } from "../documento/partes";
-import { NO_DA_FIGURA, NO_DA_LISTA_DE_REFERENCIAS, NO_DA_PARTE, NO_DA_TABELA, NO_DO_GLOSSARIO, NO_DO_INDICE, NO_DO_TITULO_DA_ILUSTRACAO } from "../documento/tiptap";
+import { NO_DA_FIGURA, NO_DA_LISTA_DE_REFERENCIAS, NO_DA_PARTE, NO_DO_GLOSSARIO, NO_DO_INDICE, NO_DO_TITULO_DA_ILUSTRACAO, NOS_DAS_ILUSTRACOES } from "../documento/tiptap";
 import { formaDasIlustracoes } from "../forma/ilustracoes";
 import { numerarIlustracoes } from "../modelos/ilustracoes";
 import { formaDasPartes, letraNaFigura } from "../modelos/partes-da-figura";
@@ -263,7 +263,7 @@ export function rotulosNoTitulo(doc: NoPM, modelo: ModeloResolvido): { pos: numb
   // A posição do título de cada figura e tabela, na ordem do texto: a mesma dos números.
   const titulos: { pos: number; vazio: boolean }[] = [];
   doc.forEach((no, pos) => {
-    if (no.type.name !== NO_DA_FIGURA && no.type.name !== NO_DA_TABELA) return;
+    if (!NOS_DAS_ILUSTRACOES.includes(no.type.name)) return;
     no.forEach((filho, dentro) => {
       if (filho.type.name === NO_DO_TITULO_DA_ILUSTRACAO) titulos.push({ pos: pos + 1 + dentro, vazio: filho.content.size === 0 });
     });

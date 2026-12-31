@@ -15,7 +15,7 @@ import { Interruptor } from "../pecas/Interruptor";
 import { avisar } from "../pecas/Aviso";
 import { registrarEsc } from "../pecas/camadas";
 import { voltarAoTexto } from "./voltar-ao-texto";
-import { andarNosAchados, contarOsDeFora, irParaOAchado, fraseDosDeFora, limparABusca, localizarAgora, podeTrocar, procurar, substituirTodos, substituirUm, type Achado } from "./localizar";
+import { andarNosAchados, contarOsDeFora, irParaOAchado, fraseDosDeFora, fraseDosNoCodigo, limparABusca, localizarAgora, podeTrocar, procurar, substituirTodos, substituirUm, type Achado } from "./localizar";
 import { zoomDe } from "../pecas/zoom";
 
 export type ModoDoLocalizar = "barra" | "cartao";
@@ -169,6 +169,7 @@ export function Localizar({ editor, modo, vez, textoInicial, aoPedirParaAndar, a
   // O "Substituir" só troca no texto corrido e no das notas (R8d): o que está nas citações e nas referências fica de fora.
   const trocaveis = estado.achados.filter(podeTrocar).length;
   const deFora = fraseDosDeFora(contarOsDeFora(estado.achados));
+  const noCodigo = fraseDosNoCodigo(estado.achados);
   // Na pausa da digitação, a conta da busca de antes não vale para o que está escrito.
   const conta = !consulta || estado.consulta !== consulta ? "" : total === 0 ? "0 de 0" : `${(estado.atual ?? 0) + 1} de ${total}`;
 
@@ -320,7 +321,7 @@ export function Localizar({ editor, modo, vez, textoInicial, aoPedirParaAndar, a
         {setas}
       </div>
       <CampoDeTexto rotulo="Substituir por" placeholder="Substituir por" value={substituir} onChange={setSubstituir} onKeyDown={aoTeclarNoSubstituir} spellCheck={false} autoComplete="off" />
-      {deFora ? <p className="localizar__apoio">{deFora}</p> : null}
+      {deFora || noCodigo ? <p className="localizar__apoio">{[deFora, noCodigo].filter(Boolean).join(". ")}</p> : null}
       <div className="localizar__opcoes">
         <Interruptor ligado={diferenciar} aoMudar={setDiferenciar}>
           Diferenciar maiúsculas e minúsculas

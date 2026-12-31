@@ -24,6 +24,7 @@ import { numeroEmLetra, numeroNaForma } from "./algarismos";
 import { valorEfetivo } from "./herdar";
 import { modeloOriginal, palavraNoIdioma } from "./idiomas";
 import { formaDoNumeroDosTitulos, numeraSozinho } from "./titulos";
+import type { DestaqueDoCodigo } from "../codigo/destaque";
 import type { ModeloResolvido } from "./tipos";
 
 /** O código de programação na conta: não é um nome que um modelo liste como espécie de figura. */
@@ -36,6 +37,9 @@ export type ListaDaIlustracao = "ilustracoes" | "tabelas";
 
 /** A espécie do código de programação (R27d-1): é por ela, e não pelo rótulo do modelo, que a lista dele acha os seus. */
 export const ESPECIE_DO_CODIGO = "Código";
+
+/** O destaque do código que o modelo dá ("Destaque do código"): na tela, no PDF e no Word. */
+export const destaqueDoCodigo = (modelo: ModeloResolvido) => valorEfetivo(modelo, "ilustracoes.codigo", "destaque do código")?.texto as DestaqueDoCodigo | undefined;
 
 export interface RotulosDasIlustracoes {
   /** O nome que vai antes do número, pela espécie ("Figura", "Gráfico", "Quadro", "Tabela"). */

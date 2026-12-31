@@ -28,7 +28,7 @@ export interface TipoDeBloco {
    * uma pergunta (qual imagem, qual o texto da nota) ou das duas. A barra só
    * apaga o "/..." e pede à tela (Editor.tsx); `aplicar` não faz nada.
    */
-  pedir?: "imagem" | "tabela" | "quadro" | "cronograma" | "nota" | "equacao" | "referencia" | "referencia-da-obra";
+  pedir?: "imagem" | "tabela" | "quadro" | "codigo" | "cronograma" | "nota" | "equacao" | "referencia" | "referencia-da-obra";
   /**
    * R6b: o que o editor faz quando a pessoa escolhe este item na "/" (o mesmo que no menu Inserir do cabeçalho e no
    * "Inserir ▾": `comandos.inserir`, em Editor.tsx). Só os itens da lista de inserir (`lista-de-inserir.ts`) têm.
@@ -163,6 +163,16 @@ const TIPOS_SEM_ORDEM: TipoDeBloco[] = [
     ativo: () => false,
     soNaBarra: true,
     pedir: "quadro",
+  },
+  {
+    // R27d-1: o código de programação. Também com três crases num parágrafo vazio.
+    id: "codigo",
+    rotulo: "Código",
+    buscas: ["codigo", "programa", "programação", "script", "python", "sql", "matlab", "portugol", "listagem", "algoritmo"],
+    aplicar: (c) => c,
+    ativo: () => false,
+    soNaBarra: true,
+    pedir: "codigo",
   },
   {
     // Etapa 3n-4a (ideia 26): o cronograma como Quadro pronto; a janela pergunta as etapas e os meses.

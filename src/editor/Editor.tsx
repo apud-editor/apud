@@ -8,7 +8,7 @@ import { impressaoSoDeFrente, numeracaoPorCapitulo, perfilDeCitacoes, textoEmDua
 import BarraDaPaginaEmBranco from "./BarraDaPaginaEmBranco";
 import { EditorContent, useEditor, type Editor as EditorTipTap } from "@tiptap/react";
 import { opcoesDoCursor } from "./opcoes-do-bloco";
-import { blocosDoEditor, editorDosBlocos, NO_DA_CITACAO, NO_DA_FORMULA, NO_DA_LISTA_DE_REFERENCIAS, NO_DA_NOTA, NO_DA_PAGINA_EM_BRANCO, NO_DA_PARTE, NO_DA_REFERENCIA_CRUZADA, NO_DO_GLOSSARIO, NO_DO_INDICE } from "../documento/tiptap";
+import { blocosDoEditor, editorDosBlocos, NO_DA_CITACAO, NO_DA_FORMULA, NO_DA_LISTA_DE_REFERENCIAS, NO_DA_NOTA, NO_DA_PAGINA_EM_BRANCO, NO_DA_PARTE, NO_DA_REFERENCIA_CRUZADA, NO_DO_CODIGO, NO_DO_GLOSSARIO, NO_DO_INDICE } from "../documento/tiptap";
 import type { Node as NoDoPM } from "@tiptap/pm/model";
 import { textoDaMontada } from "../telas/contagem-na-tela";
 import { inserirEpigrafe } from "./epigrafe";
@@ -98,6 +98,7 @@ import { porEquacao } from "./por-equacao";
 import { abrirReferenciaNoCursor, alvoComIdentificador, ControleDaReferenciaCruzada, grupoDoAlvo, SINAL_DA_REFERENCIA, type AlvoDaReferencia, type AlvosDeFora, type ItemDaReferencia } from "./referencia-cruzada";
 import { ReferenciasCruzadasNoTexto } from "./partes";
 import { inserirParteDoTrabalho } from "./partes-na-tela";
+import { blocoDeCodigoNovo, codigoDoCursor, inicioDoPrograma, inserirCodigo, linhaDepoisDoCodigo, programaDe } from "./codigo-no-texto";
 import { foraDoNome, porEnunciado } from "./enunciado";
 import MenuDoEnunciado from "./MenuDoEnunciado";
 import { ALTURA_DA_LISTA_DE_INSERIR, especieDaOpcao, ITENS_DE_INSERIR, itensDoMenuDeInserir, jaExistem, poeEnunciado } from "./lista-de-inserir";
@@ -966,6 +967,10 @@ export default function Editor({
       else if (o === "tabela" || o === "quadro") {
         editor.view.dispatch(o === "quadro" ? inserirQuadro(editor.state) : inserirTabela(editor.state));
         editor.commands.focus();
+      } else if (o === "codigo") {
+        // Um passo só do Ctrl+Z (R27d-1).
+        despacharComoPasso(editor.view, inserirCodigo(editor.state, blocoDeCodigoNovo()));
+        editor.commands.focus();
       } else if (o === "equacao") porEquacao((campoDaNota.current?.editor ?? editor).view);
       else if (o === "referencia") abrirReferenciaNoCursor(editor.view, listaDaReferencia, titulos);
       else if (o === "referencia-da-obra") pedirReferenciaDaObra();
@@ -1005,6 +1010,13 @@ export default function Editor({
       // No nome de um enunciado cabe o que é da frase; um bloco vai para o texto dele (R27c).
       if (!DA_FRASE.has(o) && !poeEnunciado(o)) {
         const tr = foraDoNome(editor.state);
+        if (tr) editor.view.dispatch(tr);
+      }
+      // Dentro de um programa só cabe texto (R27d-1): o que é da frase não entra, e o bloco que entraria no lugar do cursor vai para
+      // uma linha nova depois dele. Os outros já entram depois do bloco do cursor.
+      if (codigoDoCursor(editor.state)) {
+        if (DA_FRASE.has(o) && o !== "equacao") return void avisar({ texto: SO_TEXTO_NO_CODIGO });
+        const tr = NO_LUGAR_DO_CURSOR.has(o) ? linhaDepoisDoCodigo(editor.state) : null;
         if (tr) editor.view.dispatch(tr);
       }
       if (o === "quebra") inserirQuebra(editor);
@@ -1701,7 +1713,11 @@ function itensDaBarra(tipos: TipoDeBloco[], naSeta: string | null, atual: string
 /** O que entra no meio de uma frase, também no nome de um enunciado (R27c). */
 const DA_FRASE: ReadonlySet<PedidoDeInsercao> = new Set<PedidoDeInsercao>(["citacao", "equacao", "nota", "referencia", "marcar-no-indice", "marcar-idioma"]);
 
-const ICONE_DO_ALVO: Record<AlvoDaReferencia["tipo"], NomeDeIcone> = { figura: "figura", parte: "figura", tabela: "tabela", equacao: "equacao", enunciado: "enunciado", item: "lista-em-sequencia", titulo: "titulos", apendice: "apendice", anexo: "anexo" };
+/** Os que entram no lugar do cursor, e não depois do bloco dele. */
+const NO_LUGAR_DO_CURSOR: ReadonlySet<PedidoDeInsercao> = new Set<PedidoDeInsercao>(["quebra", "espaco", "glossario", "apendice", "anexo", "lista-de-referencias", "epigrafe", "pagina-em-branco", "indice-remissivo", "lista", "lista-em-sequencia", "citacao-longa"]);
+const SO_TEXTO_NO_CODIGO = "Dentro do código só cabe texto. Ctrl+Enter sai dele.";
+
+const ICONE_DO_ALVO: Record<AlvoDaReferencia["tipo"], NomeDeIcone> = { figura: "figura", parte: "figura", tabela: "tabela", codigo: "codigo", linha: "codigo", equacao: "equacao", enunciado: "enunciado", item: "lista-em-sequencia", titulo: "titulos", apendice: "apendice", anexo: "anexo" };
 
 function MenuDaReferenciaCruzada({ controle }: { controle: ControleDaReferenciaCruzada }) {
   const estado = useSyncExternalStore(controle.ouvir, controle.ler);
@@ -1736,8 +1752,8 @@ function MenuDaReferenciaCruzada({ controle }: { controle: ControleDaReferenciaC
       id,
       ...(alvo.tipo === "titulo"
         ? { rotulo: alvo.numero ? `${alvo.numero} ${alvo.titulo}` : alvo.titulo, recuo: (alvo.nivel ?? 1) - 1 }
-        : // R26b: as partes de uma figura, recuadas embaixo dela, com a letra e a legenda.
-          alvo.tipo === "parte"
+        : // R26b: as partes de uma figura, recuadas embaixo dela, com a letra e a legenda. As linhas de um código (R27d-1) também.
+          alvo.tipo === "parte" || alvo.tipo === "linha"
           ? { rotulo: alvo.texto, ...(alvo.titulo ? { detalhe: alvo.titulo } : {}), recuo: 1 }
           : { rotulo: alvo.texto, detalhe: alvo.titulo || "(sem título ainda)" }),
       ...(alvo.formula ? { desenho: { detalhe: <EquacaoNumaLinha codigo={alvo.formula} /> } } : {}),
@@ -1925,7 +1941,13 @@ export function palavrasDaSelecao(estado: EditorState, citacoes: CitacoesNoTexto
     const a = Math.max(from, pos);
     const b = Math.min(to, pos + no.nodeSize);
     if (a >= b) return;
-    const palavras = contarTexto(estado.doc.textBetween(a, b, " ", doNo)).palavras;
+    let palavras = contarTexto(estado.doc.textBetween(a, b, " ", doNo)).palavras;
+    if (tipo === NO_DO_CODIGO) {
+      // O programa não se conta (R27d-1), como na janela da contagem: só o título, a fonte e a nota.
+      const inicio = inicioDoPrograma(no, pos);
+      const [de, ate] = [Math.max(a, inicio), Math.min(b, inicio + programaDe(no).length)];
+      if (de < ate) palavras -= contarTexto(estado.doc.textBetween(de, ate)).palavras;
+    }
     if (naParte || tipo === NO_DO_GLOSSARIO) soma.fora += palavras;
     else soma.noTexto += palavras;
   });

@@ -10,6 +10,7 @@
 
 import { Extension } from "@tiptap/core";
 import { Plugin, PluginKey, type EditorState } from "@tiptap/pm/state";
+import { NO_DO_CODIGO } from "../documento/tiptap";
 import { textoComAsFormulas } from "./equacoes-no-texto";
 import { Decoration, DecorationSet, type EditorView } from "@tiptap/pm/view";
 
@@ -80,8 +81,8 @@ function desenhar(estado: EditorState): DecorationSet {
     if (!classes.length) return;
     // O número de palavras só no bloco selecionado (quando é um só), em cima à direita (R6b).
     const atributos: Record<string, string> = { class: classes.join(" ") };
-    // No bloco de texto sem nada dentro, não: a contagem e a dica do bloco vazio usam o mesmo `::before` (R14a).
-    const vazio = no.isTextblock && no.content.size === 0;
+    // No bloco de texto sem nada dentro, não: a contagem e a dica do bloco vazio usam o mesmo `::before` (R14a). Num código também não: ele não se conta.
+    const vazio = (no.isTextblock && no.content.size === 0) || no.type.name === NO_DO_CODIGO;
     if (selecionados.size === 1 && selecionados.has(indice) && !vazio) atributos["data-palavras"] = rotuloDasPalavras(textoComAsFormulas(no));
     marcas.push(Decoration.node(inicio, inicio + no.nodeSize, atributos));
   });

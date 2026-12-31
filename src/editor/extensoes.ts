@@ -20,6 +20,8 @@ import type { Posicao } from "./posicao";
 import { LinhaDoFim } from "./linha-do-fim";
 import { marcadorDaListaNoTexto } from "./marcador-da-lista";
 import { MARCAS_DA_ALTURA } from "./marcas-da-altura";
+import { MarcaDeCodigo } from "./marca-de-codigo";
+import { codigoNoEditor, cursorNoCodigo, DICA_DO_CODIGO_VAZIO } from "./codigo-no-texto";
 import { SublinhadoSoNasLetras } from "./sublinhado-so-nas-letras";
 import { especieDaOpcao, type OpcaoDeInserir } from "./lista-de-inserir";
 import type { PecaDaAbertura, PedidoDaAbertura } from "../telas/pecas-da-abertura";
@@ -41,9 +43,9 @@ import {
   NO_DA_NOTA_DA_ILUSTRACAO,
   NO_DA_PARTE_DA_FIGURA,
   NO_DO_TITULO_DA_ILUSTRACAO,
-  NO_DA_FIGURA,
-  NO_DA_TABELA,
   NOS_COM_EXCECOES,
+  NOS_DAS_ILUSTRACOES,
+  NO_DO_TEXTO_DO_CODIGO,
   elementoDoNo,
   elementoDoNoDoEditor,
 } from "../documento/tiptap";
@@ -336,7 +338,7 @@ function barraDeBlocos(controle: ControleDaBarra) {
           // Só no começo da linha (R24): no meio, a barra é texto ("e/ou", "km /h"), e o Enter seguinte mudaria o parágrafo.
           // O que entra no meio da frase tem a sua tecla: "@", "#", Alt+N, Alt+I e Alt+L.
           // No nome de um teorema (R27c), ela também é texto.
-          allow: ({ state, range }) => state.doc.resolve(range.from).parentOffset === 0 && !ehRotulo(state.doc.resolve(range.from).parent),
+          allow: ({ state, range }) => state.doc.resolve(range.from).parentOffset === 0 && !ehRotulo(state.doc.resolve(range.from).parent) && !cursorNoCodigo(state),
           items: ({ query, editor }) => {
             const achados = buscarBlocos(query, controle.pecasDaAbertura?.() ?? []);
             return cabeEnunciado(editor.state) ? achados : achados.filter((t) => !especieDaOpcao(t.inserir ?? ""));
@@ -895,7 +897,7 @@ export const ExcecoesDoBloco = Extension.create({
   name: "excecoesDoBloco",
   addGlobalAttributes() {
     return NOS_COM_EXCECOES.map((tipo) => {
-      const inteiro = tipo === NO_DA_FIGURA || tipo === NO_DA_TABELA;
+      const inteiro = NOS_DAS_ILUSTRACOES.includes(tipo);
       return {
         types: [tipo],
         attributes: {
@@ -1065,6 +1067,8 @@ export function extensoesDoApud(
     TipoDoBlocoRapido,
     TabNoTexto,
     ...MARCAS_DA_ALTURA,
+    // R27d-1: o código na frase.
+    MarcaDeCodigo,
     SublinhadoSoNasLetras,
     QuebraDePagina,
     EspacoEntreBlocos,
@@ -1091,6 +1095,8 @@ export function extensoesDoApud(
             return "Título";
           case NO_DA_PARTE_DA_FIGURA:
             return DICA_DA_LEGENDA;
+          case NO_DO_TEXTO_DO_CODIGO:
+            return DICA_DO_CODIGO_VAZIO;
           case NO_DA_FONTE_DA_ILUSTRACAO:
             return "Fonte: de onde vem (ou marque “Elaborado pelo próprio autor”)";
           case NO_DA_NOTA_DA_ILUSTRACAO:
@@ -1128,6 +1134,7 @@ export function extensoesDoApud(
     ...nosDaEpigrafe(),
     ...nosDaFase3(controles, { citacoes, referencias }),
     partesDaFiguraNoTexto(titulos),
+    ...codigoNoEditor(titulos),
     // R27a-1: a fórmula na frase e a equação em linha própria.
     formulaNoEditor(),
     EquacaoNoEditor,
@@ -1219,6 +1226,7 @@ export function extensoesDaNota(opcoes: {
       strike: false,
     }),
     ...MARCAS_DA_ALTURA,
+    MarcaDeCodigo,
     SublinhadoSoNasLetras,
     // 3n-2b: o termo do índice também numa nota de rodapé.
     TermoDoIndiceNoEditor,
