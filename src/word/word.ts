@@ -83,6 +83,7 @@ import {
 } from "../documento/modelo";
 import { linhasDoCodigo } from "../documento/equacao";
 import { formulaEmTexto } from "../equacoes/texto";
+import { letraDoApud } from "../forma/letras";
 import { emPontos } from "../forma/medidas";
 import { formaDasEquacoes, numerarEquacoes, numeroNaEquacao, semRecuoDepoisDaEquacao } from "../modelos/equacoes";
 import { entradasDoIndice, etiquetasDoIndice } from "../documento/indice";
@@ -211,6 +212,8 @@ import {
   type MedidasDaAbertura,
 } from "./medicao";
 import type { PaginaDoWord, TituloDaSecao } from "./cabecalho";
+import { larguraDoTexto } from "./largura-do-texto";
+import { larguraDoNumero } from "./sumario";
 import { imagemNoWord } from "./imagens";
 import { tituloEmTrechos, type ItemDaLista } from "./listas";
 import { destaquesDoTrabalho, temLetraDeCodigo } from "../codigo/destaque";
@@ -1250,6 +1253,7 @@ function montar(
       ...(formaDoTitulo?.paginaNova ? { pageBreakBefore: true } : {}),
       ...(dentroDeParte.has(b) || b === doComeco ? { outlineLevel: 9 } : {}),
       ...paragrafoDoTituloProprio(geral, nivel),
+      ...(naMesmaLinha ? {} : sobOTitulo(nivel, numero, textoDoTitulo(trechos, doc.dados.idioma), b)),
       ...(proprio ? { run: proprio } : {}),
     };
     if (!juntoCom) {
@@ -1327,6 +1331,25 @@ function montar(
         : {}),
       ...(tamanho ? { size: meiosPontos(nivel.tamanho) } : {}),
     };
+  }
+
+  /**
+   * R27i: as linhas seguintes de um título numerado ficam sob a primeira letra dele, como no PDF. O recuo é formatação
+   * direta, porque segue a largura do número ("2.1", "10.12"), e só nos títulos que podem passar de uma linha: a conta é
+   * por alto, com folga. O centralizado fica como o Word o centraliza.
+   */
+  function sobOTitulo(nivel: FormaDoNivel, numero: string, titulo: string, b: Titulo): ParagrafoDoWord {
+    if (!numero || nivel.posicao === "centralizado") return {};
+    const { fonte } = forma.texto;
+    const tamanho = emPontos(nivel.tamanho);
+    const negrito = nivel.destaque.negrito;
+    const doNumero = (letraDoApud(fonte) ? larguraDoTexto(numero, fonte, tamanho, negrito) : larguraDoNumero(numero, fonte, tamanho)) + larguraDoTexto(" ", fonte, tamanho, !!letraDoApud(fonte) && negrito);
+    const base = nivel.posicao === "com recuo" ? twips(forma.texto.recuo) : 0;
+    const coluna = twipsDeCm(larguraDaArea({}, ((b as Bloco).deitada ? ilustracoesDeitadas : ilustracoes).forma)) - base;
+    const inteiro = twipsDePontos(doNumero + larguraDoTexto(nivel.maiusculas ? titulo.toUpperCase() : titulo, fonte, tamanho, negrito));
+    if (inteiro < coluna * 0.85) return {};
+    const recuo = twipsDePontos(doNumero);
+    return { indent: { left: base + recuo, hanging: recuo } };
   }
 
   /** A posição de um título com "só este" de posição, como formatação direta. */

@@ -99,6 +99,8 @@ describe("o filete e a forma das notas", () => {
     for (const [, , xml] of separadores) {
       expect(xml).toContain('<w:top w:val="single" w:sz="4"');
       expect(xml).toContain('w:right="6236"');
+      // R27i: o Word ignora aqui um recuo zero e usa o do parágrafo do texto; o filete começaria 1,25 cm para dentro.
+      expect(xml).toMatch(/w:firstLine="1"/);
       // Sem o separador do Word, que desenharia a linha dele por cima.
       expect(xml).not.toContain("<w:separator/>");
     }

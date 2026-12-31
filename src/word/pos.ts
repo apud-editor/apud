@@ -50,6 +50,12 @@ import { comOSumarioArrumado } from "./sumario";
 /** Os pontos de um centímetro. */
 const PONTOS_POR_CM = 72 / 2.54;
 
+/**
+ * R27i: a primeira linha do filete na margem. No separador das notas, o Word ignora um recuo zero e fica com o do parágrafo do
+ * texto (1,25 cm, na ABNT); um vigésimo de ponto, que não se vê, ele respeita.
+ */
+const SEM_O_RECUO_DO_TEXTO = `w:firstLine="1"`;
+
 /** O parágrafo do filete: vazio, com a borda em cima e o recuo direito que deixa o comprimento do filete. */
 export function paragrafoDoFilete(forma: FormaResolvida): string {
   const largura = larguraDoTextoNaPagina(forma.modelo);
@@ -57,7 +63,7 @@ export function paragrafoDoFilete(forma: FormaResolvida): string {
   const direito = twipsDeCm(Math.max(0, largura - filete));
   return (
     `<w:p><w:pPr><w:pBdr><w:top w:val="single" w:sz="4" w:space="0" w:color="auto"/></w:pBdr>` +
-    `<w:spacing w:before="0" w:after="0" w:line="240" w:lineRule="auto"/><w:ind w:left="0" w:right="${direito}" w:firstLine="0"/>` +
+    `<w:spacing w:before="0" w:after="0" w:line="240" w:lineRule="auto"/><w:ind w:left="0" w:right="${direito}" ${SEM_O_RECUO_DO_TEXTO}/>` +
     `<w:rPr><w:sz w:val="${meiosPontos(forma.notas.tamanho)}"/></w:rPr></w:pPr></w:p>`
   );
 }
@@ -74,7 +80,7 @@ export function paragrafoDoFileteEmQualquerPagina(forma: FormaResolvida): string
   const resto = Math.max(0, twipsDePontos(emPontos(forma.notas.tamanho) * 1.15 - doFilete));
   return (
     `<w:p><w:pPr><w:tabs><w:tab w:val="left" w:pos="${twipsDeCm(filete)}"/></w:tabs>` +
-    `<w:spacing w:before="0" w:after="${resto}" w:line="${twipsDePontos(doFilete)}" w:lineRule="exact"/><w:ind w:left="0" w:right="0" w:firstLine="0"/></w:pPr>` +
+    `<w:spacing w:before="0" w:after="${resto}" w:line="${twipsDePontos(doFilete)}" w:lineRule="exact"/><w:ind w:left="0" w:right="0" ${SEM_O_RECUO_DO_TEXTO}/></w:pPr>` +
     `<w:r><w:rPr><w:sz w:val="${meiosPontos(forma.notas.tamanho)}"/><w:u w:val="single"/></w:rPr><w:tab/></w:r></w:p>`
   );
 }
