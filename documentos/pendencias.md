@@ -408,6 +408,10 @@ A etapa 7 não mudou código: entregou a lista dos problemas, com a prioridade. 
   - **para a R27e (tabelas):** uma fórmula curta numa célula ("2,61 × 10⁻¹") quebra no "×" quando a coluna é estreita; o LaTeX alarga a coluna. Aparece na tabela de `testes/equacoes/prova-2-matematica.tex`;
   - **no Markdown, a lista em (i), (ii), (iii) sai como 1., 2., 3.,** como já saía a de letras, e a referência continua dizendo "item (iii)". O Markdown comum não tem outro marcador;
   - **não entraram, por decisão do prompt:** a lista de teoremas na Abertura, repetir um teorema com o mesmo número e os diagramas comutativos.
+- **A R27d-1 deixou:**
+  - **escrever num código de 2.000 linhas** leva perto de um décimo de segundo por letra no computador dos testes, quase tudo dentro do ProseMirror (ele percorre as marcas do bloco inteiro a cada letra). Só vale mexer se alguém sentir;
+  - **com o cartão do código inteiro selecionado** (e não o texto dele), os botões do negrito e das listas aparecem acesos na barra, sem fazer nada, como numa figura;
+  - **não entraram, por decisão do prompt:** rodar o código, abrir um .py como trabalho e o pseudocódigo (R27d-2).
 - **A prova do pop-up "Anotar lendo" no Windows falhou uma vez** (na R27b, em 30/12/2026) e passou na segunda, com o mesmo programa: em 1 de 6, ao soltar a pastilha, um quadro da tela saiu sem ela. É de antes da R27b. A causa provável, não provada: em `src-tauri/src/recorte.rs` (`andar`), o lugar e o recorte da janela são dois pedidos separados ao Windows. Se falhar de novo, anote aqui quando e como.
 
 ## A conferir no Windows pelo Francisco
@@ -723,3 +727,8 @@ O que só dá para testar no instalador. **Se você já conferiu algum, diga, e 
     2. O □ está na margem direita da última linha, também quando ela está quase cheia ou cheia?
     3. Ctrl+A e F9: os números e as referências continuam certos?
     4. No Apud, sem ajuda: fica claro como sair do teorema e como trocar o tipo dele?
+96. **O código de programação no Word (R27d-1)** (`documentos/estado/R27d-1.md`). O Claude faz no seu computador, junto com os outros, quando você pedir, com os .docx de prova (um código com números, um sem, e uma linha comprida em cada um):
+    1. A letra é a Courier New, e os números das linhas estão numa coluna à esquerda, em cinza?
+    2. A linha comprida continua embaixo, mais para dentro, sem sair da margem?
+    3. Selecionar só a coluna do código e copiar: vem o programa sem os números?
+    4. Pôr uma linha no meio, Ctrl+A e F9: os números e "linha 7 do Código 1" acompanham?
