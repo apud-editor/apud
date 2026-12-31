@@ -657,6 +657,13 @@ As regras de comportamento e de desenho de cada peça comum. A estrutura (o que 
   - **Na frase:** `fonte-maquina` a 0,9 do texto, com fundo `etiqueta` e `canto-4`.
   - **Vazio,** a dica é "Cole ou escreva o código. Ctrl+Enter sai dele".
   - **No código:** `src/editor/codigo-no-texto.ts`, `marca-de-codigo.ts` e `src/estilo/codigo-no-texto.css`. O ícone do bloco é um quadro com chaves; o do trecho na frase, "</>".
+- **O algoritmo (R27d-2; desenho do Francisco):** o cartão, o título, a fonte e a nota são os da tabela. Os passos ficam entre dois fios de 1 px em `tabela-linha`, na `fonte-interface` e `texto-tabela`; a linha comprida continua alinhada com o começo do texto dela.
+  - **Cada nível** entra 1,6 vez o tamanho da letra e leva um traço de 1 px em `borda`, inteiro de um passo ao outro. No tema de contraste do Windows, o traço fica na cor do texto.
+  - **Os números das linhas:** em `texto-2`, alinhados à direita, na base do texto, também ao lado de uma fórmula alta. Não se selecionam nem se copiam. Entrada e Saída não têm número.
+  - **As palavras-chave** em peso 700, e o comentário (`//`) em itálico. O "fim" que o programa escreve fica em `texto-2`, peso 700, e não se edita.
+  - **A barra:** "Algoritmo ▾" e "Numerar as linhas", que na janela estreita vai para o menu.
+  - **Vazio,** a dica é "Escreva o primeiro passo. Tab entra um nível, e Ctrl+Enter sai".
+  - **No código:** `src/editor/algoritmo-no-texto.ts`, `algoritmo-palavras.ts`, `algoritmo-desenho.ts` e `src/estilo/algoritmo-no-texto.css`. O ícone, desenhado no traço do Iconoir, são os passos, com os de dentro recuados.
 - **O número das figuras, tabelas e quadros** (R18c) vem antes do título, na mesma linha, em `texto-2` e peso 400, posto pelo programa: não se seleciona nem se apaga, e não entra na cópia, na contagem nem no Localizar. Palavra, número e separador são os do PDF; se o modelo põe o título na linha de baixo, fica sem traço. Com o título vazio, a dica é "Título".
 - O número da nota de rodapé e a referência cruzada: fundo `etiqueta`, letra em `texto` (no texto, o âmbar (mel no escuro) quer dizer só "citação").
 

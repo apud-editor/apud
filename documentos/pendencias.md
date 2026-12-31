@@ -414,6 +414,12 @@ A etapa 7 não mudou código: entregou a lista dos problemas, com a prioridade. 
   - **escrever um trecho com uma crase dentro** (duas crases de cada lado) não liga o código na frase; o Ctrl+E faz;
   - **com o trabalho inteiro selecionado (Ctrl+A), Alt+↓ dá um erro interno** e não move nada (`src/editor/mover.ts`, perto da linha 152). É de antes da R27d-1;
   - **não entraram, por decisão do prompt:** rodar o código, abrir um .py como trabalho e o pseudocódigo (R27d-2).
+- **A R27d-2 deixou:**
+  - **para a R27e (tabelas):** em duas colunas, a "Fonte" de uma tabela que acaba no pé da coluna pode ficar sozinha no alto da seguinte. É de antes da R27d-1; aparece na segunda prova de `scripts/prova-de-codigo.ts`, Tabela 1;
+  - **a dica do código vazio não aparece** ("Cole ou escreva o código. Ctrl+Enter sai dele", da R27d-1): o `Placeholder` do TipTap só olha os blocos de fora, e o programa fica dentro do cartão. O algoritmo desenha a dele em `src/editor/algoritmo-desenho.ts`; basta fazer igual;
+  - **colar num passo várias linhas de fora, sem fórmula,** traz só o texto: o itálico e os links se perdem, e uma tabela vira um passo por célula. Com fórmula, vem tudo (`colarNoAlgoritmo`, `src/editor/colar.ts`);
+  - **no Markdown,** quem abre o arquivo refaz os números das linhas que vêm depois de um trecho recuado, e a referência no texto pode não bater. O Markdown não tem outro jeito de numerar com níveis;
+  - **não entraram, por decisão do prompt:** o fluxograma (entra como figura) e transformar pseudocódigo em código.
 - **A prova do pop-up "Anotar lendo" no Windows falhou uma vez** (na R27b, em 30/12/2026) e passou na segunda, com o mesmo programa: em 1 de 6, ao soltar a pastilha, um quadro da tela saiu sem ela. É de antes da R27b. A causa provável, não provada: em `src-tauri/src/recorte.rs` (`andar`), o lugar e o recorte da janela são dois pedidos separados ao Windows. Se falhar de novo, anote aqui quando e como.
 
 ## A conferir no Windows pelo Francisco
@@ -734,3 +740,8 @@ O que só dá para testar no instalador. **Se você já conferiu algum, diga, e 
     2. A linha comprida continua embaixo, mais para dentro, sem sair da margem?
     3. Selecionar só a coluna do código e copiar: vem o programa sem os números?
     4. Pôr uma linha no meio, Ctrl+A e F9: os números e "linha 7 do Código 1" acompanham?
+97. **O algoritmo no Word (R27d-2)** (`documentos/estado/R27d-2.md`). O Claude faz no seu computador, junto com os outros, quando você pedir, com os .docx de prova:
+    1. Os traços saem inteiros, sem falha entre uma linha e outra, também ao lado de uma fórmula alta?
+    2. As fórmulas estão no meio das linhas, e os números, à esquerda, em cinza, na altura do texto?
+    3. Pôr uma linha no meio, Ctrl+A e F9: os números e "linha 6 do Algoritmo 1" acompanham?
+    4. No Apud, sem ajuda: escrever um algoritmo de cinco linhas. O Enter e o Tab fizeram o que você esperava?
