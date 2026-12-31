@@ -92,8 +92,9 @@ async function prova() {
   if (existsSync(raiz)) renameSync(raiz, join(documentos, `Apud de antes da prova ${Date.now()}`));
   mkdirSync(raiz, { recursive: true });
   const exemplo = JSON.parse(readFileSync(join(import.meta.dirname, "..", "src", "arquivos", "exemplos", "trabalho-de-teste-versao-60.apud"), "utf8"));
-  // O exemplo é um trabalho em inglês, em que a referência seria "line 2 of Listing 1".
+  // O exemplo é um trabalho em inglês, com a numeração por capítulo: a referência seria "line 2 of Listing 0.1".
   exemplo.documento.dados.idioma = "pt-BR";
+  delete exemplo.ajustes.ABNT["Ilustrações › numeração"];
   exemplo.documento.blocos = [{ tipo: "paragrafo", trechos: [{ texto: "O programa:" }] }];
   trabalho = join(raiz, `${NOME}.apud`);
   writeFileSync(trabalho, JSON.stringify({ ...exemplo, nome: NOME }));
