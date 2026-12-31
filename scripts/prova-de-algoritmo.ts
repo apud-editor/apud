@@ -79,7 +79,7 @@ repita
   se $\\frac{a}{b}>1$ então *pare* o \`processo()\` [[burden]]
   senão
     veja https://exemplo.org/a//b
-
+    {lin-vazia}
     continue
 até $|s|<\\varepsilon$
 Repita o passo 2 para todos os outros{lin-repita}`, "Um pouco de tudo", { id: "tudo", nota: t("Uma nota embaixo do algoritmo.") }),

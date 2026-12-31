@@ -61,12 +61,15 @@
   border-bottom: 1px solid var(--tabela-linha);
 }
 
-/* O número da linha. É só desenho: não se seleciona nem se copia. */
+/* O número da linha, na base do texto dela, também ao lado de uma fórmula alta. É só desenho: não se seleciona nem se copia. */
 .texto .algoritmo-linha[data-numero]::before {
   content: attr(data-numero);
-  position: absolute;
-  left: 0;
+  display: inline-block;
   width: calc(var(--coluna-dos-numeros, 0px) - var(--esp-12));
+  --volta-a-margem: calc(-1 * var(--onde-o-texto-comeca, 0px));
+  --ate-o-texto: calc(var(--onde-o-texto-comeca, 0px) - var(--coluna-dos-numeros, 0px) + var(--esp-12));
+  margin-left: var(--volta-a-margem, 0);
+  margin-right: var(--ate-o-texto, 0);
   color: var(--texto-2);
   font-weight: 400;
   font-style: normal;
