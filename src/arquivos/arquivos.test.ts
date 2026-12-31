@@ -5,7 +5,7 @@ import { escreverArquivo, escreverConferido, lerArquivo, TextoQueNaoAbre, VERSAO
 import { oQueMudou } from "../modelos/mudou";
 import { adicionarAAbertura, documentoVazio, FIM_DA_ABERTURA, VERSAO_DO_FORMATO, type Bloco, type Figura, type Imagem, type Referencia, type TrechoDaReferencia } from "../documento/modelo";
 import { estilosEmbutidos, modeloEmbutido } from "../modelos/embutidos";
-import { ajustesDaVersao24, modeloDoArquivo, modeloParaArquivo, REGRAS_NOVAS_DA_5C, REGRAS_NOVAS_DA_5D, PROPRIEDADES_NOVAS_DA_5D_1B, PROPRIEDADES_NOVAS_DA_5D_3, PROPRIEDADES_NOVAS_DA_R26B, PROPRIEDADES_NOVAS_DA_R27A, PROPRIEDADES_NOVAS_DA_R27A_2, PROPRIEDADES_NOVAS_DA_R27C, PROPRIEDADES_NOVAS_DA_R27D, PROPRIEDADES_NOVAS_DA_14A, PROPRIEDADES_NOVAS_DA_14D_1, PROPRIEDADES_NOVAS_DA_14D_2, PROPRIEDADES_NOVAS_DA_3N_1A, PROPRIEDADES_NOVAS_DA_3N_1B, PROPRIEDADES_NOVAS_DA_3N_2A, PROPRIEDADES_NOVAS_DA_3N_2B, PROPRIEDADES_NOVAS_DA_3N_3A, ESPACOS_QUE_VINHAM_DO_TEXTO, REGRAS_DE_SEPARADOR, REGRAS_LATINAS_DA_14D_2, separadoresDaVersao43, REGRA_LIGADA_NA_14A, REGRAS_QUE_VIRARAM_UMA } from "../modelos/arquivo";
+import { ajustesDaVersao24, modeloDoArquivo, modeloParaArquivo, REGRAS_NOVAS_DA_5C, REGRAS_NOVAS_DA_5D, PROPRIEDADES_NOVAS_DA_5D_1B, PROPRIEDADES_NOVAS_DA_5D_3, PROPRIEDADES_NOVAS_DA_R26B, PROPRIEDADES_NOVAS_DA_R27A, PROPRIEDADES_NOVAS_DA_R27A_2, PROPRIEDADES_NOVAS_DA_R27C, PROPRIEDADES_NOVAS_DA_R27D, PROPRIEDADES_NOVAS_DA_R27D_2, PROPRIEDADES_NOVAS_DA_14A, PROPRIEDADES_NOVAS_DA_14D_1, PROPRIEDADES_NOVAS_DA_14D_2, PROPRIEDADES_NOVAS_DA_3N_1A, PROPRIEDADES_NOVAS_DA_3N_1B, PROPRIEDADES_NOVAS_DA_3N_2A, PROPRIEDADES_NOVAS_DA_3N_2B, PROPRIEDADES_NOVAS_DA_3N_3A, ESPACOS_QUE_VINHAM_DO_TEXTO, REGRAS_DE_SEPARADOR, REGRAS_LATINAS_DA_14D_2, separadoresDaVersao43, REGRA_LIGADA_NA_14A, REGRAS_QUE_VIRARAM_UMA } from "../modelos/arquivo";
 import { regraDeCitacao } from "../modelos/citacoes";
 import { modeloComAjustes } from "../modelos/ajustes";
 import { aberturaDoTrabalho, comAberturaDoTrabalho, naListaDoTrabalho, type DocumentoDeAntes } from "../forma/abertura-na-lista";
@@ -128,10 +128,10 @@ const DA_3N_2B = new Set(PROPRIEDADES_NOVAS_DA_3N_2B.map(([e, n]) => `${e} › $
 const DA_3N_2C = new Set(ESPACOS_QUE_VINHAM_DO_TEXTO.map(([e, n]) => `${e} › ${n}`));
 /** As tabelas de Idiomas (3n-3a, versão 46), no valor do Em branco. */
 const DA_3N_3A = new Set(PROPRIEDADES_NOVAS_DA_3N_3A.map(([e, n]) => `${e} › ${n}`));
-/** Tira da cópia do modelo o que a versão 63 trouxe (R27d-1): o elemento do código e as palavras dele em cada idioma. Devolve o que tirou. */
-function semOCodigo(valores: Record<string, Record<string, unknown>>): string[] {
+/** Tira da cópia do modelo o que as versões 63 e 64 trouxeram (R27d-1 e R27d-2): o elemento do código, o do algoritmo e as palavras deles em cada idioma. Devolve o que tirou. */
+function semOCodigo(valores: Record<string, Record<string, unknown>>, novas: ReadonlyArray<readonly [string, string]> = [...PROPRIEDADES_NOVAS_DA_R27D, ...PROPRIEDADES_NOVAS_DA_R27D_2]): string[] {
   const tirados: string[] = [];
-  for (const [el, n] of PROPRIEDADES_NOVAS_DA_R27D) {
+  for (const [el, n] of novas) {
     if (valores[el]?.[n] === undefined) continue;
     tirados.push(`${el} › ${n}`);
     delete valores[el][n];
@@ -140,8 +140,8 @@ function semOCodigo(valores: Record<string, Record<string, unknown>>): string[] 
   return tirados;
 }
 
-/** As opções da figura com partes (R26b, versão 59) e as das equações (R27a-1, versão 60; R27a-2, versão 61) e dos teoremas (R27c, versão 62) e do código (R27d-1, versão 63), no valor do Em branco. */
-const DA_R26B = new Set([...PROPRIEDADES_NOVAS_DA_R26B, ...PROPRIEDADES_NOVAS_DA_R27A, ...PROPRIEDADES_NOVAS_DA_R27A_2, ...PROPRIEDADES_NOVAS_DA_R27C, ...PROPRIEDADES_NOVAS_DA_R27D].map(([e, n]) => `${e} › ${n}`));
+/** As opções da figura com partes (R26b, versão 59) e as das equações (R27a-1, versão 60; R27a-2, versão 61) e dos teoremas (R27c, versão 62) e do código (R27d-1, versão 63) e do algoritmo (R27d-2, versão 64), no valor do Em branco. */
+const DA_R26B = new Set([...PROPRIEDADES_NOVAS_DA_R26B, ...PROPRIEDADES_NOVAS_DA_R27A, ...PROPRIEDADES_NOVAS_DA_R27A_2, ...PROPRIEDADES_NOVAS_DA_R27C, ...PROPRIEDADES_NOVAS_DA_R27D, ...PROPRIEDADES_NOVAS_DA_R27D_2].map(([e, n]) => `${e} › ${n}`));
 /** O modelo regravado sem as opções da figura com partes e das equações, que nenhum arquivo até a 58 tinha. */
 function semAR26b<M extends { valores: Record<string, Record<string, unknown>> }>(m: M): M {
   const valores: Record<string, Record<string, unknown>> = {};
@@ -3712,7 +3712,7 @@ describe("os exemplos da versão 62 (R27d-1): os trabalhos de antes do código a
       expect(JSON.parse(regravado).versao).toBe(VERSAO_DO_ARQUIVO);
       expect(lerArquivo(regravado)).toEqual({ ...r, versaoDoArquivo: VERSAO_DO_ARQUIVO });
       const depois = JSON.parse(regravado);
-      expect(semOCodigo(depois.modelo.valores)).toEqual(PROPRIEDADES_NOVAS_DA_R27D.map(([el, nome]) => `${el} › ${nome}`));
+      expect(semOCodigo(depois.modelo.valores)).toEqual([...PROPRIEDADES_NOVAS_DA_R27D, ...PROPRIEDADES_NOVAS_DA_R27D_2].map(([el, nome]) => `${el} › ${nome}`));
       const antes = JSON.parse(texto);
       expect(depois.modelo).toEqual(antes.modelo);
       expect({ ...depois.documento, versao: 62 }).toEqual(antes.documento);
@@ -3746,5 +3746,83 @@ describe("os exemplos da versão 62 (R27d-1): os trabalhos de antes do código a
 
   it("um código que não faz sentido no arquivo está estragado", () => {
     for (const mal of [{ codigo: 3 }, { codigo: undefined }, { linguagem: 3 }, { numerarLinhas: "sim" }, { linhasCitadas: "lin-a1" }, { titulo: "A conta" }, { id: "" }]) expect(com(63, [{ ...codigo, ...mal }]).ok, JSON.stringify(mal)).toBe(false);
+  });
+});
+
+describe("os exemplos da versão 63 (R27d-2): os trabalhos de antes do algoritmo abrem como estão, com o mesmo PDF, Word e Markdown", () => {
+  // Gravados pelo Apud da R27d-1 (main em 65b26e8, 31/12/2026): os três da 62, regravados, com um código de programação e uma linha citada em uso.
+  const pasta = join(import.meta.dirname, "exemplos");
+  const nomes = ["trabalho-de-teste-versao-63", "titulo-capitulos-apa-versao-63", "duas-colunas-versao-63"];
+  const abrir = (nome: string) => {
+    const texto = readFileSync(join(pasta, `${nome}.apud`), "utf8");
+    const r = lerArquivo(texto);
+    if (!r.ok) throw new Error(r.erro);
+    const t = r.trabalho;
+    const n = normaDoTrabalho(t.modelo, estilosEmbutidos(), t.ajustes[t.modelo.identificacao.nome] ?? {}, t.documento.dados.idioma);
+    return { texto, r, t, n, opcoes: { titulo: t.nome, csl: n.csl } };
+  };
+  const deAntes = (nome: string, extensao: string) => readFileSync(join(pasta, `${nome}.${extensao}`), "utf8");
+
+  for (const nome of nomes) {
+    it(`${nome}: as três saídas`, async () => {
+      const { r, t, n, opcoes } = abrir(nome);
+      expect(r.versaoDoArquivo).toBe(63);
+      expect(documentoParaTypstComLista(t.documento, n.modelo, opcoes)).toBe(deAntes(nome, "typ"));
+      expect(await gabaritoDo({ doc: t.documento, modelo: n.modelo, opcoes })).toBe(deAntes(nome, "word.xml"));
+      expect(documentoParaMarkdownComLista(t.documento, n.modelo, { csl: n.csl }).texto).toBe(deAntes(nome, "md"));
+    }, 60_000);
+
+    it(`${nome}: regravado abre igual, e a cópia do modelo só ganha as opções do algoritmo`, () => {
+      const { texto, r, t } = abrir(nome);
+      const regravado = escreverArquivo(t);
+      expect(JSON.parse(regravado).versao).toBe(VERSAO_DO_ARQUIVO);
+      expect(lerArquivo(regravado)).toEqual({ ...r, versaoDoArquivo: VERSAO_DO_ARQUIVO });
+      const depois = JSON.parse(regravado);
+      expect(semOCodigo(depois.modelo.valores, PROPRIEDADES_NOVAS_DA_R27D_2)).toEqual(PROPRIEDADES_NOVAS_DA_R27D_2.map(([el, nome]) => `${el} › ${nome}`));
+      const antes = JSON.parse(texto);
+      expect(depois.modelo).toEqual(antes.modelo);
+      expect({ ...depois.documento, versao: 63 }).toEqual(antes.documento);
+    });
+  }
+
+  it("abrir não pergunta nada", () => {
+    for (const [nome, modelo] of [["trabalho-de-teste-versao-63", "abnt.txt"], ["titulo-capitulos-apa-versao-63", "apa.txt"]]) expect(oQueMudou(abrir(nome).t.modelo, carregarModelo(modelo))?.perguntar ?? [], nome).toEqual([]);
+  });
+
+  /** O arquivo da 63 com estes blocos no fim, dito da versão que se quer. */
+  const com = (versao: number, blocos: unknown[]) => {
+    const j = JSON.parse(readFileSync(join(pasta, "trabalho-de-teste-versao-63.apud"), "utf8"));
+    j.versao = versao;
+    j.documento.versao = versao;
+    j.documento.blocos = [...j.documento.blocos.filter((b: { tipo: string }) => b.tipo !== "indice"), ...blocos];
+    return lerArquivo(JSON.stringify(j));
+  };
+  const algoritmo = {
+    tipo: "algoritmo",
+    id: "ilu-a1",
+    linhas: [
+      { nivel: 0, trechos: [{ texto: "Entrada:", marcas: ["negrito"] }, { texto: " " }, { formula: "n" }] },
+      { nivel: 0, trechos: [{ texto: "se", marcas: ["negrito"] }, { texto: " x " }, { texto: "então", marcas: ["negrito"] }], id: "lin-a1" },
+      { nivel: 1, trechos: [{ texto: "make", marcas: ["codigo"] }, { texto: " // nada" }] },
+      { nivel: 0, trechos: [] },
+    ],
+    semNumeros: true,
+    duasColunas: true,
+    titulo: [{ texto: "A conta" }],
+    fonte: [{ texto: "Elaborado pelo autor." }],
+  };
+
+  it("salvar e abrir guarda cada passo, o nível dele, o negrito e a linha citada; dito da 63, o arquivo está estragado", () => {
+    expect(com(63, [algoritmo]).ok).toBe(false);
+    const blocos = [algoritmo, { tipo: "algoritmo", linhas: [{ nivel: 0, trechos: [] }], titulo: [], fonte: [] }];
+    const r = com(64, blocos);
+    if (!r.ok) throw new Error(r.erro);
+    expect(r.trabalho.documento.blocos.slice(-2)).toEqual(blocos);
+    expect(lerArquivo(escreverArquivo(r.trabalho))).toEqual({ ...r, versaoDoArquivo: VERSAO_DO_ARQUIVO });
+  });
+
+  it("um algoritmo que não faz sentido no arquivo está estragado", () => {
+    const [entrada, se] = algoritmo.linhas;
+    for (const mal of [{ linhas: [] }, { linhas: undefined }, { linhas: "a" }, { linhas: [{ trechos: [] }] }, { linhas: [{ nivel: -1, trechos: [] }] }, { linhas: [{ nivel: 1.5, trechos: [] }] }, { linhas: [{ nivel: 0 }] }, { linhas: [entrada, se, se] }, { semNumeros: "sim" }, { titulo: "A conta" }, { id: "" }]) expect(com(64, [{ ...algoritmo, ...mal }]).ok, JSON.stringify(mal)).toBe(false);
   });
 });

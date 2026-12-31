@@ -6,7 +6,7 @@
 import { Selection, TextSelection, type EditorState, type Transaction } from "@tiptap/pm/state";
 import type { Node as NoPM } from "@tiptap/pm/model";
 import type { JSONContent } from "@tiptap/core";
-import { NO_DA_FIGURA, NO_DA_TABELA, NO_DO_CODIGO, NOS_DAS_ILUSTRACOES, editorDosBlocos, gradeParaJson, linhasDoJson } from "../documento/tiptap";
+import { NO_DA_FIGURA, NO_DA_TABELA, NO_DO_ALGORITMO, NO_DO_CODIGO, NOS_DAS_ILUSTRACOES, editorDosBlocos, gradeParaJson, linhasDoJson } from "../documento/tiptap";
 import { colarNaGradeGuardada, colunaDaCelula, gradeDoEditor, mapaDaGrade } from "../documento/tabela";
 import type { AlinhamentoNaCelula, Bloco } from "../documento/modelo";
 import { novoIdDeIlustracao } from "./partes";
@@ -155,12 +155,12 @@ export const inserirQuadro = (state: EditorState) => inserirTabela(state, 3, 2, 
 // Onde o cursor está
 
 export interface IlustracaoDoCursor {
-  tipo: "figura" | "tabela" | "codigo";
+  tipo: "figura" | "tabela" | "codigo" | "algoritmo";
   pos: number;
   no: NoPM;
 }
 
-/** A figura, a tabela ou o código de programação onde o cursor está (em qualquer parte), se estiver. */
+/** A figura, a tabela, o código de programação ou o algoritmo onde o cursor está (em qualquer parte), se estiver. */
 export function ilustracaoDoCursor(state: EditorState): IlustracaoDoCursor | null {
   const { $from } = state.selection;
   for (let d = $from.depth; d >= 1; d--) {
@@ -168,6 +168,7 @@ export function ilustracaoDoCursor(state: EditorState): IlustracaoDoCursor | nul
     if (no.type.name === NO_DA_FIGURA) return { tipo: "figura", pos: $from.before(d), no };
     if (no.type.name === NO_DA_TABELA) return { tipo: "tabela", pos: $from.before(d), no };
     if (no.type.name === NO_DO_CODIGO) return { tipo: "codigo", pos: $from.before(d), no };
+    if (no.type.name === NO_DO_ALGORITMO) return { tipo: "algoritmo", pos: $from.before(d), no };
   }
   return null;
 }

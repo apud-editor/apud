@@ -71,6 +71,10 @@ export function limitarAoCampo(blocos: readonly Bloco[], conferencia: Conferenci
         for (const linha of b.codigo.split("\n")) if (linha.trim()) paragrafos.push([{ texto: linha.trim(), marcas: ["codigo"] }]);
         break;
       }
+      case "algoritmo":
+        avisar(simples, "Algoritmo (cada linha entrou como um parágrafo)", { perto: comecoDoTexto(b.linhas.map((l) => textoDe(l.trechos)).join(" ")) });
+        for (const l of b.linhas) paragrafos.push(cabem(l.trechos));
+        break;
       case "figura":
         avisar(naoVeio, "Figura (aqui não cabe figura)", { detalhe: textoDe(b.titulo ?? []) || undefined });
         break;

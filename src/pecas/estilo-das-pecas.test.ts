@@ -27,6 +27,7 @@ const TELAS_REFEITAS = [
   "atalhos.css",
   "tabela-e-figura.css",
   "codigo-no-texto.css",
+  "algoritmo-no-texto.css",
   "equacoes.css",
   "folha-deitada.css",
   "enunciados.css",
@@ -133,11 +134,11 @@ describe("o estilo das peças comuns (R5e-1)", () => {
     expect(deAntes).toEqual([]);
     // As --md-* são as medidas que a moldura calcula na hora (o lugar do texto, useTextoNoLugar.ts): não moram no tema.
     // As --ancora-… são os nomes que o editor dá a cada página deitada e a cada enunciado, para o desenho se prender neles (R27c).
-    // --por-linha e --da-largura são de cada figura com partes (R26b): o editor as escreve nela (nos.ts). --algarismos é de cada código (R27d-1): codigo-no-texto.ts.
+    // --por-linha e --da-largura são de cada figura com partes (R26b): o editor as escreve nela (nos.ts). --algarismos é de cada código (R27d-1) e de cada algoritmo, e --nivel, de cada linha dele (R27d-2): codigo-no-texto.ts e algoritmo-desenho.ts.
     // Uma variável que o próprio arquivo declara (--etiqueta-do-bloco, em texto-do-editor.css, R6b) também existe.
     const textoDe = (nome: string) => [...estiloDasPecas, galeriaCss, ...estiloDasTelas].find((a) => a.nome === nome)?.css ?? "";
     const faltam = [...usadas]
-      .filter(([v, onde]) => !v.startsWith("--md-") && !v.startsWith("--ancora-") && !["--por-linha", "--da-largura", "--algarismos"].includes(v) && !new RegExp(`${v}\\s*:`).test(tema) && !new RegExp(`${v}\\s*:`).test(semComentarios(textoDe(onde))))
+      .filter(([v, onde]) => !v.startsWith("--md-") && !v.startsWith("--ancora-") && !["--por-linha", "--da-largura", "--algarismos", "--nivel"].includes(v) && !new RegExp(`${v}\\s*:`).test(tema) && !new RegExp(`${v}\\s*:`).test(semComentarios(textoDe(onde))))
       .map(([v, onde]) => `${onde}: ${v}`);
     expect(faltam).toEqual([]);
   });

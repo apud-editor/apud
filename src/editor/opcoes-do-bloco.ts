@@ -4,7 +4,7 @@
 
 import type { Node as NoDoPM } from "@tiptap/pm/model";
 import type { Editor as EditorTipTap } from "@tiptap/react";
-import { elementoDoNoDoEditor, NO_DA_FORMULA, NO_DA_LISTA_DE_REFERENCIAS, NO_DO_CODIGO } from "../documento/tiptap";
+import { elementoDoNoDoEditor, NO_DA_FORMULA, NO_DA_LISTA_DE_REFERENCIAS, NO_DO_ALGORITMO, NO_DO_CODIGO } from "../documento/tiptap";
 import { formulaEmTexto } from "../equacoes/texto";
 import { codigoDaFormula } from "./equacoes-no-texto";
 import { nomeNaTela } from "../forma/letras";
@@ -15,6 +15,7 @@ import type { Excecoes } from "../documento/modelo";
 import type { ModeloResolvido } from "../modelos/tipos";
 import type { AlvoDoPainel } from "./PainelCompleto";
 import { gravarExcecoes, nomeDoAlvo, selecaoDoPainel } from "./PainelDoCursor";
+import { ehLinhaDoAlgoritmo } from "./algoritmo-no-texto";
 import { programaDe } from "./codigo-no-texto";
 import { modeloNoBloco } from "./por-equacao";
 import { leituraDoEstado, type LeituraDasPecas } from "./localizar";
@@ -24,6 +25,8 @@ export interface TrechoDaAmostra {
   texto: string;
   /** Um código de programação (R27d-1): as linhas ficam como foram escritas, na letra de máquina de escrever. */
   codigo?: true;
+  /** Um algoritmo (R27d-2): um passo por linha, com o recuo de cada um. */
+  passos?: true;
   igual: boolean;
 }
 
@@ -33,6 +36,8 @@ export interface AmostraDoBloco {
   este: string;
   /** O bloco do cursor é um código de programação. */
   codigo?: true;
+  /** O bloco do cursor é um algoritmo. */
+  passos?: true;
   depois?: TrechoDaAmostra;
   iguais: number;
 }
@@ -62,15 +67,23 @@ export function textoDoBlocoNaAmostra(no: NoDoPM, leitura: LeituraDasPecas | nul
   return t.replace(/\s+/g, " ").trim();
 }
 
-/** Quantas linhas de um código a amostra leva. */
-const LINHAS_DO_CODIGO_NA_AMOSTRA = 6;
+/** Quantas linhas de um código ou de um algoritmo a amostra leva. */
+const LINHAS_NA_AMOSTRA = 6;
 const ehCodigo = (no: NoDoPM) => no.type.name === NO_DO_CODIGO && !!programaDe(no).trim();
+const primeiras = (linhas: string[]) => (linhas.length > LINHAS_NA_AMOSTRA ? `${linhas.slice(0, LINHAS_NA_AMOSTRA - 1).join("\n")}\n…` : linhas.join("\n"));
+/** Os passos de um algoritmo que têm texto, com o recuo de cada um. */
+const passosDe = (no: NoDoPM, leitura: LeituraDasPecas | null): string[] =>
+  no.type.name === NO_DO_ALGORITMO
+    ? no.children.filter(ehLinhaDoAlgoritmo).flatMap((l) => {
+        const texto = textoDoBlocoNaAmostra(l, leitura);
+        return texto ? [`${"   ".repeat(l.attrs.nivel as number)}${texto}`] : [];
+      })
+    : [];
 
 const textoCurto = (no: NoDoPM, leitura: LeituraDasPecas | null): string => {
-  if (ehCodigo(no)) {
-    const linhas = programaDe(no).replace(/^\s*\n/, "").trimEnd().split("\n");
-    return linhas.length > LINHAS_DO_CODIGO_NA_AMOSTRA ? `${linhas.slice(0, LINHAS_DO_CODIGO_NA_AMOSTRA - 1).join("\n")}\n…` : linhas.join("\n");
-  }
+  if (ehCodigo(no)) return primeiras(programaDe(no).replace(/^\s*\n/, "").trimEnd().split("\n"));
+  const passos = passosDe(no, leitura);
+  if (passos.length) return primeiras(passos);
   const t = textoDoBlocoNaAmostra(no, leitura);
   return t.length > LETRAS_DA_AMOSTRA ? `${t.slice(0, LETRAS_DA_AMOSTRA).trimEnd()}…` : t;
 };
@@ -82,10 +95,11 @@ export function amostraDoBloco(doc: NoDoPM, indice: number, elemento: string, le
   if (!no) return undefined;
   const este = textoCurto(no, leitura);
   if (!este) return undefined;
+  const emLinhas = (n: NoDoPM) => (ehCodigo(n) ? { codigo: true as const } : passosDe(n, leitura).length ? { passos: true as const } : {});
   const vizinho = (i: number): TrechoDaAmostra | undefined => {
     const n = i >= 0 ? doc.maybeChild(i) : null;
     const texto = n ? textoCurto(n, leitura) : "";
-    return n && texto ? { texto, ...(ehCodigo(n) ? { codigo: true as const } : {}), igual: elementoDoNo(n) === elemento } : undefined;
+    return n && texto ? { texto, ...emLinhas(n), igual: elementoDoNo(n) === elemento } : undefined;
   };
   let iguais = 0;
   doc.forEach((n) => {
@@ -93,7 +107,7 @@ export function amostraDoBloco(doc: NoDoPM, indice: number, elemento: string, le
   });
   const antes = vizinho(indice - 1);
   const depois = vizinho(indice + 1);
-  return { ...(antes ? { antes } : {}), este, ...(ehCodigo(no) ? { codigo: true as const } : {}), ...(depois ? { depois } : {}), iguais };
+  return { ...(antes ? { antes } : {}), este, ...emLinhas(no), ...(depois ? { depois } : {}), iguais };
 }
 
 /** O bloco do cursor (ou a nota selecionada) como alvo das opções avançadas. Null quando o bloco não tem opções. */

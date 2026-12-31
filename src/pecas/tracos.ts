@@ -145,6 +145,7 @@ export const TRACOS: Record<string, readonly Traco[]> = {
   "iconoir:code": [{ t: "path", d: "M13.5 6L10 18.5" },{ t: "path", d: "M6.5 8.5L3 12L6.5 15.5" },{ t: "path", d: "M17.5 8.5L21 12L17.5 15.5" }],
   "iconoir:playlist-plus": [{ t: "path", d: "M18 18H20M22 18H20M20 18V16M20 18V20" },{ t: "path", d: "M2 11L20 11" },{ t: "path", d: "M2 17L14 17" },{ t: "path", d: "M2 5L20 5" }],
   "desenhado:enunciado": [{ t: "path", d: "M3 6H10", strokeWidth: "3" },{ t: "path", d: "M14 6H21M3 12H21M3 18H13" },{ t: "rect", x: "16.75", y: "15.75", width: "4.25", height: "4.25", rx: "0.6" }],
+  "desenhado:algoritmo": [{ t: "path", d: "M4 5H15M9 10H20M9 14.5H17M4 19.5H12" },{ t: "path", d: "M5 8.5V16" }],
   "desenhado:matriz": [{ t: "rect", x: "3", y: "3", width: "18", height: "18", rx: "1.2" },{ t: "path", d: "M9 3V21M15 3V21M3 9H21M3 15H21" }],
   "desenhado:por-na-frase": [{ t: "path", d: "M3 6H21M3 18H15" },{ t: "path", d: "M3 12H7M17 12H21" },{ t: "path", d: "M10 12H14", strokeWidth: "3" }],
   "desenhado:por-em-linha-propria": [{ t: "path", d: "M3 5H21M3 19H21" },{ t: "path", d: "M8.5 12H15.5", strokeWidth: "3" }],

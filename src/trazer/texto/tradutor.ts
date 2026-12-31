@@ -17,7 +17,8 @@
 // - **a quebra de linha dentro do bloco** (Shift+Enter no Word, <br>) vira um parágrafo novo, como no
 //   colar só o texto; no título, na célula e na nota, vira um espaço.
 
-import { ehFormula, ORDEM_DAS_MARCAS, textosDosBlocos, textoSimples, type Bloco, type BlocoDaAbertura, type Citacao, type Codigo, type Enunciado, type Equacao, type Imagem, type ItemDeLista, type JuncaoDeCelulas, type Marca, type ObraCitada, type Referencia, type Trecho, type TrechoDaNota, type TrechoDeTexto, type TrechoDoResumo } from "../../documento/modelo";
+import { ehFormula, ORDEM_DAS_MARCAS, textosDosBlocos, textoSimples, type Algoritmo, type Bloco, type BlocoDaAbertura, type Citacao, type Codigo, type Enunciado, type Equacao, type Imagem, type ItemDeLista, type JuncaoDeCelulas, type Marca, type ObraCitada, type Referencia, type Trecho, type TrechoDaNota, type TrechoDeTexto, type TrechoDoResumo } from "../../documento/modelo";
+import { comNiveisCertos, semOItalicoDoComentario } from "../../algoritmo/trechos";
 import { CODIGO_DA_LINHA, codigoDeFora, linhasCitadasQueValem } from "../../documento/codigo";
 import { codigoNovo } from "../../documento/codigo-novo";
 import { CODIGO_DO_ENUNCIADO, CODIGO_DO_ITEM, comOsEnunciadosCertos, outroNomeValido } from "../../documento/enunciados";
@@ -31,7 +32,7 @@ import { LIGACOES_DA_LINHA, LIGACOES_DO_ITEM, PALAVRAS_DA_LINHA, noMeioDaFrase, 
 import { COM_MAIUSCULA_NA_FRASE, SEM_NUMERO_NO_INICIO } from "../../modelos/enunciados";
 import { separarEquacoes, type EquacaoAchada } from "./equacoes";
 import type { SugestaoDaConferencia } from "./reconhecer";
-import { comecoDoTexto, textoCorrido, type AvisoDeFora, type BlocoDeFora, type CelulaDeFora, type CitacaoDeFora, type CodigoDeFora, type DadosDeFora, type DocumentoDeFora, type EnunciadoDeFora, type FormulaDeFora, type ImagemDeFora, type ItemDeFora, type PedacoDeFora, type ReferenciaDeFora, type TextoDeFora, type TextoDaAberturaDeFora } from "./forma";
+import { comecoDoTexto, textoCorrido, type AlgoritmoDeFora, type AvisoDeFora, type BlocoDeFora, type CelulaDeFora, type CitacaoDeFora, type CodigoDeFora, type DadosDeFora, type DocumentoDeFora, type EnunciadoDeFora, type FormulaDeFora, type ImagemDeFora, type ItemDeFora, type PedacoDeFora, type ReferenciaDeFora, type TextoDeFora, type TextoDaAberturaDeFora } from "./forma";
 
 /** O que foi reconhecido, em números (a primeira parte da conferência). */
 export interface Reconhecido {
@@ -44,6 +45,7 @@ export interface Reconhecido {
   figuras: number;
   /** Os blocos de código (R27d-1). */
   codigos?: number;
+  algoritmos?: number;
   /** As fórmulas na frase e as equações em linha própria (R27b). */
   equacoes?: number;
   /** Os teoremas, as definições e as demonstrações (R27c). */
@@ -159,9 +161,10 @@ class Traducao {
   private codigos = new Map<FormulaDeFora, { id?: string; linhas: Map<number, string> }>();
   private equacoes: { de: FormulaDeFora; bloco: Equacao }[] = [];
   /** As linhas dos códigos que algum campo pode apontar, e o identificador das que foram mesmo apontadas (R27d-1). */
-  private linhasApontadas = new Map<string, { de: CodigoDeFora; linha: number }>();
-  private codigosDasLinhas = new Map<CodigoDeFora, Map<number, string>>();
+  private linhasApontadas = new Map<string, { de: CodigoDeFora | AlgoritmoDeFora; linha: number }>();
+  private codigosDasLinhas = new Map<CodigoDeFora | AlgoritmoDeFora, Map<number, string>>();
   private codigosLidos: { de: CodigoDeFora; bloco: Codigo }[] = [];
+  private algoritmosLidos: { de: AlgoritmoDeFora; bloco: Algoritmo }[] = [];
   /** Os enunciados e os itens de lista que algum campo aponta, pelo marcador deles (R27c). */
   private lugares = new Map<string, LugarApontado>();
   /** O código de cada um que foi mesmo apontado, e o que ele virou no trabalho. */
@@ -256,6 +259,8 @@ class Traducao {
         return this.figura(b);
       case "codigo":
         return this.codigo(b);
+      case "algoritmo":
+        return this.algoritmo(b);
     }
   }
 
@@ -336,6 +341,7 @@ class Traducao {
       if (b.tipo === "enunciado") enunciado = b;
       else if (!b.noEnunciado) enunciado = undefined;
       if (b.tipo === "codigo") for (const { linha, marcador } of b.marcadores ?? []) this.linhasApontadas.set(marcador, { de: b, linha });
+      if (b.tipo === "algoritmo") b.linhas.forEach((l, linha) => l.marcador && this.linhasApontadas.set(l.marcador, { de: b, linha }));
       if (b.tipo === "enunciado" && b.marcador) this.lugares.set(b.marcador, { de: b });
       if (b.tipo === "lista") for (const i of b.itens) if (i.marcador) this.lugares.set(i.marcador, { de: i, ...(enunciado ? { enunciado } : {}) });
     }
@@ -477,6 +483,7 @@ class Traducao {
       const ids = this.codigosDasLinhas.get(de);
       if (ids) bloco.linhasCitadas = linhasCitadasQueValem([...ids].map(([linha, id]) => ({ id, linha })), bloco.codigo);
     }
+    for (const { de, bloco } of this.algoritmosLidos) for (const [linha, id] of this.codigosDasLinhas.get(de) ?? []) bloco.linhas[linha].id = id;
     for (const { de, bloco } of this.equacoes) {
       const c = this.codigos.get(de);
       if (!c) continue;
@@ -578,6 +585,20 @@ class Traducao {
     this.blocos.push(bloco);
     this.codigosLidos.push({ de: b, bloco });
     this.contagem.codigos = (this.contagem.codigos ?? 0) + 1;
+  }
+
+  private algoritmo(b: AlgoritmoDeFora) {
+    const bloco: Algoritmo = {
+      tipo: "algoritmo",
+      // O itálico do comentário é do programa: ele não fica guardado.
+      linhas: comNiveisCertos(b.linhas.map((l) => ({ nivel: l.nivel, trechos: semOItalicoDoComentario(this.trechos(l.conteudo)) }))),
+      ...(b.semNumeros ? { semNumeros: true as const } : {}),
+      titulo: b.titulo ? this.trechos(b.titulo) : [],
+      fonte: b.fonte ? this.trechos(b.fonte) : [],
+    };
+    this.blocos.push(bloco);
+    this.algoritmosLidos.push({ de: b, bloco });
+    this.contagem.algoritmos = (this.contagem.algoritmos ?? 0) + 1;
   }
 
   /** Onde estava a figura que não veio: depois do bloco de antes. */
@@ -772,6 +793,8 @@ function textoDoBloco(b: BlocoDeFora): string {
       return b.titulo ? textoCorrido(b.titulo) : "";
     case "codigo":
       return b.titulo ? textoCorrido(b.titulo) || b.codigo : b.codigo;
+    case "algoritmo":
+      return textoCorrido(b.titulo ?? []) || b.linhas.map((l) => textoCorrido(l.conteudo)).join(" ");
     case "listaDeReferencias":
       return "";
     case "enunciado":

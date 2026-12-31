@@ -56,7 +56,7 @@ import {
   type ITableCellBorders,
   type ParagraphChild,
 } from "docx";
-import { ehCitacao, ehFormula, ehTexto, type Bloco, type Codigo, type Figura, type FiguraComPartes, type Ilustracao, type Imagem, type Tabela, type Trecho } from "../documento/modelo";
+import { ehCitacao, ehFormula, ehTexto, type Algoritmo, type Bloco, type Codigo, type Figura, type FiguraComPartes, type Ilustracao, type Imagem, type Tabela, type Trecho } from "../documento/modelo";
 import { alinhamentosPorCelula, chaveDaCelula, juncoesPorCelula, mapaDaGrade } from "../documento/tabela";
 import type { FormaResolvida } from "../forma";
 import { larguraDaArea, type FormaDaIlustracao } from "../forma/ilustracoes";
@@ -66,6 +66,8 @@ import { arranjoDasPartes } from "../forma/figura-com-partes";
 import { letraNaFigura } from "../modelos/partes-da-figura";
 import { larguraDaFigura } from "../conversor/elementos";
 import type { NumeroDaIlustracao } from "../modelos/ilustracoes";
+import { FIO_DO_TITULO, linhasDoAlgoritmoNoWord } from "./algoritmo";
+import { linhasDoAlgoritmo } from "../modelos/algoritmo";
 import { linhasDoCodigoNoWord, RESPIRO_DO_FIO } from "./codigo";
 import { corrido, marcadorDaIlustracao, marcadorDoNumero, type Escrita } from "./corrido";
 import { formulaEmTexto } from "../equacoes/texto";
@@ -100,8 +102,8 @@ export interface ContextoDasIlustracoes {
   ordem: Map<Ilustracao, number>;
   /** As que alguém aponta com "só o número" (R23): o número ganha um marcador só dele. */
   soPeloNumero: ReadonlySet<Bloco>;
-  /** As linhas de cada código que alguém aponta (R27d-1). */
-  linhasApontadas: ReadonlyMap<Codigo, ReadonlySet<number>>;
+  /** As linhas de cada código (R27d-1) e de cada algoritmo que alguém aponta. */
+  linhasApontadas: ReadonlyMap<Codigo | Algoritmo, ReadonlySet<number>>;
   /** Na numeração por capítulo, de onde vem o número do capítulo de cada uma (sem ela, vazio). */
   capitulos: Map<Ilustracao, CapituloDaIlustracao>;
 }
@@ -293,6 +295,33 @@ export function codigoNoWord(b: Codigo, c: ContextoDasIlustracoes): PecaDaIlustr
     return arrumar([...pecas, daLegenda, ...embaixo], f, c, pecas);
   }
   return arrumar([daLegenda, ...pecas, ...embaixo], f, c, pecas);
+}
+
+/** O algoritmo (R27d-2; algoritmo.ts): a identificação entre dois fios, as linhas e a fonte. Com a identificação embaixo, só as linhas têm fios. */
+export function algoritmoNoWord(b: Algoritmo, c: ContextoDasIlustracoes): PecaDaIlustracao[] {
+  const f = c.forma.ilustracoes.doBloco(b);
+  // A ordem das citações é a da leitura: o título, as linhas, a fonte.
+  const titulo = tituloDaLegenda(b, c);
+  const linhas = linhasDoAlgoritmo(b, c.forma.modelo);
+  const corpos = linhas.map((l) => corrido(l.trechos, c.escrita));
+  const embaixo = rodape(b, f, c);
+  const daLegenda = legenda(b, f, c, titulo);
+  const { identificacaoEmbaixo } = f.legenda;
+  const tabela = linhasDoAlgoritmoNoWord({
+    k: c.ordem.get(b)!,
+    linhas,
+    corpos,
+    semNumeros: !!b.semNumeros,
+    forma: c.forma,
+    largura: larguraDaArea(b, c.forma) * PONTOS_POR_CM,
+    presoEmbaixo: embaixo.length > 0 || identificacaoEmbaixo,
+    apontadas: c.linhasApontadas.get(b),
+  });
+  if (identificacaoEmbaixo) {
+    daLegenda.spacing = { ...daLegenda.spacing, before: respiro(emPontos(c.forma.texto.tamanho)) };
+    return arrumar([tabela, daLegenda, ...embaixo], f, c);
+  }
+  return arrumar([{ ...daLegenda, border: { top: FIO_DO_TITULO } }, tabela, ...embaixo], f, c);
 }
 
 /** A figura com partes (R26b): a identificação, as imagens com as legendas numa tabela sem fios, e a fonte. */

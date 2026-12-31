@@ -31,7 +31,9 @@ import { contaDoWord, doWord, textoDoWord } from "../../equacoes/do-word";
 import { especieDaPalavra } from "../../modelos/enunciados";
 import { equacoesDaTabela, numeroDoLado } from "./equacoes";
 import { doMarcadorDoCodigo, ESTILO_DO_CODIGO, ESTILO_DO_CODIGO_NO_TEXTO, NOMES_DO_CODIGO } from "../../word/marcadores-do-codigo";
-import { autoresDasPropriedades, comecoDoTexto, formatoPelosBytes, textoCorrido, type AvisoDeFora, type BlocoDeFora, type CelulaDeFora, type CodigoDeFora, type DocumentoDeFora, type EnunciadoDeFora, type FormulaDeFora, type ImagemDeFora, type MarcaDeFora, type NotaDeFora, type PedacoDeFora } from "./forma";
+import { doMarcadorDoAlgoritmo, ehMarcadorDoFim, ESTILO_DO_ALGORITMO } from "../../word/marcadores-do-algoritmo";
+import { ehPalavraDoFim } from "../../algoritmo/palavras";
+import { autoresDasPropriedades, comecoDoTexto, formatoPelosBytes, textoCorrido, type AlgoritmoDeFora, type AvisoDeFora, type BlocoDeFora, type CelulaDeFora, type CodigoDeFora, type DocumentoDeFora, type EnunciadoDeFora, type FormulaDeFora, type ImagemDeFora, type MarcaDeFora, type NotaDeFora, type PedacoDeFora } from "./forma";
 import { legendaEFonteDentroDaTabela, mesmoEndereco, montar, Saida, temConteudo, type ItemDoCorpo, type Papel } from "./corpo-comum";
 import { simboloDoWord } from "./simbolos-do-word";
 import { comOsPrefixosDoWord } from "./prefixos-do-word";
@@ -448,6 +450,8 @@ interface MarcasDoRun {
 /** Os marcadores que o programa põe em cada enunciado (word/enunciados.ts): em volta dele, do rótulo, do nome, do número e do sinal do fim. */
 const MARCADOR_DO_ENUNCIADO = /^_apud_enunciado_\d+(?:_(rotulo|nome|numero|fim))?$/;
 const MARCADOR_DO_ITEM = /^_apud_item_\d+$/;
+/** A linha de um código ou de um algoritmo. */
+const MARCADOR_DA_LINHA = /^_apud_linha_\d+_\d+$/;
 /** O número de um enunciado, o item de uma lista e a linha de um código: um campo que os mostra é uma referência cruzada. */
 const APONTADO_DO_APUD = /^_apud_(?:enunciado_\d+_numero|item_\d+|linha_\d+_\d+)$/;
 
@@ -644,11 +648,45 @@ class LeitorDoDocx {
     const codigo: string[] = [];
     const marcadores: CodigoDeFora["marcadores"] = [];
     for (const [numero, dela] of linhas) {
-      for (const marcador of numero.flatMap(marcadoresDe)) if (/^_apud_linha_\d+_\d+$/.test(marcador)) marcadores.push({ linha: codigo.length, marcador });
+      for (const marcador of numero.flatMap(marcadoresDe)) if (MARCADOR_DA_LINHA.test(marcador)) marcadores.push({ linha: codigo.length, marcador });
       codigo.push(...dela.map(linhaDoCodigo));
     }
     const doMarcador = marcadoresDe(tbl).map(doMarcadorDoCodigo).find(Boolean);
     return { tipo: "codigo", codigo: codigo.join("\n"), ...doMarcador, numerarLinhas: true, ...(marcadores.length ? { marcadores } : {}) };
+  }
+
+  /**
+   * O algoritmo do programa (R27d-2; word/algoritmo.ts): em cada linha, a célula do número, uma por nível e a do texto. O nível é quantas
+   * células há antes do texto. O "fim" que o programa escreveu não é da pessoa; se ela o mudou no Word, é.
+   */
+  private algoritmoDaTabela(tbl: Element): AlgoritmoDeFora | null {
+    const trs = linhasDa(tbl).filter((tr) => !filho(filho(tr, "w:trPr"), "w:del"));
+    const doMarcador = marcadoresDe(tbl).map(doMarcadorDoAlgoritmo).find(Boolean);
+    const doEstilo = (tc: Element) => filhos(tc).every((p) => p.nodeName !== "w:p" || valor(filho(filho(p, "w:pPr"), "w:pStyle")) === ESTILO_DO_ALGORITMO);
+    // Sem a primeira linha, que tem o marcador, quem diz é o estilo de todas.
+    if (!trs.length || !(doMarcador || trs.every((tr) => celulasDa(tr).every(doEstilo)))) return null;
+    const numerado = !doMarcador?.semNumeros && (!!doMarcador || tbl.getElementsByTagName("w:numPr").length > 0);
+    const linhas: AlgoritmoDeFora["linhas"] = [];
+    this.naCelula++;
+    const { doParagrafo } = this;
+    try {
+      for (const tr of trs) {
+        const celulas = celulasDa(tr);
+        const texto = celulas[celulas.length - 1];
+        if (!texto) continue;
+        const nivel = Math.max(0, celulas.length - 1 - (numerado ? 1 : 0));
+        const marcadores = marcadoresDe(tr);
+        const { conteudo } = this.celula(texto);
+        if (marcadores.some(ehMarcadorDoFim) && ehPalavraDoFim(conteudo.map(textoCorrido).join(" "))) continue;
+        const marcador = marcadores.find((m) => MARCADOR_DA_LINHA.test(m));
+        // Um Enter dentro da célula, no Word, é uma linha a mais.
+        (conteudo.length ? conteudo : [[]]).forEach((c, k) => linhas.push({ nivel, conteudo: c, ...(marcador && k === 0 ? { marcador } : {}) }));
+      }
+    } finally {
+      this.naCelula--;
+      this.doParagrafo = doParagrafo;
+    }
+    return { tipo: "algoritmo", linhas, ...(numerado ? {} : { semNumeros: true as const }) };
   }
 
   /** O controle do Mendeley Cite com a lista de referências: não entra (a do Apud entra no lugar), e a conferência avisa. */
@@ -1281,6 +1319,8 @@ class LeitorDoDocx {
     if (conta) return [paragrafoCom([conta])];
     const codigo = this.codigoDaTabela(tbl);
     if (codigo) return [{ tipo: "codigo", bloco: codigo }];
+    const algoritmo = this.algoritmoDaTabela(tbl);
+    if (algoritmo) return [{ tipo: "algoritmo", bloco: algoritmo }];
     const linhas: CelulaDeFora[][] = [];
     const papeis: Papel[][][] = [];
     /** A célula que começou uma junção para baixo, pela coluna da grade. */

@@ -17,18 +17,18 @@ import { deOndeVemNoBloco, descreverProcedencia, mudarSoEste, mudarTodos, propri
 import { valorEfetivo } from "../modelos/herdar";
 import type { ModeloResolvido, ValorNoModelo } from "../modelos/tipos";
 import { normalizar } from "../perfis/texto";
-import { NO_DA_CITACAO_LONGA, NO_DA_FIGURA, NO_DA_LISTA_DE_REFERENCIAS, NO_DA_PARTE, NO_DA_TABELA, NO_DO_CODIGO, NO_DO_GLOSSARIO, NO_DO_INDICE } from "../documento/tiptap";
+import { NO_DA_CITACAO_LONGA, NO_DA_FIGURA, NO_DA_LISTA_DE_REFERENCIAS, NO_DA_PARTE, NO_DA_TABELA, NO_DO_ALGORITMO, NO_DO_CODIGO, NO_DO_GLOSSARIO, NO_DO_INDICE } from "../documento/tiptap";
 import { ELEMENTO_DA_NOTA, ELEMENTO_DO_QUADRO } from "../modelos/excecoes";
 import type { NotaDeRodape, TamanhoDoEspaco } from "../documento/modelo";
 import { mesmoTamanho } from "../documento/modelo";
 import { SOB_O_TEXTO_DA_ALINEA, tamanhoDoValor, textoNaTela } from "../modelos/valores";
-import { ALINHAMENTOS_DA_LEGENDA, LUGARES_DA_IDENTIFICACAO, MAIUSCULAS_DA_PARTE, DESTAQUES_DO_CODIGO } from "../modelos/elementos";
+import { ALINHAMENTOS_DA_LEGENDA, LUGARES_DA_IDENTIFICACAO, MAIUSCULAS_DA_PARTE, DESTAQUES_DO_CODIGO, FINS_DOS_BLOCOS } from "../modelos/elementos";
 
 /** Um bloco do texto que tem janelinha: parágrafo, título, citação longa, lista, figura, tabela (ou a nota de rodapé, que abre na janela dela). */
 export interface BlocoAjustavel {
   /** O elemento na árvore: "paragrafo", "titulos.nivel2", "citacaoLonga", "listas", "ilustracoes.figura". */
   elemento: string;
-  tipo: "parágrafo" | "título" | "citação longa" | "lista" | "figura" | "tabela" | "código" | "nota" | "lista de referências" | "glossário" | "índice" | "apêndice" | "anexo";
+  tipo: "parágrafo" | "título" | "citação longa" | "lista" | "figura" | "tabela" | "código" | "algoritmo" | "nota" | "lista de referências" | "glossário" | "índice" | "apêndice" | "anexo";
   nivel?: NivelDeTitulo;
   /** A lista é em sequência (numerada), e não com marcadores. */
   sequencia?: boolean;
@@ -50,6 +50,7 @@ export function blocoAjustavel(no: NoPM | null | undefined): BlocoAjustavel | nu
   // O quadro feito como tabela (3l-1) tem a janelinha da tabela, com o elemento dele.
   if (no.type.name === NO_DA_TABELA) return { elemento: no.attrs.especie === "quadro" ? ELEMENTO_DO_QUADRO : "ilustracoes.tabela", tipo: "tabela", excecoes };
   if (no.type.name === NO_DO_CODIGO) return { elemento: "ilustracoes.codigo", tipo: "código", excecoes };
+  if (no.type.name === NO_DO_ALGORITMO) return { elemento: "ilustracoes.algoritmo", tipo: "algoritmo", excecoes };
   if (no.type.name === "heading") {
     const nivel = no.attrs.level as NivelDeTitulo;
     return { elemento: `titulos.nivel${nivel}`, tipo: "título", nivel, excecoes };
@@ -103,6 +104,8 @@ export function nomeDoBloco(b: BlocoAjustavel): string {
       return ehQuadro(b) ? "Quadro" : "Tabela";
     case "código":
       return "Código";
+    case "algoritmo":
+      return "Algoritmo";
     case "nota":
       return "Nota de rodapé";
     case "lista de referências":
@@ -444,11 +447,16 @@ export function linhasDaJanelinha(modelo: ModeloResolvido, tipoDeTrabalho: TipoD
         { rotulo: "Justificado", escrito: "justificado", ativa: alinhamento === "justificado" },
       ]),
     );
-  } else if (bloco.tipo === "figura" || bloco.tipo === "tabela" || bloco.tipo === "código") {
+  } else if (bloco.tipo === "figura" || bloco.tipo === "tabela" || bloco.tipo === "código" || bloco.tipo === "algoritmo") {
     if (bloco.tipo === "código") {
       // R27d-1: um destaque só no trabalho, como a folha que separa os apêndices: a escolha vai sempre para todos.
       const destaque = opcao("destaque do código");
       const linha = opcoes("Destaque dos códigos", "destaque do código", DESTAQUES_DO_CODIGO.map((d) => ({ rotulo: d.charAt(0).toLocaleUpperCase("pt-BR") + d.slice(1), escrito: d, ativa: destaque === d })));
+      linhas.push({ ...linha, opcoes: linha.opcoes.map((o) => ({ ...o, todosEm: bloco.elemento })) });
+    } else if (bloco.tipo === "algoritmo") {
+      // R27d-2: o fim dos blocos também é um só no trabalho.
+      const fim = opcao("fim dos blocos");
+      const linha = opcoes("Fim dos blocos", "fim dos blocos", FINS_DOS_BLOCOS.map((f) => ({ rotulo: f.charAt(0).toLocaleUpperCase("pt-BR") + f.slice(1), escrito: f, ativa: fim === f })));
       linhas.push({ ...linha, opcoes: linha.opcoes.map((o) => ({ ...o, todosEm: bloco.elemento })) });
     } else {
       const posicao = opcao("posição");
@@ -606,7 +614,7 @@ export function origemDaJanelinha(modelo: ModeloResolvido, bloco: BlocoAjustavel
   const propria = excecoesDoBloco(bloco);
   if (aplicarA === "este" && propria.length) return `Só ${ehFeminino(bloco) ? "nesta" : "neste"} ${palavraDoBloco(bloco)}: ${propria.join(", ")}. O resto vem do modelo.`;
   const primeira =
-    bloco.tipo === "parágrafo" ? "alinhamento" : bloco.tipo === "citação longa" ? "recuo à esquerda" : bloco.tipo === "lista" ? "recuo à esquerda" : bloco.tipo === "figura" || bloco.tipo === "tabela" ? "posição" : bloco.tipo === "código" ? "destaque do código" : bloco.tipo === "nota" ? "tamanho" : bloco.tipo === "lista de referências" || bloco.tipo === "glossário" || bloco.tipo === "índice" || bloco.tipo === "apêndice" || bloco.tipo === "anexo" ? "página nova" : "destaque";
+    bloco.tipo === "parágrafo" ? "alinhamento" : bloco.tipo === "citação longa" ? "recuo à esquerda" : bloco.tipo === "lista" ? "recuo à esquerda" : bloco.tipo === "figura" || bloco.tipo === "tabela" ? "posição" : bloco.tipo === "código" ? "destaque do código" : bloco.tipo === "algoritmo" ? "fim dos blocos" : bloco.tipo === "nota" ? "tamanho" : bloco.tipo === "lista de referências" || bloco.tipo === "glossário" || bloco.tipo === "índice" || bloco.tipo === "apêndice" || bloco.tipo === "anexo" ? "página nova" : "destaque";
   const p = deOndeVemNoBloco(modelo, bloco.elemento, primeira, undefined);
   return p ? descreverProcedencia(p, bloco.tipo) : "Vem do modelo.";
 }
@@ -690,6 +698,7 @@ export function quadroDosValores(modelo: ModeloResolvido, tipoDeTrabalho: TipoDe
     return [`No PDF: ${nomeDoBloco(bloco)}`, texto("posição"), tamanho, antes && depois && espaco].filter(Boolean).join(" · ");
   }
   if (bloco.tipo === "código") return ["No PDF: Código", texto("destaque do código")].filter(Boolean).join(" · ");
+  if (bloco.tipo === "algoritmo") return ["No PDF: Algoritmo", texto("fim dos blocos")].filter(Boolean).join(" · ");
   if (bloco.tipo === "nota") {
     const entrelinha = texto("entrelinha");
     return ["No PDF: Nota de rodapé", texto("tamanho"), entrelinha && `esp. ${entrelinha}`].filter(Boolean).join(" · ");

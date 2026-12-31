@@ -493,10 +493,13 @@
   hyphens: auto;
 }
 /* Um código de programação (R27d-1): as linhas como foram escritas. */
-.pb-trecho[data-codigo] {
+.pb-trecho[data-linhas="codigo"] {
   font-variant-ligatures: none;
   hyphens: none;
   white-space: pre;
+}
+.pb-trecho[data-linhas="passos"] {
+  white-space: pre-wrap;
 }
 /* O que não muda fica apagado; o que muda leva a barra na margem (forte no bloco do cursor, suave nos iguais). */
 .pb-trecho:not([data-muda]) {

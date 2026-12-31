@@ -12,12 +12,15 @@ import {
   NO_DA_NOTA_DA_ILUSTRACAO,
   NO_DA_PARTE_DA_FIGURA,
   NO_DA_TABELA,
+  NO_DA_LINHA_DO_ALGORITMO,
+  NO_DO_ALGORITMO,
   NO_DO_CODIGO,
   NO_DO_GLOSSARIO,
   NO_DO_TITULO_DA_ILUSTRACAO,
   NOS_DAS_ILUSTRACOES,
 } from "../documento/tiptap";
 import { comEquacoesNaFrase, comFormulasEmTexto, semFormulaAqui } from "./equacoes-no-texto";
+import { algoritmoDoCursor, linhaDepoisDoAlgoritmo, linhasDoPedaco, porLinhas } from "./algoritmo-no-texto";
 import { ehTextoDoCodigo } from "./codigo-no-texto";
 import { MARCA_DE_CODIGO } from "./marca-de-codigo";
 import { figuraDaParte } from "./partes-da-figura";
@@ -43,6 +46,16 @@ function pedacoDoPrograma(texto: NoPM, bloco: NoPM | null): NoPM {
   if (!texto.textContent.includes("\n")) return nodes.paragraph.create(null, texto.textContent ? texto.type.schema.text(texto.textContent, [marks[MARCA_DE_CODIGO].create()]) : null);
   const { linguagem = null, numerarLinhas = false } = bloco?.attrs ?? {};
   return nodes[NO_DO_CODIGO].create({ linguagem, numerarLinhas }, [nodes[NO_DO_TITULO_DA_ILUSTRACAO].create(), texto, nodes[NO_DA_FONTE_DA_ILUSTRACAO].create(), nodes[NO_DA_NOTA_DA_ILUSTRACAO].create()]);
+}
+
+/** As linhas de um algoritmo pego pela metade (R27d-2): um algoritmo só com elas, que entra em outro com os níveis delas. */
+function pedacoDoAlgoritmo(bloco: NoPM): NoPM | null {
+  const linhas = bloco.children.filter((f) => f.type.name === NO_DA_LINHA_DO_ALGORITMO);
+  if (linhas.length < 2) return null;
+  const { nodes } = bloco.type.schema;
+  const pontas = bloco.children.filter((f) => f.type.name !== NO_DA_LINHA_DO_ALGORITMO);
+  const parte = (nome: string) => pontas.find((f) => f.type.name === nome) ?? nodes[nome].create();
+  return nodes[NO_DO_ALGORITMO].create({ numerarLinhas: bloco.attrs.numerarLinhas }, [parte(NO_DO_TITULO_DA_ILUSTRACAO), ...linhas, parte(NO_DA_FONTE_DA_ILUSTRACAO), parte(NO_DA_NOTA_DA_ILUSTRACAO)]);
 }
 
 const inteiro = (no: NoPM): boolean => {
@@ -97,8 +110,9 @@ export function acertarACopia(slice: Slice): Slice {
       if (fim) abreNoFim = 0;
       return;
     }
+    const algoritmo = bloco.type.name === NO_DO_ALGORITMO ? pedacoDoAlgoritmo(bloco) : null;
     const textos = textosDe(bloco).filter((t) => t.content.size);
-    const soltos = textos.length ? textos.map((t) => (ehTextoDoCodigo(t) ? pedacoDoPrograma(t, bloco) : paragrafo.create(null, t.content))) : [paragrafo.create()];
+    const soltos = algoritmo ? [algoritmo] : textos.length ? textos.map((t) => (ehTextoDoCodigo(t) ? pedacoDoPrograma(t, bloco) : paragrafo.create(null, t.content))) : [paragrafo.create()];
     blocos.push(...soltos);
     if (comeco) abreNoComeco = soltos[0].isTextblock ? 1 : 0;
     if (fim) abreNoFim = soltos[soltos.length - 1].isTextblock ? 1 : 0;
@@ -111,14 +125,26 @@ const DE_DENTRO = new Set(["paragraph", "heading", "bulletList", "orderedList", 
 
 /**
  * O colar do que foi copiado do programa, quando o do editor não serve para o lugar. Nulo: o do editor serve.
- * `umaLinha`: no cursor só cabe uma linha (a célula, o título da figura). "texto": cole o texto simples.
+ * `idioma`: o das palavras-chave do algoritmo. `umaLinha`: no cursor só cabe uma linha (a célula, o título da figura). "texto": cole o texto simples.
  */
-export function colarACopia(estado: EditorState, colado: Slice, umaLinha: boolean): Transaction | "texto" | null {
+export function colarACopia(estado: EditorState, colado: Slice, umaLinha: boolean, idioma = "pt-BR"): Transaction | "texto" | null {
   const slice = semFormulaAqui(estado.selection.$from) ? comFormulasEmTexto(colado) : umaLinha ? comEquacoesNaFrase(colado) : colado;
   if (!slice.content.childCount) return null;
   const { schema } = estado;
   const deGrade = slice.content.firstChild!.type.name === "table";
   const { $from } = estado.selection;
+
+  // Num algoritmo (R27d-2), as linhas entram como linhas, com os níveis delas. O que não é texto (uma figura, uma tabela) entra depois dele.
+  if (algoritmoDoCursor(estado) && (slice.content.childCount > 1 || slice.content.firstChild!.type.name === NO_DO_ALGORITMO || !slice.content.firstChild!.isTextblock)) {
+    const soltos = slice.content.firstChild!.isInline;
+    const linhas = soltos ? null : linhasDoPedaco(slice.content);
+    if (linhas) return porLinhas(estado.tr, linhas, idioma);
+    if (!soltos && slice.content.content.every((b) => b.isBlock && inteiro(b))) {
+      const depois = linhaDepoisDoAlgoritmo(estado)!;
+      const onde = depois.selection.$from.before();
+      return depois.replaceWith(onde, onde + 2, slice.content).setSelection(Selection.near(depois.doc.resolve(onde + slice.content.size), -1)).scrollIntoView();
+    }
+  }
 
   if (umaLinha) {
     // Células numa célula: a grade cuida.

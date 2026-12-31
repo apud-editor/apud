@@ -98,6 +98,7 @@ import { porEquacao } from "./por-equacao";
 import { abrirReferenciaNoCursor, alvoComIdentificador, ControleDaReferenciaCruzada, grupoDoAlvo, SINAL_DA_REFERENCIA, type AlvoDaReferencia, type AlvosDeFora, type ItemDaReferencia } from "./referencia-cruzada";
 import { ReferenciasCruzadasNoTexto } from "./partes";
 import { inserirParteDoTrabalho } from "./partes-na-tela";
+import { algoritmoDoCursor, inserirAlgoritmo, linhaDepoisDoAlgoritmo } from "./algoritmo-no-texto";
 import { blocoDeCodigoNovo, codigoDoCursor, inicioDoPrograma, inserirCodigo, linhaDepoisDoCodigo, programaDe } from "./codigo-no-texto";
 import { foraDoNome, porEnunciado } from "./enunciado";
 import MenuDoEnunciado from "./MenuDoEnunciado";
@@ -971,6 +972,9 @@ export default function Editor({
         // Um passo só do Ctrl+Z (R27d-1).
         despacharComoPasso(editor.view, inserirCodigo(editor.state, blocoDeCodigoNovo()));
         editor.commands.focus();
+      } else if (o === "algoritmo") {
+        despacharComoPasso(editor.view, inserirAlgoritmo(editor.state));
+        editor.commands.focus();
       } else if (o === "equacao") porEquacao((campoDaNota.current?.editor ?? editor).view);
       else if (o === "referencia") abrirReferenciaNoCursor(editor.view, listaDaReferencia, titulos);
       else if (o === "referencia-da-obra") pedirReferenciaDaObra();
@@ -1019,6 +1023,9 @@ export default function Editor({
         const tr = NO_LUGAR_DO_CURSOR.has(o) ? linhaDepoisDoCodigo(editor.state) : null;
         if (tr) editor.view.dispatch(tr);
       }
+      // Num passo de um algoritmo (R27d-2) cabe o que é da frase; o bloco que entraria no lugar do cursor vai para depois dele.
+      const depoisDele = NO_LUGAR_DO_CURSOR.has(o) && algoritmoDoCursor(editor.state) ? linhaDepoisDoAlgoritmo(editor.state) : null;
+      if (depoisDele) editor.view.dispatch(depoisDele);
       if (o === "quebra") inserirQuebra(editor);
       else if (o === "espaco") editor.chain().focus().inserirEspaco().run();
       else if (o === "glossario" && irAteOBloco(editor, NO_DO_GLOSSARIO)) return;
@@ -1717,7 +1724,7 @@ const DA_FRASE: ReadonlySet<PedidoDeInsercao> = new Set<PedidoDeInsercao>(["cita
 const NO_LUGAR_DO_CURSOR: ReadonlySet<PedidoDeInsercao> = new Set<PedidoDeInsercao>(["quebra", "espaco", "glossario", "apendice", "anexo", "lista-de-referencias", "epigrafe", "pagina-em-branco", "indice-remissivo", "lista", "lista-em-sequencia", "citacao-longa"]);
 const SO_TEXTO_NO_CODIGO = "Dentro do código só cabe texto. Ctrl+Enter sai dele.";
 
-const ICONE_DO_ALVO: Record<AlvoDaReferencia["tipo"], NomeDeIcone> = { figura: "figura", parte: "figura", tabela: "tabela", codigo: "codigo", linha: "codigo", equacao: "equacao", enunciado: "enunciado", item: "lista-em-sequencia", titulo: "titulos", apendice: "apendice", anexo: "anexo" };
+const ICONE_DO_ALVO: Record<AlvoDaReferencia["tipo"], NomeDeIcone> = { figura: "figura", parte: "figura", tabela: "tabela", codigo: "codigo", algoritmo: "algoritmo", linha: "codigo", equacao: "equacao", enunciado: "enunciado", item: "lista-em-sequencia", titulo: "titulos", apendice: "apendice", anexo: "anexo" };
 
 function MenuDaReferenciaCruzada({ controle }: { controle: ControleDaReferenciaCruzada }) {
   const estado = useSyncExternalStore(controle.ouvir, controle.ler);
@@ -1758,7 +1765,7 @@ function MenuDaReferenciaCruzada({ controle }: { controle: ControleDaReferenciaC
           : { rotulo: alvo.texto, detalhe: alvo.titulo || "(sem título ainda)" }),
       ...(alvo.formula ? { desenho: { detalhe: <EquacaoNumaLinha codigo={alvo.formula} /> } } : {}),
       ...(alvo.trechos ? { desenho: { [alvo.tipo === "titulo" ? "rotulo" : "detalhe"]: <>{alvo.tipo === "titulo" && alvo.numero ? `${alvo.numero} ` : null}<TextoComFormulas trechos={alvo.trechos} /></> } } : {}),
-      icone: ICONE_DO_ALVO[alvo.tipo],
+      icone: alvo.doAlgoritmo ? "algoritmo" : ICONE_DO_ALVO[alvo.tipo],
       ...(item.atual ? { marca: "marcado" as const, marcaDica: "É o alvo de agora" } : {}),
       ...naSeta,
       aoEscolher: () => controle.confirmar(i),

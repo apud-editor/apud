@@ -46,6 +46,7 @@ import {
   type Documento,
   type Epigrafe,
   type Equacao,
+  type Algoritmo,
   type Codigo,
   type Figura,
   type Ilustracao,
@@ -81,6 +82,7 @@ import { TrocaDeAspas } from "../percurso/aspas";
 import { citacoesDoTrabalho } from "../percurso/citacoes";
 import { blocosDentroDeParte, formasDosTitulos, numeroETexto, temConteudo } from "../percurso/titulos";
 import { chavesLegiveis } from "../referencias/chave";
+import { linhasDoAlgoritmo } from "../modelos/algoritmo";
 import { formaDasEquacoes, numerarEquacoes } from "../modelos/equacoes";
 import { fechoDoRotulo, nomePedeParenteses, type NumeroDoEnunciado } from "../modelos/enunciados";
 import { prepararEnunciados, ultimoTextoDoBloco, type PapelNoEnunciado } from "../percurso/enunciados";
@@ -500,6 +502,27 @@ export function documentoParaMarkdown(original: Documento, modeloDoTrabalho: Mod
     bloco([...(l.embaixo ? [] : l.identificacao), `${cerca}${b.linguagem ?? ""}\n${b.codigo ? `${b.codigo}\n` : ""}${cerca}`, ...(l.embaixo ? l.identificacao : []), ...l.rodape].filter(Boolean).join("\n\n"));
   };
 
+  /**
+   * O algoritmo (R27d-2), numa lista numerada com os níveis. Os números são os verdadeiros, e uma linha em branco separa todas: sem ela, a
+   * lista de dentro que não começa em 1 viraria texto da linha de cima. Quem lê o arquivo refaz os números de fora depois de um trecho
+   * recuado: é um limite do Markdown. O que não tem número é um parágrafo, e o que está dentro dele, um tópico.
+   */
+  const algoritmo = (b: Algoritmo) => {
+    const corpo: string[] = [];
+    const l = legenda(b, () => {
+      /** Onde começa o texto de cada nível aberto: é o recuo do que há dentro dele. */
+      const recuos: number[] = [0];
+      for (const passo of linhasDoAlgoritmo(b, forma.modelo)) {
+        const recuo = recuos[passo.nivel] ?? 0;
+        const marca = passo.numero !== undefined ? `${passo.numero}. ` : b.semNumeros || passo.nivel ? "- " : "";
+        recuos.length = passo.nivel + 1;
+        recuos.push(recuo + marca.length);
+        corpo.push(`${" ".repeat(recuo)}${marca}${escrever(pecasDosTrechos(passo.trechos), { recuo: " ".repeat(recuo + marca.length) })}`);
+      }
+    });
+    bloco([...(l.embaixo ? [] : l.identificacao), ...corpo, ...(l.embaixo ? l.identificacao : []), ...l.rodape].filter(Boolean).join("\n\n"));
+  };
+
   /** Um texto de célula do cabeçalho de mais de uma linha, em negrito. */
   const marcarTrechos = (trechos: Trecho[]): Trecho[] => trechos.map((t) => (ehTexto(t) ? { ...t, marcas: [...new Set([...(t.marcas ?? []), "negrito" as const])] } : t));
 
@@ -651,6 +674,9 @@ export function documentoParaMarkdown(original: Documento, modeloDoTrabalho: Mod
         break;
       case "codigo":
         codigo(b);
+        break;
+      case "algoritmo":
+        algoritmo(b);
         break;
       case "equacao":
         equacao(b);

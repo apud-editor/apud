@@ -193,6 +193,8 @@ function nomeDoTipo(b: Bloco): [string, string] {
       return ["figura", "figuras"];
     case "codigo":
       return ["código", "códigos"];
+    case "algoritmo":
+      return ["algoritmo", "algoritmos"];
     case "referencias":
       return ["lista de referências", "listas de referências"];
     case "glossario":
@@ -238,6 +240,7 @@ function parteQueFica(elemento: string): string {
     "ilustracoes.tabela.quadro": "os quadros",
     "ilustracoes.figura": "as figuras",
     "ilustracoes.codigo": "os códigos",
+    "ilustracoes.algoritmo": "os algoritmos",
     ilustracoes: "as ilustrações",
     titulos: "os títulos",
     listas: "as listas",

@@ -16,6 +16,7 @@ import { alturaDaLinhaSimplesEmPontos, espacoEmPontos } from "../forma/texto";
 import type { FormaDoNivel } from "../forma/titulos";
 import type { NivelDeTitulo, TamanhoDoEspaco } from "../documento/modelo";
 import { idiomaDoApud } from "../modelos/idiomas";
+import { estiloDoAlgoritmo } from "./algoritmo";
 import { estilosDoCodigo } from "./codigo";
 import { alinhamento, entrelinha, faltaEmbaixoDaCitacao, meiosPontos, twips, twipsDeCm, twipsDePontos } from "./medidas";
 
@@ -214,7 +215,7 @@ function estilosDoIndice(forma: FormaResolvida): IParagraphStyleOptions[] {
 }
 
 /** Os estilos do trabalho, com a forma resolvida do modelo e o idioma dele; os do glossário e do índice, só quando o trabalho os tem (a forma do índice só é lida então). */
-export function estilosDoWord(forma: FormaResolvida, idioma: string | undefined, partes: { glossario?: boolean; indice?: boolean; enunciados?: readonly IParagraphStyleOptions[]; codigo?: boolean } = {}): IStylesOptions {
+export function estilosDoWord(forma: FormaResolvida, idioma: string | undefined, partes: { glossario?: boolean; indice?: boolean; enunciados?: readonly IParagraphStyleOptions[]; codigo?: boolean; algoritmo?: boolean } = {}): IStylesOptions {
   const texto = forma.texto;
   const runDoTexto = { font: nomeNoWord(texto.fonte), size: meiosPontos(texto.tamanho), language: { value: idiomaNoWord(idioma) } };
   const t = forma.titulos;
@@ -336,6 +337,8 @@ export function estilosDoWord(forma: FormaResolvida, idioma: string | undefined,
       ...estilosDasIlustracoes(forma),
       // O código de programação (R27d-1; codigo.ts).
       ...(codigo ? [codigo.paragrafo] : []),
+      // O algoritmo (R27d-2; algoritmo.ts).
+      ...(partes.algoritmo ? [estiloDoAlgoritmo()] : []),
       // O glossário (6b-2b): os termos como o texto, sem o recuo da primeira linha (o PDF: `glossarioParaTypst`).
       ...(partes.glossario ? [{ id: ESTILOS.glossario, name: "Glossário", basedOn: "Normal", next: ESTILOS.glossario, paragraph: { indent: { firstLine: 0 } } }] : []),
       ...(partes.indice ? estilosDoIndice(forma) : []),

@@ -47,6 +47,7 @@ import {
   ESPECIES_DE_ENUNCIADO,
   type Enunciado,
   ORDEM_DAS_MARCAS,
+  type Algoritmo,
   type AlinhamentoDaCelula,
   type Bloco,
   type Codigo,
@@ -72,6 +73,7 @@ import {
 import { encerraOEnunciado, outroNomeValido } from "./enunciados";
 import { semLinhasVazias } from "./equacao";
 import { codigoDeFora, linhasCitadasQueValem, nomeDaLinguagem } from "./codigo";
+import { comNiveisCertos } from "../algoritmo/trechos";
 import { ELEMENTO_DA_NOTA, ELEMENTO_DO_QUADRO, excecoesQueValem } from "../modelos/excecoes";
 import { gradeDoEditor, gradeParaOEditor, type GradeDaTabela, type LinhaDoEditor } from "./tabela";
 
@@ -107,8 +109,11 @@ export const NO_DA_TABELA = "tabela";
 /** R27d-1: o código de programação, uma ilustração como a tabela, e o texto do programa dentro dele. */
 export const NO_DO_CODIGO = "blocoDeCodigo";
 export const NO_DO_TEXTO_DO_CODIGO = "textoDoCodigo";
+/** R27d-2: o algoritmo em pseudocódigo, uma ilustração como o código, e cada passo dele (o nível e o `id` nos atributos). */
+export const NO_DO_ALGORITMO = "algoritmo";
+export const NO_DA_LINHA_DO_ALGORITMO = "linhaDoAlgoritmo";
 /** Os blocos que são uma ilustração: com título, fonte e nota. */
-export const NOS_DAS_ILUSTRACOES: readonly string[] = [NO_DA_FIGURA, NO_DA_TABELA, NO_DO_CODIGO];
+export const NOS_DAS_ILUSTRACOES: readonly string[] = [NO_DA_FIGURA, NO_DA_TABELA, NO_DO_CODIGO, NO_DO_ALGORITMO];
 export const NO_DO_TITULO_DA_ILUSTRACAO = "tituloDaIlustracao";
 export const NO_DA_FONTE_DA_ILUSTRACAO = "fonteDaIlustracao";
 export const NO_DA_NOTA_DA_ILUSTRACAO = "notaDaIlustracao";
@@ -255,6 +260,8 @@ function blocosSemAFolha(no: JSONContent): Bloco[] {
     }
     case NO_DO_CODIGO:
       return [codigoDoNo(no)];
+    case NO_DO_ALGORITMO:
+      return [algoritmoDoNo(no)];
     case "bulletList":
     case "orderedList":
       return [{ tipo: "lista", sequencia: no.type === "orderedList", itens: itensDe(no), ...excecoesDe(no) }];
@@ -382,6 +389,20 @@ function codigoDoNo(no: JSONContent): Codigo {
   };
 }
 
+/** O algoritmo (R27d-2). */
+function algoritmoDoNo(no: JSONContent): Algoritmo {
+  const linhas = (no.content ?? []).filter((f) => f.type === NO_DA_LINHA_DO_ALGORITMO).map((f) => ({ ...idDe(f), nivel: Number(f.attrs?.nivel) || 0, trechos: trechosDe(f) }));
+  return {
+    tipo: "algoritmo",
+    ...idDe(no),
+    linhas: comNiveisCertos(linhas.length ? linhas : [{ nivel: 0, trechos: [] }]),
+    ...(no.attrs?.numerarLinhas === false ? { semNumeros: true as const } : {}),
+    ...duasColunasDe(no),
+    ...identificacaoDe(no),
+    ...excecoesDe(no),
+  };
+}
+
 /** Os termos do glossário. Um termo sem nada escrito (nem termo nem definição) não vai para o arquivo. */
 function termosDe(no: JSONContent): TermoDoGlossario[] {
   const termos: TermoDoGlossario[] = [];
@@ -419,6 +440,8 @@ export function elementoDoNo(tipo: string, nivel?: unknown): string | undefined 
       return nivel === "quadro" ? ELEMENTO_DO_QUADRO : "ilustracoes.tabela";
     case NO_DO_CODIGO:
       return "ilustracoes.codigo";
+    case NO_DO_ALGORITMO:
+      return "ilustracoes.algoritmo";
     case NO_DA_LISTA_DE_REFERENCIAS:
       return "referencias";
     case NO_DO_GLOSSARIO:
@@ -446,6 +469,7 @@ export const NOS_COM_EXCECOES = [
   NO_DA_FIGURA,
   NO_DA_TABELA,
   NO_DO_CODIGO,
+  NO_DO_ALGORITMO,
   NO_DA_LISTA_DE_REFERENCIAS,
   NO_DA_PARTE,
   NO_DO_GLOSSARIO,
@@ -710,6 +734,14 @@ function noSemAFolha(b: Bloco): JSONContent {
           ...(b.excecoes ? { excecoes: { ...b.excecoes } } : {}),
         },
         content: [titulo, { type: NO_DO_TEXTO_DO_CODIGO, ...(b.codigo ? { content: [{ type: "text", text: b.codigo }] } : {}) }, ...resto],
+      };
+    }
+    case "algoritmo": {
+      const [titulo, ...resto] = partesDaIdentificacao(b);
+      return {
+        type: NO_DO_ALGORITMO,
+        attrs: { id: b.id ?? null, numerarLinhas: !b.semNumeros, duasColunas: !!b.duasColunas, fontePropria: !!b.fontePropria, ...(b.excecoes ? { excecoes: { ...b.excecoes } } : {}) },
+        content: [titulo, ...b.linhas.map((l) => comTexto({ type: NO_DA_LINHA_DO_ALGORITMO, attrs: { nivel: l.nivel, id: l.id ?? null } }, l.trechos)), ...resto],
       };
     }
   }

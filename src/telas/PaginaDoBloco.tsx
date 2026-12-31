@@ -39,6 +39,7 @@ export function pluralDoBloco(nome: string, n: number): string {
     Tabela: ["tabela", "tabelas"],
     Quadro: ["quadro", "quadros"],
     Código: ["código", "códigos"],
+    Algoritmo: ["algoritmo", "algoritmos"],
     "Nota de rodapé": ["nota", "notas"],
   };
   const par = plurais[nome];
@@ -205,6 +206,10 @@ const estiloDo = (j: JeitoDaAmostra): React.CSSProperties => ({
 
 /** O de um código de programação (R27d-1): a letra de máquina de escrever, à esquerda e sem recuo, como ele sai. */
 const estiloDoCodigo = (j: JeitoDaAmostra): React.CSSProperties => ({ ...estiloDo(j), textAlign: "left", textIndent: 0, fontSize: "8.5px", fontFamily: "var(--fonte-maquina)" });
+/** O de um algoritmo (R27d-2): um passo por linha, à esquerda e sem recuo, na letra do texto. */
+const estiloDosPassos = (j: JeitoDaAmostra): React.CSSProperties => ({ ...estiloDo(j), textAlign: "left", textIndent: 0 });
+const linhasDoTrecho = (t: Pick<AmostraDoBloco, "codigo" | "passos">) => (t.codigo ? "codigo" : t.passos ? "passos" : undefined);
+const estiloDoTrecho = (t: Pick<AmostraDoBloco, "codigo" | "passos">) => (t.codigo ? estiloDoCodigo : t.passos ? estiloDosPassos : estiloDo);
 
 /** O jeito de um vizinho de outro tipo: o texto comum, sem o que a página muda. */
 const neutro = (fonte: string): JeitoDaAmostra => ({ alinhamento: "justify", entrelinha: 1.45, recuo: 0, letra: 10, negrito: false, italico: false, maiusculas: false, fonte, antes: 0, depois: 0 });
@@ -218,7 +223,7 @@ function Amostra({ amostra, modo, todos, este }: { amostra: AmostraDoBloco; modo
     if (!t) return null;
     const muda = modo === "todos" && t.igual;
     return (
-      <p className="pb-trecho" data-muda={muda ? "" : undefined} data-codigo={t.codigo ? "" : undefined} data-lado={lado} style={(t.codigo ? estiloDoCodigo : estiloDo)(t.igual ? todos : neutro(todos.fonte))}>
+      <p className="pb-trecho" data-muda={muda ? "" : undefined} data-linhas={linhasDoTrecho(t)} data-lado={lado} style={estiloDoTrecho(t)(t.igual ? todos : neutro(todos.fonte))}>
         {muda && <span className="pb-barra" data-suave="" />}
         {t.texto}
       </p>
@@ -228,7 +233,7 @@ function Amostra({ amostra, modo, todos, este }: { amostra: AmostraDoBloco; modo
     <div className="pb-amostra" aria-hidden="true">
       <div className="pb-folha">
         {vizinho(amostra.antes, "antes")}
-        <p className="pb-trecho" data-muda="" data-este="" data-codigo={amostra.codigo ? "" : undefined} style={(amostra.codigo ? estiloDoCodigo : estiloDo)(modo === "este" ? este : todos)}>
+        <p className="pb-trecho" data-muda="" data-este="" data-linhas={linhasDoTrecho(amostra)} style={estiloDoTrecho(amostra)(modo === "este" ? este : todos)}>
           <span className="pb-barra" />
           {amostra.este}
         </p>

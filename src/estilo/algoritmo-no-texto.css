@@ -1,0 +1,91 @@
+/* O algoritmo no texto (R27d-2): o bloco com o título em cima e a fonte embaixo, como a tabela, e uma linha para cada passo. O cartão, o
+   título e a fonte são os de tabela-e-figura.css. Regra da peça: documentos/consulta/sistema-de-design.md, "O algoritmo". */
+
+.texto .algoritmo {
+  --recuo-do-algoritmo: 1.6em;
+  --coluna-dos-numeros: 0px;
+  --cor-do-traco: var(--borda);
+}
+.texto .algoritmo[data-numeradas] {
+  --coluna-dos-numeros: calc(var(--algarismos, 1) * 1ch + var(--esp-16));
+}
+
+/* Uma linha: a coluna do número, um recuo por nível e o texto. A linha comprida continua alinhada com o começo do texto dela. */
+.texto .algoritmo-linha {
+  position: relative;
+  min-height: calc(var(--texto-tabela) * var(--texto-tabela-linha));
+  margin: 0;
+  --onde-o-texto-comeca: calc(var(--coluna-dos-numeros, 0px) + var(--nivel, 0) * var(--recuo-do-algoritmo, 1.6em));
+  padding: var(--esp-2) 0 var(--esp-2) var(--onde-o-texto-comeca, 0);
+  color: var(--texto);
+  font-family: var(--fonte-interface);
+  font-size: var(--texto-tabela);
+  font-style: normal;
+  line-height: var(--texto-tabela-linha);
+  text-align: left;
+  text-indent: 0;
+  hyphens: none;
+  overflow-wrap: anywhere;
+}
+
+/* O traço de cada bloco: uma linha tem tantos quantos são os níveis dela, e eles se emendam com os da linha de baixo. */
+.texto .algoritmo-linha::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: var(--coluna-dos-numeros, 0px);
+  width: calc(var(--nivel, 0) * var(--recuo-do-algoritmo, 1.6em));
+  background: repeating-linear-gradient(to right, transparent 0 0.4em, var(--cor-do-traco, currentColor) 0.4em calc(0.4em + 1px), transparent calc(0.4em + 1px) var(--recuo-do-algoritmo, 1.6em));
+  pointer-events: none;
+}
+/* O tema de contraste do Windows apaga os fundos desenhados: aqui, o traço é o que diz onde o bloco acaba. */
+@media (forced-colors: active) {
+  .texto .algoritmo {
+    --cor-do-traco: CanvasText;
+  }
+  .texto .algoritmo-linha::after {
+    forced-color-adjust: none;
+  }
+}
+
+/* Os fios de cima e do fim, como saem no PDF. */
+.texto .algoritmo-primeira {
+  margin-top: var(--esp-8);
+  padding-top: var(--esp-6);
+  border-top: 1px solid var(--tabela-linha);
+}
+.texto .algoritmo-ultima {
+  margin-bottom: var(--esp-8);
+  padding-bottom: var(--esp-6);
+  border-bottom: 1px solid var(--tabela-linha);
+}
+
+/* O número da linha, na base do texto dela, também ao lado de uma fórmula alta. É só desenho: não se seleciona nem se copia. */
+.texto .algoritmo-linha[data-numero]::before {
+  content: attr(data-numero);
+  display: inline-block;
+  width: calc(var(--coluna-dos-numeros, 0px) - var(--esp-12));
+  --volta-a-margem: calc(-1 * var(--onde-o-texto-comeca, 0px));
+  --ate-o-texto: calc(var(--onde-o-texto-comeca, 0px) - var(--coluna-dos-numeros, 0px) + var(--esp-12));
+  margin-left: var(--volta-a-margem, 0);
+  margin-right: var(--ate-o-texto, 0);
+  color: var(--texto-2);
+  font-weight: 400;
+  font-style: normal;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  pointer-events: none;
+}
+
+.texto .algoritmo-comentario {
+  font-style: italic;
+}
+
+/* O "fim" que o programa escreve: não se edita. */
+.texto .algoritmo-fim {
+  color: var(--texto-2);
+  font-weight: 700;
+  cursor: default;
+  user-select: none;
+}

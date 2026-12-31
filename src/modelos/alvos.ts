@@ -17,10 +17,12 @@
 // - O item de uma lista em sequência dentro de um enunciado (R27c): "item (iii) do teorema 2.1".
 // - A linha de um código de programação (R27d-1): "linha 7 do Código 1". Só se oferece com as linhas numeradas; a que já era citada
 //   continua dizendo o número dela depois de a numeração sair.
+// - A linha de um algoritmo (R27d-2): "linha 5 do Algoritmo 1", igual. A que ficou vazia, ou virou a Entrada, não tem número, e a
+//   referência diz isso.
 // - "Só o número" (`soNumero`): o número ou a letra, quando o alvo tem; sem número, o texto de sempre.
 
 import { CODIGO_DA_EQUACAO, linhasDoCodigo } from "../documento/equacao";
-import { ehIlustracao, ehReferenciaCruzada, textosDosBlocos, textoSimples, trechosNaOrdemDeLeitura, type Bloco, type Codigo, type Documento, type Enunciado, type Equacao, type Ilustracao, type ItemDeLista, type Lista, type ParteDepoisDoTexto, type ReferenciaCruzada, type TipoDeTrabalho, type Titulo, type Trecho } from "../documento/modelo";
+import { ehIlustracao, ehReferenciaCruzada, textosDosBlocos, textoSimples, trechosNaOrdemDeLeitura, type Algoritmo, type Bloco, type Codigo, type Documento, type Enunciado, type Equacao, type Ilustracao, type ItemDeLista, type Lista, type ParteDepoisDoTexto, type ReferenciaCruzada, type TipoDeTrabalho, type Titulo, type Trecho } from "../documento/modelo";
 import { CODIGO_DA_LINHA, linhasDoPrograma } from "../documento/codigo";
 import { textoDe } from "../documento/lista";
 import { CODIGO_DO_ENUNCIADO, CODIGO_DO_ITEM, todosOsItens } from "../documento/enunciados";
@@ -31,6 +33,7 @@ import { formulaEmTexto } from "../equacoes/texto";
 import { formaDaLista, marcadorNoMolde } from "../forma/listas";
 import { idiomaDoModelo, numerarEnunciados, palavraDoEnunciado, type NumeroDoEnunciado } from "./enunciados";
 import { formaDasEquacoes, numerarEquacoes, numeroNaEquacao } from "./equacoes";
+import { linhasDoAlgoritmo } from "./algoritmo";
 import { valorEfetivo } from "./herdar";
 import { numerarIlustracoes, REFERENCIA_SEM_ALVO } from "./ilustracoes";
 import { formaDasPartes, letraDaParte } from "./partes-da-figura";
@@ -47,7 +50,7 @@ export interface Alvo {
   id?: string;
   /** A parte de uma figura: a posição dela (a partir de 0) e a letra que vai depois do número da figura ("b"). */
   parte?: { posicao: number; letra: string };
-  /** A linha de um código de programação (R27d-1), a partir de 0; sem ela, o código inteiro. */
+  /** A linha de um código de programação (R27d-1) ou de um algoritmo (R27d-2), a partir de 0; sem ela, o bloco inteiro. */
   linhaDoCodigo?: number;
   /** Uma equação (R27a-1): qual linha é o alvo (a partir de 0; sem ela, o conjunto) e se ela ficou sem número. */
   equacao?: { linha?: number; semNumero?: true };
@@ -98,6 +101,7 @@ const EQUACAO_SEM_NUMERO = "[equação sem número]";
 const ENUNCIADO_APAGADO = "[enunciado apagado]";
 const ITEM_APAGADO = "[item apagado]";
 const LINHA_APAGADA = "[linha apagada]";
+const LINHA_SEM_NUMERO = "[linha sem número]";
 const ITEM_SEM_NUMERO = "[item sem número]";
 
 /** O começo do código dos títulos, dos apêndices e dos anexos: por ele, a referência sabe dizer o que foi apagado. */
@@ -171,6 +175,22 @@ export function alvosDasReferencias(blocos: Bloco[], modelo: ModeloResolvido, tr
       if (!numerarLinhas) return [daFigura, ...citadas.map((l) => daLinha(l.linha, l.id, l.outro))];
       const primeiras = new Map(citadas.filter((l) => !l.outro).map((l) => [l.linha, l.id]));
       return [daFigura, ...linhas.map((_, i) => daLinha(i, primeiras.get(i))), ...citadas.filter((l) => l.outro).map((l) => daLinha(l.linha, l.id, true))];
+    }
+    if (bloco.tipo === "algoritmo") {
+      const saem = new Map(linhasDoAlgoritmo(bloco, modelo).flatMap((l) => (l.indice === undefined ? [] : [[l.indice, l] as const])));
+      return [
+        daFigura,
+        ...bloco.linhas.flatMap((l, i): Alvo[] => {
+          const sai = saem.get(i);
+          const seOferece = !bloco.semNumeros && sai?.numero !== undefined;
+          if (!seOferece && !l.id) return [];
+          return [{
+            bloco, ...comId(l.id), linhaDoCodigo: i, indice, titulo: umaLinha(l.trechos),
+            ...(sai?.numero === undefined ? { texto: LINHA_SEM_NUMERO } : { texto: `${linha.palavra} ${sai.numero} ${linha.de(n.rotulo)}${daFigura.texto}`, numero: String(sai.numero) }),
+            ...(seOferece ? {} : { soPeloCodigo: true as const }), ...(sai ? {} : { naoSai: true as const }),
+          }];
+        }),
+      ];
     }
     const partes = (bloco.tipo === "figura" && bloco.partes) || [];
     return [
@@ -380,9 +400,9 @@ export interface AlvosDoTrabalho {
   secoesApontadas: Map<BlocoApontado, number>;
   /** Os enunciados e os itens de lista que alguém aponta (R27c), com a posição de cada um (a partir de 1). */
   enunciadosApontados: Map<Enunciado | ItemDeLista, number>;
-  /** As linhas de código que alguém aponta (R27d-1), pelo código de cada uma; as repetidas levam à mesma. */
-  linhasApontadas: Map<Codigo, Set<number>>;
-  /** As figuras, tabelas e códigos de que alguém quer "só o número". */
+  /** As linhas de código e de algoritmo que alguém aponta (R27d-1), pela posição de cada uma no bloco; as repetidas levam à mesma. */
+  linhasApontadas: Map<Codigo | Algoritmo, Set<number>>;
+  /** As figuras, tabelas, códigos e algoritmos de que alguém quer "só o número". */
   soPeloNumero: Set<BlocoApontado>;
   /** Se há alguma referência cruzada no texto. */
   temReferencias: boolean;
@@ -397,10 +417,10 @@ export function alvosDoTrabalho(doc: Documento, modelo: ModeloResolvido): AlvosD
   const apontados = new Set(referencias.flatMap((r) => pelosIds.get(r.alvo)?.bloco ?? []));
   const doEnunciado = (a: Alvo | undefined) => (a?.naoSai ? undefined : (a?.item ?? (a?.bloco.tipo === "enunciado" ? a.bloco : undefined)));
   const enunciados = new Set(referencias.flatMap((r) => doEnunciado(pelosIds.get(r.alvo)) ?? []));
-  const linhasApontadas = new Map<Codigo, Set<number>>();
+  const linhasApontadas = new Map<Codigo | Algoritmo, Set<number>>();
   for (const r of referencias) {
     const a = pelosIds.get(r.alvo);
-    if (a?.linhaDoCodigo === undefined || a.bloco.tipo !== "codigo") continue;
+    if (a?.linhaDoCodigo === undefined || a.naoSai || (a.bloco.tipo !== "codigo" && a.bloco.tipo !== "algoritmo")) continue;
     if (!linhasApontadas.has(a.bloco)) linhasApontadas.set(a.bloco, new Set());
     linhasApontadas.get(a.bloco)!.add(a.linhaDoCodigo);
   }

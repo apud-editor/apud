@@ -125,6 +125,9 @@
 .texto > div.codigo {
   --etiqueta-do-bloco: "Código";
 }
+.texto > div.algoritmo {
+  --etiqueta-do-bloco: "Algoritmo";
+}
 .texto > div.tabela {
   --etiqueta-do-bloco: "Tabela";
 }

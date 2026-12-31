@@ -77,6 +77,14 @@ describe("a amostra da página", () => {
     expect(a.depois).toMatchObject({ texto: "a0\na1\na2\na3\na4\n…", codigo: true });
   });
 
+  it("um algoritmo guarda um passo por linha, com o recuo de cada um (R27d-2)", () => {
+    const passo = (nivel: number, texto: string) => ({ nivel, trechos: texto ? [{ texto }] : [] });
+    const d = doc([paragrafo("Antes."), { tipo: "algoritmo", linhas: [passo(0, "enquanto a faça"), passo(1, "some"), passo(0, "")], titulo: [{ texto: "Média" }], fonte: [] }]);
+    const a = amostraDoBloco(d, 1, "ilustracoes.algoritmo")!;
+    expect(a).toMatchObject({ este: "enquanto a faça\n   some", passos: true, iguais: 1 });
+    expect(a).not.toHaveProperty("codigo");
+  });
+
   it("desenha o parágrafo como o modelo pede, e com a exceção em “Só este”", () => {
     const todos = jeitoDaAmostra(abnt, "paragrafo");
     expect(todos.alinhamento).toBe("justify");

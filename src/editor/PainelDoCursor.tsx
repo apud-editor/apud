@@ -32,6 +32,7 @@ export function nomeDoAlvo(elemento: string, nivel?: number): { nome: string; fr
   if (elemento === "ilustracoes.figura") return { nome: "Figura", frase: "esta figura" };
   if (elemento === "ilustracoes.tabela") return { nome: "Tabela", frase: "esta tabela" };
   if (elemento === "ilustracoes.codigo") return { nome: "Código", frase: "este código" };
+  if (elemento === "ilustracoes.algoritmo") return { nome: "Algoritmo", frase: "este algoritmo" };
   if (elemento === ELEMENTO_DO_QUADRO) return { nome: "Quadro", frase: "este quadro" };
   if (elemento === ELEMENTO_DA_NOTA) return { nome: "Nota de rodapé", frase: "esta nota" };
   if (elemento === "referencias") return { nome: "Lista de referências", frase: "esta lista" };

@@ -104,7 +104,7 @@ export interface FormaDasIlustracoes extends FormaDaIlustracao {
 
 /** O elemento de uma figura ou tabela no modelo (o quadro feito como tabela lê o dele, que herda da Tabela). */
 export const elementoDaIlustracao = (b: Ilustracao): string =>
-  b.tipo === "figura" ? "ilustracoes.figura" : b.tipo === "codigo" ? "ilustracoes.codigo" : b.especie === "quadro" ? ELEMENTO_DO_QUADRO : "ilustracoes.tabela";
+  b.tipo === "figura" ? "ilustracoes.figura" : b.tipo === "codigo" ? "ilustracoes.codigo" : b.tipo === "algoritmo" ? "ilustracoes.algoritmo" : b.especie === "quadro" ? ELEMENTO_DO_QUADRO : "ilustracoes.tabela";
 
 function formaDaLegenda(r: Leitor, el: string): FormaDaLegenda {
   return {

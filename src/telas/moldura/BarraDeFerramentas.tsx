@@ -44,7 +44,7 @@ import type { ControleDaJanela } from "../../editor/citacoes";
 import type { TitulosDoTrabalho } from "../../editor/titulos";
 import { blocoAjustavel, blocoDaNota, quadroDosValores, type BlocoAjustavel } from "../../editor/janelinha";
 import { notaSelecionada } from "../../editor/notas";
-import { NO_DA_FIGURA, NO_DA_TABELA, NO_DO_CODIGO } from "../../documento/tiptap";
+import { NO_DA_FIGURA, NO_DA_TABELA, NO_DO_ALGORITMO, NO_DO_CODIGO } from "../../documento/tiptap";
 import { codigoDoCursor } from "../../editor/codigo-no-texto";
 import { ATALHO_DO_CODIGO, MARCA_DE_CODIGO } from "../../editor/marca-de-codigo";
 import { ATALHO_DA_ESTRUTURA } from "../../editor/estrutura-recolhida";
@@ -96,6 +96,7 @@ const ICONE_DA_POSICAO: Record<string, NomeDeIcone> = {
 export function rotuloDaTabela(no: { type: { name: string }; attrs: Record<string, unknown> } | null | undefined): string | null {
   if (no?.type.name === NO_DA_FIGURA) return "Figura";
   if (no?.type.name === NO_DO_CODIGO) return "Código";
+  if (no?.type.name === NO_DO_ALGORITMO) return "Algoritmo";
   if (!no || no.type.name !== NO_DA_TABELA) return null;
   return no.attrs.especie === "quadro" ? "Quadro" : "Célula da tabela";
 }
