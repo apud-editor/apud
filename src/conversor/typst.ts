@@ -97,7 +97,7 @@ import {
   type TrechoDeTexto,
   type ReferenciaDaObra,
 } from "../documento/modelo";
-import { caminhosDasImagens, ehPaginaInteira, imagensDoTrabalho, larguraDaFigura, pontoDaCitacaoLonga } from "./elementos";
+import { caminhosDasImagens, ehPaginaInteira, imagensDoTrabalho, larguraDaFigura, PNG_EM_BRANCO, pontoDaCitacaoLonga } from "./elementos";
 import {
   tituloEmOutroIdiomaNaFolha,
   type MembroNaFolha,
@@ -2705,6 +2705,11 @@ function identificacao(
   return { acima: linhas, abaixo: daFonte, titulo: completo, numero: n };
 }
 
+/** A página do PDF que a figura mostra (R27e-2), quando não é a primeira. */
+const daPagina = (imagem: Imagem): string => (imagem.pagina ? `, page: ${imagem.pagina}` : "");
+/** A frase no lugar da imagem de uma figura: ela não está no arquivo ou, no PDF/A, o PDF dela não se desenhou. Vazia quando há imagem. */
+const semDesenho = (imagem: Imagem | undefined): string => (!imagem ? "Imagem não encontrada no arquivo" : imagem.dados === PNG_EM_BRANCO ? "Não foi possível desenhar este PDF" : "");
+
 /**
  * As imagens de uma figura com partes (R26b), numa grade: em cada linha, as imagens alinhadas pelo pé e, embaixo (ou em
  * cima, se o modelo pede), a letra e a legenda de cada uma, alinhadas pelo alto. As medidas vêm de forma/figura-com-partes.ts,
@@ -2716,9 +2721,10 @@ function partesParaTypst(b: FiguraComPartes, legendas: string[], arranjo: Arranj
   const imagens = b.partes.map((p, i) => {
     const achada = e.imagem(p.imagem);
     const alt = [letraNaFigura(partes, i), textoSimples(p.legenda ?? []).trim()].filter(Boolean).join(" ");
-    return achada
-      ? `image(${texto(achada.caminho)}, width: ${cm(arranjo.imagem)}, alt: ${texto(alt)})`
-      : `rect(width: ${cm(arranjo.imagem)}, height: ${cm(arranjo.imagem * proporcao(undefined))}, stroke: 0.5pt + gray, align(center + horizon, text(size: ${il.tamanhoDoRodape})[Imagem não encontrada no arquivo]))`;
+    const falta = semDesenho(achada?.imagem);
+    return achada && !falta
+      ? `image(${texto(achada.caminho)}${daPagina(achada.imagem)}, width: ${cm(arranjo.imagem)}, alt: ${texto(alt)})`
+      : `rect(width: ${cm(arranjo.imagem)}, height: ${cm(arranjo.imagem * proporcao(undefined))}, stroke: 0.5pt + gray, align(center + horizon, text(size: ${il.tamanhoDoRodape})[${falta}]))`;
   });
   const linhas: string[] = [];
   for (let i = 0; i < b.partes.length; i += arranjo.colunas) {
@@ -2749,9 +2755,10 @@ function figuraParaTypst(b: Figura, m: Medidas, e: Escrita): string {
   const achada = e.imagem(b.imagem);
   // A largura padrão é o tamanho natural da imagem, sem passar da largura de onde ela fica (a coluna, em duas; 6c).
   const largura = larguraDaFigura(b, achada?.imagem, m.forma);
-  const imagem = achada
-    ? `#image(${texto(achada.caminho)}, width: 100%)`
-    : `#rect(width: 100%, height: 4cm, stroke: 0.5pt + gray, align(center + horizon, text(size: ${il.tamanhoDoRodape})[Imagem não encontrada no arquivo]))`;
+  const falta = semDesenho(achada?.imagem);
+  const imagem = achada && !falta
+    ? `#image(${texto(achada.caminho)}${daPagina(achada.imagem)}, width: 100%)`
+    : `#rect(width: 100%, height: 4cm, stroke: 0.5pt + gray, align(center + horizon, text(size: ${il.tamanhoDoRodape})[${falta}]))`;
   return figuraMontada(acima, `#block(above: 0pt, below: 0pt)[${imagem}]`, abaixo, largura, il, imagem);
 }
 

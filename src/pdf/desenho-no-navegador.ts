@@ -1,11 +1,11 @@
-// O desenho da primeira página de um PDF no programa (6b-1c), dentro de um
+// O desenho de uma página de um PDF no programa (6b-1c), dentro de um
 // worker (o do Word e o do desenho, desenho.worker.ts): sem a página, o pdf.js
 // desenha numa tela `OffscreenCanvas`, e o que ele pede de fora (as fontes que
 // o PDF não embute, os decodificadores de imagens escaneadas) vem dos arquivos
 // do próprio pdf.js, empacotados pelo Vite.
 
 import { carregarPdfjs } from "./leitor";
-import { desenhadorDePdf, pngDaTela, type Desenhista, type DesenharPdf, type PaginaDesenhada, type WebpEmPng } from "./desenho";
+import { desenhadorDePdf, pngDaTela, type Desenhista, type DesenharPdf, type OpcoesDoDesenho, type PaginaDesenhada, type WebpEmPng } from "./desenho";
 
 /** Os arquivos que o pdf.js pede pelo nome: as fontes padrão do PDF (Helvetica, Times…) e os decodificadores (JBIG2, JPEG 2000, cores). */
 const FONTES = import.meta.glob("../../node_modules/pdfjs-dist/standard_fonts/*.{pfb,ttf}", { query: "?url", import: "default", eager: true, exhaustive: true }) as Record<string, string>;
@@ -50,21 +50,34 @@ const desenharSemGuardar = desenhadorDePdf(carregarPdfjs, {
 
 /** Os últimos desenhos, pelo conteúdo do PDF: exportar de novo o mesmo trabalho não desenha a ficha outra vez. */
 const guardados = new Map<string, PaginaDesenhada | undefined>();
-const GUARDADOS_NO_MAXIMO = 6;
+/** Um trabalho com vinte gráficos em PDF (R27e-2) não se desenha de novo a cada vez; o limite é o que eles pesam. */
+const GUARDADOS_NO_MAXIMO = 60;
+const BYTES_NO_MAXIMO = 48 * 1024 * 1024;
 
-async function chave(pdf: Uint8Array, largura?: number): Promise<string> {
+async function chave(pdf: Uint8Array, { largura, pagina }: OpcoesDoDesenho = {}): Promise<string> {
   const resumo = new Uint8Array(await crypto.subtle.digest("SHA-256", pdf as BufferSource));
-  // A miniatura e a página inteira do mesmo PDF são desenhos diferentes.
-  return Array.from(resumo, (b) => b.toString(16).padStart(2, "0")).join("") + (largura ? `@${largura}` : "");
+  // A miniatura e a página inteira do mesmo PDF são desenhos diferentes, e cada página, outro.
+  return Array.from(resumo, (b) => b.toString(16).padStart(2, "0")).join("") + (largura ? `@${largura}` : "") + (pagina ? `#${pagina}` : "");
 }
 
-/** Desenha a primeira página de um PDF, no worker. */
+/** Desenha uma página de um PDF, no worker. */
 export const desenharNoNavegador: DesenharPdf = async (pdf, opcoes) => {
-  const k = await chave(pdf, opcoes?.largura);
-  if (guardados.has(k)) return guardados.get(k);
+  const k = await chave(pdf, opcoes);
+  if (guardados.has(k)) {
+    // O usado agora passa a ser o último a sair.
+    const guardado = guardados.get(k);
+    guardados.delete(k);
+    guardados.set(k, guardado);
+    return guardado;
+  }
   const pagina = await desenharSemGuardar(pdf, opcoes);
   guardados.set(k, pagina);
-  if (guardados.size > GUARDADOS_NO_MAXIMO) guardados.delete(guardados.keys().next().value!);
+  let pesam = [...guardados.values()].reduce((soma, p) => soma + (p?.png.length ?? 0), 0);
+  for (const [velha, p] of guardados) {
+    if (guardados.size <= 1 || (guardados.size <= GUARDADOS_NO_MAXIMO && pesam <= BYTES_NO_MAXIMO)) break;
+    guardados.delete(velha);
+    pesam -= p?.png.length ?? 0;
+  }
   return pagina;
 };
 

@@ -109,6 +109,9 @@ export function caminhosDasImagens(doc: Documento, modelo?: ModeloResolvido): Ma
   return new Map(imagensDoTrabalho(doc, modelo).map((im, i) => [im.id, caminhoDaImagem(im, i)]));
 }
 
+/** Um PNG de 1 × 1 ponto, transparente: no PDF/A e no Word, no lugar de um PDF que não se desenhou. */
+export const PNG_EM_BRANCO = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==";
+
 /** Um arquivo que o motor Typst precisa receber junto com o código: as imagens das figuras. */
 export interface ArquivoDoTypst {
   caminho: string;
@@ -143,11 +146,12 @@ export function deBase64(dados: string): Uint8Array {
 /**
  * A largura de uma figura sem largura escolhida, em porcentagem da largura do
  * texto: o tamanho natural da imagem (como no Word, a 96 pontos por
- * polegada), sem passar da largura do texto. Sem o tamanho, a largura toda.
+ * polegada; num PDF, o da página, que se conta em 72), sem passar da largura
+ * do texto. Sem o tamanho, a largura toda.
  */
 export function larguraPadrao(imagem: Imagem | undefined, larguraDoTextoCm: number): number {
   if (!imagem?.largura || larguraDoTextoCm <= 0) return 100;
-  const cm = (imagem.largura / 96) * 2.54;
+  const cm = (imagem.largura / (imagem.formato === "pdf" ? 72 : 96)) * 2.54;
   return Math.max(10, Math.min(100, Math.round((cm / larguraDoTextoCm) * 1000) / 10));
 }
 

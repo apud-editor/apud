@@ -10,13 +10,13 @@ import { documentoParaTypstComLista } from "./com-lista";
 const tx = (texto: string): Trecho[] => texto.split("$").map((s, i): Trecho => (i % 2 ? { formula: s } : { texto: s })).filter((t) => "formula" in t || !!(t as { texto: string }).texto);
 const pelaVirgula = (linhas: number, ...colunas: number[]): AlinhamentoNaCelula[] =>
   Array.from({ length: linhas }, (_, linha) => colunas.map((coluna) => ({ linha, coluna, alinhamento: "pela vírgula" as const }))).flat();
+const txt = (texto: string) => [{ texto }];
 const tabela = (linhas: string[][], mais: Partial<Tabela> = {}): Tabela => ({ tipo: "tabela", titulo: tx("Medidas"), fonte: tx("Dados da pesquisa."), linhas: linhas.map((l) => l.map(tx)), cabecalho: 1, ...mais });
 
 function montar(blocos: Bloco[], norma = "abnt.txt", idioma = "pt-BR") {
   const doc = structuredClone(documentoDeProva().documento) as unknown as Documento;
   doc.blocos = blocos;
   doc.referencias = [];
-  doc.abertura = { blocos: [], guardados: [], semIdentificacao: false };
   doc.dados.idioma = idioma;
   const n = carregarNorma(norma, {}, idioma);
   return { doc, modelo: n.modelo, typst: documentoParaTypstComLista(doc, n.modelo, { csl: n.csl }) };
@@ -100,8 +100,8 @@ describe("a coluna “Pela vírgula” no PDF", () => {
 
   it("uma nota depois do número fica no lado dela e não se conta duas vezes", async () => {
     const t = comNumeros();
-    t.linhas[1][1] = [{ texto: "3,5" }, { nota: { trechos: tx("Estimado.") } }];
-    const { doc, modelo, typst } = montar([t, { tipo: "paragrafo", trechos: [{ texto: "Depois" }, { nota: { trechos: tx("Outra nota.") } }] }]);
+    t.linhas[1][1] = [{ texto: "3,5" }, { nota: { trechos: txt("Estimado.") } }];
+    const { doc, modelo, typst } = montar([t, { tipo: "paragrafo", trechos: [{ texto: "Depois" }, { nota: { trechos: txt("Outra nota.") } }] }]);
     const paginas = await lerPdf({ doc, modelo, typst });
     const tudo = paginas.flatMap((x) => x.pedacos);
     expect(tudo.filter((x) => x.texto.includes("Estimado"))).toHaveLength(1);

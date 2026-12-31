@@ -3,15 +3,11 @@
 // repositório (PDF/A).
 
 import { pecasDe, textoDe } from "../documento/lista";
-import type { Documento, Imagem } from "../documento/modelo";
+import type { Documento } from "../documento/modelo";
 import type { ModeloResolvido } from "../modelos/tipos";
 import { FOLHAS_MONTADAS, imagensDaFigura } from "../documento/modelo";
 import { formaResolvida } from "../forma";
 import { BLOCOS_DO_MARKDOWN, BLOCOS_DO_TYPST, BLOCOS_DO_WORD, blocosQueNaoSaem } from "../forma/blocos";
-import { elementosQueSaem } from "../forma/folhas-da-abertura";
-import { tipoNoWord } from "../word/imagens";
-import { imagensDoTrabalho } from "../conversor/elementos";
-import { folhaArrumada } from "../forma/folha-em-faixas";
 import { avisosDasFormulas, avisosDasFormulasNoWord } from "../equacoes/avisos";
 import { letraDoApud } from "../forma/letras";
 
@@ -45,46 +41,24 @@ export const FORMATO_PADRAO: FormatoDeExportacao = "pdf";
 export const descricaoDoFormato = (id: FormatoDeExportacao): DescricaoDoFormato => FORMATOS_DE_EXPORTACAO.find((f) => f.id === id) ?? FORMATOS_DE_EXPORTACAO[0];
 
 /**
- * A página no Word (6b-1a, 6b-1b, 6b-1c): as listas de ilustrações e de
- * tabelas vazias (até a 6b-2), a logo ou a imagem de fundo em SVG (o Word não
- * a aceita, e o worker do Word não sabe desenhá-la; o PDF e o WEBP viram PNG
- * desde a 6b-1c) e os números das linhas à esquerda (o Word não numera do lado
- * direito); desde a R22, a letra que só vem com o Apud. Cada linha só quando o
- * trabalho usa o recurso.
+ * A página no Word (6b-1a, 6b-1b, 6b-1c): os números das linhas à esquerda (o
+ * Word não numera do lado direito) e, desde a R22, a letra que só vem com o
+ * Apud. Cada linha só quando o trabalho usa o recurso. As imagens saem todas: o
+ * PDF e o WEBP viram PNG desde a 6b-1c, e o SVG, desde a R27e-2.
  */
 function avisosDaPaginaNoWord(doc: Documento, modelo: ModeloResolvido): string[] {
   const doTexto = textoDe(doc);
   const forma = formaResolvida(modelo, doc.dados.idioma);
-  const elementos = elementosQueSaem(doc, forma.modelo);
   const avisos: string[] = [];
   // R22: o .docx leva só o nome da letra; o Word não aceita embutir uma .otf.
   const letra = letraDoApud(forma.texto.fonte) ?? letraDoApud(forma.referencias.fonte);
   if (letra) avisos.push(`A ${letra.nome} só aparece no Word de quem a tem instalada. Nos outros, sai a ${letra.noLugarDela}.`);
-  // 6b-1c: o sumário e as folhas prontas em PDF saem; 6b-2a: as listas de ilustrações e de tabelas também.
-  const imagens = new Map(imagensDoTrabalho(doc, forma.modelo).map((im) => [im.id, im]));
-  const logos = new Set(
-    elementos.flatMap((e) =>
-      (e.tipo === "capa" || e.tipo === "folhaDeRosto" || e.tipo === "paginaDeTitulo" || e.tipo === "folhaDeAprovacao") && !("pdf" in e && e.pdf)
-        ? folhaArrumada(doc, forma, e.tipo, e.faixas).linhas.flatMap((l) => ("grupo" in l ? l.grupo.flatMap((t) => t.pecas) : [])).flatMap((p) => (p.tipo === "logo" ? [p.imagem] : []))
-        : [],
-    ),
-  );
-  if ([...logos].some((id) => imagens.get(id) && !saiNoWord(imagens.get(id)!.formato))) avisos.push("A logo em SVG ainda não sai no Word.");
   if (forma.pagina.numeracaoDasLinhas?.lado === "direito") avisos.push("No Word, os números das linhas ficam à esquerda: o Word não numera do lado direito.");
-  const { onde } = forma.pagina.fundo;
-  const fundo = forma.modelo.dadosDaInstituicao?.imagemDeFundo;
-  const aparece = onde === "todas as páginas" || onde === "só as páginas do texto" || (onde === "só a capa" && elementos.some((e) => e.tipo === "capa"));
-  if (fundo && aparece && !saiNoWord(fundo.formato)) avisos.push("A imagem de fundo em SVG ainda não sai no Word.");
-  // 6b-2a: a figura em SVG deixa uma linha no lugar da imagem.
-  if (doTexto.some((b) => b.tipo === "figura" && imagensDaFigura(b).some((id) => imagens.get(id) && !saiNoWord(imagens.get(id)!.formato)))) avisos.push("A figura em SVG ainda não sai no Word.");
   // 6b-2a: o Word repete o cabeçalho da tabela na página seguinte, mas não sabe onde ela se divide para escrever a indicação.
   const continua = doTexto.flatMap((b) => (b.tipo === "tabela" && b.linhas.length > b.cabecalho ? [forma.ilustracoes.doBloco(b).tabela?.continuidade] : [])).find(Boolean);
   if (continua) avisos.push(`No Word, a tabela que passa de página repete o cabeçalho, mas não escreve “${continua.continua}”.`);
   return avisos;
 }
-
-/** O formato de imagem que sai no Word: os que ele aceita e os que o Apud desenha em PNG antes (o PDF e o WEBP, 6b-1c). */
-const saiNoWord = (formato: Imagem["formato"]) => !!tipoNoWord(formato) || formato === "pdf" || formato === "webp";
 
 /**
  * O que sai simplificado no formato, só quando o trabalho usa o recurso: uma
@@ -101,8 +75,10 @@ export function avisosDoFormato(formato: FormatoDeExportacao, doc: Documento, mo
   }
   // Um bloco que o conversor não conhece (um tipo novo) não sai: a janela diz qual (6a-1a, decisão 33).
   const blocos = blocosQueNaoSaem(doc, BLOCOS_DO_TYPST, formato === "pdfa" ? "PDF/A" : "PDF").map((a) => a.mensagem);
-  // O PDF/A (6e) não tinha a imagem em PDF; desde a 6b-1c, ela sai desenhada.
-  return [...blocos, ...avisosDasFormulas(doc)];
+  // O PDF/A (6e) não tinha a imagem em PDF; desde a 6b-1c, ela sai desenhada. Numa figura, a pessoa espera o desenho de linhas (R27e-2).
+  const imagens = new Map(doc.imagens.map((im) => [im.id, im]));
+  const emPdf = formato === "pdfa" && textoDe(doc).some((b) => b.tipo === "figura" && imagensDaFigura(b).some((id) => imagens.get(id)?.formato === "pdf"));
+  return [...blocos, ...(emPdf ? ["As figuras em PDF saem como imagem, em alta resolução."] : []), ...avisosDasFormulas(doc)];
 }
 
 /** As folhas da Abertura que o Markdown não tem (os dados delas ficam no alto do arquivo). */

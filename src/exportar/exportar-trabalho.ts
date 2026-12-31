@@ -16,6 +16,8 @@ import { tituloDasPropriedades } from "../forma/pecas";
 import { pacoteDoMarkdown } from "../markdown/pacote";
 import type { NormaDoTrabalho } from "../modelos/norma";
 import { desenharNoWorker } from "../pdf/motor-do-desenho";
+import { svgNaPagina } from "../pdf/svg-na-pagina";
+import { comOsPdfsDesenhados } from "./pdfs-desenhados";
 import { motorDoWord } from "../word/motor-do-word";
 import type { FormatoDeExportacao } from "./formatos";
 import { trabalhoDesenhadoParaPdfa } from "./pdfa";
@@ -56,7 +58,9 @@ async function montarESalvarAgora({ formato, doc, norma, titulo, markdown, pasta
   const { listas, citacoes } = await doProcessadorNoWorker(doc, modelo, csl);
   if (formato === "docx") {
     // O Word (6a-2) é montado no worker dele, com a mesma lista e as mesmas citações do PDF.
-    const { bytes } = await motorDoWord.montar(doc, modelo, { titulo, listas, citacoes });
+    // Um SVG só se desenha aqui, na página; o PDF e o WEBP, no worker.
+    const t = await comOsPdfsDesenhados(doc, modelo, { svg: svgNaPagina });
+    const { bytes } = await motorDoWord.montar(t.doc, t.modelo, { titulo, listas, citacoes });
     return guardar.exportarDocx(nomeDoDocx(titulo), bytes, pasta);
   }
   if (formato === "md") {

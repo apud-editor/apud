@@ -44,7 +44,7 @@ import { comApendicesEAnexos, noTexto } from "./abertura-de-prova";
 import { comIndiceRemissivo } from "./indice-de-prova";
 import { carregarNorma, comoNaNorma, documentoDeProva, documentoDoArtigo, estilosDoApud, naLista, normaDoArtigo, PASTA_PROVA, PASTA_TESTES } from "./prova-lib";
 import { lerArquivo } from "../src/arquivos/formato";
-import { normaDoTrabalho } from "../src/modelos/norma";
+import { normaDoTrabalho, type NormaDoTrabalho } from "../src/modelos/norma";
 import type { TipoDeTrabalho } from "../src/documento/modelo";
 
 export const PASTA_DO_WORD = join(PASTA_PROVA, "word");
@@ -212,6 +212,12 @@ export function pedidoDaProva(arquivo: string, ajustes: Record<string, string>):
   return { doc: comoNaNorma(documentoDeProva().documento, n.modelo), modelo: n.modelo, opcoes: { titulo: "Documento de prova", csl: n.csl } };
 }
 
+/** O .docx de um trabalho, com os PDFs, os SVGs e os WEBPs desenhados, como o programa o monta. */
+export async function documentoParaWordNoNode(doc: Documento, norma: Pick<NormaDoTrabalho, "modelo" | "csl">, titulo: string): Promise<Uint8Array> {
+  const d = await comOsPdfsDesenhados(doc, norma.modelo, desenhistaDoNode);
+  return documentoParaWordComLista(d.doc, d.modelo, { titulo, csl: norma.csl });
+}
+
 export async function gabaritoDo(p: Pedido): Promise<string> {
   const avisos: string[] = [];
   const { csl, titulo, listas, citacoes } = p.opcoes;
@@ -223,7 +229,8 @@ export async function gabaritoDo(p: Pedido): Promise<string> {
   };
   const desenhista: Desenhista = {
     pdf: async (pdf) => anotar(await desenhistaDoNode.pdf(pdf)),
-    webp: async (webp) => anotar(await desenhistaDoNode.webp!(webp)),
+    webp: async (webp) => anotar(await desenhistaDoNode.webp(webp)),
+    svg: async (svg, largura) => anotar(await desenhistaDoNode.svg(svg, largura)),
   };
   const d = await comOsPdfsDesenhados(p.doc, p.modelo, desenhista);
   const bytes = await documentoParaWordComLista(d.doc, d.modelo, { csl, titulo, listas, citacoes, avisar: (a) => avisos.push(a.mensagem) });

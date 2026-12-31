@@ -17,8 +17,8 @@
 //   (ABNT: recuos dos dois lados, ou só à direita) ou na do texto (APA).
 // - A figura: a imagem na largura do Apud (a escolhida, ou a da imagem até a
 //   largura do texto, `larguraDaFigura`), dentro da linha, no meio ou à esquerda.
-//   Um PDF chega desenhado (6b-1c); um formato que o Word não aceita (o SVG)
-//   ou uma imagem que falta deixam uma linha no lugar, como o PDF.
+//   Um PDF e um SVG chegam desenhados (6b-1c, R27e-2); o que não se desenhou
+//   e uma imagem que falta deixam uma linha no lugar, como o PDF.
 // - A figura com partes (R26b): as imagens e as legendas numa tabela sem fios, com as medidas do PDF
 //   (forma/figura-com-partes.ts). A letra é texto. As linhas da tabela não se partem nem se separam da fonte.
 // - A tabela: a largura de cada coluna (`larguraDasColunas`: fixa, na largura
@@ -401,7 +401,8 @@ const textoAlternativo = (b: FiguraComPartes, i: number, c: ContextoDasIlustraco
 function imagemDaFigura(imagem: Imagem | undefined, larguraCm: number, c: ContextoDasIlustracoes, alternativo?: string): ParagraphChild[] {
   const noWord = imagem && imagemNoWord(imagem);
   if (!noWord) {
-    const aviso = !imagem ? "Imagem não encontrada no arquivo" : "Imagem em SVG: ainda não sai no Word";
+    // Um PDF e um SVG chegam desenhados (exportar/pdfs-desenhados.ts): se um chega como veio, ele não se desenhou.
+    const aviso = !imagem ? "Imagem não encontrada no arquivo" : `Não foi possível desenhar ${imagem.formato === "pdf" ? "este PDF" : imagem.formato === "svg" ? "este SVG" : "esta imagem"}`;
     return [new TextRun({ text: aviso, size: meiosPontos(c.forma.ilustracoes.tamanhoDoRodape) })];
   }
   const largura = Math.round(larguraCm * PIXELS_POR_CM);
@@ -579,7 +580,9 @@ function gradeDaTabela(b: Tabela, c: ContextoDasIlustracoes, f: FormaDaIlustraca
     // Nenhuma coluna abaixo do mínimo (o mesmo da largura de partida: três vezes o respiro de um lado): o Word
     // recusa a largura negativa ou zero, e o .docx não saía (A-D9, R0c-6).
     const minimo = 3 * lado;
-    const doConteudo = (titulo > soma && colunas > 0 ? Array.from({ length: colunas }, () => Math.ceil(titulo / colunas)) : soma > texto ? proporcional(texto, naturais) : naturais).map((x) =>
+    // Com números "Pela vírgula", o que sobra se divide por igual: colunas iguais poderiam não ter lugar para o conjunto de uma delas.
+    const ateOTitulo = numeros ? naturais.map((x) => x + Math.ceil((titulo - soma) / colunas)) : Array.from({ length: colunas }, () => Math.ceil(titulo / colunas));
+    const doConteudo = (titulo > soma && colunas > 0 ? ateOTitulo : soma > texto ? proporcional(texto, naturais) : naturais).map((x) =>
       Math.max(minimo, x),
     );
     // Na largura do texto: a primeira coluna no tamanho do conteúdo (até deixar 3 em às outras), as outras divididas.

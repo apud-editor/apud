@@ -8,16 +8,16 @@
 // ficha catalográfica ou uma capa que a pessoa trouxe em PDF; o Typst não
 // põe um PDF dentro de um PDF/A). Desde a 6b-1c, cada um vira o desenho da
 // primeira página dele, em PNG a 300 ppp (pdfs-desenhados.ts), no mesmo lugar e
-// com o mesmo tamanho; o que não se desenha (um PDF estragado) sai em branco.
+// com o mesmo tamanho; o que não se desenha (um PDF estragado) sai em branco, e
+// numa figura (R27e-2) deixa uma frase no lugar.
 
 import type { Documento, Imagem } from "../documento/modelo";
 import type { ModeloResolvido } from "../modelos/tipos";
-import { arquivosDasImagens, caminhoDaImagem, imagensDoTrabalho } from "../conversor/elementos";
+import { arquivosDasImagens, caminhoDaImagem, imagensDoTrabalho, PNG_EM_BRANCO } from "../conversor/elementos";
 import type { DesenharPdf } from "../pdf/desenho";
 import { comOsPdfsDesenhados } from "./pdfs-desenhados";
 
-/** Um PNG de 1 × 1 ponto, transparente: no lugar de um PDF usado como imagem. */
-export const PNG_EM_BRANCO = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==";
+export { PNG_EM_BRANCO };
 
 export interface TrabalhoParaPdfa {
   doc: Documento;
