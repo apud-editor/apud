@@ -139,7 +139,7 @@ O relato está dividido em partes que não dependem da ordem de leitura\:
 
 A rede de atenção psicossocial depende da articulação entre serviços #metadata("apud-obra")\(Costa\, 2021\, p\. 12\)\. O conceito de pulsão já aparecia nos primeiros textos metapsicológicos #metadata("apud-obra")\(Freud\, 1915\, como citado em Costa\, 2021\, p\. 12\)\. A diferença entre psicopatologia e psicoterapia também é discutida por autores com o mesmo sobrenome #metadata("apud-obra")#metadata("apud-obra")\(J\. Silva\, 2021\; M\. Silva\, 2021\)\.
 
-#block(above: 1.15em, below: 1.15em, pad(left: 1.27cm)[
+#block(above: 1.15em, below: 1.15em, width: 100%, pad(left: 1.27cm)[
 #set text(size: 12pt)
 #set par(first-line-indent: 0pt, leading: 1.15em, spacing: 1.15em)
 O acolhimento não é uma etapa\, um lugar ou uma pessoa\: é uma postura ética que atravessa todo o serviço\. Ele exige que cada profissional se pergunte\, a cada atendimento\, o que aquela pessoa precisa e o que o serviço pode oferecer\, sem reduzir o sofrimento a uma queixa a ser triada e encaminhada\. #metadata("apud-obra")\(J\. P\. Silva\, 2019\, p\. 47\)
@@ -278,7 +278,7 @@ Uma usuária descreveu assim a chegada ao serviço\: “aqui ninguém me apresso
 Este parágrafo começa sem recuo só aqui\, para testar a exceção do recuo da primeira linha\.
 ]
 
-#block(above: 1.15em, below: 1.15em, pad(left: 2cm)[
+#block(above: 1.15em, below: 1.15em, width: 100%, pad(left: 2cm)[
 #set text(size: 11pt)
 #set par(first-line-indent: 0pt, leading: 1.15em, spacing: 1.15em)
 #set par(justify: false)

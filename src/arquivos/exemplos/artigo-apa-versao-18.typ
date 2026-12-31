@@ -54,7 +54,7 @@ Em levantamento recente\, o Ministério Público de Santa Catarina \(MPSC\) iden
 
 A subnotificação e a falta de dados consistentes sobre essa população se refletem nas políticas públicas municipais\, que frequentemente se manifestam por meio da criminalização e da repressão das pessoas em situação de rua por agentes públicos #metadata("apud-obra")\(Medeiros\, 2020\)\. Em Balneário Camboriú\, por exemplo\, há denúncias de indícios de tortura e violência durante abordagens\, que foram objeto de investigação pelo Ministério Público de Santa Catarina #metadata("apud-obra")\(Ministério Público de Santa Catarina\, 2024\)\. Segundo o Relatório da Missão do CNDH a Santa Catarina para Apurar Violações aos Direitos Humanos da População em Situação de Rua no Estado \(2024\)\:
 
-#block(above: 1.15em, below: 1.15em, pad(left: 1.27cm)[
+#block(above: 1.15em, below: 1.15em, width: 100%, pad(left: 1.27cm)[
 #set text(size: 12pt)
 #set par(first-line-indent: 0pt, leading: 1.15em, spacing: 1.15em)
 As ações de resgate social\, que em Balneário Camboriú podem ser descritas como sequestro de vidas\, que são levadas coercitivamente para instituições que apenas as poderiam receber voluntariamente\, são o retrato mais forte de higienismo social encontrado ao longo desta Missão\. #metadata("apud-obra")\(Conselho Nacional dos Direitos Humanos\, 2024\, p\. 37\)
@@ -64,7 +64,7 @@ Esses episódios ilustram um padrão que não se restringe a um único municípi
 
 Essas medidas são frequentemente legitimadas pelo discurso de gestores municipais\, expressos em decretos\, entrevistas e vídeos nas redes sociais\, nos quais reforçam representações excludentes da população em situação de rua\. Nesse contexto\, as políticas direcionadas à população em situação de rua não podem ser dissociadas dos discursos públicos produzidos pelos gestores\. Relação também apontada pelo Relatório da Missão do CNDH a Santa Catarina\, ao destacar que\:
 
-#block(above: 1.15em, below: 1.15em, pad(left: 1.27cm)[
+#block(above: 1.15em, below: 1.15em, width: 100%, pad(left: 1.27cm)[
 #set text(size: 12pt)
 #set par(first-line-indent: 0pt, leading: 1.15em, spacing: 1.15em)
 \.\.\. foi ficando mais e mais evidente que a violência praticada em Santa Catarina refletia\, em grande medida\, o discurso de ódio contra essa população veiculado por Prefeitos e outras autoridades municipais\, inclusive com finalidade eleitoral\, valendo\-se da imprensa local e das mídias sociais para ampliar o alcance das manifestações de ódio\. #metadata("apud-obra")\(Conselho Nacional dos Direitos Humanos\, 2024\, p\. 81\)
@@ -82,7 +82,7 @@ O estudo tem como objeto de análise o panorama atual das políticas públicas d
 
 Como ressalta #metadata("apud-obra")P\. Spink \(2013\, p\. 112\)\:
 
-#block(above: 1.15em, below: 1.15em, pad(left: 1.27cm)[
+#block(above: 1.15em, below: 1.15em, width: 100%, pad(left: 1.27cm)[
 #set text(size: 12pt)
 #set par(first-line-indent: 0pt, leading: 1.15em, spacing: 1.15em)
 Os documentos de domínio público são produtos sociais tornados públicos\. Eticamente estão abertos para análise por pertencerem ao espaço público\, por terem sido tornados públicos de uma forma que permite a responsabilização\. Podem refletir as transformações lentas em posições e posturas institucionais assumidas pelos aparelhos simbólicos que permeiam o dia a dia ou\, no âmbito das redes sociais\, pelos agrupamentos e coletivos que dão forma ao informal\, refletindo o ir e vir de versões circulantes assumidas ou advogadas\.
@@ -134,7 +134,7 @@ Em última análise\, a narrativa materializada nos decretos narrativos dos gest
 
 Nos materiais analisados\, as ofertas de atendimento e benefícios aparecem marcadas pela provisoriedade\, pela lógica do encaminhamento e pela retirada imediata das pessoas dos espaços públicos\. Casas de passagem\, internações em clínicas particulares ou comunidades terapêuticas\, concessão de passagens para retorno à cidade de origem\, encaminhamentos pontuais para emprego e ações integradas com órgãos de segurança pública são apresentadas como soluções recorrentes\, ainda que pouco se mencione sobre acompanhamento posterior\, acesso à moradia ou estratégias continuadas de garantia de direitos\.
 
-#block(above: 1.15em, below: 1.15em, pad(left: 1.27cm)[
+#block(above: 1.15em, below: 1.15em, width: 100%, pad(left: 1.27cm)[
 #set text(size: 12pt)
 #set par(first-line-indent: 0pt, leading: 1.15em, spacing: 1.15em)
 Se tu queres ficar na rua\, aqui em Balneário\, não\. Tem saúde aí\. Pensa um pouco\. Se tu quiseres ir pra Casa de Passagem\, \[para te\] dar acolhimento\, ou senão tu pegas o rumo e volta pra tua casa\, mas aqui na rua\, não\. #metadata("apud-obra")\(J\. Pavan\, 2025a\, 0\:01\)
@@ -150,7 +150,7 @@ No caso de Balneário Camboriú\, esse movimento se manifesta de forma contunden
 
 Essa leitura é reforçada pelo relatório da missão do Conselho Nacional dos Direitos Humanos a Santa Catarina\, realizada para apurar violações aos direitos humanos da população em situação de rua no estado\. Em visita à casa de passagem\, a missão concluiu que\:
 
-#block(above: 1.15em, below: 1.15em, pad(left: 1.27cm)[
+#block(above: 1.15em, below: 1.15em, width: 100%, pad(left: 1.27cm)[
 #set text(size: 12pt)
 #set par(first-line-indent: 0pt, leading: 1.15em, spacing: 1.15em)
 A existência da Casa de Passagem do Migrante como único equipamento no município para atendimento à população em situação \[de rua\] revela o desejo de que essa população não permaneça no território do município\, além da intenção inequívoca das autoridades municipais de a afastar do espaço central da cidade\, frequentado por munícipes e turistas\, em uma clara estratégia de higienização social\. #metadata("apud-obra")\(Conselho Nacional dos Direitos Humanos\, 2024\, p\. 41\)
@@ -158,7 +158,7 @@ A existência da Casa de Passagem do Migrante como único equipamento no municí
 
 Situação semelhante pode ser observada em Itajaí\, onde o fechamento do Centro POP\, sua realocação para um bairro às margens da BR\-101\, e sua conversão em espaço administrativo coincidiram com a transferência do atendimento para uma casa de passagem situada em área “distante das regiões mais centrais\, praticamente isolada\, com poucas moradias ao redor” #metadata("apud-obra")\(Coelho\, 2026\, 0\:35\)\. O que essa mudança revela é uma alteração estratégica na organização da assistência\, já que envolve equipamentos com funções distintas dentro da política de assistência social\. Dessa forma\, a assistência deixa de se organizar como um serviço de acesso amplo à população em situação de rua e passa a assumir a forma de um acolhimento restrito\, seletivo e orientado ao encaminhamento\.
 
-#block(above: 1.15em, below: 1.15em, pad(left: 1.27cm)[
+#block(above: 1.15em, below: 1.15em, width: 100%, pad(left: 1.27cm)[
 #set text(size: 12pt)
 #set par(first-line-indent: 0pt, leading: 1.15em, spacing: 1.15em)
 Lá em janeiro \.\.\. a gente pegava a pessoa na rua e ela queria algum tipo de encaminhamento\, levávamos para o Centro POP \.\.\. Quando era possível\, no mesmo momento\, ela era encaminhada\, mas o Centro POP é um centro de serviços que funciona durante o dia \.\.\. Não é um local de acolhimento mais permanente \.\.\. Hoje nós temos essa Casa de Passagem que vai facilitar esse trabalho \.\.\. #metadata("apud-obra")\(Jovem Pan News Litoral\, 2025\, 0\:45\)
@@ -186,7 +186,7 @@ A violência\, por sua vez\, não é discutida a partir das condições concreta
 
 Essa orientação aparece de forma explícita na Lei Municipal nº 7\.839\, de 5 de novembro de 2025\, de Itajaí\, que dispõe sobre a chamada “internação humanizada”\:
 
-#block(above: 1.15em, below: 1.15em, pad(left: 1.27cm)[
+#block(above: 1.15em, below: 1.15em, width: 100%, pad(left: 1.27cm)[
 #set text(size: 12pt)
 #set par(first-line-indent: 0pt, leading: 1.15em, spacing: 1.15em)
 § 3º Esta Lei se aplica a todos os cidadãos de Itajaí\, especialmente aqueles que estejam em situação de rua e que se enquadrem como\: I \- pessoas com dependência química crônica\, com prejuízos à capacidades mental\, ainda que parcial\, limitando as tomadas de decisões\; II \- pessoas em vulnerabilidade\, que venha \[sic\] a causar riscos à sua integridade física ou a de terceiros\, devido a transtornos mentais pré\-existentes ou causados pelo uso de álcool e\/ou drogas\; #metadata("apud-obra")\(Lei Municipal nº 7\.839\, 2025\, § 3º\)

@@ -167,7 +167,7 @@
   let entre = 0em
   set text(size: 10pt)
   set par(justify: false, leading: entre, spacing: entre, first-line-indent: 0pt)
-  block(spacing: entre, [#super(n) #corpo])
+  block(spacing: entre, width: 100%, [#super(n) #corpo])
 }
 #let alinea(recuo, marcador, corpo) = block(above: 1.15em, below: 1.15em, pad(left: recuo, grid(columns: (auto, 1fr), column-gutter: 0.25em, marcador, {
   set par(first-line-indent: 0pt)
@@ -333,7 +333,7 @@ Aqui\, #apud-sublinhado[parágrafo liso]\, #apud-sublinhado[#strong[parágrafo f
 #alinea(1.27cm + 1 * 1.27cm, [•], [um subitem #apud-sublinhado[com traço]\;])
 #alinea(1.27cm, [•], [o último item\.])
 
-#block(above: 1.15em, below: 1.15em, pad(left: 1.27cm)[
+#block(above: 1.15em, below: 1.15em, width: 100%, pad(left: 1.27cm)[
 #set text(size: 12pt)
 #set par(first-line-indent: 0pt, leading: 1.15em, spacing: 1.15em)
 Aqui\, #apud-sublinhado[citação liso]\, #apud-sublinhado[#strong[citação forte]]\, #apud-sublinhado[#emph[citação leve]] e #apud-sublinhado[#strong[#emph[citação total]]]\.

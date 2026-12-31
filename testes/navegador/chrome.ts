@@ -44,13 +44,15 @@ export interface Pagina {
   erros: string[];
 }
 
-/** Abre um Chrome sem janela com `quantas` abas, todas na mesma página (o html e os arquivos dela, por nome). */
-export async function abrirOChrome(arquivos: Record<string, string>, quantas = 1): Promise<{ paginas: Pagina[]; fechar: () => Promise<void> }> {
+/** Abre um Chrome sem janela com `quantas` abas, todas na mesma página (o html e os arquivos dela, por nome). `demora`: quanto o html leva a chegar, em ms. */
+export async function abrirOChrome(arquivos: Record<string, string>, quantas = 1, demora = 0): Promise<{ paginas: Pagina[]; fechar: () => Promise<void> }> {
   const servidor = createServer((q, r) => {
     const nome = (q.url ?? "/").slice(1) || "index.html";
     const corpo = arquivos[nome];
     if (corpo === undefined) return void r.writeHead(404).end();
-    r.writeHead(200, { "content-type": nome.endsWith("js") ? "text/javascript" : nome.endsWith("css") ? "text/css" : "text/html; charset=utf-8" }).end(corpo);
+    const responder = () => r.writeHead(200, { "content-type": nome.endsWith("js") ? "text/javascript" : nome.endsWith("css") ? "text/css" : "text/html; charset=utf-8" }).end(corpo);
+    if (demora && nome === "index.html") setTimeout(responder, demora);
+    else responder();
   });
   await new Promise<void>((pronto) => servidor.listen(0, "127.0.0.1", pronto));
   const endereco = `http://127.0.0.1:${(servidor.address() as AddressInfo).port}/`;
@@ -70,7 +72,7 @@ export async function abrirOChrome(arquivos: Record<string, string>, quantas = 1
 
   const paginas = await Promise.all(
     Array.from({ length: quantas }, async (): Promise<Pagina> => {
-      const { webSocketDebuggerUrl } = (await (await fetch(`${http}/new?${endereco}`, { method: "PUT" })).json()) as { webSocketDebuggerUrl: string };
+      const { webSocketDebuggerUrl } = (await (await fetch(`${http}/new?about:blank`, { method: "PUT" })).json()) as { webSocketDebuggerUrl: string };
       const ws = new WebSocket(webSocketDebuggerUrl);
       await new Promise((pronto) => ws.addEventListener("open", pronto));
       const esperando = new Map<number, (r: { result?: unknown; error?: { message: string } }) => void>();
@@ -90,6 +92,8 @@ export async function abrirOChrome(arquivos: Record<string, string>, quantas = 1
       await mandar("Runtime.enable");
       // Cada aba acha que está na frente: sem isto, só uma teria o cursor.
       await mandar("Emulation.setFocusEmulationEnabled", { enabled: true });
+      // A resposta só vem com a página nova no lugar da vazia: nenhum comando se perde na troca.
+      await mandar("Page.navigate", { url: endereco });
       const rodar = async <T>(expression: string): Promise<T> => {
         const r = await mandar<{ result: { value: T }; exceptionDetails?: { exception?: { description?: string }; text: string } }>("Runtime.evaluate", { expression, awaitPromise: true, returnByValue: true });
         if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description ?? r.exceptionDetails.text);

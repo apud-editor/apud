@@ -164,7 +164,7 @@ describe("sumário com o destaque próprio do título", () => {
 
 describe("alinhamento da citação longa", () => {
   it("“Todos os iguais” chega ao PDF (antes, só o “só esta” chegava)", () => {
-    const citacao = (typst: string) => trecho(typst, "#block(above: 0.575em + 1 * 1.725em, below: 0.575em + 1 * 1.725em, pad(left: 4cm)[");
+    const citacao = (typst: string) => trecho(typst, "#block(above: 0.575em + 1 * 1.725em, below: 0.575em + 1 * 1.725em, width: 100%, pad(left: 4cm)[");
     expect(citacao(codigo(prova(), "abnt.txt", { "Citação longa › alinhamento": "à esquerda" }))).toContain("#set par(justify: false)\n#set align(left)");
     // Igual ao do texto: nada a mais (como antes).
     expect(citacao(codigo(prova()))).not.toContain("#set par(justify");

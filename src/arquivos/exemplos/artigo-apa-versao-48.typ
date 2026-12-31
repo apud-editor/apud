@@ -96,12 +96,13 @@ Centro de Atenção Psicossocial \(CAPS II\) de Itajaí], [], {
 #align(right)[Autora Fictícia]]
 }))
 
-#block(above: 1.15em + 1 * 2.3em, below: 1.15em + 6pt)[
+#block(above: 1.15em + 1 * 2.3em, below: 1.15em + 6pt, width: 100%)[
 #[
 #set par(justify: false, leading: 1.15em, spacing: 1.15em, first-line-indent: (amount: 1.27cm, all: true))
 #set align(center)
 Este parágrafo está #strong[centralizado só aqui]\, como uma exceção “só este”\: os outros parágrafos seguem o alinhamento do modelo\.
 ]
+
 ]
 
 #[
@@ -111,7 +112,7 @@ Este parágrafo está #strong[centralizado só aqui]\, como uma exceção “só
 
 O acolhimento é a primeira forma de cuidado oferecida a quem chega a um serviço de saúde mental #metadata("apud-obra")\(J\. P\. Silva\, 2019\, p\. 15\)\. Segundo #metadata("apud-obra")Lima et al\. \(2018\)\, ele começa antes da primeira consulta\. A Lei da Reforma Psiquiátrica redirecionou o modelo assistencial para serviços abertos #metadata("apud-obra")\(Lei nº 10\.216\, 2001\)\. A ideia de cuidado em liberdade também aparece em textos de formação \(Silva\, 2019\)\, e Lima\, Costa e Reis \(2018\) chamam a atenção para a atenção básica\.
 
-#block(above: 1.15em, below: 1.15em, pad(left: 1.27cm)[
+#block(above: 1.15em, below: 1.15em, width: 100%, pad(left: 1.27cm)[
 #set text(size: 12pt)
 #set par(first-line-indent: (amount: 1.27cm, all: false), leading: 1.15em, spacing: 1.15em)
 Art\. 2º Nos atendimentos em saúde mental\, de qualquer natureza\, a pessoa e seus familiares ou responsáveis serão formalmente cientificados dos direitos enumerados no parágrafo único deste artigo\.
@@ -157,7 +158,7 @@ O relato está dividido em partes que não dependem da ordem de leitura\:
 
 A rede de atenção psicossocial depende da articulação entre serviços #metadata("apud-obra")\(Costa\, 2021\, p\. 12\)\. O conceito de pulsão já aparecia nos primeiros textos metapsicológicos #metadata("apud-obra")\(Freud\, 1915\, as cited in Costa\, 2021\, p\. 12\)\. A diferença entre psicopatologia e psicoterapia também é discutida por autores com o mesmo sobrenome #metadata("apud-obra")#metadata("apud-obra")\(J\. Silva\, 2021\; M\. Silva\, 2021\)\.
 
-#block(above: 1.15em, below: 1.15em, pad(left: 1.27cm)[
+#block(above: 1.15em, below: 1.15em, width: 100%, pad(left: 1.27cm)[
 #set text(size: 12pt)
 #set par(first-line-indent: 0pt, leading: 1.15em, spacing: 1.15em)
 O acolhimento não é uma etapa\, um lugar ou uma pessoa\: é uma postura ética que atravessa todo o serviço\. Ele exige que cada profissional se pergunte\, a cada atendimento\, o que aquela pessoa precisa e o que o serviço pode oferecer\, sem reduzir o sofrimento a uma queixa a ser triada e encaminhada\. #metadata("apud-obra")\(J\. P\. Silva\, 2019\, p\. 47\)
@@ -297,7 +298,7 @@ Uma usuária descreveu assim a chegada ao serviço\: “aqui ninguém me apresso
 Este parágrafo começa sem recuo só aqui\, para testar a exceção do recuo da primeira linha\.
 ]
 
-#block(above: 1.15em, below: 1.15em, pad(left: 2cm)[
+#block(above: 1.15em, below: 1.15em, width: 100%, pad(left: 2cm)[
 #set text(size: 11pt)
 #set par(first-line-indent: 0pt, leading: 1.15em, spacing: 1.15em)
 #set par(justify: false)

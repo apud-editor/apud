@@ -239,3 +239,41 @@ describe("os arquivos de antes da 3n-2c: o espaço do Texto fica onde valia, e o
     expect(ler("apa.txt", 17)).toEqual([undefined, undefined, undefined]);
   });
 });
+
+describe("o texto justificado vai até a margem direita (R27k)", () => {
+  // Só palavras que não se partem: a linha natural mais comprida fica bem antes da margem.
+  const FRASE = `Alfa ${"MMMMMMMM ".repeat(20).trim()}.`;
+  /** Onde acaba a primeira linha do parágrafo que começa com "Alfa". */
+  const fimDaLinha = async (...m: Parameters<typeof montarNoModeloDaPessoa>) => linhaDoTexto(await lerPdf(montarNoModeloDaPessoa(...m)), "Alfa").fim;
+  const citacao = (d: DocumentoDeAntes): DocumentoDeAntes => ({ ...d, blocos: [{ tipo: "citacaoLonga", paragrafos: [[{ texto: FRASE }]] } as never] });
+
+  it("no parágrafo com espaço antes ou depois, no de letra própria e na citação longa, como no parágrafo comum", async () => {
+    const comum = await fimDaLinha("abnt.txt", [], soParagrafos(FRASE));
+    expect(await fimDaLinha("abnt.txt", [], soParagrafos([FRASE, { "espaço antes": "6 pt" }]))).toBeCloseTo(comum, 0);
+    expect(await fimDaLinha("abnt.txt", [], soParagrafos([FRASE, { tamanho: "11 pt" }]))).toBeCloseTo(comum, 0);
+    expect(await fimDaLinha("abnt.txt", [], citacao)).toBeCloseTo(comum, 0);
+  });
+
+  it("nas referências justificadas e nas notas de fim que continuam na margem", async () => {
+    const maior = (pdf: Pdf, desde: string) => {
+      const p = [...pdf].reverse().find((x) => linhas(x).some((l) => l.texto.startsWith(desde)))!;
+      const todas = linhas(p);
+      return Math.max(...todas.slice(todas.findIndex((l) => l.texto.startsWith(desde)) + 1).filter((l) => l.texto.length > 60).map((l) => l.fim));
+    };
+    const comum = await fimDaLinha("abnt.txt", [], soParagrafos(FRASE));
+    expect(maior(await lerPdf(montarNoModeloDaPessoa("abnt.txt", [["referencias", "alinhamento", "justificado"]])), "REFERÊNCIAS")).toBeCloseTo(comum, 0);
+    expect(maior(await lerPdf(montar("abnt.txt", { "sistema de chamada": "notas", "Nota de rodapé › lugar das notas": "no fim do trabalho", "Nota de rodapé › linhas seguintes": "na margem" })), "NOTAS")).toBeCloseTo(comum, 0);
+  });
+
+  it("e o parágrafo centralizado ou à direita, com espaço antes, vai para o lugar dele", async () => {
+    const lugar = async (excecoes: Record<string, string>) => Math.round(linhaDoTexto(await lerPdf(montarNoModeloDaPessoa("abnt.txt", [], soParagrafos(["Alfa um.", excecoes]))), "Alfa").x);
+    for (const alinhamento of ["centralizado", "à direita"]) expect(await lugar({ alinhamento, "espaço antes": "6 pt" })).toBe(await lugar({ alinhamento }));
+  });
+
+  it("o recuo da primeira linha fica, com o espaço, a letra ou a entrelinha próprios, como no Word", async () => {
+    const comeco = async (excecoes?: Record<string, string>) => linhaDoTexto(await lerPdf(montarNoModeloDaPessoa("abnt.txt", [], soParagrafos(excecoes ? [FRASE, excecoes] : FRASE))), "Alfa").x;
+    const comum = await comeco();
+    const casos: Record<string, string>[] = [{ "espaço antes": "6 pt" }, { "espaço depois": "6 pt" }, { tamanho: "11 pt" }, { tamanho: "14 pt" }, { entrelinha: "1" }, { "espaço antes": "6 pt", tamanho: "11 pt" }, { "espaço antes": "6 pt", tamanho: "14 pt" }, { "espaço antes": "6 pt", entrelinha: "1" }];
+    for (const c of casos) expect([JSON.stringify(c), Math.round(await comeco(c))]).toEqual([JSON.stringify(c), Math.round(comum)]);
+  });
+});
