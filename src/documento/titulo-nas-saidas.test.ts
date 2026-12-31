@@ -15,7 +15,6 @@ import { textoDe } from "./lista";
 import type { DadosDoTrabalho, Documento } from "./modelo";
 import { comOTitulo, comUmEspaco, trechosDoTitulo } from "./titulo-com-forma";
 
-const ABNT = carregarNorma("abnt.txt");
 const APA = carregarNorma("apa.txt");
 const MAIUSCULAS = normaDoModeloDaPessoa(modeloDaPessoaCom("abnt.txt", "Capa em maiúsculas", [["abertura.pecas.titulo", "destaque", "negrito, maiúsculas"], ["abertura.pecas.subtitulo", "destaque", "maiúsculas"]]));
 

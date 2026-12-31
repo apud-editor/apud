@@ -28,6 +28,8 @@ import type { Blockquote, Code, Heading, List, ListItem, Nodes, Paragraph, Phras
 import { fromMarkdown } from "mdast-util-from-markdown";
 import { gfmFromMarkdown } from "mdast-util-gfm";
 import { gfm } from "micromark-extension-gfm";
+import type { Trecho, TrechoDoTitulo } from "../../documento/modelo";
+import { comOTitulo, comoTitulo, semEspacosNasPontas } from "../../documento/titulo-com-forma";
 import { linguagemDeFora } from "../../codigo/linguagens";
 import { parecePdf } from "../../pdf/leitor";
 import { acharNoApoio, caminhoDoEndereco, nomeDoCaminho, pastaDoCaminho, type ArquivoDeApoio } from "./apoio";
@@ -70,7 +72,7 @@ export async function lerMarkdown(texto: string, contexto: ContextoDoMarkdown): 
   let bibliografia: string[] = [];
   if (yaml !== null) {
     const c = lerOCabecalho(yaml);
-    dados = c.dados;
+    dados = comOsTitulos(c.dados);
     bibliografia = c.bibliografia;
     avisos.push(...c.avisos);
   }
@@ -116,6 +118,38 @@ export function pedacosDoMarkdown(texto: string, comLiterais = false): PedacoDeF
   const { texto: pronto, formulas } = prepararAFonte(texto, { comObras: false, proteger: (t) => t, anotacoes: true });
   const arvore = fromMarkdown(comLiterais ? pronto : semOsLiterais(pronto), { extensions: [gfm()], mdastExtensions: [gfmFromMarkdown()] });
   return new LeitorDeMarkdown(arvore, [], { nome: "", apoio: [], anotacoes: true }, formulas).umParagrafo();
+}
+
+/**
+ * O título de um cabeçalho (`title:`), que é um texto em Markdown (R27e-3): a fórmula entre cifrões, o itálico e os índices. Sem
+ * nada disso, e também se ele tem o que um título não aceita, é o texto como está escrito.
+ */
+export function tituloDoMarkdown(texto: string): TrechoDoTitulo[] {
+  const comoEsta: TrechoDoTitulo[] = [{ texto }];
+  if (!/[$*_<\\]/.test(texto)) return comoEsta;
+  const { texto: pronto, formulas } = prepararAFonte(texto, { comObras: false, proteger: (t) => t });
+  const arvore = fromMarkdown(`# ${pronto}`, { extensions: [gfm()], mdastExtensions: [gfmFromMarkdown()] });
+  const pedacos = new LeitorDeMarkdown(arvore, [], { nome: "", apoio: [] }, formulas).umTitulo();
+  // Uma fórmula que o programa não entende: o código dela não se perde.
+  if (!pedacos || formulas.formulas.includes(null)) return comoEsta;
+  const trechos: Trecho[] = [];
+  for (const p of pedacos) {
+    if (p.tipo === "formula") trechos.push({ formula: p.codigo });
+    else if (p.tipo === "texto") trechos.push({ texto: p.texto, ...(p.marcas ? { marcas: p.marcas } : {}) });
+    else return comoEsta;
+  }
+  const { forma } = comoTitulo(trechos);
+  return forma ? semEspacosNasPontas(forma) : comoEsta;
+}
+
+/** Os dados do cabeçalho com a aparência do título e do subtítulo. */
+function comOsTitulos(dados: DadosDeFora): DadosDeFora {
+  let saida = dados;
+  for (const campo of ["titulo", "subtitulo"] as const) {
+    const texto = dados[campo];
+    if (texto) saida = comOTitulo(saida, campo, tituloDoMarkdown(texto));
+  }
+  return saida;
 }
 
 /** As obras do .bib (ou do CSL-JSON) do cabeçalho ou, sem ele, todos os .bib que vieram junto. Nulo se não há arquivo de obras. */
@@ -251,6 +285,11 @@ class LeitorDeMarkdown {
       const texto = textoCorrido(this.paragrafosDeNo(nota.children).flat());
       this.avisos.push({ grupo: "naoVeio", rotulo: "Nota sem chamada no texto", detalhe: texto });
     }
+  }
+
+  umTitulo(): PedacoDeFora[] | null {
+    const [n, ...outros] = this.raiz.children;
+    return n?.type === "heading" && !outros.length ? this.pedacos(n.children, "titulo") : null;
   }
 
   umParagrafo(): PedacoDeFora[] {

@@ -24,6 +24,7 @@ import { codigoNovo } from "../../documento/codigo-novo";
 import { CODIGO_DO_ENUNCIADO, CODIGO_DO_ITEM, comOsEnunciadosCertos, outroNomeValido } from "../../documento/enunciados";
 import { CODIGO_DA_EQUACAO, semLinhasVazias } from "../../documento/equacao";
 import { normalizar } from "../../documento/tiptap";
+import { comOTitulo, semEspacosNasPontas, type ComTitulo } from "../../documento/titulo-com-forma";
 import { semControles } from "../../documento/texto-limpo";
 import { imagemDosBytes } from "../../editor/imagens";
 import { numeracaoDeFora } from "../../equacoes/de-fora";
@@ -272,9 +273,9 @@ class Traducao {
       case "resumo": {
         const ps = a.paragrafos.map((p) => this.comFormulas(p)).filter(temTexto);
         if (ps.length > 1) this.avisar({ grupo: "simples", rotulo: "Resumo com mais de um parágrafo (ficou num só)", perto: comecoDoTexto(textoSimples(ps[0])) });
-        const titulo = a.titulo ? textoSimples(this.soTexto(a.titulo)).trim() : "";
+        const titulo = comOTitulo<ComTitulo>({}, "titulo", semEspacosNasPontas(a.titulo ? this.comFormulas(a.titulo) : []));
         const trechos = normalizar(ps.flatMap((p, i) => (i ? [{ texto: " " }, ...p] : p))) as TrechoDoResumo[];
-        this.abertura.push({ tipo: "resumo", idioma: a.idioma, ...(titulo ? { titulo } : {}), trechos, palavrasChave: a.palavrasChave });
+        this.abertura.push({ tipo: "resumo", idioma: a.idioma, ...(titulo.titulo ? titulo : {}), trechos, palavrasChave: a.palavrasChave });
         break;
       }
       case "agradecimentos":

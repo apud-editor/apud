@@ -236,7 +236,7 @@ export interface ObraDeFora {
 }
 
 /** Os dados do trabalho que o arquivo declara (o bloco YAML do alto de um Markdown): preenchem o assistente. */
-export type DadosDeFora = Partial<Pick<DadosDoTrabalho, "titulo" | "subtitulo" | "autores" | "ano" | "dataDeEntrega" | "idioma" | "instituicao" | "curso" | "disciplina" | "orientador" | "cidade">>;
+export type DadosDeFora = Partial<Pick<DadosDoTrabalho, "titulo" | "subtitulo" | "formaDoTitulo" | "formaDoSubtitulo" | "autores" | "ano" | "dataDeEntrega" | "idioma" | "instituicao" | "curso" | "disciplina" | "orientador" | "cidade">>;
 
 /**
  * Um texto da Abertura que o arquivo traz com o título que o Apud escreve (o resumo, os agradecimentos, a errata e

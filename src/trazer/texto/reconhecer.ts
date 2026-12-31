@@ -25,11 +25,12 @@
 // de importar e refaz as citações e a bibliografia depois; aqui, o Apud leva esses pedaços para o lugar certo
 // e avisa o que não veio, só no fim.
 
-import { ehIlustracao, ehTexto, novoIdDeReferencia, textoSimples, type Bloco, type BlocoDaAbertura, type Citacao, type ItemDeLista, type Marca, type NivelDeTitulo, type Referencia, type Trecho, type TrechoDeTexto, type TrechoDoResumo } from "../../documento/modelo";
+import { ehIlustracao, ehTexto, novoIdDeReferencia, textoSimples, type Bloco, type BlocoDaAbertura, type Citacao, type ItemDeLista, type Marca, type NivelDeTitulo, type Referencia, type Trecho, type TrechoDeTexto, type TrechoDoTitulo, type TrechoDoResumo } from "../../documento/modelo";
 import { criarReconhecedor, type CitacaoReconhecida } from "../../citacoes/rapida";
 import { numeroEscritoNoTitulo } from "../../modelos/titulos";
 import { trazerParaOTrabalho, type ObraDaBiblioteca } from "../../biblioteca/biblioteca";
 import { comOsEnunciadosCertos } from "../../documento/enunciados";
+import { comOTitulo, comoTitulo, comUmEspaco, semEspacosNasPontas } from "../../documento/titulo-com-forma";
 import { comecoDoTexto, type DadosDeFora } from "./forma";
 import { PALAVRAS_CHAVE, RESUMOS, TITULOS_DAS_REFERENCIAS, paraComparar } from "./secoes";
 import { soOTexto, textoComFormulas, type LinhaDaConferencia, type PistaDoBloco, type TextoTrazido } from "./tradutor";
@@ -61,7 +62,7 @@ interface Base {
 export type SugestaoDaConferencia =
   | (Base & { tipo: "titulo"; bloco: number; nivel: NivelDeTitulo; texto: string })
   | (Base & { tipo: "legenda"; bloco: number; /** O parágrafo do título que vem depois do rótulo sozinho ("Tabela 1" / "Título"). */ outro?: number; alvo: number; parte: "titulo" | "fonte"; ilustracao: "tabela" | "figura" | "codigo"; texto: string; especie?: string })
-  | (Base & { tipo: "tituloDoTrabalho"; bloco: number; texto: string })
+  | (Base & { tipo: "tituloDoTrabalho"; bloco: number; texto: string; /** Com fórmula, itálico ou índice (R27e-3). */ forma?: TrechoDoTitulo[] })
   | (Base & { tipo: "ignorar"; /** O último bloco ignorado (do primeiro até ele). */ ate: number; /** Os pontos que a pessoa pode escolher: o bloco e o começo do texto dele. */ pontos: Array<{ ate: number; texto: string }> })
   | (Base & { tipo: "abertura"; de: number; ate: number; bloco: BlocoDaAbertura; texto: string })
   | (Base & { tipo: "tirar"; de: number; ate: number; /** O que é ("Propriedades do Notion"). */ rotulo: string; texto: string })
@@ -96,6 +97,13 @@ function textoDaLista(trechos: readonly Trecho[]): string {
 function textoLido(b: Bloco): string {
   if (b.tipo !== "paragrafo" && b.tipo !== "titulo") return "";
   return textoSimples(b.trechos).replace(/\s+/g, " ").trim();
+}
+
+/** O título do trabalho escrito no texto: o que se lê e, se houver, a aparência. */
+function tituloEscrito(b: Bloco): { texto: string; forma?: TrechoDoTitulo[] } {
+  const lido = b.tipo === "paragrafo" || b.tipo === "titulo" ? comoTitulo(b.trechos) : { texto: "" };
+  const forma = lido.forma && comUmEspaco(lido.forma);
+  return { texto: textoLido(b), ...(forma && textoLido(b) === textoSimples(forma) ? { forma } : {}) };
 }
 
 const ehParagrafo = (b: Bloco): b is Extract<Bloco, { tipo: "paragrafo" }> => b.tipo === "paragrafo";
@@ -352,7 +360,7 @@ export function reconhecer(t: TextoTrazido, ctx: ContextoDoReconhecimento = {}, 
     const titulo = tituloNoComeco(pecas, inicio, corpo, ctx.titulo ?? dados.titulo);
     if (titulo !== null) {
       usados.add(titulo);
-      sugestoes.push({ id: `tituloDoTrabalho:${titulo}`, tipo: "tituloDoTrabalho", bloco: titulo, texto: textoLido(pecas[titulo].bloco) });
+      sugestoes.push({ id: `tituloDoTrabalho:${titulo}`, tipo: "tituloDoTrabalho", bloco: titulo, ...tituloEscrito(pecas[titulo].bloco) });
     }
     // Os agradecimentos com o rótulo, antes do corpo, e (16f-2) a dedicatória e a epígrafe sem título, no alto.
     const agradecimentos = agradecimentosNoComeco(pecas, inicio, usados);
@@ -896,10 +904,9 @@ export function aplicarSugestoes(t: TextoTrazido, escolhidas: readonly SugestaoD
         break;
       case "tituloDoTrabalho": {
         fora.add(s.bloco);
-        const [titulo, subtitulo] = partirOTitulo(s.texto);
-        dados.titulo = titulo;
-        if (subtitulo) dados.subtitulo = subtitulo;
-        else delete dados.subtitulo;
+        const [titulo, subtitulo] = partirOTitulo(s.forma ?? [{ texto: s.texto }]);
+        for (const c of ["subtitulo", "formaDoTitulo", "formaDoSubtitulo"] as const) delete dados[c];
+        Object.assign(dados, comOTitulo(comOTitulo({}, "titulo", titulo), "subtitulo", subtitulo ?? []));
         break;
       }
       case "abertura":
@@ -980,10 +987,12 @@ function trechosDaLegenda(b: Bloco, parte: "titulo" | "fonte", de: "tabela" | "f
 }
 
 /** "TÍTULO: SUBTÍTULO" vira o título e o subtítulo (a ABNT separa os dois por dois-pontos). */
-function partirOTitulo(texto: string): [string, string?] {
-  const i = texto.indexOf(":");
-  if (i <= 0) return [texto];
-  const titulo = texto.slice(0, i).trim();
-  const subtitulo = texto.slice(i + 1).trim();
-  return titulo && subtitulo ? [titulo, subtitulo] : [texto];
+function partirOTitulo(trechos: TrechoDoTitulo[]): [TrechoDoTitulo[], TrechoDoTitulo[]?] {
+  const k = trechos.findIndex((t) => ehTexto(t) && t.texto.includes(":"));
+  const onde = trechos[k];
+  if (!onde || !ehTexto(onde)) return [trechos];
+  const i = onde.texto.indexOf(":");
+  const titulo = semEspacosNasPontas([...trechos.slice(0, k), { ...onde, texto: onde.texto.slice(0, i) }]);
+  const subtitulo = semEspacosNasPontas([{ ...onde, texto: onde.texto.slice(i + 1) }, ...trechos.slice(k + 1)]);
+  return titulo.length && subtitulo.length ? [titulo, subtitulo] : [trechos];
 }

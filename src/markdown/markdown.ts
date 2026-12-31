@@ -60,6 +60,7 @@ import {
   type Titulo,
   type Trecho,
 } from "../documento/modelo";
+import { trechosDoTitulo } from "../documento/titulo-com-forma";
 import { formaResolvida } from "../forma";
 import { elementosDaAbertura, linhasDaErrata, palavrasChave, rotulosDoResumo } from "../forma/abertura";
 import { avisoDoBlocoQueNaoSai, BLOCOS_DO_MARKDOWN, type AvisoDoConversor } from "../forma/blocos";
@@ -87,6 +88,7 @@ import { formaDasEquacoes, numerarEquacoes } from "../modelos/equacoes";
 import { fechoDoRotulo, nomePedeParenteses, type NumeroDoEnunciado } from "../modelos/enunciados";
 import { prepararEnunciados, ultimoTextoDoBloco, type PapelNoEnunciado } from "../percurso/enunciados";
 import { equacaoEmMarkdown, formulaNaCelula, formulaNaFraseEmMarkdown } from "./equacoes";
+import { pecasDoTitulo, tituloEmMarkdown } from "./titulo";
 import { caminhoDoLink, crasesPara, escapar, escrever, linhaDeTitulo, marcar, pecaBruta, pecaDeTexto, temTexto, type MarcasDoMarkdown, type Peca } from "./inline";
 
 /** Como as citações saem no texto: o texto pronto, como no PDF, ou no jeito do Pandoc (`[@chave, p. 15]`). */
@@ -595,7 +597,7 @@ export function documentoParaMarkdown(original: Documento, modeloDoTrabalho: Mod
   const resumo = (r: Resumo) => {
     const { rotulo, rotuloDasPalavrasChave } = rotulosDoResumo(modelo, r);
     if (rotulo) bloco(linhaDeTitulo(1, escrever([pecaDeTexto(rotulo)], { comecoDeLinha: false })));
-    if (r.titulo?.trim()) bloco(escrever([pecaDeTexto(r.titulo.trim(), { negrito: true })]));
+    if (r.titulo?.trim()) bloco(escrever(marcar(pecasDoTitulo(trechosDoTitulo(r)), { negrito: true })));
     paragrafo(r.trechos);
     const f = forma.abertura.resumo.palavrasChave;
     const palavras = palavrasChave(r.palavrasChave, f.separador, f.final);
@@ -717,8 +719,8 @@ function metadados(doc: Documento, bib: string | undefined, semCitar: string[] =
   const d = dadosParaAsPropriedades(doc);
   const texto = (s: string) => JSON.stringify(s);
   const linhas: string[] = [];
-  if (d.titulo.trim()) linhas.push(`title: ${texto(d.titulo.trim())}`);
-  if (d.subtitulo?.trim()) linhas.push(`subtitle: ${texto(d.subtitulo.trim())}`);
+  if (d.titulo.trim()) linhas.push(`title: ${texto(tituloEmMarkdown(trechosDoTitulo(d)))}`);
+  if (d.subtitulo?.trim()) linhas.push(`subtitle: ${texto(tituloEmMarkdown(trechosDoTitulo(d, "subtitulo")))}`);
   const autores = d.autores.map((a) => a.trim()).filter(Boolean);
   if (autores.length) linhas.push("author:", ...autores.map((a) => `  - ${texto(a)}`));
   const data = d.dataDeEntrega ?? (d.ano ? { ano: d.ano } : undefined);
