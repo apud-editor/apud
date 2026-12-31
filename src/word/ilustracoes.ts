@@ -56,16 +56,17 @@ import {
   type ITableCellBorders,
   type ParagraphChild,
 } from "docx";
-import { ehCitacao, ehFormula, ehTexto, type Bloco, type Figura, type FiguraComPartes, type Imagem, type Tabela, type Trecho } from "../documento/modelo";
+import { ehCitacao, ehFormula, ehTexto, type Bloco, type Codigo, type Figura, type FiguraComPartes, type Ilustracao, type Imagem, type Tabela, type Trecho } from "../documento/modelo";
 import { alinhamentosPorCelula, chaveDaCelula, juncoesPorCelula, mapaDaGrade } from "../documento/tabela";
 import type { FormaResolvida } from "../forma";
 import { larguraDaArea, type FormaDaIlustracao } from "../forma/ilustracoes";
-import { emPontos, mesmaMedida, type Destaque } from "../forma/medidas";
+import { emPontos, mesmaMedida, PONTOS_POR_CM, type Destaque } from "../forma/medidas";
 import { fiosDaTabela, larguraDasColunas } from "../forma/tabelas";
 import { arranjoDasPartes } from "../forma/figura-com-partes";
 import { letraNaFigura } from "../modelos/partes-da-figura";
 import { larguraDaFigura } from "../conversor/elementos";
 import type { NumeroDaIlustracao } from "../modelos/ilustracoes";
+import { linhasDoCodigoNoWord, RESPIRO_DO_FIO } from "./codigo";
 import { corrido, marcadorDaIlustracao, marcadorDoNumero, type Escrita } from "./corrido";
 import { formulaEmTexto } from "../equacoes/texto";
 import { espacoEmTwips, ESTILOS } from "./estilos";
@@ -94,13 +95,15 @@ export interface ContextoDasIlustracoes {
   escrita: Escrita;
   imagens: Map<string, Imagem>;
   /** O número de cada figura e tabela (modelos/ilustracoes.ts). */
-  numeros: Map<Figura | Tabela, NumeroDaIlustracao>;
+  numeros: Map<Ilustracao, NumeroDaIlustracao>;
   /** A posição de cada uma na ordem do texto, a partir de 1 (o marcador da referência cruzada). */
-  ordem: Map<Figura | Tabela, number>;
+  ordem: Map<Ilustracao, number>;
   /** As que alguém aponta com "só o número" (R23): o número ganha um marcador só dele. */
   soPeloNumero: ReadonlySet<Bloco>;
+  /** As linhas de cada código que alguém aponta (R27d-1). */
+  linhasApontadas: ReadonlyMap<Codigo, ReadonlySet<number>>;
   /** Na numeração por capítulo, de onde vem o número do capítulo de cada uma (sem ela, vazio). */
-  capitulos: Map<Figura | Tabela, CapituloDaIlustracao>;
+  capitulos: Map<Ilustracao, CapituloDaIlustracao>;
 }
 
 /** Pixels (a 96 por polegada, a medida das imagens no Word) de um centímetro. */
@@ -145,7 +148,7 @@ const respiro = (tamanho: number): number => twipsDePontos(0.3 * tamanho);
  * escrito; na numeração por capítulo, o capítulo (o campo STYLEREF ou escrito),
  * o ponto e o SEQ que recomeça a cada "Título 1" (ou no número certo, \r).
  */
-function numeroDaLegenda(b: Figura | Tabela, c: ContextoDasIlustracoes): ParagraphChild {
+function numeroDaLegenda(b: Ilustracao, c: ContextoDasIlustracoes): ParagraphChild {
   const n = c.numeros.get(b)!;
   const seq = sequenciaDoRotulo(n.rotulo);
   const capitulo = c.capitulos.get(b);
@@ -178,7 +181,7 @@ const alinhado = (nome: string, doEstilo: string): ParagrafoDoWord => (nome === 
  * achar a legenda inteira). O número leva o destaque do estilo da legenda; o
  * título, o dele; o separador, nenhum.
  */
-function legenda(b: Figura | Tabela, f: FormaDaIlustracao, c: ContextoDasIlustracoes, titulo: ParagraphChild[]): ParagrafoDoWord {
+function legenda(b: Ilustracao, f: FormaDaIlustracao, c: ContextoDasIlustracoes, titulo: ParagraphChild[]): ParagrafoDoWord {
   const il = c.forma.ilustracoes;
   const n = c.numeros.get(b)!;
   const estilo = n.lista === "tabelas" ? ESTILOS.legendaDaTabela : ESTILOS.legendaDaIlustracao;
@@ -187,7 +190,7 @@ function legenda(b: Figura | Tabela, f: FormaDaIlustracao, c: ContextoDasIlustra
 }
 
 /** O título da identificação, com o destaque dele (escrito por cima do destaque do número, que é o do estilo). */
-const tituloDaLegenda = (b: Figura | Tabela, c: ContextoDasIlustracoes): ParagraphChild[] =>
+const tituloDaLegenda = (b: Ilustracao, c: ContextoDasIlustracoes): ParagraphChild[] =>
   temTexto(b.titulo) ? corrido(b.titulo, semTermos(c.escrita), destaqueEscrito(c.forma.ilustracoes.destaqueDoTitulo)) : [];
 
 /**
@@ -195,7 +198,7 @@ const tituloDaLegenda = (b: Figura | Tabela, c: ContextoDasIlustracoes): Paragra
  * (a fonte dentro da nota, APA), na letra e na entrelinha do rodapé, cada uma
  * com o respiro de cima.
  */
-function rodape(b: Figura | Tabela, f: FormaDaIlustracao, c: ContextoDasIlustracoes): ParagrafoDoWord[] {
+function rodape(b: Ilustracao, f: FormaDaIlustracao, c: ContextoDasIlustracoes): ParagrafoDoWord[] {
   const il = c.forma.ilustracoes;
   const fonte: ParagraphChild[] = b.fontePropria ? (il.fonteSua ? [new TextRun(il.fonteSua)] : []) : temTexto(b.fonte) ? corrido(b.fonte, semTermos(c.escrita)) : [];
   const nota: ParagraphChild[] = b.nota && temTexto(b.nota) ? corrido(b.nota, semTermos(c.escrita)) : [];
@@ -225,9 +228,9 @@ export const espacador = (antes: number, depois: number, comOProximo: boolean): 
 /**
  * O espaço antes e depois da ilustração e o que fica junto: o primeiro e o
  * último parágrafo levam o espaço (a tabela na ponta ganha o parágrafo de 1 pt)
- * e cada parágrafo antes do último fica com o próximo.
+ * e cada parágrafo antes do último fica com o próximo. `soltas`: as linhas de um código, que dizem elas mesmas quem fica junto.
  */
-function arrumar(pecas: PecaDaIlustracao[], f: FormaDaIlustracao, c: ContextoDasIlustracoes): PecaDaIlustracao[] {
+function arrumar(pecas: PecaDaIlustracao[], f: FormaDaIlustracao, c: ContextoDasIlustracoes, soltas: readonly PecaDaIlustracao[] = []): PecaDaIlustracao[] {
   const antes = espacoEmTwips(f.espacoAntes, c.forma);
   const depois = espacoEmTwips(f.espacoDepois, c.forma);
   const saida = [...pecas];
@@ -240,7 +243,7 @@ function arrumar(pecas: PecaDaIlustracao[], f: FormaDaIlustracao, c: ContextoDas
   if (ultima instanceof Table) saida.push(espacador(0, depois, false));
   else ultima.spacing = { ...ultima.spacing, after: (ultima.spacing?.after ?? 0) + depois + faltaEmbaixo(c.forma) };
   saida.forEach((p, k) => {
-    if (!(p instanceof Table) && k < saida.length - 1) p.keepNext = true;
+    if (!(p instanceof Table) && k < saida.length - 1 && !soltas.includes(p)) p.keepNext = true;
   });
   return saida;
 }
@@ -265,6 +268,31 @@ export function figuraNoWord(b: Figura, c: ContextoDasIlustracoes): PecaDaIlustr
     return arrumar([daImagem, daLegenda, ...rodapes], f, c);
   }
   return arrumar([daLegenda, daImagem, ...rodapes], f, c);
+}
+
+/** O código de programação (R27d-1; codigo.ts): a identificação, as linhas entre dois fios e a fonte, na largura de onde ele fica. */
+export function codigoNoWord(b: Codigo, c: ContextoDasIlustracoes): PecaDaIlustracao[] {
+  const f = c.forma.ilustracoes.doBloco(b);
+  const titulo = tituloDaLegenda(b, c);
+  const embaixo = rodape(b, f, c);
+  const daLegenda = legenda(b, f, c, titulo);
+  const { identificacaoEmbaixo } = f.legenda;
+  const linhas = linhasDoCodigoNoWord(b, {
+    k: c.ordem.get(b)!,
+    forma: c.forma,
+    largura: larguraDaArea(b, c.forma) * PONTOS_POR_CM,
+    presoEmbaixo: embaixo.length > 0 || identificacaoEmbaixo,
+    apontadas: c.linhasApontadas.get(b),
+  });
+  const pecas = linhas instanceof Table ? [linhas] : linhas;
+  // O espaço entre a legenda e o fio de cima: a borda de um parágrafo sobe para dentro da linha de cima dele.
+  if (!(linhas instanceof Table)) linhas[0].spacing = { ...linhas[0].spacing, before: twipsDePontos(RESPIRO_DO_FIO) };
+  if (!(linhas instanceof Table)) linhas[linhas.length - 1].spacing = { ...linhas[linhas.length - 1].spacing, after: twipsDePontos(RESPIRO_DO_FIO) };
+  if (identificacaoEmbaixo) {
+    daLegenda.spacing = { ...daLegenda.spacing, before: respiro(emPontos(c.forma.texto.tamanho)) };
+    return arrumar([...pecas, daLegenda, ...embaixo], f, c, pecas);
+  }
+  return arrumar([daLegenda, ...pecas, ...embaixo], f, c, pecas);
 }
 
 /** A figura com partes (R26b): a identificação, as imagens com as legendas numa tabela sem fios, e a fonte. */

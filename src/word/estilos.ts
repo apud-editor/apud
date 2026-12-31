@@ -16,6 +16,7 @@ import { alturaDaLinhaSimplesEmPontos, espacoEmPontos } from "../forma/texto";
 import type { FormaDoNivel } from "../forma/titulos";
 import type { NivelDeTitulo, TamanhoDoEspaco } from "../documento/modelo";
 import { idiomaDoApud } from "../modelos/idiomas";
+import { estilosDoCodigo } from "./codigo";
 import { alinhamento, entrelinha, faltaEmbaixoDaCitacao, meiosPontos, twips, twipsDeCm, twipsDePontos } from "./medidas";
 
 /** O nome do estilo dos títulos sem número que entram no sumário (o campo Sumário os procura por ele; 6b-1c). */
@@ -213,7 +214,7 @@ function estilosDoIndice(forma: FormaResolvida): IParagraphStyleOptions[] {
 }
 
 /** Os estilos do trabalho, com a forma resolvida do modelo e o idioma dele; os do glossário e do índice, só quando o trabalho os tem (a forma do índice só é lida então). */
-export function estilosDoWord(forma: FormaResolvida, idioma: string | undefined, partes: { glossario?: boolean; indice?: boolean; enunciados?: readonly IParagraphStyleOptions[] } = {}): IStylesOptions {
+export function estilosDoWord(forma: FormaResolvida, idioma: string | undefined, partes: { glossario?: boolean; indice?: boolean; enunciados?: readonly IParagraphStyleOptions[]; codigo?: boolean } = {}): IStylesOptions {
   const texto = forma.texto;
   const runDoTexto = { font: nomeNoWord(texto.fonte), size: meiosPontos(texto.tamanho), language: { value: idiomaNoWord(idioma) } };
   const t = forma.titulos;
@@ -223,6 +224,7 @@ export function estilosDoWord(forma: FormaResolvida, idioma: string | undefined,
   const c = forma.citacoes.longa;
   const notas = forma.notas;
   const listas = forma.listas;
+  const codigo = partes.codigo ? estilosDoCodigo(forma) : undefined;
   return {
     default: {
       document: {
@@ -332,6 +334,8 @@ export function estilosDoWord(forma: FormaResolvida, idioma: string | undefined,
       ...estilosDoSumario(forma),
       // As figuras e as tabelas (6b-2a; o PDF: `identificacao`, typst.ts).
       ...estilosDasIlustracoes(forma),
+      // O código de programação (R27d-1; codigo.ts).
+      ...(codigo ? [codigo.paragrafo] : []),
       // O glossário (6b-2b): os termos como o texto, sem o recuo da primeira linha (o PDF: `glossarioParaTypst`).
       ...(partes.glossario ? [{ id: ESTILOS.glossario, name: "Glossário", basedOn: "Normal", next: ESTILOS.glossario, paragraph: { indent: { firstLine: 0 } } }] : []),
       ...(partes.indice ? estilosDoIndice(forma) : []),
@@ -342,6 +346,7 @@ export function estilosDoWord(forma: FormaResolvida, idioma: string | undefined,
       ].map((e) => ({ ...e, basedOn: "Normal", paragraph: { alignment: AlignmentType.LEFT, indent: { firstLine: 0 }, spacing: { before: 0, after: 0, ...entrelinha(1) } } })),
     ],
     characterStyles: [
+      ...(codigo ? [codigo.letra] : []),
       { id: ESTILOS.chamadaDaNota, name: "footnote reference", basedOn: "DefaultParagraphFont", run: { superScript: true } },
       { id: ESTILOS.chamadaDaNotaDeFim, name: "endnote reference", basedOn: "DefaultParagraphFont", run: { superScript: true } },
       // Os números das linhas (3n-1a), no tamanho do número da página, como no PDF.

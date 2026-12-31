@@ -58,6 +58,7 @@ import {
 import { estimatePageNumbersWith, layoutDocument } from "docx/layout";
 import {
   ehFormula,
+  ehIlustracao,
   ehParteDepoisDoTexto,
   ehTexto,
   type Bloco,
@@ -68,14 +69,13 @@ import {
   type Epigrafe,
   type NaPaginaDeitada,
   type Excecoes,
-  type Figura,
+  type Ilustracao,
   type Glossario,
   type Indice,
   type ParteDepoisDoTexto,
   type ItemDeLista,
   type Lista,
   type Paragrafo,
-  type Tabela,
   type Titulo,
   type Trecho,
   termosEmOrdem,
@@ -211,7 +211,9 @@ import {
 import type { PaginaDoWord, TituloDaSecao } from "./cabecalho";
 import { imagemNoWord } from "./imagens";
 import { tituloEmTrechos, type ItemDaLista } from "./listas";
-import { espacador, figuraNoWord, sequenciaDoRotulo, tabelaNoWord, type CapituloDaIlustracao, type ContextoDasIlustracoes, type PecaDaIlustracao } from "./ilustracoes";
+import { destaquesDoTrabalho, temLetraDeCodigo } from "../codigo/destaque";
+import { marcadorDaLinha, numeracaoDoCodigo } from "./codigo";
+import { codigoNoWord, espacador, figuraNoWord, sequenciaDoRotulo, tabelaNoWord, type CapituloDaIlustracao, type ContextoDasIlustracoes, type PecaDaIlustracao } from "./ilustracoes";
 import {
   ehBlocoPronto,
   quebraMaisForte,
@@ -435,8 +437,17 @@ function montar(
     referencia: (r) => {
       const { texto, alvo } = alvos.daReferencia(r);
       if (!alvo) return { texto };
-      if (alvo.bloco.tipo === "figura" || alvo.bloco.tipo === "tabela") {
+      if (ehIlustracao(alvo.bloco)) {
         const k = ordemDaIlustracao.get(alvo.bloco)!;
+        if (alvo.linhaDoCodigo !== undefined && !alvo.soPeloCodigo && alvo.numero) {
+          // R27d-1: "linha 7 do Código 1" são dois campos: o número que o Word põe na linha (\\r) e o do código.
+          const daLinha = { texto: alvo.numero, campo: `REF ${marcadorDaLinha(k, alvo.linhaDoCodigo)} \\r \\h` };
+          if (r.soNumero || texto === alvo.numero) return daLinha;
+          const fim = texto.indexOf(alvo.numero) + alvo.numero.length;
+          const { rotulo, numeroEscrito } = numeros[k - 1];
+          const doCodigo = `${rotulo} ${numeroEscrito}`;
+          return { antes: texto.slice(0, fim - alvo.numero.length), ...daLinha, mais: { antes: texto.slice(fim, -doCodigo.length), texto: doCodigo, campo: `REF ${marcadorDaIlustracao(k)} \\h` } };
+        }
         const campo = `REF ${r.soNumero ? marcadorDoNumero(k) : marcadorDaIlustracao(k)} \\h`;
         // A letra da parte (R26b) não está no marcador da figura: vai depois do campo, em texto.
         const letra = alvo.parte?.letra;
@@ -466,6 +477,7 @@ function montar(
   const letras = letrasDasPartes(doTexto);
   const formasDosTitulosDoTexto = formasDosTitulos(doc, modelo, dentroDeParte);
   const numeracoes: NumberingDefinition[] = [numeracaoDosTitulos(forma)];
+  if (doTexto.some((b) => b.tipo === "codigo" && b.numerarLinhas)) numeracoes.push(numeracaoDoCodigo(forma));
   const impressa = forma.pagina.impressa;
   const fimDoTrabalho = forma.notas.lugar === "trabalho";
   let notasDoTrabalhoSairam = false;
@@ -498,6 +510,7 @@ function montar(
     numeros: new Map(numeros.map((n) => [n.bloco, n])),
     ordem: ordemDaIlustracao,
     soPeloNumero: alvos.soPeloNumero,
+    linhasApontadas: alvos.linhasApontadas,
     capitulos: numeracaoPorCapitulo(modelo)
       ? capitulosDosNumerados(doc, forma, dentroDeParte)
       : new Map(),
@@ -982,12 +995,15 @@ function montar(
         porAEquacao(equacaoParaWord(b));
         break;
       case "figura":
-      case "tabela": {
+      case "tabela":
+      case "codigo": {
         const contexto = b.deitada ? ilustracoesDeitadas : ilustracoes;
         const pecas =
           b.tipo === "figura"
             ? figuraNoWord(b, contexto)
-            : tabelaNoWord(b, contexto);
+            : b.tipo === "tabela"
+              ? tabelaNoWord(b, contexto)
+              : codigoNoWord(b, contexto);
         if (b.duasColunas && contexto.forma.pagina.colunas.duas)
           emUmaColuna(() => porAsPecas(pecas));
         else porAsPecas(pecas);
@@ -1099,6 +1115,7 @@ function montar(
       glossario: doTexto.some((b) => b.tipo === "glossario"),
       indice: !!termos,
       enunciados: estilosDosEnunciados(enunciados.numeros),
+      codigo: temLetraDeCodigo(original),
     });
     // R23: com a hifenização, só o texto justificado se parte.
     if (forma.texto.hifenizacao) {
@@ -1821,7 +1838,7 @@ function montar(
 }
 
 /** O que o Word numera com um campo. */
-type Numerado = Figura | Tabela | Equacao | Enunciado;
+type Numerado = Ilustracao | Equacao | Enunciado;
 
 /**
  * De onde vem o número do capítulo de cada figura e tabela (e equação e enunciado), na numeração por
@@ -1850,7 +1867,7 @@ function capitulosDosNumerados(
       // Depois deles, e antes do capítulo seguinte, a sequência do Word pode ter recomeçado: o número sai escrito.
       parte = false;
       pelaWord = false;
-    } else if (b.tipo === "figura" || b.tipo === "tabela" || b.tipo === "equacao" || b.tipo === "enunciado") {
+    } else if (ehIlustracao(b) || b.tipo === "equacao" || b.tipo === "enunciado") {
       saida.set(b, !parte && capitulo > 0 && pelaWord ? "campo" : "escrito");
     }
   }
@@ -1923,6 +1940,7 @@ export async function documentoParaWord(
   modelo: ModeloResolvido,
   opcoes: OpcoesDoWord = {},
 ): Promise<Uint8Array> {
+  await destaquesDoTrabalho(doc);
   const documento = documentoDoWord(doc, modelo, opcoes);
   const bytes = await Packer.pack(documento, "uint8array");
   return depoisDeMontar(bytes, formaResolvida(modelo, doc.dados.idioma), {

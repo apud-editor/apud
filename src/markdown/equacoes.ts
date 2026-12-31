@@ -6,7 +6,7 @@ import { semONumeroDoCodigo, semPontas } from "../equacoes/de-fora";
 import { lerFormula, semCifroes } from "../equacoes/ler";
 import { formulaEmTexto } from "../equacoes/texto";
 import type { NumeroDaEquacao } from "../modelos/equacoes";
-import type { Peca } from "./inline";
+import { entreCrases, type Peca } from "./inline";
 
 /** O código para outro programa ler: o `%` e o `#` soltos, que ali seriam um comentário e um comando, ganham a barra. */
 const paraLatex = (codigo: string): string => semCifroes(codigo).replace(/\\[\s\S]|[%#]/g, (s) => (s.length > 1 ? s : `\\${s}`));
@@ -16,13 +16,6 @@ const quebraria = (codigo: string): boolean => {
   const semBarras = codigo.replace(/\\[\s\S]/g, "");
   return semBarras.includes("$") || semBarras.endsWith("\\");
 };
-
-/** O texto entre crases, com uma crase a mais do que as que ele tem seguidas. */
-function entreCrases(texto: string): string {
-  const crases = "`".repeat(Math.max(0, ...[...texto.matchAll(/`+/g)].map((m) => m[0].length)) + 1);
-  const folga = /^`|`$/.test(texto) ? " " : "";
-  return `${crases}${folga}${texto}${folga}${crases}`;
-}
 
 /** A fórmula na frase. */
 export function formulaNaFraseEmMarkdown(formula: string): Peca | undefined {

@@ -12,9 +12,10 @@ import { LARGURA_DA_SETA, repartirLinha, semTabulacoes } from "./linhas-da-pagin
 
 /** O motor carrega as letras do código quando acha isto no trabalho (conversor/motor.ts). */
 export const AJUDA_DO_CODIGO = "#let apud-codigo(";
-const DIFERENCA = 1.5;
+/** Quanto a letra do código é menor que a do texto em volta, em pontos: ela é mais larga, e assim as duas parecem do mesmo tamanho. */
+export const DIFERENCA_DO_CODIGO = 1.5;
 /** O tamanho da letra do código, em pontos: um ponto e meio menor que a do texto. */
-export const tamanhoDoCodigo = (doTexto: number): number => Math.max(5, doTexto - DIFERENCA);
+export const tamanhoDoCodigo = (doTexto: number): number => Math.max(5, doTexto - DIFERENCA_DO_CODIGO);
 /** A altura de uma linha, em vezes o tamanho da letra: a linha simples, como a do texto. */
 export const ALTURA_DA_LINHA = 1.15;
 /** O espaço entre o número da linha e o código, em vezes o tamanho da letra. */
@@ -38,8 +39,8 @@ export function ajudasDoCodigo({ latinModern, tamanho, comNumeros }: { latinMode
     `#let apud-cn(t) = apud-letra-do-codigo(t, grosso: true)`,
     `#let apud-ci(t) = apud-letra-do-codigo(t, inclinado: true)`,
     `#let apud-cc(cor, t) = text(fill: rgb(cor), t)`,
-    // O trecho no meio da frase.
-    `#let apud-trecho(t, ..como) = apud-letra-do-codigo(text(size: 1em - ${n(DIFERENCA)}pt, t), ..como)`,
+    // O trecho no meio da frase: num título em negrito, ele fica em negrito; no meio do itálico, reto.
+    `#let apud-trecho(t, grosso: false, inclinado: false) = { set text(font: ${comum}, size: 1em - ${n(DIFERENCA_DO_CODIGO)}pt, style: if inclinado { "italic" } else { "normal" }, ligatures: false, hyphenate: false); if grosso { apud-letra-do-codigo(t, grosso: true, inclinado: inclinado) } else { t } }`,
     // O "↪" é um desenho, e não uma letra: uma letra iria junto ao copiar, e sai como emoji.
     `#let apud-seta = box(width: ${LARGURA_DA_SETA}em, height: 0.8em, place(top + left, curve(stroke: (thickness: 0.05em, paint: luma(45%), cap: "round", join: "round"), curve.move((0.28em, 0.26em)), curve.cubic((0.0em, 0.26em), (0.0em, 0.56em), (0.28em, 0.56em)), curve.line((0.82em, 0.56em)), curve.move((0.64em, 0.4em)), curve.line((0.82em, 0.56em)), curve.line((0.64em, 0.72em)))))`,
     // Uma linha do código. As regras dela vêm de quem a chama (`blocoDeCodigo`): as linhas ficam soltas no bloco da ilustração, e por isso

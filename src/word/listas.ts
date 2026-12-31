@@ -23,6 +23,7 @@ import { equacaoDoWord } from "../equacoes/omml";
 import { codigoDaFormulaNoWord } from "./corrido";
 import type { FormaResolvida } from "../forma";
 import { emPontos } from "../forma/medidas";
+import { ESTILO_DO_CODIGO_NO_TEXTO } from "./codigo";
 import { ESTILOS, estiloDoSumario, NIVEL_DA_LISTA } from "./estilos";
 import { larguraDoTexto } from "./largura-do-texto";
 import { NOME_DA_LISTA } from "./abertura";
@@ -61,7 +62,7 @@ export function tituloEmTrechos(trechos: Trecho[]): string {
     .map((t) => {
       if (typeof t === "string") return t;
       const m = t.marcas ?? [];
-      const rPr = `${m.includes("negrito") ? "<w:b/><w:bCs/>" : ""}${m.includes("italico") ? "<w:i/><w:iCs/>" : ""}${m.includes("sublinhado") ? `<w:u w:val="single"/>` : ""}${m.includes("sobrescrito") ? `<w:vertAlign w:val="superscript"/>` : m.includes("subscrito") ? `<w:vertAlign w:val="subscript"/>` : ""}`;
+      const rPr = `${m.includes("codigo") ? `<w:rStyle w:val="${ESTILO_DO_CODIGO_NO_TEXTO}"/>` : ""}${m.includes("negrito") ? "<w:b/><w:bCs/>" : ""}${m.includes("italico") ? "<w:i/><w:iCs/>" : ""}${m.includes("sublinhado") ? `<w:u w:val="single"/>` : ""}${m.includes("sobrescrito") ? `<w:vertAlign w:val="superscript"/>` : m.includes("subscrito") ? `<w:vertAlign w:val="subscript"/>` : ""}`;
       return `<w:r>${rPr ? `<w:rPr>${rPr}</w:rPr>` : ""}<w:t xml:space="preserve">${noXml(t.texto)}</w:t></w:r>`;
     })
     .join("");
