@@ -789,7 +789,7 @@
 .ab-corpo .ab-linha :is(input, textarea):hover {
   background-color: var(--hover);
 }
-/* O título do resumo (R27e-3): o campo do título, com a mesma cara dos outros da linha. Ele quebra e cresce, como antes. */
+/* O título do resumo (R27e-3): o campo do título, com a mesma cara dos outros da linha. */
 .ab-corpo .ab-linha > .area-do-titulo {
   flex: 1;
   border: 1px solid transparent;
@@ -797,8 +797,6 @@
 }
 .ab-corpo .ab-linha > .area-do-titulo > .campo-do-titulo {
   padding: var(--esp-2) var(--esp-6);
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
 }
 .ab-corpo .ab-linha > .area-do-titulo:hover {
   background-color: var(--hover);
