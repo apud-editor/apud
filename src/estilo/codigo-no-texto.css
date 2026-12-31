@@ -54,24 +54,25 @@
 .texto .codigo-texto:not([data-colorido]) .cod-comentario {
   font-style: italic;
 }
-/* O destaque colorido. Cada cor segue a do texto (mais clara no fundo escuro, mais forte em "Mais contraste"), e só o tom é dela. */
+/* O destaque colorido. O tom é um só nos dois temas (tema.css), e a mistura com a cor do texto o clareia no fundo escuro e o
+   escurece no claro, em qualquer fundo de "Texto na tela" e em "Mais contraste". */
 .texto [data-colorido] .cod-palavra {
-  color: oklch(from var(--texto) calc(0.34 + l * 0.47) 0.14 355);
+  color: color-mix(in oklab, var(--codigo-palavra) 62%, var(--texto));
 }
 .texto [data-colorido] .cod-comentario {
-  color: oklch(from var(--texto) calc(0.4 + l * 0.38) 0.03 155);
+  color: color-mix(in oklab, var(--codigo-comentario) 62%, var(--texto));
 }
 .texto [data-colorido] .cod-texto {
-  color: oklch(from var(--texto) calc(0.34 + l * 0.47) 0.1 152);
+  color: color-mix(in oklab, var(--codigo-texto) 62%, var(--texto));
 }
 .texto [data-colorido] .cod-numero {
-  color: oklch(from var(--texto) calc(0.36 + l * 0.45) 0.12 50);
+  color: color-mix(in oklab, var(--codigo-numero) 62%, var(--texto));
 }
 .texto [data-colorido] .cod-nome {
-  color: oklch(from var(--texto) calc(0.34 + l * 0.47) 0.12 258);
+  color: color-mix(in oklab, var(--codigo-nome) 62%, var(--texto));
 }
 .texto [data-colorido] .cod-outro {
-  color: oklch(from var(--texto) calc(0.36 + l * 0.45) 0.13 300);
+  color: color-mix(in oklab, var(--codigo-outro) 62%, var(--texto));
 }
 
 /* O trecho no meio da frase: a letra de máquina de escrever, um pouco menor, e um fundo leve que mostra onde ele acaba. */

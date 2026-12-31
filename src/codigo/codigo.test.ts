@@ -2,7 +2,8 @@
 
 import { describe, expect, it } from "vitest";
 import { codigoDeFora, linhasCitadasDepois, linhasCitadasQueValem } from "../documento/codigo";
-import { aspectoDoPedaco, linhasDestacadas } from "./destaque";
+import { documentoVazio, type Documento } from "../documento/modelo";
+import { aspectoDoPedaco, linhasDestacadas, temLetraDeCodigo } from "./destaque";
 import { linguagensDaPeca } from "./gramaticas";
 import { LINGUAGENS, LINGUAGENS_MAIS_USADAS, linguagemDeFora, nomeQueSeLe } from "./linguagens";
 
@@ -120,5 +121,15 @@ describe("as linhas citadas", () => {
 
   it("o que vem de fora: uma quebra só, sem caracteres de controle, com a tabulação", () => {
     expect(codigoDeFora("a\r\n\tb\r\u0000c")).toBe("a\n\tb\nc");
+  });
+});
+
+describe("só o trabalho que tem código leva a letra e os estilos dele", () => {
+  it("uma obra da biblioteca, que também guarda um “codigo”, e a palavra escrita no texto não contam", () => {
+    const doc = documentoVazio();
+    const com = (bloco: unknown) => temLetraDeCodigo({ ...doc, referencias: [{ id: "a", tipo: "livro", biblioteca: { codigo: "b1", revisao: 1 } }], blocos: [bloco] } as unknown as Documento);
+    expect(com({ tipo: "paragrafo", trechos: [{ texto: "codigo" }] })).toBe(false);
+    expect(com({ tipo: "paragrafo", trechos: [{ texto: "x", marcas: ["negrito", "codigo"] }] })).toBe(true);
+    expect(com({ tipo: "codigo", codigo: "", titulo: [], fonte: [] })).toBe(true);
   });
 });

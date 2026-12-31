@@ -70,7 +70,7 @@ export function carregarOsDestaques(): Promise<void> {
 export const temCodigo = (doc: Pick<Documento, "blocos">): boolean => doc.blocos.some((b) => b.tipo === "codigo");
 
 /** O trabalho tem código no meio de uma frase, ou num bloco? As imagens, que pesam, não contam. */
-export const temLetraDeCodigo = (doc: Documento): boolean => JSON.stringify({ ...doc, imagens: undefined }).includes('"codigo"');
+export const temLetraDeCodigo = (doc: Documento): boolean => /"tipo":"codigo"|"marcas":\[[^\]]*"codigo"/.test(JSON.stringify({ ...doc, imagens: undefined, referencias: undefined }));
 
 /** O mesmo, só se o trabalho tem código: a chamar antes de montar o PDF e o Word. */
 export const destaquesDoTrabalho = async (doc: Pick<Documento, "blocos">): Promise<void> => {

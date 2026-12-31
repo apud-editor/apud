@@ -236,7 +236,7 @@ describe("o mesmo menu em todos os modelos", () => {
     const codigo = readFileSync(new URL("./menu-do-campo.ts", import.meta.url), "utf8")
       .replace(/\/\*[\s\S]*?\*\//g, "")
       .replace(/\/\/.*$/gm, "");
-    expect(codigo).not.toMatch(/\babnt\b|\bapa\b|\.codigo\b|cadeia/i);
+    expect(codigo).not.toMatch(/\babnt\b|\bapa\b|(?<!ilustracoes)\.codigo\b|cadeia/i);
     expect(codigo.match(/identificacao/g)).toEqual(["identificacao"]);
     expect(codigo).toMatch(/const nome = ctx\.base\.identificacao\.nome;/);
   });

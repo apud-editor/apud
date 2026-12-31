@@ -133,11 +133,11 @@ describe("o estilo das peças comuns (R5e-1)", () => {
     expect(deAntes).toEqual([]);
     // As --md-* são as medidas que a moldura calcula na hora (o lugar do texto, useTextoNoLugar.ts): não moram no tema.
     // As --ancora-… são os nomes que o editor dá a cada página deitada e a cada enunciado, para o desenho se prender neles (R27c).
-    // --por-linha e --da-largura são de cada figura com partes (R26b): o editor as escreve nela (nos.ts).
+    // --por-linha e --da-largura são de cada figura com partes (R26b): o editor as escreve nela (nos.ts). --algarismos é de cada código (R27d-1): codigo-no-texto.ts.
     // Uma variável que o próprio arquivo declara (--etiqueta-do-bloco, em texto-do-editor.css, R6b) também existe.
     const textoDe = (nome: string) => [...estiloDasPecas, galeriaCss, ...estiloDasTelas].find((a) => a.nome === nome)?.css ?? "";
     const faltam = [...usadas]
-      .filter(([v, onde]) => !v.startsWith("--md-") && !v.startsWith("--ancora-") && !["--por-linha", "--da-largura"].includes(v) && !new RegExp(`${v}\\s*:`).test(tema) && !new RegExp(`${v}\\s*:`).test(semComentarios(textoDe(onde))))
+      .filter(([v, onde]) => !v.startsWith("--md-") && !v.startsWith("--ancora-") && !["--por-linha", "--da-largura", "--algarismos"].includes(v) && !new RegExp(`${v}\\s*:`).test(tema) && !new RegExp(`${v}\\s*:`).test(semComentarios(textoDe(onde))))
       .map(([v, onde]) => `${onde}: ${v}`);
     expect(faltam).toEqual([]);
   });
@@ -146,9 +146,9 @@ describe("o estilo das peças comuns (R5e-1)", () => {
     for (const { nome, css } of [...estiloDasPecas, galeriaCss, ...estiloDasTelas]) {
       const familias = [...semComentarios(css).matchAll(/font-family\s*:\s*([^;]+);/g)].map((m) => m[1].trim());
       // R20c: texto-na-tela.css põe no texto a letra escolhida (tema.css: --fonte-livro, --fonte-nitida, --fonte-maquina).
-      // R27a-2: o código LaTeX em largura fixa, e o texto de dentro da fórmula na letra do texto em volta.
+      // R27a-2: o código LaTeX em largura fixa, e o texto de dentro da fórmula na letra do texto em volta. R27d-1: o código.
       const DAS_EQUACOES = /^(var\(--fonte-(interface|maquina)\)|inherit)$/;
-      const permitida = nome.includes("texto-na-tela") ? /^var\(--(fonte-(interface|livro|nitida|maquina)|na-tela-letra)\)$/ : nome.includes("equacoes") ? DAS_EQUACOES : /^var\(--fonte-interface\)$/;
+      const permitida = nome.includes("texto-na-tela") ? /^var\(--(fonte-(interface|livro|nitida|maquina)|na-tela-letra)\)$/ : /equacoes|codigo-no-texto/.test(nome) ? DAS_EQUACOES : /^var\(--fonte-interface\)$/;
       expect(familias.filter((f) => !permitida.test(f)), nome).toEqual([]);
     }
     expect(semComentarios(temaComComentarios)).toContain('--fonte-interface: "IBM Plex Sans"');
