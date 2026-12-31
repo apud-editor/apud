@@ -336,6 +336,9 @@ export class ControleDoArroba {
   }
 
   abrir(p: SuggestionProps<ItemDoArroba, EscolhaDoArroba>) {
+    // O TipTap avisa primeiro sem as obras, e logo depois com elas: aberta vazia, a lista escolhia o lado pelo tamanho errado, e perto
+    // do pé da janela não cabia nenhuma obra (como a do "#", na R23).
+    if (p.loading) return;
     this.comando = p.command;
     const r = p.clientRect?.();
     const consulta = consultaRapida(p.query);

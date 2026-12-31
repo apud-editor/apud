@@ -419,6 +419,11 @@ export class SessaoDaEquacao {
     else if (reacao.erro) this.mudar({ soPeloCodigo: true, ...this.verOCodigo(codigo) });
     if (voltar) this.focar(this.estado.soPeloCodigo ? undefined : "fim");
   }
+  /** O Enter na linha da reação. Na frase, ele fecha a fórmula, como o de uma medida; o que está pela metade se mostra antes. */
+  acabarAReacao() {
+    if (this.vista.naFrase && !this.estado.reacao?.erro) this.sair("depois");
+    else this.fecharAReacao(true);
+  }
   private tirarAReacaoVazia() {
     const { reacao } = this.estado;
     if (!reacao || reacao.escrito.trim()) return;
