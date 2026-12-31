@@ -126,6 +126,12 @@ describe("R27i: o título numerado que passa de uma linha", () => {
     expect(r.at(-1)).toBe('<w:ind w:left="480" w:hanging="480"/>');
   });
 
+  it("com uma citação no título, que se escreve depois, o recuo vai sempre", async () => {
+    const citacao = JSON.parse(JSON.stringify(documentoDeProva().documento.blocos)).flatMap((b: { trechos?: Trecho[] }) => b.trechos ?? []).find((x: object) => "citacao" in x) as Trecho;
+    expect(citacao).toBeDefined();
+    expect(await recuos("abnt.txt", [{ tipo: "titulo", nivel: 1, trechos: [...tx("Curto "), citacao] }])).toEqual(['<w:ind w:left="180" w:hanging="180"/>']);
+  });
+
   it("sem número (APA), nada muda", async () => {
     expect((await recuos("apa.txt", [t(1, "Introdução"), t(2, COMPRIDO)])).filter(Boolean)).toEqual([]);
   });
