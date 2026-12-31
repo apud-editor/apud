@@ -9,8 +9,8 @@
 // - O que cabe numa página fica inteiro (`keepNext` em todas as linhas); no que não cabe, duas linhas de cada lado.
 // - O algoritmo, as linhas citadas e o "fim" do programa têm um marcador: é por eles que o .docx volta como algoritmo.
 
-import { AlignmentType, Bookmark, BorderStyle, LevelFormat, LevelSuffix, LineRuleType, Paragraph, Table, TableCell, TableLayoutType, TableRow, WidthType, type IParagraphStyleOptions, type NumberingDefinition, type ParagraphChild } from "docx";
-import { alturaPorCima } from "../algoritmo/typst";
+import { AlignmentType, Bookmark, BorderStyle, LevelFormat, LevelSuffix, LineRuleType, Paragraph, Table, TableCell, TableLayoutType, TableRow, VerticalAlignTable, WidthType, type IParagraphStyleOptions, type NumberingDefinition, type ParagraphChild } from "docx";
+import { alturaPorCima, numeroNoMeio } from "../algoritmo/typst";
 import type { LinhaPronta } from "../algoritmo/trechos";
 import type { FormaResolvida } from "../forma";
 import { emPontos, PONTOS_POR_CM } from "../forma/medidas";
@@ -104,6 +104,7 @@ export function linhasDoAlgoritmoNoWord({ k, linhas, corpos, semNumeros, forma, 
         new TableCell({
           ...(quantas > 1 ? { columnSpan: quantas } : {}),
           width: { size: colunas.slice(coluna, coluna + quantas).reduce((s, c) => s + c, 0), type: WidthType.DXA },
+          ...(numero && numeroNoMeio(l, largura / tamanho) ? { verticalAlign: VerticalAlignTable.CENTER } : {}),
           borders: { top: i === 0 ? FIO : SEM_FIO, bottom: i === ultima ? FIO : SEM_FIO, left: traco ? FIO : SEM_FIO, right: SEM_FIO },
           margins: { left: margem, right: numero ? twipsDePontos(VAO_DO_NUMERO * tamanho) : 0, top: 0, bottom: 0 },
           children: [

@@ -64,6 +64,11 @@ describe("o algoritmo no Word", () => {
     expect(passo).toMatch(/<w:i\/>(?:(?!<\/w:r>)[\s\S])*\/\/ a parte de cima/);
   });
 
+  it("ao lado de uma fórmula alta, o número fica no meio da altura; no passo de várias linhas, na primeira", async () => {
+    const { xml } = await word([algoritmo(`some $\\frac{a}{b}$\nsome\n${"palavra ".repeat(40)}$\\frac{a}{b}$`, "Altos")]);
+    expect(linhas(xml).map((l) => /<w:vAlign w:val="center"\/>/.test(celulas(l)[0]))).toEqual([true, false, false]);
+  });
+
   it("um fio em cima do título, e o da tabela em cima e embaixo", async () => {
     const { xml } = await word([algoritmo("a\nb\nc", "Fios")]);
     const titulo = [...xml.matchAll(/<w:p>(?:(?!<\/w:p>)[\s\S])*<\/w:p>/g)].map((m) => m[0]).find((x) => texto(x).includes("Fios"))!;

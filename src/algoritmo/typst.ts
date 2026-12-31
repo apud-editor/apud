@@ -7,7 +7,7 @@
 // continua na altura do texto.
 
 import type { LinhaPronta } from "./trechos";
-import { ehFormula, ehTexto, type Trecho } from "../documento/modelo";
+import { ehFormula, ehTexto } from "../documento/modelo";
 
 /** O recuo de cada nível, o que vem antes do traço e o vão entre o número e o texto, em vezes o tamanho da letra. */
 const PASSO = 1.5;
@@ -79,12 +79,18 @@ function passoDoNivel(a: Pick<AlgoritmoNaPagina, "linhas" | "largura" | "tamanho
   return fundo ? Math.min(PASSO, (a.largura / a.tamanho - coluna) / 2 / fundo) : PASSO;
 }
 
+/** Uma fórmula mais alta que a linha: uma fração, um somatório. */
+const temFormulaAlta = (l: LinhaPronta) => l.trechos.some((t) => ehFormula(t) && /\\(?:d?frac|sum|prod|int|begin|binom|bigcup|bigcap|lim|sqrt|over|under)/.test(t.formula));
+const linhasDeTexto = (l: LinhaPronta, larguraEmLetras: number): number => {
+  const letras = l.trechos.reduce((s, t) => s + (ehTexto(t) ? t.texto.length : ehFormula(t) ? t.formula.length : 25), 0);
+  return Math.ceil((letras * 0.55) / Math.max(6, larguraEmLetras - l.nivel * PASSO - 2));
+};
+
 /** Uma conta por cima de quantas linhas da página um passo ocupa: só para saber se ele, ou o algoritmo, é grande demais. */
-function linhasQueOcupa(l: LinhaPronta, larguraEmLetras: number): number {
-  const letras = (ts: readonly Trecho[]) => ts.reduce((s, t) => s + (ehTexto(t) ? t.texto.length : ehFormula(t) ? t.formula.length : 25), 0);
-  const alta = l.trechos.some((t) => ehFormula(t) && /\\(?:d?frac|sum|prod|int|begin|binom|bigcup|bigcap|lim|sqrt|over|under)/.test(t.formula)) ? 2 : 0;
-  return Math.ceil((letras(l.trechos) * 0.55) / Math.max(6, larguraEmLetras - l.nivel * PASSO - 2)) + alta;
-}
+const linhasQueOcupa = (l: LinhaPronta, larguraEmLetras: number): number => linhasDeTexto(l, larguraEmLetras) + (temFormulaAlta(l) ? 2 : 0);
+
+/** O passo de uma linha só, com uma fórmula alta: no Word, o número fica no meio da altura dele, onde está o texto. */
+export const numeroNoMeio = (l: LinhaPronta, larguraEmLetras: number): boolean => temFormulaAlta(l) && linhasDeTexto(l, larguraEmLetras) === 1;
 
 /** A altura do algoritmo na página, em pontos, contada por cima. */
 export const alturaPorCima = (a: Pick<AlgoritmoNaPagina, "linhas" | "largura" | "tamanho">): number =>
