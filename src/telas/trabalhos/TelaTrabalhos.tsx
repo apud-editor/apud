@@ -775,14 +775,15 @@ export default function TelaTrabalhos({ aoAbrir, aoNovoTrabalho, aoImportar, aoA
     );
   };
 
-  const marcasDoTrabalho = (l: Linha) => (
+  const cadeado = (l: Linha) =>
+    l.trabalho?.obrasTravadas ? (
+      <span className="tt-marca-travada" data-dica="Obras travadas">
+        <Icone nome="obra-travada" />
+        <span className="ap-so-leitor">Obras travadas</span>
+      </span>
+    ) : null;
+  const estadoDoTrabalho = (l: Linha) => (
     <>
-      {l.trabalho?.obrasTravadas ? (
-        <span className="tt-marca-travada" data-dica="Obras travadas">
-          <Icone nome="obra-travada" />
-          <span className="ap-so-leitor">Obras travadas</span>
-        </span>
-      ) : null}
       {comModeloNovo.has(l.arquivo) ? <Etiqueta tom="cinza">Modelo mudou</Etiqueta> : null}
       {l.erro ? <Etiqueta tom="falta">Não abre</Etiqueta> : null}
     </>
@@ -897,13 +898,15 @@ export default function TelaTrabalhos({ aoAbrir, aoNovoTrabalho, aoImportar, aoA
                     {url ? <img className="tt-folha__imagem" src={url} alt="" draggable={false} style={estiloDaFolha(l)} /> : <span className="tt-folha__nome" data-nome={nomeDaLinha(l)} />}
                   </span>
                   {fazendo && !url ? <PreviaFazendo /> : null}
+                  {/* No pé não cabem a pasta, o estado e a data: o nome da pasta sumia. */}
+                  {comModeloNovo.has(l.arquivo) || l.erro ? <span className="tt-cartao__estado">{estadoDoTrabalho(l)}</span> : null}
                 </span>
                 <span className="tt-cartao__nome" data-dica={nomeDaLinha(l)}>{nomeMarcado(l)}</span>
               </>,
             )}
             <span className="tt-cartao__pe">
               {etiquetaDaPasta(l)}
-              {marcasDoTrabalho(l)}
+              {cadeado(l)}
               <span className="tt-data">{quando(dataDaOrdem(l, ordem, abertos))}</span>
             </span>
             {circulo(l)}
@@ -942,7 +945,8 @@ export default function TelaTrabalhos({ aoAbrir, aoNovoTrabalho, aoImportar, aoA
             )}
             <span className="tt-linha__marcas">
               {etiquetaDaPasta(l)}
-              {marcasDoTrabalho(l)}
+              {cadeado(l)}
+              {estadoDoTrabalho(l)}
             </span>
             {botaoDoMais(l)}
           </li>

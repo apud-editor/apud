@@ -257,7 +257,7 @@ Modelos, Biblioteca e Anotações usam a janela toda, sem largura máxima: o tí
 
 - **A coluna é a mesma peça da coluna das Anotações** (`.an-lista`), com 256 px, `superficie` e linha à direita. No alto, "Novo trabalho" (principal, 36 px, a largura toda) e "Importar…" sem borda. Depois "Todos os trabalhos" com a contagem, o grupo "Pastas" com "+" e as pastas (linhas de 36 px: quadrado da cor de 24 px, nome e contagem; no mouse ou foco, "⋯" no lugar do número). Só a lista de pastas rola. O marcado: fundo `marcado`, peso 600 e o traço de mel de 3 px. **O que mudar numa coluna muda nas duas.**
 - **Cabeçalho de uma linha,** com o centro na altura do "Novo trabalho": título (ou quadrado da cor, nome da pasta e "⋯"), busca (220 px, é a primeira a encolher, até 120), ordem, prévias ou lista (`EscolhaEntrePoucas` com ícones) e "Selecionar". Fica parado; o fio embaixo só depois de rolar. Abaixo de 740 px de área, duas linhas (pela área, não pela janela). Nunca há rolagem para o lado.
-- **Cartões de no mínimo 204 px,** 18 px entre eles, 32 px de lado.
+- **Cartões de no mínimo 204 px,** 18 px entre eles, 32 px de lado. No pé, a pasta, o cadeado e a data; "Modelo mudou" e "Não abre" ficam no alto da prévia, à direita, com um anel de 2 px (31/12/2026): no pé não cabem os três.
 - **A lista:** Nome (com a etiqueta), Tipo, Modelo e Última edição, linhas de 52 px, com a miniatura de 28 × 36 antes do nome; no mouse, no foco ou em "Selecionar", o quadrado fica no lugar dela.
 - **A busca** olha todas as pastas: o título conta os achados, o pedaço achado ganha o fundo `achado`, e limpar devolve para onde a pessoa estava.
 - **Onde nasce o trabalho novo:** na pasta aberta; em "Todos" ou com a busca escrita, fora das pastas.
@@ -647,7 +647,7 @@ As regras de comportamento e de desenho de cada peça comum. A estrutura (o que 
   - **O número é um botão,** e "sem nº", em `texto-2`, só aparece com a equação aberta.
   - **O código:** embaixo das ferramentas, em `fonte-maquina`. O que falta aparece num aviso em lavanda ("Falta fechar uma chave }"), sem tirar a fórmula da tela.
   - **O teclado:** Tab vai à próxima caixa vazia, às partes, ao fim da fórmula, ao número e às ferramentas; as setas passam da ponta para o texto; Esc fecha uma coisa de cada vez.
-  - **A linha de texto (R27e-1):** o que se escreve melhor como texto do que em caixas, como a reação química, vai num campo de largura inteira embaixo da fórmula, em `fonte-maquina`, e o desenho muda a cada letra. Enter ou Esc volta à fórmula. "Criar um atalho…" usa o mesmo lugar, com o nome, o que ele vale e "Criar".
+  - **A linha de texto (R27e-1):** o que se escreve melhor como texto do que em caixas, como a reação química, vai num campo de largura inteira embaixo da fórmula, em `fonte-maquina`, e o desenho muda a cada letra. Na frase, Enter ou Esc fecha a fórmula; na equação em linha própria, Enter volta a ela. "Criar um atalho…" usa o mesmo lugar, com o nome, o que ele vale e "Criar".
   - **A medida (R27e-1):** duas caixas, a do número e a da unidade, com o texto como a pessoa o escreve.
   - **Os atalhos da pessoa (R27e-1):** "Seus atalhos" é o primeiro grupo da busca. Nas Configurações, são uma lista embaixo das opções do modelo, com o nome, o desenho e a lixeira em cada linha, e "+ Atalho" no fim; muda-se na própria linha, com "Salvar" e "Cancelar".
   - **No código:** `src/editor/equacao-aberta.ts` (a sessão), `FerramentasDaEquacao.tsx`, `BuscaDeFormulas.tsx` e `src/equacoes/campo.ts` (a MathLive, isolada ali); estilo em `src/estilo/equacoes.css`.

@@ -470,7 +470,9 @@ function ListaDeValores({
               }
             : (ev) => {
                 ev.preventDefault();
-                if (!desligado) setAberta(!aberta);
+                if (desligado) return;
+                ev.currentTarget.focus();
+                setAberta(!aberta);
               }
         }
       />
@@ -514,7 +516,9 @@ function VariosDaLinha({ id, l, valor, desligado, diferente, aoEscrever }: { id:
         )}
         onMouseDown={(ev) => {
           ev.preventDefault();
-          if (!desligado) setAberta(!aberta);
+          if (desligado) return;
+          ev.currentTarget.focus();
+          setAberta(!aberta);
         }}
       />
     </div>

@@ -252,7 +252,7 @@ function LinhaDaReacao({ vista, sessao, escrito, erro }: { vista: VistaDaFormula
           if (desfazerNaCaixa(ev, sessao) || ev.key !== "Enter" || ev.nativeEvent.isComposing) return;
           ev.preventDefault();
           ev.stopPropagation();
-          sessao.fecharAReacao(true);
+          sessao.acabarAReacao();
         }}
       />
       {erro ? (

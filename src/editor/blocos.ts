@@ -362,6 +362,17 @@ export function buscarBlocos(consulta: string, pecas: readonly PecaDaAbertura[] 
   return [...dosBlocos.filter((t) => !soPorOutraPalavra(t)), ...dasPecas, ...dosBlocos.filter(soPorOutraPalavra)];
 }
 
+/**
+ * O que se escreveu depois da "/" ainda pode ser o nome de um bloco? Sem espaço, sempre (a busca diz o que acha). Com espaço, só se
+ * algum nome (ou outra palavra que acha o bloco) começa assim: "/lista de " segue procurando, e "/de " já é texto.
+ */
+export function nomeComEspaco(consulta: string, pecas: readonly PecaDaAbertura[] = []): boolean {
+  if (!/\s/.test(consulta)) return true;
+  const q = simplificar(consulta).replace(/\s/g, " ");
+  if (q.startsWith(" ")) return false;
+  return [...TIPOS_DE_BLOCO, ...pecas].some((t) => [t.rotulo, ...t.buscas].some((p) => simplificar(p).startsWith(q))) && buscarBlocos(consulta, pecas).length > 0;
+}
+
 export function blocoAtual(e: Editor): TipoDeBloco {
   // Listas primeiro: o parágrafo dentro de um item também é "paragraph".
   const ordem = [...TIPOS_DE_BLOCO.slice(6), ...TIPOS_DE_BLOCO.slice(0, 6)].filter((t) => !t.soNaBarra);
