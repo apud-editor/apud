@@ -108,12 +108,16 @@ export interface CelulaDeFora {
   conteudo: PedacoDeFora[][];
   colunas?: number;
   linhas?: number;
+  /** A célula estava "Pela vírgula" no .docx do próprio programa (R27e-2). Os alinhamentos de outros programas não se leem. */
+  pelaVirgula?: true;
 }
 
 /** A imagem lida: os bytes e o formato, já conferidos pelo leitor. */
 export interface ImagemDeFora {
   bytes: Uint8Array;
-  formato: "png" | "jpeg" | "gif" | "webp" | "svg";
+  formato: "png" | "jpeg" | "gif" | "webp" | "svg" | "pdf";
+  /** A página de um PDF, quando o arquivo diz (R27e-2). */
+  pagina?: number;
   nome?: string;
   /** O tamanho em pixels, quando o arquivo diz. */
   largura?: number;

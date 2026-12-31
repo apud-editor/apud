@@ -492,8 +492,9 @@ function alta(no: No): boolean {
       return true;
   }
 }
+export const formulaAlta = (formula: FormulaLida): boolean => nosDaFormula(formula).some(alta);
 /** A ajuda do Typst que desenha a fórmula na frase. */
-export const ajudaDaFormulaNaFrase = (formula: FormulaLida): string => (nosDaFormula(formula).some(alta) ? "apud-formula-alta" : "apud-formula");
+export const ajudaDaFormulaNaFrase = (formula: FormulaLida): string => (formulaAlta(formula) ? "apud-formula-alta" : "apud-formula");
 
 /** Uma célula de uma linha da equação em linha própria, sem os cifrões. */
 export function celulaDaEquacao(nos: readonly No[], coluna: number, alinhada: boolean): string {

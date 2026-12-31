@@ -3,6 +3,7 @@
 
 import type { Documento } from "../documento/modelo";
 import { nomeDoBlocoDaAbertura } from "../telas/abertura";
+import { PDF_NOVO_DEMAIS } from "./pdfs-desenhados";
 import { descricaoDoFormato, type FormatoDeExportacao } from "./formatos";
 
 /** O Windows recusou porque o arquivo está aberto em outro programa (o Word, o leitor de PDF…): a mensagem do programa traz isto. */
@@ -32,10 +33,17 @@ export function mensagemDoPdfComSenha(mensagem: string, doc?: Pick<Documento, "b
   return `${qual} pede senha para abrir. Troque-o por uma cópia sem senha.`;
 }
 
+/** Um PDF que o motor não aceita por ser novo demais, e que também não se desenhou (R27e-2). */
+function mensagemDoPdfNovo(mensagem: string): string | null {
+  if (!PDF_NOVO_DEMAIS.test(mensagem)) return null;
+  const versao = mensagem.match(/has version PDF ([\d.]*\d)/)?.[1];
+  return `Um PDF usado neste trabalho é de uma versão nova demais${versao ? ` (PDF ${versao})` : ""}. Salve-o de novo como PDF 1.7 e troque-o.`;
+}
+
 /** A frase do aviso de erro: diz o que fazer quando o arquivo está aberto; senão, o que o programa disse. */
 export function mensagemDoErroDeExportar(formato: FormatoDeExportacao, erro: unknown, doc?: Pick<Documento, "blocos">): string {
   const original = erro instanceof Error ? erro.message : String(erro);
-  const mensagem = mensagemDoPdfComSenha(original, doc) ?? original;
+  const mensagem = mensagemDoPdfComSenha(original, doc) ?? mensagemDoPdfNovo(original) ?? original;
   const nome = descricaoDoFormato(formato).nome;
   if (ehArquivoAberto(mensagem)) return `Não consegui salvar ${nome}: ele está aberto ${ONDE_ABRE[formato]}. Feche-o lá e tente de novo.`;
   // "não consegui salvar o PDF: …" já diz o que houve; não repete o começo.

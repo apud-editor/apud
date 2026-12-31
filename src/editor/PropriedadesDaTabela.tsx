@@ -25,13 +25,13 @@ import { Janelinha } from "../pecas/Janelinha";
 import type { Ancora } from "../pecas/useFlutuar";
 import { destacarNaTabela } from "./destaque-na-tabela";
 import { LarguraDaTabelaToda, LarguraDasColunas } from "./LarguraDaTabela";
-import { alinhamentoDasCelulas, alinharAsCelulas, bordaInferiorDasLinhas, celulasDaParte, porBordaInferior, selecaoNaTabela, type ParteDaTabela } from "./selecao-da-tabela";
-import { gradeDoBloco } from "./tabela";
+import { bordaInferiorDasLinhas, celulasDaParte, porBordaInferior, selecaoNaTabela, type ParteDaTabela } from "./selecao-da-tabela";
+import { alinhamentoDasCelulas, alinharAsCelulas, celulasDaVirgula, gradeDoBloco } from "./tabela";
 
 /** A largura da janelinha: cabe a escolha das quatro opções do alinhamento e os campos das larguras. */
 export const LARGURA_DAS_PROPRIEDADES = 340;
 
-type Alinhar = "modelo" | AlinhamentoDaCelula;
+type Alinhar = "modelo" | "à esquerda" | "centralizado" | "à direita";
 
 export interface EstadoDaTabela {
   /** Onde o bloco da tabela começa. */
@@ -71,24 +71,35 @@ function Parte({ nome, celulas, editor, children }: { nome: string; celulas: rea
 /** A escolha do alinhamento do texto das células da parte. */
 function AlinharAsCelulas({ editor, celulas, rotulo }: { editor: EditorTipTap; celulas: readonly number[]; rotulo: string }) {
   const agora = alinhamentoDasCelulas(editor.state, celulas);
+  // O interruptor dos números só mexe nas do corpo, ao ligar e ao desligar: o cabeçalho tem o alinhamento dele.
+  const doCorpo = celulasDaVirgula(editor.state, celulas);
+  const alinhar = (como: AlinhamentoDaCelula | null, quais = celulas) => {
+    const tr = alinharAsCelulas(editor.state, quais, como);
+    if (tr) editor.view.dispatch(tr);
+  };
   return (
-    <div className="tb-propriedades__linha" data-dica="“Modelo” segue o modelo do trabalho. O alinhamento aparece na Prévia e no PDF.">
-      <span className="tb-propriedades__rotulo">Alinhar o texto</span>
-      <EscolhaEntrePoucas<Alinhar>
-        rotulo={rotulo}
-        opcoes={[
-          { valor: "modelo", rotulo: "Modelo" },
-          { valor: "à esquerda", rotulo: "Esquerda" },
-          { valor: "centralizado", rotulo: "Centro" },
-          { valor: "à direita", rotulo: "Direita" },
-        ]}
-        valor={agora === "misto" ? undefined : (agora ?? "modelo")}
-        aoMudar={(v) => {
-          const tr = alinharAsCelulas(editor.state, celulas, v === "modelo" ? null : v);
-          if (tr) editor.view.dispatch(tr);
-        }}
-      />
-    </div>
+    <>
+      <div className="tb-propriedades__linha" data-dica="“Modelo” segue o modelo do trabalho. O alinhamento aparece na Prévia e no PDF.">
+        <span className="tb-propriedades__rotulo">Alinhar o texto</span>
+        <EscolhaEntrePoucas<Alinhar>
+          rotulo={rotulo}
+          opcoes={[
+            { valor: "modelo", rotulo: "Modelo" },
+            { valor: "à esquerda", rotulo: "Esquerda" },
+            { valor: "centralizado", rotulo: "Centro" },
+            { valor: "à direita", rotulo: "Direita" },
+          ]}
+          valor={agora === "misto" || agora === "pela vírgula" ? undefined : (agora ?? "modelo")}
+          aoMudar={(v) => alinhar(v === "modelo" ? null : v)}
+        />
+      </div>
+      {/* O quarto alinhamento (R27e-2) é de números, e a faixa não comporta cinco opções. Só com o cabeçalho escolhido, ele não faria nada. */}
+      {doCorpo.length ? (
+        <Interruptor ligado={agora === "pela vírgula"} aoMudar={(ligado) => alinhar(ligado ? "pela vírgula" : null, doCorpo)} data-dica="As vírgulas ficam uma embaixo da outra. O que não é número fica no centro, e o cabeçalho não muda.">
+          Números pela vírgula
+        </Interruptor>
+      ) : null}
+    </>
   );
 }
 

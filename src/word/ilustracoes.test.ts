@@ -205,6 +205,15 @@ describe("a tabela no Word", () => {
     expect(quadro).toMatch(/<w:left w:val="single"/);
   });
 
+  it("“pela vírgula” guardado numa célula que virou cabeçalho não muda o cabeçalho, como no PDF (R27e-2)", async () => {
+    const p = pedidoDoCaso("prova-abnt");
+    const tabela: Tabela = { tipo: "tabela", especie: "quadro", titulo: [{ texto: "Medidas" }], fonte: [], cabecalho: 1, linhas: [[[{ texto: "Ensaio" }], [{ texto: "2024" }]], [[{ texto: "A" }], [{ texto: "0,5" }]]] };
+    const doc = (mais: Partial<Tabela>) => ({ ...p, doc: { ...p.doc, blocos: [{ ...tabela, ...mais }] } });
+    const cabecalho = async (mais: Partial<Tabela>) => paragrafos(tabelas((await montar(doc(mais))).documento)[0]).find((x) => texto(x) === "2024");
+    const corpo = { linha: 1, coluna: 1, alinhamento: "pela vírgula" as const };
+    expect(await cabecalho({ alinhamentos: [{ linha: 0, coluna: 1, alinhamento: "pela vírgula" }, corpo] })).toBe(await cabecalho({ alinhamentos: [corpo] }));
+  });
+
   it("a largura das colunas: em centímetros, a tabela fixa; na largura do conteúdo, o AutoAjuste do Word com a grade estimada", async () => {
     const { documento } = await montar(pedidoDoCaso("tabelas-por-dentro-abnt"));
     const larguras = tabelas(documento).map((t) => t.match(/<w:tblW [^>]*\/>/)![0]);

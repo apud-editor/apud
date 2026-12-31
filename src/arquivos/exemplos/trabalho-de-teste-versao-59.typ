@@ -483,11 +483,18 @@ O caminho de quem chega está na #context link(query(<apud-ilustracao-1>).first(
 #[
 #set text(hyphenate: false)
 #block(above: 0.575em + 1 * 1.725em, below: 0.575em + 1 * 1.725em, width: 100%)[#layout(espaco => {
-let grade(colunas, topo: true) = {
+let grade(colunas, topo: true) = layout(lugar => {
+  let fora = (text.size, par.leading, par.spacing)
   set text(size: 10pt)
   set par(leading: 0em, spacing: 0em)
+  let largo = lugar.width
+  let embaixo = block(width: largo, above: 0pt, below: 0pt, { set text(size: fora.at(0)); set par(leading: fora.at(1), spacing: fora.at(2)); block(height: 0pt, above: 0pt, below: 0pt); [
+#block(above: 0em + 0.3em, below: 0pt, width: 100%)[#set text(size: 10pt); #set par(leading: 0em, spacing: 0em); #set align(right); Source\: Registro do serviço \(2026\)]
+#block(above: 0em + 0.3em, below: 0pt, width: 100%)[#set text(size: 10pt); #set par(leading: 0em, spacing: 0em); #set align(right); Retornos são os atendimentos seguintes da mesma pessoa\.]
+  ] })
+  let junta = measure(embaixo).height + measure(table(columns: colunas, stroke: none, inset: (x: 0.4em, y: 0.15em), table.cell(colspan: 1)[#strong[Total]], table.cell(colspan: 1)[#strong[73]], table.cell(colspan: 1)[#strong[27]],), width: lugar.width).height <= 0.45 * calc.min(page.width, page.height)
 
-  table(columns: colunas, stroke: 0.5pt, inset: (x: 0.4em, y: 0.15em), align: (x, y) => if y < 3 { center } else if x == 0 { left } else { center },
+  table(columns: (..colunas, 0pt), stroke: 0.5pt, inset: (x: 0.4em, y: 0.15em), align: (x, y) => if y < 3 { center } else if x == 0 { left } else { center },
     table.header(repeat: true, ..if topo { (table.cell(colspan: 3, align: left, inset: (x: 0pt, top: 0pt, bottom: 0.575em), stroke: none)[#set text(size: 12pt); #set par(leading: 0.575em, spacing: 0.575em); #metadata(none) <apud-ilustracao-4>Table 3\.1 – Atendimentos de acolhimento por mês #context {
   let ini = locate(<apud-tabela-3.1-inicio>).page()
   let fim = locate(<apud-tabela-3.1-fim>).page()
@@ -495,12 +502,13 @@ let grade(colunas, topo: true) = {
   if ini != fim {
     block(above: 0.575em, below: 0pt, width: 100%, align(right, if aqui == ini [\(continued\)] else if aqui == fim [\(concluded\)] else [\(continued\)]))
   }
-}],) } else { () },  table.cell(rowspan: 2)[Mês], table.cell(colspan: 2)[Atendimentos], [Novos], [Retornos],  ),
-    [#metadata(none)<apud-tabela-3.1-inicio>Março], table.cell(align: right)[32], table.cell(align: right)[12], [Abril], table.cell(align: right)[41], table.cell(align: right)[15], [#metadata(none)<apud-tabela-3.1-fim>#strong[Total]], table.cell(align: right)[#strong[73]], table.cell(align: right)[#strong[27]],
+}], table.cell(inset: 0pt, stroke: none)[]) } else { () },  table.cell(rowspan: 2)[Mês], table.cell(colspan: 2)[Atendimentos], table.cell(inset: 0pt, stroke: none)[], [Novos], [Retornos], table.cell(inset: 0pt, stroke: none)[],  ),
+    [#metadata(none)<apud-tabela-3.1-inicio>Março], table.cell(align: right)[32], table.cell(align: right)[12], table.cell(inset: 0pt, stroke: none)[], [Abril], table.cell(align: right)[41], table.cell(align: right)[15], table.cell(inset: 0pt, stroke: none)[], [#metadata(none)<apud-tabela-3.1-fim>#strong[Total]], table.cell(align: right)[#strong[73]], table.cell(align: right)[#strong[27]], table.cell(inset: 0pt, stroke: none, rowspan: if junta { 2 } else { 1 }, breakable: not junta)[],
     
-
+    table.vline(x: 3, start: if topo { 1 } else { 0 }, end: 5 + if topo { 1 } else { 0 }, stroke: 0.5pt),
+    table.cell(colspan: 3, inset: 0pt, align: left, stroke: (top: 0.5pt, rest: none))[#block(width: 0pt, above: 0pt, below: 0pt, embaixo)], ..if junta { () } else { (table.cell(inset: 0pt, stroke: none)[],) },
   )
-}
+})
   let natural = measure(grade((auto,) * 3, topo: false), width: espaco.width).width
   let doTitulo = measure([#metadata(none) <apud-ilustracao-4>Table 3\.1 – Atendimentos de acolhimento por mês], width: espaco.width).width
   let largura = calc.min(calc.max(natural, doTitulo), espaco.width)
@@ -509,8 +517,6 @@ let grade(colunas, topo: true) = {
 #set align(left)
 #set par(first-line-indent: 0pt, justify: false)
 #block(above: 0pt, below: 0pt, final)
-#block(above: 0em + 0.3em, below: 0pt, width: 100%)[#set text(size: 10pt); #set par(leading: 0em, spacing: 0em); #set align(right); Source\: Registro do serviço \(2026\)]
-#block(above: 0em + 0.3em, below: 0pt, width: 100%)[#set text(size: 10pt); #set par(leading: 0em, spacing: 0em); #set align(right); Retornos são os atendimentos seguintes da mesma pessoa\.]
 ])
 })]
 
@@ -519,10 +525,16 @@ let grade(colunas, topo: true) = {
 #[
 #set text(hyphenate: false)
 #block(above: 0.575em + 1 * 1.725em, below: 0.575em + 1 * 1.725em, width: 100%, {
-let grade(colunas, topo: true) = {
+let grade(colunas, topo: true) = layout(lugar => {
+  let fora = (text.size, par.leading, par.spacing)
   set par(leading: 0em, spacing: 0em)
+  let largo = lugar.width
+  let embaixo = block(width: largo, above: 0pt, below: 0pt, { set text(size: fora.at(0)); set par(leading: fora.at(1), spacing: fora.at(2)); block(height: 0pt, above: 0pt, below: 0pt); [
+#block(above: 0em + 0.3em, below: 0pt, width: 100%)[#set text(size: 10pt); #set par(leading: 0em, spacing: 0em); #set align(right); Source\: Prepared by the author]
+  ] })
+  let junta = measure(embaixo).height + measure(table(columns: colunas, stroke: none, inset: (x: 0.4em, y: 0.15em), table.cell(colspan: 1)[Retorno], table.cell(colspan: 1)[A pessoa volta em até sete dias\, com o profissional de referência já definido\.],), width: lugar.width).height <= 0.45 * calc.min(page.width, page.height)
 
-  table(columns: colunas, stroke: 0.5pt, inset: (x: 0.4em, y: 0.15em), 
+  table(columns: (..colunas, 0pt), stroke: 0.5pt, inset: (x: 0.4em, y: 0.15em), 
     table.header(repeat: true, ..if topo { (table.cell(colspan: 2, align: left, inset: (x: 0pt, top: 0pt, bottom: 0.575em), stroke: none)[#set par(leading: 0.575em, spacing: 0.575em); #metadata(none) <apud-ilustracao-5>Box 3\.2 – Atividades da equipe no acolhimento #context {
   let ini = locate(<apud-quadro-3.2-inicio>).page()
   let fim = locate(<apud-quadro-3.2-fim>).page()
@@ -530,17 +542,17 @@ let grade(colunas, topo: true) = {
   if ini != fim {
     block(above: 0.575em, below: 0pt, width: 100%, align(right, if aqui == ini [\(continued\)] else if aqui == fim [\(concluded\)] else [\(continued\)]))
   }
-}],) } else { () },  [Atividade], [Como acontece], ),
-    [#metadata(none)<apud-quadro-3.2-inicio>Escuta inicial], [Conversa com a pessoa e com quem a acompanha\, para entender o que a trouxe ao serviço\.], [Discussão em equipe], [O caso é apresentado na reunião da semana\, e a equipe decide o primeiro plano de cuidado\.], [#metadata(none)<apud-quadro-3.2-fim>Retorno], [A pessoa volta em até sete dias\, com o profissional de referência já definido\.],
-
+}], table.cell(inset: 0pt, stroke: none)[]) } else { () },  [Atividade], [Como acontece], table.cell(inset: 0pt, stroke: none)[], ),
+    [#metadata(none)<apud-quadro-3.2-inicio>Escuta inicial], [Conversa com a pessoa e com quem a acompanha\, para entender o que a trouxe ao serviço\.], table.cell(inset: 0pt, stroke: none)[], [Discussão em equipe], [O caso é apresentado na reunião da semana\, e a equipe decide o primeiro plano de cuidado\.], table.cell(inset: 0pt, stroke: none)[], [#metadata(none)<apud-quadro-3.2-fim>Retorno], [A pessoa volta em até sete dias\, com o profissional de referência já definido\.], table.cell(inset: 0pt, stroke: none, rowspan: if junta { 2 } else { 1 }, breakable: not junta)[],
+    table.vline(x: 2, start: if topo { 1 } else { 0 }, end: 4 + if topo { 1 } else { 0 }, stroke: 0.5pt),
+    table.cell(colspan: 2, inset: 0pt, align: left, stroke: (top: 0.5pt, rest: none))[#block(width: 0pt, above: 0pt, below: 0pt, embaixo)], ..if junta { () } else { (table.cell(inset: 0pt, stroke: none)[],) },
   )
-}
+})
 []
 [
 #set align(left)
 #set par(first-line-indent: 0pt, justify: false)
 #block(above: 0pt, below: 0pt, grade((30fr, 70fr,)))
-#block(above: 0em + 0.3em, below: 0pt, width: 100%)[#set text(size: 10pt); #set par(leading: 0em, spacing: 0em); #set align(right); Source\: Prepared by the author]
 ]
 })
 
@@ -556,10 +568,16 @@ A #context link(query(<apud-ilustracao-6>).first().location())[Table 3\.2] tem u
 #[
 #set text(hyphenate: false)
 #block(above: 0.575em + 1 * 1.725em, below: 0.575em + 1 * 1.725em, width: 100%, {
-let grade(colunas, topo: true) = {
+let grade(colunas, topo: true) = layout(lugar => {
+  let fora = (text.size, par.leading, par.spacing)
   set par(leading: 0em, spacing: 0em)
+  let largo = lugar.width
+  let embaixo = block(width: largo, above: 0pt, below: 0pt, { set text(size: fora.at(0)); set par(leading: fora.at(1), spacing: fora.at(2)); block(height: 0pt, above: 0pt, below: 0pt); [
+#block(above: 0em + 0.3em, below: 0pt, width: 100%)[#set text(size: 10pt); #set par(leading: 0em, spacing: 0em); #set align(right); Source\: Registro do serviço \(2026\)]
+  ] })
+  let junta = measure(embaixo).height + measure(table(columns: colunas, stroke: none, inset: (x: 0.4em, y: 0.15em), [], table.cell(colspan: 1)[40], table.cell(colspan: 1)[30\/11 a 04\/12], table.cell(colspan: 1)[7], table.cell(colspan: 1)[1],), width: lugar.width).height <= 0.45 * calc.min(page.width, page.height)
 
-  table(columns: colunas, stroke: none, inset: (x: 0.4em, y: 0.15em), align: (x, y) => if y < 3 { center } else if x == 0 { left } else { center },
+  table(columns: (..colunas, 0pt), stroke: none, inset: (x: 0.4em, y: 0.15em), align: (x, y) => if y < 3 { center } else if x == 0 { left } else { center },
     table.header(repeat: true, ..if topo { (table.cell(colspan: 5, align: left, inset: (x: 0pt, top: 0pt, bottom: 0.575em))[#set par(leading: 0.575em, spacing: 0.575em); #metadata(none) <apud-ilustracao-6>Table 3\.2 – Acolhimentos e encaminhamentos por semana de estágio #context {
   let ini = locate(<apud-tabela-3.2-inicio>).page()
   let fim = locate(<apud-tabela-3.2-fim>).page()
@@ -567,19 +585,18 @@ let grade(colunas, topo: true) = {
   if ini != fim {
     block(above: 0.575em, below: 0pt, width: 100%, align(right, if aqui == ini [\(continued\)] else if aqui == fim [\(concluded\)] else [\(continued\)]))
   }
-}],) } else { () }, table.hline(stroke: 0.5pt), table.cell(rowspan: 2)[Mês], table.cell(rowspan: 2)[Semana], table.cell(rowspan: 2)[Período], table.cell(colspan: 2)[Atendimentos], [Acolhimentos], [Encaminhamentos],  table.hline(stroke: 0.5pt),),
-    table.cell(rowspan: 5)[#metadata(none)<apud-tabela-3.2-inicio>Março], [1], [02\/03 a 06\/03], table.cell(align: right)[13], table.cell(align: right)[2], [2], [09\/03 a 13\/03], table.cell(align: right)[11], table.cell(align: right)[3], [3], [16\/03 a 20\/03], table.cell(align: right)[9], table.cell(align: right)[4], [4], [23\/03 a 27\/03], table.cell(align: right)[7], table.cell(align: right)[1], [5], [30\/03 a 03\/04], table.cell(align: right)[14], table.cell(align: right)[2], table.cell(rowspan: 4)[Abril], [6], [06\/04 a 10\/04], table.cell(align: right)[12], table.cell(align: right)[3], [7], [13\/04 a 17\/04], table.cell(align: right)[10], table.cell(align: right)[4], [8], [20\/04 a 24\/04], table.cell(align: right)[8], table.cell(align: right)[1], [9], [27\/04 a 01\/05], table.cell(align: right)[6], table.cell(align: right)[2], table.cell(rowspan: 4)[Maio], [10], [04\/05 a 08\/05], table.cell(align: right)[13], table.cell(align: right)[3], [11], [11\/05 a 15\/05], table.cell(align: right)[11], table.cell(align: right)[4], [12], [18\/05 a 22\/05], table.cell(align: right)[9], table.cell(align: right)[1], [13], [25\/05 a 29\/05], table.cell(align: right)[7], table.cell(align: right)[2], table.cell(rowspan: 5)[Junho], [14], [01\/06 a 05\/06], table.cell(align: right)[14], table.cell(align: right)[3], [15], [08\/06 a 12\/06], table.cell(align: right)[12], table.cell(align: right)[4], [16], [15\/06 a 19\/06], table.cell(align: right)[10], table.cell(align: right)[1], [17], [22\/06 a 26\/06], table.cell(align: right)[8], table.cell(align: right)[2], [18], [29\/06 a 03\/07], table.cell(align: right)[6], table.cell(align: right)[3], table.cell(rowspan: 4)[Julho], [19], [06\/07 a 10\/07], table.cell(align: right)[13], table.cell(align: right)[4], [20], [13\/07 a 17\/07], table.cell(align: right)[11], table.cell(align: right)[1], [21], [20\/07 a 24\/07], table.cell(align: right)[9], table.cell(align: right)[2], [22], [27\/07 a 31\/07], table.cell(align: right)[7], table.cell(align: right)[3], table.cell(rowspan: 5)[Agosto], [23], [03\/08 a 07\/08], table.cell(align: right)[14], table.cell(align: right)[4], [24], [10\/08 a 14\/08], table.cell(align: right)[12], table.cell(align: right)[1], [25], [17\/08 a 21\/08], table.cell(align: right)[10], table.cell(align: right)[2], [26], [24\/08 a 28\/08], table.cell(align: right)[8], table.cell(align: right)[3], [27], [31\/08 a 04\/09], table.cell(align: right)[6], table.cell(align: right)[4], table.cell(rowspan: 4)[Setembro], [28], [07\/09 a 11\/09], table.cell(align: right)[13], table.cell(align: right)[1], [29], [14\/09 a 18\/09], table.cell(align: right)[11], table.cell(align: right)[2], [30], [21\/09 a 25\/09], table.cell(align: right)[9], table.cell(align: right)[3], [31], [28\/09 a 02\/10], table.cell(align: right)[7], table.cell(align: right)[4], table.cell(rowspan: 4)[Outubro], [32], [05\/10 a 09\/10], table.cell(align: right)[14], table.cell(align: right)[1], [33], [12\/10 a 16\/10], table.cell(align: right)[12], table.cell(align: right)[2], [34], [19\/10 a 23\/10], table.cell(align: right)[10], table.cell(align: right)[3], [35], [26\/10 a 30\/10], table.cell(align: right)[8], table.cell(align: right)[4], table.cell(rowspan: 5)[Novembro], [36], [02\/11 a 06\/11], table.cell(align: right)[6], table.cell(align: right)[1], [37], [09\/11 a 13\/11], table.cell(align: right)[13], table.cell(align: right)[2], [38], [16\/11 a 20\/11], table.cell(align: right)[11], table.cell(align: right)[3], [39], [23\/11 a 27\/11], table.cell(align: right)[9], table.cell(align: right)[4], [#metadata(none)<apud-tabela-3.2-fim>40], [30\/11 a 04\/12], table.cell(align: right)[7], table.cell(align: right)[1],
-    table.hline(y: 7 + if topo { 1 } else { 0 }, stroke: 0.5pt), table.hline(y: 11 + if topo { 1 } else { 0 }, stroke: 0.5pt), table.hline(y: 15 + if topo { 1 } else { 0 }, stroke: 0.5pt), table.hline(y: 20 + if topo { 1 } else { 0 }, stroke: 0.5pt), table.hline(y: 24 + if topo { 1 } else { 0 }, stroke: 0.5pt), table.hline(y: 29 + if topo { 1 } else { 0 }, stroke: 0.5pt), table.hline(y: 33 + if topo { 1 } else { 0 }, stroke: 0.5pt), table.hline(y: 37 + if topo { 1 } else { 0 }, stroke: 0.5pt),
-    table.hline(y: 42 + if topo { 1 } else { 0 }, stroke: 0.5pt),
-    table.cell(colspan: 5, inset: 0pt, breakable: false)[],
+}], table.cell(inset: 0pt, stroke: none)[]) } else { () }, table.hline(end: 5, stroke: 0.5pt), table.cell(rowspan: 2)[Mês], table.cell(rowspan: 2)[Semana], table.cell(rowspan: 2)[Período], table.cell(colspan: 2)[Atendimentos], table.cell(inset: 0pt)[], [Acolhimentos], [Encaminhamentos], table.cell(inset: 0pt)[],  table.hline(end: 5, stroke: 0.5pt),),
+    table.cell(rowspan: 5)[#metadata(none)<apud-tabela-3.2-inicio>Março], [1], [02\/03 a 06\/03], table.cell(align: right)[13], table.cell(align: right)[2], table.cell(inset: 0pt)[], [2], [09\/03 a 13\/03], table.cell(align: right)[11], table.cell(align: right)[3], table.cell(inset: 0pt)[], [3], [16\/03 a 20\/03], table.cell(align: right)[9], table.cell(align: right)[4], table.cell(inset: 0pt)[], [4], [23\/03 a 27\/03], table.cell(align: right)[7], table.cell(align: right)[1], table.cell(inset: 0pt)[], [5], [30\/03 a 03\/04], table.cell(align: right)[14], table.cell(align: right)[2], table.cell(inset: 0pt)[], table.cell(rowspan: 4)[Abril], [6], [06\/04 a 10\/04], table.cell(align: right)[12], table.cell(align: right)[3], table.cell(inset: 0pt)[], [7], [13\/04 a 17\/04], table.cell(align: right)[10], table.cell(align: right)[4], table.cell(inset: 0pt)[], [8], [20\/04 a 24\/04], table.cell(align: right)[8], table.cell(align: right)[1], table.cell(inset: 0pt)[], [9], [27\/04 a 01\/05], table.cell(align: right)[6], table.cell(align: right)[2], table.cell(inset: 0pt)[], table.cell(rowspan: 4)[Maio], [10], [04\/05 a 08\/05], table.cell(align: right)[13], table.cell(align: right)[3], table.cell(inset: 0pt)[], [11], [11\/05 a 15\/05], table.cell(align: right)[11], table.cell(align: right)[4], table.cell(inset: 0pt)[], [12], [18\/05 a 22\/05], table.cell(align: right)[9], table.cell(align: right)[1], table.cell(inset: 0pt)[], [13], [25\/05 a 29\/05], table.cell(align: right)[7], table.cell(align: right)[2], table.cell(inset: 0pt)[], table.cell(rowspan: 5)[Junho], [14], [01\/06 a 05\/06], table.cell(align: right)[14], table.cell(align: right)[3], table.cell(inset: 0pt)[], [15], [08\/06 a 12\/06], table.cell(align: right)[12], table.cell(align: right)[4], table.cell(inset: 0pt)[], [16], [15\/06 a 19\/06], table.cell(align: right)[10], table.cell(align: right)[1], table.cell(inset: 0pt)[], [17], [22\/06 a 26\/06], table.cell(align: right)[8], table.cell(align: right)[2], table.cell(inset: 0pt)[], [18], [29\/06 a 03\/07], table.cell(align: right)[6], table.cell(align: right)[3], table.cell(inset: 0pt)[], table.cell(rowspan: 4)[Julho], [19], [06\/07 a 10\/07], table.cell(align: right)[13], table.cell(align: right)[4], table.cell(inset: 0pt)[], [20], [13\/07 a 17\/07], table.cell(align: right)[11], table.cell(align: right)[1], table.cell(inset: 0pt)[], [21], [20\/07 a 24\/07], table.cell(align: right)[9], table.cell(align: right)[2], table.cell(inset: 0pt)[], [22], [27\/07 a 31\/07], table.cell(align: right)[7], table.cell(align: right)[3], table.cell(inset: 0pt)[], table.cell(rowspan: 5)[Agosto], [23], [03\/08 a 07\/08], table.cell(align: right)[14], table.cell(align: right)[4], table.cell(inset: 0pt)[], [24], [10\/08 a 14\/08], table.cell(align: right)[12], table.cell(align: right)[1], table.cell(inset: 0pt)[], [25], [17\/08 a 21\/08], table.cell(align: right)[10], table.cell(align: right)[2], table.cell(inset: 0pt)[], [26], [24\/08 a 28\/08], table.cell(align: right)[8], table.cell(align: right)[3], table.cell(inset: 0pt)[], [27], [31\/08 a 04\/09], table.cell(align: right)[6], table.cell(align: right)[4], table.cell(inset: 0pt)[], table.cell(rowspan: 4)[Setembro], [28], [07\/09 a 11\/09], table.cell(align: right)[13], table.cell(align: right)[1], table.cell(inset: 0pt)[], [29], [14\/09 a 18\/09], table.cell(align: right)[11], table.cell(align: right)[2], table.cell(inset: 0pt)[], [30], [21\/09 a 25\/09], table.cell(align: right)[9], table.cell(align: right)[3], table.cell(inset: 0pt)[], [31], [28\/09 a 02\/10], table.cell(align: right)[7], table.cell(align: right)[4], table.cell(inset: 0pt)[], table.cell(rowspan: 4)[Outubro], [32], [05\/10 a 09\/10], table.cell(align: right)[14], table.cell(align: right)[1], table.cell(inset: 0pt)[], [33], [12\/10 a 16\/10], table.cell(align: right)[12], table.cell(align: right)[2], table.cell(inset: 0pt)[], [34], [19\/10 a 23\/10], table.cell(align: right)[10], table.cell(align: right)[3], table.cell(inset: 0pt)[], [35], [26\/10 a 30\/10], table.cell(align: right)[8], table.cell(align: right)[4], table.cell(inset: 0pt)[], table.cell(rowspan: 5)[Novembro], [36], [02\/11 a 06\/11], table.cell(align: right)[6], table.cell(align: right)[1], table.cell(inset: 0pt)[], [37], [09\/11 a 13\/11], table.cell(align: right)[13], table.cell(align: right)[2], table.cell(inset: 0pt)[], [38], [16\/11 a 20\/11], table.cell(align: right)[11], table.cell(align: right)[3], table.cell(inset: 0pt)[], [39], [23\/11 a 27\/11], table.cell(align: right)[9], table.cell(align: right)[4], table.cell(inset: 0pt)[], [#metadata(none)<apud-tabela-3.2-fim>40], [30\/11 a 04\/12], table.cell(align: right)[7], table.cell(align: right)[1], table.cell(inset: 0pt, rowspan: if junta { 2 } else { 1 }, breakable: not junta)[],
+    table.hline(y: 7 + if topo { 1 } else { 0 }, end: 5, stroke: 0.5pt), table.hline(y: 11 + if topo { 1 } else { 0 }, end: 5, stroke: 0.5pt), table.hline(y: 15 + if topo { 1 } else { 0 }, end: 5, stroke: 0.5pt), table.hline(y: 20 + if topo { 1 } else { 0 }, end: 5, stroke: 0.5pt), table.hline(y: 24 + if topo { 1 } else { 0 }, end: 5, stroke: 0.5pt), table.hline(y: 29 + if topo { 1 } else { 0 }, end: 5, stroke: 0.5pt), table.hline(y: 33 + if topo { 1 } else { 0 }, end: 5, stroke: 0.5pt), table.hline(y: 37 + if topo { 1 } else { 0 }, end: 5, stroke: 0.5pt),
+    table.hline(y: 42 + if topo { 1 } else { 0 }, end: 5, stroke: 0.5pt),
+    table.cell(colspan: 5, inset: 0pt, align: left)[#block(width: 0pt, above: 0pt, below: 0pt, embaixo)], ..if junta { () } else { (table.cell(inset: 0pt, stroke: none)[],) },
   )
-}
+})
 []
 pad(left: 7.5%, right: 7.5%)[
 #set align(left)
 #set par(first-line-indent: 0pt, justify: false)
 #block(above: 0pt, below: 0pt, grade((15fr, 9fr, 21fr, 18fr, 22fr,)))
-#block(above: 0em + 0.3em, below: 0pt, width: 100%)[#set text(size: 10pt); #set par(leading: 0em, spacing: 0em); #set align(right); Source\: Registro do serviço \(2026\)]
 ]
 })
 
@@ -664,10 +681,16 @@ Aqui\, #apud-sublinhado[citação liso]\, #apud-sublinhado[#strong[citação for
 #[
 #set text(hyphenate: false)
 #block(above: 0.575em + 1 * 1.725em, below: 0.575em + 1 * 1.725em, width: 100%)[#layout(espaco => {
-let grade(colunas, topo: true) = {
+let grade(colunas, topo: true) = layout(lugar => {
+  let fora = (text.size, par.leading, par.spacing)
   set par(leading: 0em, spacing: 0em)
+  let largo = lugar.width
+  let embaixo = block(width: largo, above: 0pt, below: 0pt, { set text(size: fora.at(0)); set par(leading: fora.at(1), spacing: fora.at(2)); block(height: 0pt, above: 0pt, below: 0pt); [
+#block(above: 0em + 0.3em, below: 0pt, width: 100%)[#set text(size: 10pt); #set par(leading: 0em, spacing: 0em); #set align(right); Source\: Dados da #apud-sublinhado[pesquisa]\.]
+  ] })
+  let junta = measure(embaixo).height + measure(table(columns: colunas, stroke: none, inset: (x: 0.4em, y: 0.15em), table.cell(colspan: 1)[#apud-sublinhado[Célula]], table.cell(colspan: 1)[12],), width: lugar.width).height <= 0.45 * calc.min(page.width, page.height)
   let ultima = 1 + if topo { 1 } else { 0 }
-  table(columns: colunas, stroke: (x, y) => if y == ultima { (bottom: 0.5pt) } else { none }, inset: (x: 0.4em, y: 0.15em), align: (x, y) => if y < 2 { center } else if x == 0 { left } else { center },
+  table(columns: (..colunas, 0pt), stroke: (x, y) => if y == ultima and x < 2 { (bottom: 0.5pt) } else { none }, inset: (x: 0.4em, y: 0.15em), align: (x, y) => if y < 2 { center } else if x == 0 { left } else { center },
     table.header(repeat: true, ..if topo { (table.cell(colspan: 2, align: left, inset: (x: 0pt, top: 0pt, bottom: 0.575em))[#set par(leading: 0.575em, spacing: 0.575em); #metadata(none) <apud-ilustracao-8>Table 6\.1 – Tabela com #apud-sublinhado[legenda] #context {
   let ini = locate(<apud-tabela-6.1-inicio>).page()
   let fim = locate(<apud-tabela-6.1-fim>).page()
@@ -675,11 +698,11 @@ let grade(colunas, topo: true) = {
   if ini != fim {
     block(above: 0.575em, below: 0pt, width: 100%, align(right, if aqui == ini [\(continued\)] else if aqui == fim [\(concluded\)] else [\(continued\)]))
   }
-}],) } else { () }, table.hline(stroke: 0.5pt), [Grupo], [Valor #apud-sublinhado[#strong[médio]]], table.hline(stroke: 0.5pt),),
-    [#metadata(none)<apud-tabela-6.1-inicio>#metadata(none)<apud-tabela-6.1-fim>#apud-sublinhado[Célula]], [12],
-    table.cell(colspan: 2, inset: 0pt, breakable: false)[],
+}], table.cell(inset: 0pt, stroke: none)[]) } else { () }, table.hline(end: 2, stroke: 0.5pt), [Grupo], [Valor #apud-sublinhado[#strong[médio]]], table.cell(inset: 0pt)[], table.hline(end: 2, stroke: 0.5pt),),
+    [#metadata(none)<apud-tabela-6.1-inicio>#metadata(none)<apud-tabela-6.1-fim>#apud-sublinhado[Célula]], [12], table.cell(inset: 0pt, rowspan: if junta { 2 } else { 1 }, breakable: not junta)[],
+    table.cell(colspan: 2, inset: 0pt, align: left)[#block(width: 0pt, above: 0pt, below: 0pt, embaixo)], ..if junta { () } else { (table.cell(inset: 0pt, stroke: none)[],) },
   )
-}
+})
   let natural = measure(grade((auto,) * 2, topo: false), width: espaco.width).width
   let doTitulo = measure([#metadata(none) <apud-ilustracao-8>Table 6\.1 – Tabela com #apud-sublinhado[legenda]], width: espaco.width).width
   let largura = calc.min(calc.max(natural, doTitulo), espaco.width)
@@ -688,7 +711,6 @@ let grade(colunas, topo: true) = {
 #set align(left)
 #set par(first-line-indent: 0pt, justify: false)
 #block(above: 0pt, below: 0pt, final)
-#block(above: 0em + 0.3em, below: 0pt, width: 100%)[#set text(size: 10pt); #set par(leading: 0em, spacing: 0em); #set align(right); Source\: Dados da #apud-sublinhado[pesquisa]\.]
 ])
 })]
 
@@ -780,10 +802,16 @@ No fim da conversa\, a pessoa podia acrescentar o que quisesse\. Este título fi
 #[
 #set text(hyphenate: false)
 #block(above: 0.575em + 1 * 1.725em, below: 0.575em + 1 * 1.725em, width: 100%)[#layout(espaco => {
-let grade(colunas, topo: true) = {
+let grade(colunas, topo: true) = layout(lugar => {
+  let fora = (text.size, par.leading, par.spacing)
   set par(leading: 0em, spacing: 0em)
+  let largo = lugar.width
+  let embaixo = block(width: largo, above: 0pt, below: 0pt, { set text(size: fora.at(0)); set par(leading: fora.at(1), spacing: fora.at(2)); block(height: 0pt, above: 0pt, below: 0pt); [
+#block(above: 0em + 0.3em, below: 0pt, width: 100%)[#set text(size: 10pt); #set par(leading: 0em, spacing: 0em); #set align(right); Source\: Prepared by the author]
+  ] })
+  let junta = measure(embaixo).height + measure(table(columns: colunas, stroke: none, inset: (x: 0.4em, y: 0.15em), table.cell(colspan: 1)[2], table.cell(colspan: 1)[15],), width: lugar.width).height <= 0.45 * calc.min(page.width, page.height)
 
-  table(columns: colunas, stroke: none, inset: (x: 0.4em, y: 0.15em), align: (x, y) => if y < 2 { center } else if x == 0 { left } else { center },
+  table(columns: (..colunas, 0pt), stroke: none, inset: (x: 0.4em, y: 0.15em), align: (x, y) => if y < 2 { center } else if x == 0 { left } else { center },
     table.header(repeat: true, ..if topo { (table.cell(colspan: 2, align: left, inset: (x: 0pt, top: 0pt, bottom: 0.575em))[#set par(leading: 0.575em, spacing: 0.575em); #metadata(none) <apud-ilustracao-9>Table A\.1 – Perguntas respondidas por semana #context {
   let ini = locate(<apud-tabela-A.1-inicio>).page()
   let fim = locate(<apud-tabela-A.1-fim>).page()
@@ -791,13 +819,13 @@ let grade(colunas, topo: true) = {
   if ini != fim {
     block(above: 0.575em, below: 0pt, width: 100%, align(right, if aqui == ini [\(continued\)] else if aqui == fim [\(concluded\)] else [\(continued\)]))
   }
-}],) } else { () }, table.hline(stroke: 0.5pt), [Semana], [Respostas],  table.hline(stroke: 0.5pt),),
-    [#metadata(none)<apud-tabela-A.1-inicio>1], table.cell(align: right)[12], [#metadata(none)<apud-tabela-A.1-fim>2], table.cell(align: right)[15],
+}], table.cell(inset: 0pt, stroke: none)[]) } else { () }, table.hline(end: 2, stroke: 0.5pt), [Semana], [Respostas], table.cell(inset: 0pt)[],  table.hline(end: 2, stroke: 0.5pt),),
+    [#metadata(none)<apud-tabela-A.1-inicio>1], table.cell(align: right)[12], table.cell(inset: 0pt)[], [#metadata(none)<apud-tabela-A.1-fim>2], table.cell(align: right)[15], table.cell(inset: 0pt, rowspan: if junta { 2 } else { 1 }, breakable: not junta)[],
     
-    table.hline(y: 3 + if topo { 1 } else { 0 }, stroke: 0.5pt),
-    table.cell(colspan: 2, inset: 0pt, breakable: false)[],
+    table.hline(y: 3 + if topo { 1 } else { 0 }, end: 2, stroke: 0.5pt),
+    table.cell(colspan: 2, inset: 0pt, align: left)[#block(width: 0pt, above: 0pt, below: 0pt, embaixo)], ..if junta { () } else { (table.cell(inset: 0pt, stroke: none)[],) },
   )
-}
+})
   let natural = measure(grade((auto,) * 2, topo: false), width: espaco.width).width
   let doTitulo = measure([#metadata(none) <apud-ilustracao-9>Table A\.1 – Perguntas respondidas por semana], width: espaco.width).width
   let largura = calc.min(calc.max(natural, doTitulo), espaco.width)
@@ -806,7 +834,6 @@ let grade(colunas, topo: true) = {
 #set align(left)
 #set par(first-line-indent: 0pt, justify: false)
 #block(above: 0pt, below: 0pt, final)
-#block(above: 0em + 0.3em, below: 0pt, width: 100%)[#set text(size: 10pt); #set par(leading: 0em, spacing: 0em); #set align(right); Source\: Prepared by the author]
 ])
 })]
 

@@ -103,8 +103,8 @@ export const FORMATOS_PARA_ABRIR: readonly FormatoParaAbrir[] = [
 /** O que a janela "Abrir" aceita (as extensões, separadas por vírgula). */
 export const EXTENSOES_PARA_ABRIR = FORMATOS_PARA_ABRIR.flatMap((f) => f.extensoes).join(",");
 
-/** O que vai junto com o texto na mesma escolha: as imagens de um Markdown e o .bib das citações (16c). */
-export const EXTENSOES_DE_APOIO = ".bib,.png,.jpg,.jpeg,.gif,.webp,.svg";
+/** O que vai junto com o texto na mesma escolha: as imagens de um Markdown (também em PDF, R27e-2) e o .bib das citações (16c). */
+export const EXTENSOES_DE_APOIO = ".bib,.png,.jpg,.jpeg,.gif,.webp,.svg,.pdf";
 
 /** O que a janela "Abrir" aceita quando a pessoa pode escolher o texto e o que vai com ele. */
 export const EXTENSOES_DA_ESCOLHA = `${EXTENSOES_PARA_ABRIR},${EXTENSOES_DE_APOIO}`;

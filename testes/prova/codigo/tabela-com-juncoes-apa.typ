@@ -82,24 +82,29 @@ Profa\. Dra\. Marta Ribeiro \
 As tabelas abaixo juntam células\, alinham algumas células à direita e têm um fio a mais\.
 
 #block(above: 1.15em + 1 * 2.3em, below: 1.15em + 1 * 2.3em, width: 100%, {
-let grade(colunas, topo: true) = {
+let grade(colunas, topo: true) = layout(lugar => {
+  let fora = (text.size, par.leading, par.spacing)
   set par(leading: 1.15em, spacing: 1.15em)
+  let largo = lugar.width
+  let embaixo = block(width: largo, above: 0pt, below: 0pt, { set text(size: fora.at(0)); set par(leading: fora.at(1), spacing: fora.at(2)); block(height: 0pt, above: 0pt, below: 0pt); [
+#block(above: 1.15em + 0.3em, below: 0pt)[#set text(size: 12pt); #set par(leading: 1.15em, spacing: 1.15em); #emph[Nota\.] Registro do serviço \(2026\)]
+  ] })
+  let junta = measure(embaixo).height + measure(table(columns: colunas, stroke: none, inset: (x: 0.4em, y: 0.725em), table.cell(colspan: 1)[#strong[Total]], table.cell(colspan: 1)[77], table.cell(colspan: 1)[93],), width: lugar.width).height <= 0.45 * calc.min(page.width, page.height)
 
-  table(columns: colunas, stroke: none, inset: (x: 0.4em, y: 0.725em), align: (x, y) => if y < 2 { center } else if x == 0 { left } else { center },
-    table.header(repeat: true, table.hline(stroke: 0.5pt), table.cell(rowspan: 2)[Região], table.cell(colspan: 2)[Atendimentos], [2025], [2026],  table.hline(stroke: 0.5pt),),
-    table.cell(rowspan: 2)[Norte], table.cell(align: right)[32], [41], table.cell(align: right)[18], [22], [Sul], table.cell(align: right)[27], [30], [#strong[Total]], table.cell(align: right)[77], [93],
-    table.hline(y: 5, stroke: 0.5pt),
-    table.hline(y: 6, stroke: 0.5pt),
-    table.cell(colspan: 3, inset: 0pt, breakable: false)[],
+  table(columns: (..colunas, 0pt), stroke: none, inset: (x: 0.4em, y: 0.725em), align: (x, y) => if y < 2 { center } else if x == 0 { left } else { center },
+    table.header(repeat: true, table.hline(end: 3, stroke: 0.5pt), table.cell(rowspan: 2)[Região], table.cell(colspan: 2)[Atendimentos], table.cell(inset: 0pt)[], [2025], [2026], table.cell(inset: 0pt)[],  table.hline(end: 3, stroke: 0.5pt),),
+    table.cell(rowspan: 2)[Norte], table.cell(align: right)[32], [41], table.cell(inset: 0pt)[], table.cell(align: right)[18], [22], table.cell(inset: 0pt)[], [Sul], table.cell(align: right)[27], [30], table.cell(inset: 0pt)[], [#strong[Total]], table.cell(align: right)[77], [93], table.cell(inset: 0pt, rowspan: if junta { 2 } else { 1 }, breakable: not junta)[],
+    table.hline(y: 5, end: 3, stroke: 0.5pt),
+    table.hline(y: 6, end: 3, stroke: 0.5pt),
+    table.cell(colspan: 3, inset: 0pt, align: left)[#block(width: 0pt, above: 0pt, below: 0pt, embaixo)], ..if junta { () } else { (table.cell(inset: 0pt, stroke: none)[],) },
   )
-}
+})
 [
 #set align(left)
 #set par(first-line-indent: 0pt, justify: false)
 #block(above: 0pt, below: 1.15em, sticky: true)[#strong[Tabela 1]]
 #block(above: 0pt, below: 1.15em, sticky: true)[#emph[Atendimentos por região e ano]]
 #block(above: 0pt, below: 0pt, grade((auto, ..((1fr,) * 2))))
-#block(above: 1.15em + 0.3em, below: 0pt)[#set text(size: 12pt); #set par(leading: 1.15em, spacing: 1.15em); #emph[Nota\.] Registro do serviço \(2026\)]
 ]
 })
 

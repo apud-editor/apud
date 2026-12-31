@@ -3908,3 +3908,71 @@ describe("os exemplos da versão 64 (R27e-1): os trabalhos de antes dos atalhos 
     expect(semNenhum.ok && "atalhos" in semNenhum.trabalho.documento).toBe(false);
   });
 });
+
+describe("os exemplos da versão 65 (R27e-2): os trabalhos de antes de “Pela vírgula” e da figura em PDF abrem como estão, com o mesmo PDF, Word e Markdown", () => {
+  // Gravados pelo Apud da R27e-1 (main em ff08354, 31/12/2026): os três da 64, regravados, com unidades, uma reação e atalhos em uso.
+  // O .typ é o da R27e-2: a “Fonte” que ficava solta sai presa à tabela.
+  const pasta = join(import.meta.dirname, "exemplos");
+  const nomes = ["trabalho-de-teste-versao-65", "titulo-capitulos-apa-versao-65", "duas-colunas-versao-65"];
+  const abrir = (nome: string) => {
+    const texto = readFileSync(join(pasta, `${nome}.apud`), "utf8");
+    const r = lerArquivo(texto);
+    if (!r.ok) throw new Error(r.erro);
+    const t = r.trabalho;
+    const n = normaDoTrabalho(t.modelo, estilosEmbutidos(), t.ajustes[t.modelo.identificacao.nome] ?? {}, t.documento.dados.idioma);
+    return { texto, r, t, n, opcoes: { titulo: t.nome, csl: n.csl } };
+  };
+  const deAntes = (nome: string, extensao: string) => readFileSync(join(pasta, `${nome}.${extensao}`), "utf8");
+
+  for (const nome of nomes) {
+    it(`${nome}: as três saídas`, async () => {
+      const { r, t, n, opcoes } = abrir(nome);
+      expect(r.versaoDoArquivo).toBe(65);
+      expect(documentoParaTypstComLista(t.documento, n.modelo, opcoes)).toBe(deAntes(nome, "typ"));
+      expect(await gabaritoDo({ doc: t.documento, modelo: n.modelo, opcoes })).toBe(deAntes(nome, "word.xml"));
+      expect(documentoParaMarkdownComLista(t.documento, n.modelo, { csl: n.csl }).texto).toBe(deAntes(nome, "md"));
+    }, 60_000);
+
+    it(`${nome}: regravado abre igual, e nada muda na cópia do modelo nem no documento`, () => {
+      const { texto, r, t } = abrir(nome);
+      const regravado = escreverArquivo(t);
+      expect(JSON.parse(regravado).versao).toBe(VERSAO_DO_ARQUIVO);
+      expect(lerArquivo(regravado)).toEqual({ ...r, versaoDoArquivo: VERSAO_DO_ARQUIVO });
+      const depois = JSON.parse(regravado);
+      const antes = JSON.parse(texto);
+      expect(depois.modelo).toEqual(antes.modelo);
+      expect({ ...depois.documento, versao: 65 }).toEqual(antes.documento);
+    });
+  }
+
+  it("abrir não pergunta nada", () => {
+    for (const [nome, modelo] of [["trabalho-de-teste-versao-65", "abnt.txt"], ["titulo-capitulos-apa-versao-65", "apa.txt"]]) expect(oQueMudou(abrir(nome).t.modelo, carregarModelo(modelo))?.perguntar ?? [], nome).toEqual([]);
+  });
+
+  /** O arquivo da 65 com esta tabela e esta imagem, dito da versão que se quer. */
+  const com = (versao: number, mudar: { alinhamento?: string; imagem?: Record<string, unknown> }) => {
+    const j = JSON.parse(readFileSync(join(pasta, "trabalho-de-teste-versao-65.apud"), "utf8"));
+    j.versao = versao;
+    j.documento.versao = versao;
+    if (mudar.alinhamento) j.documento.blocos.push({ tipo: "tabela", linhas: [[[{ texto: "Erro" }]], [[{ texto: "0,5" }]]], cabecalho: 1, alinhamentos: [{ linha: 1, coluna: 0, alinhamento: mudar.alinhamento }], titulo: [], fonte: [] });
+    if (mudar.imagem) j.documento.imagens.push({ id: "pdf-de-teste", formato: "pdf", dados: "JVBERi0=", largura: 244, altura: 180, nome: "grafico.pdf", ...mudar.imagem });
+    return lerArquivo(JSON.stringify(j));
+  };
+
+  it("“Pela vírgula” e a página do PDF se guardam e voltam iguais", () => {
+    for (const mudar of [{ alinhamento: "pela vírgula" }, { imagem: { pagina: 3 } }, { imagem: {} }]) {
+      const r = com(66, mudar);
+      if (!r.ok) throw new Error(r.erro);
+      if (mudar.imagem) expect(r.trabalho.documento.imagens.at(-1)).toMatchObject({ formato: "pdf", ...mudar.imagem });
+      else expect(r.trabalho.documento.blocos.at(-1)).toMatchObject({ alinhamentos: [{ linha: 1, coluna: 0, alinhamento: "pela vírgula" }] });
+      expect(lerArquivo(escreverArquivo(r.trabalho))).toEqual(r);
+    }
+  });
+
+  it("ditos da 65, ou com uma página torta, o arquivo está estragado", () => {
+    expect(com(65, { alinhamento: "à direita" }).ok).toBe(true);
+    expect(com(65, { alinhamento: "pela vírgula" }).ok).toBe(false);
+    expect(com(65, { imagem: { pagina: 3 } }).ok).toBe(false);
+    for (const torta of [{ pagina: 1 }, { pagina: 0 }, { pagina: 2.5 }, { pagina: "2" }, { pagina: 2, formato: "png" }]) expect(com(66, { imagem: torta }).ok).toBe(false);
+  });
+});

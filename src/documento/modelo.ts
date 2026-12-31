@@ -220,6 +220,9 @@
 //  65. Parte R27e-1. Os atalhos das fórmulas (`atalhos`, no documento): o nome,
 //      o que ele escreve e quantas caixas tem. Sem conversão. Detalhes em
 //      src/arquivos/formato.ts.
+//  66. Parte R27e-2. O alinhamento "pela vírgula" de uma célula da tabela, e a
+//      página de uma imagem em PDF (`pagina`). Sem conversão. Detalhes em
+//      src/arquivos/formato.ts.
 
 import type { Atalho } from "../equacoes/atalhos";
 import type { FormulaEscrita } from "../equacoes/ler";
@@ -229,7 +232,7 @@ import type { Citacao, Data, Referencia } from "./referencias";
 export * from "./referencias";
 
 /** Versão do formato. Sobe quando o formato mudar, para os arquivos antigos serem convertidos. */
-export const VERSAO_DO_FORMATO = 65;
+export const VERSAO_DO_FORMATO = 66;
 
 /** A versão mais antiga do documento que este Apud lê (a primeira da versão 2). */
 export const PRIMEIRA_VERSAO_DO_FORMATO = 5;
@@ -709,8 +712,8 @@ export type Figura = FiguraComum | FiguraComPartes;
 /** Os códigos das imagens de uma figura, na ordem (a mesma imagem em duas partes aparece duas vezes). */
 export const imagensDaFigura = (b: Figura): string[] => (b.partes ? b.partes.map((p) => p.imagem) : [b.imagem]);
 
-/** Alinhamento de uma célula escolhido na própria tabela (3f), com os nomes do modelo. */
-export const ALINHAMENTOS_DA_CELULA = ["à esquerda", "centralizado", "à direita"] as const;
+/** Alinhamento de uma célula escolhido na própria tabela (3f), com os nomes do modelo. "Pela vírgula" (R27e-2, versão 66): numero-na-celula.ts. */
+export const ALINHAMENTOS_DA_CELULA = ["à esquerda", "centralizado", "à direita", "pela vírgula"] as const;
 export type AlinhamentoDaCelula = (typeof ALINHAMENTOS_DA_CELULA)[number];
 
 /**
@@ -1002,7 +1005,7 @@ export const ehParteDepoisDoTexto = (b: Bloco): b is ParteDepoisDoTexto => b.tip
 // ---------------------------------------------------------------------------
 // Imagens das figuras (decisão de 21/11/2026: dentro do .apud, um arquivo só)
 
-/** "pdf" só para a ficha catalográfica que a biblioteca manda (etapa 3h); as figuras não aceitam. */
+/** "pdf": a folha pronta e a ficha catalográfica (etapa 3h) e, desde a R27e-2, a figura e as partes dela. A logo não o aceita. */
 export const FORMATOS_DE_IMAGEM = ["png", "jpeg", "gif", "webp", "svg", "pdf"] as const;
 export type FormatoDeImagem = (typeof FORMATOS_DE_IMAGEM)[number];
 
@@ -1012,9 +1015,11 @@ export interface Imagem {
   formato: FormatoDeImagem;
   /** O arquivo da imagem, em base64 (texto), para caber no .apud. */
   dados: string;
-  /** Tamanho em pixels, quando conhecido. */
+  /** Tamanho em pixels, quando conhecido. Num PDF, o da página, em pontos (72 por polegada). */
   largura?: number;
   altura?: number;
+  /** A página de um PDF que a figura mostra (R27e-2): só quando não é a primeira. */
+  pagina?: number;
   /** Nome do arquivo de onde veio, só para mostrar. */
   nome?: string;
 }

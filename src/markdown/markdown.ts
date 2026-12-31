@@ -461,7 +461,9 @@ export function documentoParaMarkdown(original: Documento, modeloDoTrabalho: Mod
     const imagemCom = (id: string, alternativo: Peca[], letra = "") => {
       const caminho = n && id ? caminhoDaImagem(id, { ...n, numeroEscrito: n.numeroEscrito + letra }) : undefined;
       const alt = escrever(alternativo.flatMap((p) => (p.formula !== undefined ? [pecaDeTexto(p.formula)] : p.bruto ? [] : [{ ...p, marcas: undefined }])), { quebra: " ", comecoDeLinha: false }).replace(/[[\]]/g, "");
-      return caminho ? `![${alt}](${caminhoDoLink(caminho)})` : "";
+      // Um PDF leva o arquivo inteiro, e o Pandoc sabe qual página é (R27e-2). No texto pronto, o Markdown não tem como dizer.
+      const pagina = comoPandoc ? imagensPorId.get(id)?.pagina : undefined;
+      return caminho ? `![${alt}](${caminhoDoLink(caminho)})${pagina ? `{page=${pagina}}` : ""}` : "";
     };
     const imagem = b.partes
       ? b.partes.flatMap((p, i) => {

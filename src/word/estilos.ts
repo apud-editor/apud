@@ -18,6 +18,7 @@ import type { NivelDeTitulo, TamanhoDoEspaco } from "../documento/modelo";
 import { idiomaDoApud } from "../modelos/idiomas";
 import { estiloDoAlgoritmo } from "./algoritmo";
 import { estilosDoCodigo } from "./codigo";
+import { ESTILO_DO_NUMERO, NOME_DO_NUMERO } from "./estilo-do-numero";
 import { alinhamento, entrelinha, faltaEmbaixoDaCitacao, meiosPontos, twips, twipsDeCm, twipsDePontos } from "./medidas";
 
 /** O nome do estilo dos títulos sem número que entram no sumário (o campo Sumário os procura por ele; 6b-1c). */
@@ -215,7 +216,7 @@ function estilosDoIndice(forma: FormaResolvida): IParagraphStyleOptions[] {
 }
 
 /** Os estilos do trabalho, com a forma resolvida do modelo e o idioma dele; os do glossário e do índice, só quando o trabalho os tem (a forma do índice só é lida então). */
-export function estilosDoWord(forma: FormaResolvida, idioma: string | undefined, partes: { glossario?: boolean; indice?: boolean; enunciados?: readonly IParagraphStyleOptions[]; codigo?: boolean; algoritmo?: boolean } = {}): IStylesOptions {
+export function estilosDoWord(forma: FormaResolvida, idioma: string | undefined, partes: { glossario?: boolean; indice?: boolean; enunciados?: readonly IParagraphStyleOptions[]; codigo?: boolean; algoritmo?: boolean; numeros?: boolean } = {}): IStylesOptions {
   const texto = forma.texto;
   const runDoTexto = { font: nomeNoWord(texto.fonte), size: meiosPontos(texto.tamanho), language: { value: idiomaNoWord(idioma) } };
   const t = forma.titulos;
@@ -339,6 +340,8 @@ export function estilosDoWord(forma: FormaResolvida, idioma: string | undefined,
       ...(codigo ? [codigo.paragrafo] : []),
       // O algoritmo (R27d-2; algoritmo.ts).
       ...(partes.algoritmo ? [estiloDoAlgoritmo()] : []),
+      // Os números "Pela vírgula" (R27e-2; numeros-da-tabela.ts): o texto da tabela, com outro nome.
+      ...(partes.numeros ? [{ id: ESTILO_DO_NUMERO, name: NOME_DO_NUMERO, basedOn: ESTILOS.textoDaTabela, next: ESTILO_DO_NUMERO }] : []),
       // O glossário (6b-2b): os termos como o texto, sem o recuo da primeira linha (o PDF: `glossarioParaTypst`).
       ...(partes.glossario ? [{ id: ESTILOS.glossario, name: "Glossário", basedOn: "Normal", next: ESTILOS.glossario, paragraph: { indent: { firstLine: 0 } } }] : []),
       ...(partes.indice ? estilosDoIndice(forma) : []),

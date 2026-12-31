@@ -9,7 +9,7 @@ import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { escreverArquivo } from "../src/arquivos/formato";
 import { documentoParaTypstComLista } from "../src/conversor/com-lista";
-import type { Bloco, Documento } from "../src/documento/modelo";
+import type { Bloco, Documento, Tabela } from "../src/documento/modelo";
 import { documentoParaMarkdownComLista } from "../src/markdown/com-lista";
 import type { NormaDoTrabalho } from "../src/modelos/norma";
 import { documentoParaWordComLista } from "../src/word/com-lista";
@@ -18,7 +18,9 @@ import { h, normaDaProvaDeCodigo, p, PASTA_DA_PROVA, t, trabalhoDeCodigo } from 
 import { carregarModelo } from "./prova-lib";
 import { eq } from "./prova-de-teoremas";
 
-const tabela = (id: string, titulo: string, linhas: string[][]): Bloco => ({ tipo: "tabela", id, cabecalho: 1, titulo: t(titulo), fonte: [], fontePropria: true, linhas: linhas.map((l) => l.map(t)) });
+const tabela = (id: string, titulo: string, linhas: string[][]): Tabela => ({ tipo: "tabela", id, cabecalho: 1, titulo: t(titulo), fonte: [], fontePropria: true, linhas: linhas.map((l) => l.map(t)) });
+/** Todas as colunas "Pela vírgula" (R27e-2): numa coluna de `\num`, a vírgula está dentro da fórmula. */
+const naVirgula = (tabela: Tabela): Tabela => ({ ...tabela, alinhamentos: tabela.linhas.slice(1).flatMap((l, i) => l.map((_, coluna) => ({ linha: i + 1, coluna, alinhamento: "pela vírgula" as const }))) });
 
 const DO_LATEX: Bloco[] = [
   p("Ajustamos a decomposição de $\\ce{H2O2}$ a $\\qty{25}{\\celsius}$ a uma lei de primeira ordem, com $k=\\qty{0,0300}{\\per\\minute}$, e estimamos $E_a=\\qty{54,8}{\\kilo\\joule\\per\\mol}$. O método de Euler, com passo de $\\qty{0,1}{\\minute}$, reproduz a solução exata com erro de $\\num{5,4e-4}$. Os dados são fictícios."),
@@ -35,14 +37,14 @@ const DO_LATEX: Bloco[] = [
   eq("E_a=\\frac{R\\ln(k_2/k_1)}{\\frac{1}{T_1}-\\frac{1}{T_2}}=\\qty{54,8}{\\kilo\\joule\\per\\mol}.", "eq-arrhenius"),
   h(1, "Os dados"),
   p("A @{dados} traz as medidas, em que $c^\\circ=\\qty{1}{\\mol\\per\\litre}$."),
-  tabela("dados", "Concentração de $\\ce{H2O2}$ a $\\qty{25}{\\celsius}$ e volume de $\\ce{O2}$ por mililitro de solução", [
+  naVirgula(tabela("dados", "Concentração de $\\ce{H2O2}$ a $\\qty{25}{\\celsius}$ e volume de $\\ce{O2}$ por mililitro de solução", [
     ["$t$ (min)", "$[\\ce{H2O2}]$ ($\\unit{\\mol\\per\\litre}$)", "$\\ln([\\ce{H2O2}]/c^\\circ)$", "$V_{\\ce{O2}}$ ($\\unit{\\micro\\litre}$)"],
     ["0", "$\\num{1,000(5)}$", "$\\num{0,0000}$", "$\\num{0,0}$"],
     ["10", "$\\num{0,741(5)}$", "$\\num{-0,2998}$", "$\\num{3.168,2}$"],
     ["20", "$\\num{0,549(4)}$", "$\\num{-0,5997}$", "$\\num{5.516,9}$"],
     ["30", "$\\num{0,407(4)}$", "$\\num{-0,8989}$", "$\\num{7.253,9}$"],
     ["40", "$\\num{0,301(3)}$", "$\\num{-1,2006}$", "$\\num{8.550,5}$"],
-  ]),
+  ])),
   h(1, "Conclusão"),
   p("Reduzir $h$ de $\\qty{1}{\\minute}$ para $\\qty{0,1}{\\minute}$ divide o erro por cerca de 10, como esperado na equação @{eq-lei#}."),
 ];

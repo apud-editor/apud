@@ -10,7 +10,8 @@ import { describe, expect, it } from "vitest";
 import type { Tabela, Trecho } from "../documento/modelo";
 import { blocosDoEditor, editorDosBlocos } from "../documento/tiptap";
 import { ControleDaBarra, extensoesDoApud } from "./extensoes";
-import { alinhamentoDasCelulas, alinharAsCelulas, bordaInferiorDasLinhas, celulasDaParte, porBordaInferior, selecaoNaTabela } from "./selecao-da-tabela";
+import { bordaInferiorDasLinhas, celulasDaParte, porBordaInferior, selecaoNaTabela } from "./selecao-da-tabela";
+import { alinhamentoDasCelulas, alinharAsCelulas, celulasDaVirgula } from "./tabela";
 
 const esquema = getSchema(extensoesDoApud(new ControleDaBarra()));
 const t = (texto: string): Trecho[] => [{ texto }];
@@ -111,6 +112,21 @@ describe("as células de cada parte", () => {
     expect(daTabela(s).alinhamentos ?? []).toEqual([]);
     // Um alinhamento que não existe não faz nada.
     expect(alinharAsCelulas(s, coluna, "torto" as never)).toBeNull();
+  });
+
+  it("“Pela vírgula” na coluna inteira deixa o cabeçalho como estava, e a coluna conta como toda alinhada (R27e-2)", () => {
+    let s = criar();
+    const grade = selecaoNaTabela(cursorEm(s, 4))!.posDaGrade;
+    const inteira = celulasDaParte(s, grade, { colunas: [2], linhas: null });
+    const cabecalho = celulasDaParte(s, grade, { colunas: [2], linhas: [0, 1] });
+    s = s.apply(alinharAsCelulas(s, cabecalho, "à direita")!);
+    s = s.apply(alinharAsCelulas(s, inteira, "pela vírgula")!);
+    expect(alinhamentoDasCelulas(s, cabecalho)).toBe("à direita");
+    expect((daTabela(s).alinhamentos ?? []).filter((a) => a.alinhamento === "pela vírgula").map((a) => a.linha)).toEqual([2, 3, 4]);
+    expect(alinhamentoDasCelulas(s, inteira)).toBe("pela vírgula");
+    // Só o cabeçalho: não há o que alinhar.
+    expect(celulasDaVirgula(s, cabecalho)).toEqual([]);
+    expect(alinharAsCelulas(s, cabecalho, "pela vírgula")).toBeNull();
   });
 
   it("a borda inferior liga e desliga nas linhas escolhidas", () => {

@@ -389,7 +389,12 @@ describe("imagens", () => {
 
   it("o código é o mesmo do que o script de prova usa (SHA-256, 16 dígitos), e o base64 aguenta arquivo grande", async () => {
     const bytes = new TextEncoder().encode("abc");
-    expect(await codigoDaImagem(bytes)).toBe(createHash("sha256").update("abc").digest("hex").slice(0, 16));
+    const comum = createHash("sha256").update("abc").digest("hex").slice(0, 16);
+    expect(await codigoDaImagem(bytes)).toBe(comum);
+    // A página de um PDF entra na conta (R27e-2), e a primeira, não: o código dela é o de sempre.
+    expect(await codigoDaImagem(bytes, 1)).toBe(comum);
+    expect(await codigoDaImagem(bytes, 2)).not.toBe(comum);
+    expect(await codigoDaImagem(bytes, 2)).not.toBe(await codigoDaImagem(bytes, 3));
     const grande = new Uint8Array(300_000).map((_, i) => i % 251);
     expect(paraBase64(grande)).toBe(Buffer.from(grande).toString("base64"));
     expect(enderecoDaImagem({ id: "x", formato: "svg", dados: "AAAA" })).toBe("data:image/svg+xml;base64,AAAA");

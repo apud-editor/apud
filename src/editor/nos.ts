@@ -33,7 +33,8 @@ import { atributoDasObras, citacoesDaNota, notaColada, obrasQueVaoJunto, textosD
 import { atributoNaCopia, codigoNaCopia, idNaCopia, simNaoNaCopia } from "./copia-do-apud";
 import type { CitacoesNoTexto } from "./citacoes";
 import type { ReferenciasCruzadasNoTexto } from "./partes";
-import { ImagensNoEditor, enderecoDaImagem } from "./imagens";
+import { imagemNaTela, NAO_SE_DESENHA } from "./figura-na-tela";
+import { ImagensNoEditor } from "./imagens";
 import { ControleDaNota, avisoDaNota, notaSelecionada, textoDaNota } from "./notas";
 import { parteDaFigura, passaPorCima } from "./parte-da-figura-na-tela";
 import { desenharLarguras, divisaDasColunas } from "./divisa";
@@ -246,6 +247,7 @@ const figura = (controles: ControlesDosNos) =>
 
         // A imagem é refeita só quando muda (o código ou a largura), para digitar no título não custar nada.
         let desenhada = "";
+        let soltarImagem = () => {};
         const desenhar = () => {
           // O selo "Exceção" (etapa 3d), como nos outros blocos.
           if (atual.attrs.excecoes) dom.setAttribute("data-excecao", "");
@@ -258,6 +260,7 @@ const figura = (controles: ControlesDosNos) =>
           if (quantas) {
             dom.style.setProperty("--por-linha", String(Math.min(arrumacaoDoNo(atual.attrs), quantas)));
             dom.style.setProperty("--da-largura", String((largura || 100) / 100));
+            soltarImagem();
             quadro.replaceChildren();
             desenhada = "";
             return;
@@ -266,12 +269,15 @@ const figura = (controles: ControlesDosNos) =>
           const chave = `${id}|${largura}|${imagem ? "sim" : "nao"}`;
           if (chave === desenhada) return;
           desenhada = chave;
+          soltarImagem();
           quadro.replaceChildren();
           if (imagem) {
             quadro.className = "figura-imagem";
-            const el = document.createElement("img");
-            el.src = enderecoDaImagem(imagem);
-            el.alt = imagem.nome ?? "Imagem da figura";
+            const { el, soltar } = imagemNaTela(imagem, () => {
+              quadro.className = "figura-imagem sem-imagem";
+              quadro.textContent = `${NAO_SE_DESENHA} Use “Trocar imagem”, na barra acima do texto, para escolher outro arquivo.`;
+            });
+            soltarImagem = soltar;
             if (largura) el.style.width = `${largura}%`;
             quadro.append(el);
           } else {
@@ -301,7 +307,10 @@ const figura = (controles: ControlesDosNos) =>
           // A imagem é nossa: o editor não precisa ler o que mexemos nela nem os cliques nela.
           ignoreMutation: (m) => !partes.contains(m.target),
           stopEvent: (ev) => !passaPorCima(ev) && quadro.contains(ev.target as globalThis.Node),
-          destroy: () => controles.imagens.removeEventListener("mudou", aoMudarImagens),
+          destroy: () => {
+            soltarImagem();
+            controles.imagens.removeEventListener("mudou", aoMudarImagens);
+          },
         };
       };
     },

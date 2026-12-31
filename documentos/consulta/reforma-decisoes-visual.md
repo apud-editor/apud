@@ -124,6 +124,7 @@ Feita em 14 e 15/12/2026, em sete partes de desenho (R4a; R4b-1 a R4b-6), no Pro
 | Usar no texto | `long-arrow-left-down` |
 | Anotar lendo | `open-new-window` |
 | Recolher o pop-up | `minus` |
+| Alinhar pela vírgula (as células da tabela) | desenhado (abaixo) |
 
 **Os quatro da Lucide** (https://lucide.dev; pacote `lucide-static`, versão 1.92.0 na conferência; licença **ISC**, sem condições; mesmo traço de 1,5), só na barra da tabela (a Iconoir não tem os de linha e de coluna):
 
@@ -148,6 +149,7 @@ Feita em 14 e 15/12/2026, em sete partes de desenho (R4a; R4b-1 a R4b-6), no Pro
 - **Nota de rodapé** (R14g, 22/12/2026, escolha do Francisco entre três: o `notes` e o `page-flip` da Iconoir eram duas folhas parecidas): o pé da página, com o "1". `M4 3.5H20M4 8H20M4 12.5H11`, `M4.2 17.3L6.5 15.7V21.7` e `M10.5 18.7H20`.
 - **Quebra de página** (R14g, a mesma escolha): a folha partida. `M6 2.5V7A1.5 1.5 0 0 0 7.5 8.5H16.5A1.5 1.5 0 0 0 18 7V2.5`, `M2.5 12H5M8.3 12H10.8M13.2 12H15.7M19 12H21.5` e `M6 21.5V17A1.5 1.5 0 0 1 7.5 15.5H16.5A1.5 1.5 0 0 1 18 17V21.5`.
 - **Página deitada** (R26a, a maquete do Francisco): a `empty-page` da Iconoir virada, com o canto dobrado no alto, à direita. `M21.4 20H2.6C2.26863 20 2 19.7314 2 19.4V4.6C2 4.26863 2.26863 4 2.6 4H18.2515C18.4106 4 18.5632 4.06321 18.6757 4.17574L21.8243 7.32426C21.9368 7.43679 22 7.5894 22 7.74853V19.4C22 19.7314 21.7314 20 21.4 20Z` e `M18 4V7.4C18 7.73137 18.2686 8 18.6 8H22`.
+- **Alinhar pela vírgula** (R27e-2, do Claude, com o traço da Iconoir): três números, cada um com a vírgula embaixo da de cima. `M7 6H11M3 12H11M9 18H11`, `M17 6H21M17 12H19M17 18H21` e três pontos em x 14, y 6, 12 e 18, com traço de 2,2.
 - **Separar células**: o mesmo retângulo; `M12 4.5v15M10 12H5M7.5 9.5 5 12l2.5 2.5M14 12h5M16.5 9.5 19 12l-2.5 2.5`.
 
 Recusados: três famílias desenhadas do zero pelo Claude (ícones com o ponto da abelha, com o ângulo do favo e o hexágono, e em dois tons); as bibliotecas Phosphor ("muito quadrado e pesado"), Solar ("cara de app de banco"; licença CC BY 4.0, que pede crédito) e Feather (só 287 ícones; faltam citação longa, nota de rodapé, entrelinha e biblioteca); os ícones desenhados pela Lucide e pela Iconoir para juntar e separar células (o Francisco achou feios ou pequenos); uma figura nova para "Opções do bloco" (seis alternativas vistas; ficou a `layout-right`).

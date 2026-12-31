@@ -213,6 +213,7 @@ import { imagemNoWord } from "./imagens";
 import { tituloEmTrechos, type ItemDaLista } from "./listas";
 import { destaquesDoTrabalho, temLetraDeCodigo } from "../codigo/destaque";
 import { numeracaoDoAlgoritmo } from "./algoritmo";
+import { temPelaVirgula } from "./numeros-da-tabela";
 import { numeracaoDoCodigo } from "./codigo";
 import { marcadorDaLinha } from "./marcadores-do-codigo";
 import { algoritmoNoWord, codigoNoWord, espacador, figuraNoWord, sequenciaDoRotulo, tabelaNoWord, type CapituloDaIlustracao, type ContextoDasIlustracoes, type PecaDaIlustracao } from "./ilustracoes";
@@ -1129,6 +1130,7 @@ function montar(
       enunciados: estilosDosEnunciados(enunciados.numeros),
       codigo: temLetraDeCodigo(original),
       algoritmo: original.blocos.some((b) => b.tipo === "algoritmo"),
+      numeros: temPelaVirgula(original.blocos),
     });
     // R23: com a hifenização, só o texto justificado se parte.
     if (forma.texto.hifenizacao) {

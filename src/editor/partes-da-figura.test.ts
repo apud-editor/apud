@@ -161,6 +161,41 @@ describe("soltar arquivos de imagem", () => {
   });
 });
 
+describe("colar arquivos de imagem (R27e-2)", () => {
+  const colar = (w: T, dados: { files?: File[]; html?: string; texto?: string }) => {
+    const ev = Object.assign(new Event("paste", { bubbles: true, cancelable: true }), { clipboardData: { files: dados.files ?? [], types: [], getData: (t: string) => (t === "text/html" ? (dados.html ?? "") : t === "text/plain" ? (dados.texto ?? "") : "") } });
+    w.editor.view.dom.dispatchEvent(ev);
+  };
+  const grafico = new File(["%PDF-"], "grafico.pdf", { type: "application/pdf" });
+  const recebendo = (w: T) => {
+    const recebidos: unknown[] = [];
+    w.controle.aoSoltarImagens = (arquivos, lugar) => void recebidos.push([arquivos.map((a) => a.name), lugar]);
+    return recebidos;
+  };
+
+  it("no texto, vira uma figura nova no cursor; com o cursor numa figura, ou com uma parte selecionada, entra nela", () => {
+    const w = trabalho([texto("Antes."), comPartes(TRES)]);
+    const recebidos = recebendo(w);
+    w.editor.commands.setTextSelection(3);
+    colar(w, { files: [grafico] });
+    w.selecionar(1);
+    colar(w, { files: [grafico] });
+    expect(recebidos).toEqual([
+      [["grafico.pdf"], { ponto: 3 }],
+      [["grafico.pdf"], { figura: w.posDaFigura() }],
+    ]);
+  });
+
+  it("o que traz texto junto (o Word e o Excel põem também uma foto) cola o texto", () => {
+    const w = trabalho([texto("Antes.")]);
+    const recebidos = recebendo(w);
+    w.editor.commands.setTextSelection(1);
+    colar(w, { files: [grafico], texto: "Oi. " });
+    expect(recebidos).toEqual([]);
+    expect(w.editor.state.doc.textContent).toBe("Oi. Antes.");
+  });
+});
+
 describe("trocar, apagar e arrumar", () => {
   it("trocar a imagem de uma parte deixa a legenda, a letra e o código, e a parte continua selecionada", () => {
     const w = trabalho([comPartes(TRES)]);

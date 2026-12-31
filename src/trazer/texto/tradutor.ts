@@ -114,7 +114,7 @@ export interface OpcoesDoTradutor {
 }
 
 const prepararComoVeio = (i: ImagemDeFora) =>
-  imagemDosBytes(i.bytes, i.formato, i.nome ?? "imagem", i.largura && i.altura ? { largura: i.largura, altura: i.altura } : undefined);
+  imagemDosBytes(i.bytes, i.formato, i.nome ?? "imagem", i.largura && i.altura ? { largura: i.largura, altura: i.altura } : undefined, i.pagina);
 
 /** Quantas coisas a conferência tem para mostrar além dos números (o colar só avisa quando há). */
 export const quantosAvisos = (c: Conferencia) => c.simples.reduce((n, l) => n + l.ocorrencias.length, 0) + c.naoVeio.reduce((n, l) => n + l.ocorrencias.length, 0);
@@ -548,11 +548,13 @@ class Traducao {
       }),
     );
     const cabecalho = Math.min(linhas.length, Math.max(0, b.cabecalho ?? (linhas.length > 1 ? 1 : 0)));
+    const alinhamentos = grade.celulas.flatMap((linha, l) => linha.flatMap((celula, coluna) => (celula?.pelaVirgula && l >= cabecalho ? [{ linha: l, coluna, alinhamento: "pela vírgula" as const }] : [])));
     this.blocos.push({
       tipo: "tabela",
       linhas,
       cabecalho,
       ...(grade.juncoes.length ? { juncoes: grade.juncoes } : {}),
+      ...(alinhamentos.length ? { alinhamentos } : {}),
       titulo: b.titulo ? this.trechos(b.titulo) : [],
       fonte: b.fonte ? this.trechos(b.fonte) : [],
     });

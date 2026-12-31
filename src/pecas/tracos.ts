@@ -69,6 +69,8 @@ export const TRACOS: Record<string, readonly Traco[]> = {
   "iconoir:align-left": [{ t: "path", d: "M3 10L17 10" },{ t: "path", d: "M3 6H21" },{ t: "path", d: "M3 18L17 18" },{ t: "path", d: "M3 14H21" }],
   "iconoir:align-center": [{ t: "path", d: "M3 6H21" },{ t: "path", d: "M3 14H21" },{ t: "path", d: "M6 10L18 10" },{ t: "path", d: "M6 18L18 18" }],
   "iconoir:align-right": [{ t: "path", d: "M7 10L21 10" },{ t: "path", d: "M3 6H21" },{ t: "path", d: "M7 18L21 18" },{ t: "path", d: "M3 14H21" }],
+  // R27e-2: três números, com o ponto da vírgula um embaixo do outro.
+  "desenhado:alinhar-pela-virgula": [{ t: "path", d: "M7 6H11M3 12H11M9 18H11" },{ t: "path", d: "M17 6H21M17 12H19M17 18H21" },{ t: "path", d: "M14 6.01L14.01 5.99889M14 12.01L14.01 11.9989M14 18.01L14.01 17.9989", strokeWidth: "2.2" }],
   "iconoir:line-space": [{ t: "path", d: "M11 6H21" },{ t: "path", d: "M11 12H21" },{ t: "path", d: "M11 18H21" },{ t: "path", d: "M5 19V5M5 19L3 16.5M5 19L7 16.5M5 5L3 7M5 5L7 7" }],
   "iconoir:undo": [{ t: "path", d: "M4.5 8C8.5 8 11 8 15 8C15 8 15 8 15 8C15 8 20 8 20 12.7059C20 18 15 18 15 18C11.5714 18 9.71429 18 6.28571 18" },{ t: "path", d: "M7.5 11.5C6.13317 10.1332 5.36683 9.36683 4 8C5.36683 6.63317 6.13317 5.86683 7.5 4.5" }],
   "iconoir:redo": [{ t: "path", d: "M19.5 8C15.5 8 13 8 9 8C9 8 9 8 9 8C9 8 4 8 4 12.7059C4 18 9 18 9 18C12.4286 18 14.2857 18 17.7143 18" },{ t: "path", d: "M16.5 11.5C17.8668 10.1332 18.6332 9.36683 20 8C18.6332 6.63317 17.8668 5.86683 16.5 4.5" }],

@@ -12,7 +12,6 @@
 import type { Node as NoPM } from "@tiptap/pm/model";
 import type { EditorState, Transaction } from "@tiptap/pm/state";
 import { CellSelection, TableMap, cellAround } from "@tiptap/pm/tables";
-import { ALINHAMENTOS_DA_CELULA, type AlinhamentoDaCelula } from "../documento/modelo";
 import { linhasDeCabecalho } from "./tabela";
 
 export type TipoDaSelecao = "cursor" | "colunas" | "linhas" | "celulas" | "tabela";
@@ -120,25 +119,6 @@ export function celulasDaParte(state: EditorState, posDaGrade: number, parte: Pa
   const vistas = new Set<number>();
   for (const l of linhas) for (const c of colunas) if (l < mapa.height && c < mapa.width) vistas.add(posDaGrade + 1 + mapa.map[l * mapa.width + c]);
   return [...vistas].sort((a, b) => a - b);
-}
-
-/** O alinhamento das células: o valor, se é o mesmo em todas (null = o do modelo), ou "misto". */
-export function alinhamentoDasCelulas(state: EditorState, celulas: readonly number[]): AlinhamentoDaCelula | null | "misto" {
-  const valores = new Set(celulas.map((p) => ((state.doc.nodeAt(p)?.attrs.alinhamento as string | null) || null) as AlinhamentoDaCelula | null));
-  if (!valores.size) return null;
-  return valores.size === 1 ? [...valores][0] : "misto";
-}
-
-/** Alinha as células (null volta ao modelo), numa transação só: um Ctrl+Z desfaz. */
-export function alinharAsCelulas(state: EditorState, celulas: readonly number[], alinhamento: AlinhamentoDaCelula | null): Transaction | null {
-  if (alinhamento !== null && !(ALINHAMENTOS_DA_CELULA as readonly string[]).includes(alinhamento)) return null;
-  if (!celulas.length) return null;
-  const tr = state.tr;
-  for (const p of celulas) {
-    const no = state.doc.nodeAt(p);
-    if (no) tr.setNodeMarkup(p, undefined, { ...no.attrs, alinhamento });
-  }
-  return tr;
 }
 
 /** Se todas as linhas têm a borda inferior (o "fio embaixo" da etapa 3f). */

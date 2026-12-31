@@ -40,6 +40,11 @@ describe("o motor recusa um PDF com senha (R14a)", () => {
     expect(mensagemDoPdfComSenha(doMotor, doc)).toBe("O PDF usado em “Capa” pede senha para abrir. Troque-o por uma cópia sem senha.");
   });
 
+  it("o PDF de uma versão nova demais, que nem desenhado entrou, também se diz em português", () => {
+    const novo = "/trabalho.typ:9:3: error: the version of the PDF is too high, hints: the current export target is PDF 1.7, while the PDF has version PDF 2.0";
+    expect(mensagemDoErroDeExportar("pdf", new Error(novo))).toBe("Não consegui exportar o PDF: Um PDF usado neste trabalho é de uma versão nova demais (PDF 2.0). Salve-o de novo como PDF 1.7 e troque-o.");
+  });
+
   it("os outros erros ficam como estão", () => {
     expect(mensagemDoPdfComSenha("o disco está cheio")).toBeNull();
   });

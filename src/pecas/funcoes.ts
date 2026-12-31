@@ -35,6 +35,7 @@ export const FUNCOES = {
   "alinhar-esquerda": f("Alinhamento (justificado; à esquerda, ao centro, à direita)", "iconoir:align-left"),
   "alinhar-centro": f("Alinhamento (justificado; à esquerda, ao centro, à direita)", "iconoir:align-center"),
   "alinhar-direita": f("Alinhamento (justificado; à esquerda, ao centro, à direita)", "iconoir:align-right"),
+  "alinhar-pela-virgula": f("Alinhar pela vírgula (as células da tabela)", "desenhado:alinhar-pela-virgula"),
   entrelinha: f("Entrelinha", "iconoir:line-space"),
   desfazer: f("Desfazer e refazer", "iconoir:undo"),
   refazer: f("Desfazer e refazer", "iconoir:redo"),

@@ -97,7 +97,7 @@ import {
   type TrechoDeTexto,
   type ReferenciaDaObra,
 } from "../documento/modelo";
-import { caminhosDasImagens, ehPaginaInteira, imagensDoTrabalho, larguraDaFigura, pontoDaCitacaoLonga } from "./elementos";
+import { caminhosDasImagens, ehPaginaInteira, imagensDoTrabalho, larguraDaFigura, PNG_EM_BRANCO, pontoDaCitacaoLonga } from "./elementos";
 import {
   tituloEmOutroIdiomaNaFolha,
   type MembroNaFolha,
@@ -116,6 +116,7 @@ import {
   type ElementoDaAbertura,
 } from "../forma/abertura";
 import { alinhamentosPorCelula, chaveDaCelula, juncoesPorCelula, larguraDaTabela, mapaDaGrade, temGradeDaTabela } from "../documento/tabela";
+import { metadesDaCelula, numerosDaTabela, sinalDecimalDoIdioma, type Metade, type SinalDecimal } from "../documento/numero-na-celula";
 import { semEspaco } from "../modelos/valores";
 import { enderecoQueAbre } from "../documento/texto-limpo";
 import { enderecosNoTexto, pontosDeQuebra } from "./enderecos";
@@ -156,7 +157,8 @@ import { prepararEnunciados, ultimoTextoDaLista, ultimoTextoDoBloco, type PapelN
 import { formaDasEquacoes, numerarEquacoes, numeroNaEquacao, semRecuoDepoisDaEquacao, type FormaDasEquacoes, type NumeroDaEquacao } from "../modelos/equacoes";
 import { codigoInteiro, formulaVazia, lerFormula, semCifroes } from "../equacoes/ler";
 import { formulaEmTexto } from "../equacoes/texto";
-import { ajudaDaEquacao, ajudasDaFormula, celulaDaEquacao, codigoComoTexto, codigoNoTitulo, ajudaDaFormulaNaFrase, formulaNaFrase } from "../equacoes/typst";
+import { ajudaDaEquacao, ajudasDaFormula, celulaDaEquacao, codigoComoTexto, codigoNoTitulo, ajudaDaFormulaNaFrase, formulaAlta, formulaNaFrase } from "../equacoes/typst";
+import { escreverFormula, umaLinha } from "../equacoes/latex";
 import { arranjoDasPartes, proporcao, type ArranjoDasPartes } from "../forma/figura-com-partes";
 import { letraNaFigura } from "../modelos/partes-da-figura";
 import { letrasDasPartes, type LetraDaParte } from "../documento/partes";
@@ -364,6 +366,8 @@ interface Medidas {
   formaDasEquacoes: FormaDasEquacoes;
   /** Os parágrafos sem o recuo da primeira linha por virem logo depois de uma equação (R27a-2). */
   semRecuo: Set<Bloco>;
+  /** O sinal decimal do idioma do trabalho: por ele se alinha a célula "Pela vírgula" (R27e-2). */
+  sinalDecimal: SinalDecimal;
   /** O nome da marca de cada tabela, sem repetir (`marcasDasTabelas`). */
   marcasDasTabelas: Map<Bloco, string>;
   /**
@@ -604,6 +608,7 @@ export function documentoParaTypst(original: Documento, modeloDoTrabalho: Modelo
     enunciados: enunciados.papeis,
     linhasDosCodigos: new Map([...alvos.linhasApontadas].map(([b, quais], k) => [b, new Map([...quais].map((i) => [i, `apud-linha-${k + 1}-${i + 1}`]))])),
     etiquetasDosEnunciados: new Map([...alvos.enunciadosApontados].map(([alvo, k]) => [alvo, `apud-enunciado-${k}`])),
+    sinalDecimal: sinalDecimalDoIdioma(doc.dados.idioma),
     marcasDasTabelas: marcasDasTabelas(numeros),
     etiquetas,
     letras: letrasDasPartes(doTexto),
@@ -2636,7 +2641,7 @@ function citacaoLongaParaTypst(b: CitacaoLonga, m: Medidas, e: Escrita): string 
   ].join("\n");
 }
 
-const ALINHAMENTO_TYPST: Record<string, string> = { "à esquerda": "left", centralizado: "center", "à direita": "right" };
+const ALINHAMENTO_TYPST: Record<string, string> = { "à esquerda": "left", centralizado: "center", "à direita": "right", "pela vírgula": "center" };
 
 
 /**
@@ -2700,6 +2705,11 @@ function identificacao(
   return { acima: linhas, abaixo: daFonte, titulo: completo, numero: n };
 }
 
+/** A página do PDF que a figura mostra (R27e-2), quando não é a primeira. */
+const daPagina = (imagem: Imagem): string => (imagem.pagina ? `, page: ${imagem.pagina}` : "");
+/** A frase no lugar da imagem de uma figura: ela não está no arquivo ou, no PDF/A, o PDF dela não se desenhou. Vazia quando há imagem. */
+const semDesenho = (imagem: Imagem | undefined): string => (!imagem ? "Imagem não encontrada no arquivo" : imagem.dados === PNG_EM_BRANCO ? "Não foi possível desenhar este PDF" : "");
+
 /**
  * As imagens de uma figura com partes (R26b), numa grade: em cada linha, as imagens alinhadas pelo pé e, embaixo (ou em
  * cima, se o modelo pede), a letra e a legenda de cada uma, alinhadas pelo alto. As medidas vêm de forma/figura-com-partes.ts,
@@ -2711,9 +2721,10 @@ function partesParaTypst(b: FiguraComPartes, legendas: string[], arranjo: Arranj
   const imagens = b.partes.map((p, i) => {
     const achada = e.imagem(p.imagem);
     const alt = [letraNaFigura(partes, i), textoSimples(p.legenda ?? []).trim()].filter(Boolean).join(" ");
-    return achada
-      ? `image(${texto(achada.caminho)}, width: ${cm(arranjo.imagem)}, alt: ${texto(alt)})`
-      : `rect(width: ${cm(arranjo.imagem)}, height: ${cm(arranjo.imagem * proporcao(undefined))}, stroke: 0.5pt + gray, align(center + horizon, text(size: ${il.tamanhoDoRodape})[Imagem não encontrada no arquivo]))`;
+    const falta = semDesenho(achada?.imagem);
+    return achada && !falta
+      ? `image(${texto(achada.caminho)}${daPagina(achada.imagem)}, width: ${cm(arranjo.imagem)}, alt: ${texto(alt)})`
+      : `rect(width: ${cm(arranjo.imagem)}, height: ${cm(arranjo.imagem * proporcao(undefined))}, stroke: 0.5pt + gray, align(center + horizon, text(size: ${il.tamanhoDoRodape})[${falta}]))`;
   });
   const linhas: string[] = [];
   for (let i = 0; i < b.partes.length; i += arranjo.colunas) {
@@ -2744,9 +2755,10 @@ function figuraParaTypst(b: Figura, m: Medidas, e: Escrita): string {
   const achada = e.imagem(b.imagem);
   // A largura padrão é o tamanho natural da imagem, sem passar da largura de onde ela fica (a coluna, em duas; 6c).
   const largura = larguraDaFigura(b, achada?.imagem, m.forma);
-  const imagem = achada
-    ? `#image(${texto(achada.caminho)}, width: 100%)`
-    : `#rect(width: 100%, height: 4cm, stroke: 0.5pt + gray, align(center + horizon, text(size: ${il.tamanhoDoRodape})[Imagem não encontrada no arquivo]))`;
+  const falta = semDesenho(achada?.imagem);
+  const imagem = achada && !falta
+    ? `#image(${texto(achada.caminho)}${daPagina(achada.imagem)}, width: 100%)`
+    : `#rect(width: 100%, height: 4cm, stroke: 0.5pt + gray, align(center + horizon, text(size: ${il.tamanhoDoRodape})[${falta}]))`;
   return figuraMontada(acima, `#block(above: 0pt, below: 0pt)[${imagem}]`, abaixo, largura, il, imagem);
 }
 
@@ -2844,6 +2856,42 @@ function figuraMontada(acima: string[], imagem: string, abaixo: string[], largur
   ].join("\n");
 }
 
+/** Uma metade de um número "Pela vírgula": os trechos dela e, quando o corte cai numa fórmula, o pedaço da árvore. */
+function metadeParaTypst(metade: Metade, e: Escrita): string {
+  let saida = "";
+  let trechos: Trecho[] = [];
+  const escrever = () => {
+    if (trechos.length) saida += trechosParaTypst(trechos, e);
+    trechos = [];
+  };
+  for (const t of metade) {
+    if (!("pedaco" in t)) {
+      trechos.push(t);
+      continue;
+    }
+    escrever();
+    const pedaco = umaLinha(t.pedaco);
+    saida += `#${ajudaDaFormulaNaFrase(pedaco)}(${texto(escreverFormula(pedaco))}, $${formulaNaFrase(pedaco)}$)`;
+  }
+  escrever();
+  return saida;
+}
+
+/** Até quantas letras antes dela uma fórmula ainda deve estar na primeira linha da célula. */
+const LETRAS_DA_PRIMEIRA_LINHA = 40;
+/** As fórmulas altas da primeira linha das células de uma linha da tabela, já escritas: são elas que descem o texto vizinho. */
+function formulasAltasDoComeco(linha: Trecho[][], e: Escrita): string[] {
+  return linha.flatMap((c) => {
+    let letras = 0;
+    return c.flatMap((t) => {
+      if (letras > LETRAS_DA_PRIMEIRA_LINHA) return [];
+      letras += ehTexto(t) ? t.texto.length : 1;
+      const formula = ehFormula(t) ? lerFormula(t).formula : undefined;
+      return formula && formulaAlta(formula) ? [formulaParaTypst(t as TrechoDeFormula, e).slice(1)] : [];
+    });
+  });
+}
+
 /**
  * Tabela. ABNT (IBGE): a largura do conteúdo, no meio da página, com o título
  * e a fonte na largura da tabela. APA: a largura do texto. Nas duas: fios só
@@ -2863,14 +2911,47 @@ function tabelaParaTypst(b: Tabela, m: Medidas, escrita: Escrita): string {
   // textosDosBlocos): todas as células, também as cobertas por uma junção, como o editor as conta.
   // A grade e a medida da primeira coluna leem daqui, sem montar a citação de novo.
   const daCelula = new Map<Trecho[], string>();
-  const escreverAsCelulas = () => b.linhas.forEach((linha) => linha.forEach((c) => daCelula.set(c, trechosParaTypst(c, e))));
+  // "Pela vírgula" (R27e-2): o número de cada célula, partido na vírgula. As duas metades também se escrevem uma vez só.
+  const numeros = numerosDaTabela(b, m.sinalDecimal);
+  const metades = new Map<string, readonly [antes: string, depois: string]>();
+  const escreverAsCelulas = () =>
+    b.linhas.forEach((linha, l) =>
+      linha.forEach((c, k) => {
+        const n = numeros.get(chaveDaCelula(l, k));
+        // A célula com uma citação ou uma nota não se escreve duas vezes: o motor das citações as contaria em dobro.
+        const umaVez = !!n && c.some((t) => ehCitacao(t) || ehNota(t) || (ehTexto(t) && !!t.indice));
+        if (!umaVez) daCelula.set(c, trechosParaTypst(c, e));
+        if (!n) return;
+        const [antes, depois] = metadesDaCelula(c, n);
+        const partida = [metadeParaTypst(antes, e), metadeParaTypst(depois, e)] as const;
+        metades.set(chaveDaCelula(l, k), partida);
+        if (umaVez) daCelula.set(c, partida.join(""));
+      }),
+    );
   const { acima, abaixo, titulo } = identificacao(b, m, e, il, escreverAsCelulas);
-  const textoDaCelula = (c: Trecho[]) => daCelula.get(c)!;
   const colunas = b.linhas[0]?.length ?? 1;
-  const fio = il.fios ? "table.hline(stroke: 0.5pt)," : "";
-  const celula = (c: Trecho[]) => `[${textoDaCelula(c)}],`;
   const cabecalho = b.linhas.slice(0, b.cabecalho);
   const corpo = b.linhas.slice(b.cabecalho);
+  // A fonte e a nota não ficam sozinhas na página seguinte (R27e-2): elas vão na linha que fecha a tabela, presa à última linha.
+  const presa = corpo.length > 0 && abaixo.length > 0;
+  // Com a coluna a mais, os fios acabam na última coluna de verdade: sem isto, sobraria um ponto na ponta direita.
+  const ateAqui = presa ? `end: ${colunas}, ` : "";
+  const fio = il.fios ? `table.hline(${ateAqui}stroke: 0.5pt),` : "";
+  // A linha com uma fórmula alta (R27e-2): uma haste no começo de cada célula põe os textos na mesma altura.
+  const hastes = b.linhas.map((linha) => formulasAltasDoComeco(linha, e));
+  /** O conteúdo da célula (l, k), entre colchetes; `marcas` vai na frente. */
+  const conteudoDaCelula = (l: number, k: number, marcas = "") => {
+    const c = b.linhas[l][k];
+    const inteira = daCelula.get(c)!;
+    const haste = hastes[l].length && c.length ? `#haste-${l};` : "";
+    return metades.has(chaveDaCelula(l, k)) ? `[#numero-${k}("${l}", [${marcas}], ${haste ? `haste-${l}` : "none"}, [${haste}${inteira}])]` : `[${marcas}${haste}${inteira}]`;
+  };
+  /**
+   * A coluna a mais, sem largura, que prende a última linha à fonte: uma célula vazia no fim de cada linha e, na última, uma que
+   * ocupa também a linha da fonte e não se parte. Ela não tem fio: num quadro, o da direita da tabela sai à parte.
+   */
+  const semFio = il.fios ? "" : ", stroke: none";
+  const fimDaLinha = (l: number) => (!presa ? "" : l === b.linhas.length - 1 ? ` table.cell(inset: 0pt${semFio}, rowspan: if junta { 2 } else { 1 }, breakable: not junta)[],` : ` table.cell(inset: 0pt${semFio})[],`);
   // Sem linhas no corpo não há o que continuar (e as marcas não teriam onde ficar).
   const continuidade = corpo.length > 0 ? il.continuidade : null;
   // O quadro feito como tabela (3l-1) tem a contagem dele (Quadro 3.2 e Tabela 3.2 podem existir juntos).
@@ -2887,21 +2968,21 @@ function tabelaParaTypst(b: Tabela, m: Medidas, escrita: Escrita): string {
   // As marcas vão na primeira célula da primeira e da última linha do corpo:
   // ficam na página em que a tabela começa e na página em que termina. Com
   // células juntadas, é a primeira célula que aparece na linha.
-  const celulas = (linhas: Trecho[][][], marcar: boolean) =>
-    daGrade
-      ? celulasDaGrade(linhas === cabecalho ? 0 : b.cabecalho, linhas.length, marcar)
-      : linhas
-          .flat()
-          .map((c, k, todas) => {
-            const marcas = !marcar ? "" : `${k === 0 ? `#metadata(none)<${inicio}>` : ""}${k === todas.length - linhas[linhas.length - 1].length ? `#metadata(none)<${fim}>` : ""}`;
-            return marcas ? `[${marcas}${textoDaCelula(c)}],` : celula(c);
-          })
-          .join(" ");
+  const celulas = (linhas: Trecho[][][], marcar: boolean) => {
+    const de = linhas === cabecalho ? 0 : (b.cabecalho ?? 0);
+    if (daGrade) return celulasDaGrade(de, linhas.length, marcar);
+    return linhas
+      .map((linha, i) => {
+        const marcas = !marcar ? "" : `${i === 0 ? `#metadata(none)<${inicio}>` : ""}${i === linhas.length - 1 ? `#metadata(none)<${fim}>` : ""}`;
+        return linha.map((_, k) => `${conteudoDaCelula(de + i, k, k ? "" : marcas)},`).join(" ") + fimDaLinha(de + i);
+      })
+      .join(" ");
+  };
   const celulasDaGrade = (de: number, quantas: number, marcar: boolean) => {
     const saida: string[] = [];
     for (let l = de; l < de + quantas; l++) {
       let primeiraDaLinha = true;
-      b.linhas[l].forEach((c, k) => {
+      b.linhas[l].forEach((_, k) => {
         if (!mapa[l][k].dona) return;
         const marcas = marcar && primeiraDaLinha ? `${l === de ? `#metadata(none)<${inicio}>` : ""}${l === de + quantas - 1 ? `#metadata(none)<${fim}>` : ""}` : "";
         primeiraDaLinha = false;
@@ -2910,11 +2991,13 @@ function tabelaParaTypst(b: Tabela, m: Medidas, escrita: Escrita): string {
         const opcoes = [
           ...(j && j.colunas > 1 ? [`colspan: ${j.colunas}`] : []),
           ...(j && j.linhas > 1 ? [`rowspan: ${j.linhas}`] : []),
-          ...(a ? [`align: ${ALINHAMENTO_TYPST[a] ?? "left"}`] : []),
+          // "Pela vírgula" no cabeçalho não muda nada: ele fica como estava.
+          ...(a && !(a === "pela vírgula" && l < b.cabecalho) ? [`align: ${ALINHAMENTO_TYPST[a] ?? "left"}`] : []),
         ];
-        const conteudo = `[${marcas}${textoDaCelula(c)}]`;
+        const conteudo = conteudoDaCelula(l, k, marcas);
         saida.push(opcoes.length ? `table.cell(${opcoes.join(", ")})${conteudo},` : `${conteudo},`);
       });
+      if (presa) saida.push(fimDaLinha(l).trim());
     }
     return saida.join(" ");
   };
@@ -2925,7 +3008,7 @@ function tabelaParaTypst(b: Tabela, m: Medidas, escrita: Escrita): string {
     il.fios
       ? (b.fios ?? [])
           .filter((f) => f >= de && f < ate)
-          .map((f) => `table.hline(y: ${f + 1}${continuidade ? " + if topo { 1 } else { 0 }" : ""}, stroke: 0.5pt),`)
+          .map((f) => `table.hline(y: ${f + 1}${continuidade ? " + if topo { 1 } else { 0 }" : ""}, ${ateAqui}stroke: 0.5pt),`)
           .join(" ")
       : "";
   const alinhamento = il.alinhar ? `align: (x, y) => if y < ${b.cabecalho + primeira} { center } else if x == 0 { left } else { center },` : "";
@@ -2946,39 +3029,94 @@ function tabelaParaTypst(b: Tabela, m: Medidas, escrita: Escrita): string {
     const letraDoTitulo = il.tamanhoDaTabela ? `#set text(size: ${medidaTypst(m.forma.texto.tamanho)}); ` : "";
     // Com todos os fios (uma tabela "só esta"), o título que se repete fica fora da grade, sem moldura.
     const semMoldura = il.fios ? "" : ", stroke: none";
+    // Ele ocupa uma linha da grade: com a coluna a mais, também ganha a célula vazia do fim.
+    const fimDoTopo = presa ? " table.cell(inset: 0pt, stroke: none)[]" : "";
     topo = il.identificacaoEmbaixo
       ? // 3n-2a: com a identificação embaixo, só a indicação se repete no alto de cada página.
-        `..if topo { (table.cell(colspan: ${colunas}, align: left, inset: 0pt, stroke: none)[${letraDoTitulo}#${indicacao}],) } else { () },`
-      : `..if topo { (table.cell(colspan: ${colunas}, align: left, inset: (x: 0pt, top: 0pt, bottom: ${m.entre})${semMoldura})[${letraDoTitulo}#set par(leading: ${m.entre}, spacing: ${m.entre}); ${titulo} #${indicacao}],) } else { () },`;
+        `..if topo { (table.cell(colspan: ${colunas}, align: left, inset: 0pt, stroke: none)[${letraDoTitulo}#${indicacao}],${fimDoTopo}) } else { () },`
+      : `..if topo { (table.cell(colspan: ${colunas}, align: left, inset: (x: 0pt, top: 0pt, bottom: ${m.entre})${semMoldura})[${letraDoTitulo}#set par(leading: ${m.entre}, spacing: ${m.entre}); ${titulo} #${indicacao}],${fimDoTopo}) } else { () },`;
   }
   const fiosDoCabecalho = daGrade ? `${fiosDasLinhas(0, b.cabecalho - 1)} ` : "";
+  // As contas que a grade faz antes de se desenhar: as metades dos números de cada coluna, e a haste de cada linha com fórmula alta.
+  const contas: string[] = [];
+  if (hastes.some((h) => h.length))
+    contas.push(
+      `let por-cima(corpo) = { let poste = 20em.to-absolute(); measure(corpo).height - measure({ box(width: 0pt, height: poste); corpo }).height + poste }`,
+      // O sinal que não deixa a linha quebrar depois da haste vai noutro tamanho: junto da palavra, ele entraria no texto copiado do PDF.
+      ...hastes.flatMap((h, l) => (h.length ? [`let haste-${l} = box(width: 0pt, height: calc.max(0pt, ..(${h.map((f) => `${f},`).join(" ")}).map(por-cima))) + text(size: 0.1pt, sym.wj)`] : [])),
+    );
+  if (metades.size) {
+    // A largura de uma metade, também quando ela começa por um espaço.
+    contas.push(`let largura-de(corpo) = measure({ box(width: 0pt); corpo }).width`);
+    for (let k = 0; k < colunas; k++) {
+      const daColuna = [...metades].filter(([chave]) => chave.endsWith(`,${k}`));
+      if (!daColuna.length) continue;
+      contas.push(
+        `let metades-${k} = (${daColuna.map(([chave, [antes, depois]]) => `"${chave.split(",")[0]}": ([${antes}], [${depois}]),`).join(" ")})`,
+        `let antes-${k} = calc.max(..metades-${k}.values().map(p => largura-de(p.at(0))))`,
+        `let depois-${k} = calc.max(..metades-${k}.values().map(p => largura-de(p.at(1))))`,
+        // As duas metades vão numa caixa com a maior de cada lado da coluna. Se ela não cabe, a célula fica como sem o alinhamento.
+        `let numero-${k}(linha, marcas, haste, inteira) = layout(lugar => { let (a, b) = metades-${k}.at(linha); marcas; if antes-${k} + depois-${k} <= lugar.width + 0.01pt { box({ haste; h(antes-${k} - largura-de(a)); a; b; h(depois-${k} - largura-de(b)) }) } else { inteira } })`,
+      );
+    }
+  }
   // A grade, como função do Typst que recebe as larguras das colunas (e, com a
   // continuidade, se leva o título: sem ele, para medir a largura natural).
+  const inset = `inset: (x: 0.4em, y: ${il.respiroDaCelula})`;
+  // Só a tabela que precisa medir alguma coisa vai dentro de um `layout`.
+  const medida = presa || contas.length > 0;
+  // A última linha e a fonte, medidas antes: presas, elas não se partem, e juntas têm de caber com folga em qualquer página. Na APA
+  // com as larguras guardadas, a fonte tem a largura do texto, e a tabela é mais estreita: ela começa antes da tabela.
+  const naLarguraDoTexto = !!b.larguras && b.larguras.length === colunas && !(il.naLarguraDaIlustracao || continuidade);
+  const total = naLarguraDoTexto ? Math.min(100, larguraDaTabela(b.larguras!)) : 100;
+  const ultima = b.linhas.length - 1;
+  const daUltima = b.linhas[ultima]
+    .flatMap((c, k) => {
+      const { dona, linha } = mapa[ultima][k];
+      // O lugar coberto por uma junção que vem de cima fica vazio; o coberto pela do lado não é célula.
+      return dona ? [`table.cell(colspan: ${juncoes.get(chaveDaCelula(ultima, k))?.colunas ?? 1})[${daCelula.get(c)!}],`] : linha < ultima ? ["[],"] : [];
+    })
+    .join(" ");
+  const prender = presa
+    ? [
+        `  let largo = lugar.width${total < 100 ? ` * ${numero(100 / total)}` : ""}`,
+        `  let embaixo = block(width: largo, above: 0pt, below: 0pt, { set text(size: fora.at(0)); set par(leading: fora.at(1), spacing: fora.at(2)); block(height: 0pt, above: 0pt, below: 0pt); [`,
+        ...abaixo,
+        `  ] })`,
+        `  let junta = measure(embaixo).height + measure(table(columns: colunas, stroke: none, ${inset}, ${daUltima}), width: lugar.width).height <= 0.45 * calc.min(page.width, page.height)`,
+      ]
+    : [];
+  const recuoDaFonte = total < 100 && il.centralizada ? (100 - total) / 2 : 0;
+  const linhaDaFonte = `    table.cell(colspan: ${colunas}, inset: 0pt, align: left${il.fios ? "" : ", stroke: (top: 0.5pt, rest: none)"})[#block(width: 0pt, above: 0pt, below: 0pt, ${recuoDaFonte ? `move(dx: largo * -${numero(recuoDaFonte / 100)}, embaixo)` : "embaixo"})], ..if junta { () } else { (table.cell(inset: 0pt, stroke: none)[],) },`;
   const grade = [
-    `let grade(colunas, topo: true) = {`,
+    `let grade(colunas, topo: true) = ${medida ? "layout(lugar => " : ""}{`,
+    ...(presa ? [`  let fora = (text.size, par.leading, par.spacing)`] : []),
     ...(il.tamanhoDaTabela ? [`  set text(size: ${il.tamanhoDaTabela})`] : []),
     `  set par(leading: ${il.entreDoCorpo}, spacing: ${il.entreDoCorpo})`,
+    ...contas.map((c) => `  ${c}`),
+    ...prender,
     // O fio do fim é a borda de baixo da última linha: um fio no fim da tabela o
     // Typst repete no pé de cada página, e o IBGE (8.3) quer o fio só na última.
     // Com células juntadas (3f), o fio do fim é um fio entre a última linha e a
     // linha vazia que fecha a tabela: a borda de baixo da célula só valeria para
     // a célula que começa na última linha, e uma juntada de cima ficaria sem fio.
     il.fios && !daGrade ? `  let ultima = ${b.linhas.length - 1}${continuidade ? " + if topo { 1 } else { 0 }" : ""}` : "",
-    `  table(columns: colunas, stroke: ${il.fios ? (daGrade ? "none" : "(x, y) => if y == ultima { (bottom: 0.5pt) } else { none }") : "0.5pt"}, inset: (x: 0.4em, y: ${il.respiroDaCelula}), ${alinhamento}`,
+    `  table(columns: ${presa ? "(..colunas, 0pt)" : "colunas"}, stroke: ${il.fios ? (daGrade ? "none" : `(x, y) => if y == ultima${presa ? ` and x < ${colunas}` : ""} { (bottom: 0.5pt) } else { none }`) : "0.5pt"}, ${inset}, ${alinhamento}`,
     continuidade
       ? `    table.header(repeat: true, ${topo} ${fio} ${celulas(cabecalho, false)} ${fiosDoCabecalho}${cabecalho.length ? fio : ""}),`
-      : `    ${cabecalho.length ? `table.header(repeat: true, ${fio} ${daGrade ? celulasDaGrade(0, cabecalho.length, false) : cabecalho.flat().map(celula).join(" ")} ${fiosDoCabecalho}${fio}),` : fio}`,
-    `    ${continuidade ? celulas(corpo, true) : daGrade ? celulasDaGrade(b.cabecalho, corpo.length, false) : corpo.flat().map(celula).join(" ")}`,
+      : `    ${cabecalho.length ? `table.header(repeat: true, ${fio} ${celulas(cabecalho, false)} ${fiosDoCabecalho}${fio}),` : fio}`,
+    `    ${celulas(corpo, !!continuidade)}`,
     ...(daGrade ? [`    ${fiosDasLinhas(b.cabecalho, b.linhas.length - 1)}`] : []),
-    ...(il.fios && daGrade ? [`    table.hline(y: ${b.linhas.length}${continuidade ? " + if topo { 1 } else { 0 }" : ""}, stroke: 0.5pt),`] : []),
+    ...(il.fios && daGrade ? [`    table.hline(y: ${b.linhas.length}${continuidade ? " + if topo { 1 } else { 0 }" : ""}, ${ateAqui}stroke: 0.5pt),`] : []),
     // Uma linha vazia de altura zero fecha a tabela: assim o fio do fim fica entre
     // linhas, e não na borda da tabela (que o Typst repete no pé de cada página).
-    il.fios ? `    table.cell(colspan: ${colunas}, inset: 0pt, breakable: false)[],` : "",
+    ...(presa && !il.fios ? [`    table.vline(x: ${colunas}, start: ${continuidade ? "if topo { 1 } else { 0 }" : "0"}, end: ${b.linhas.length}${continuidade ? " + if topo { 1 } else { 0 }" : ""}, stroke: 0.5pt),`] : []),
+    presa ? linhaDaFonte : il.fios ? `    table.cell(colspan: ${colunas}, inset: 0pt, breakable: false)[],` : "",
     `  )`,
-    `}`,
+    `}${medida ? ")" : ""}`,
   ].join("\n");
   const partes = (gradeFinal: string, comTitulo = true) =>
-    [`#set align(left)`, `#set par(first-line-indent: 0pt, justify: false)`, ...(comTitulo || il.identificacaoEmbaixo ? acima : []), `#block(above: 0pt, below: 0pt, ${gradeFinal})`, ...abaixo].join("\n");
+    [`#set align(left)`, `#set par(first-line-indent: 0pt, justify: false)`, ...(comTitulo || il.identificacaoEmbaixo ? acima : []), `#block(above: 0pt, below: 0pt, ${gradeFinal})`, ...(presa ? [] : abaixo)].join("\n");
   if (b.larguras?.length === colunas) {
     // A largura de cada coluna guardada na tabela (3l-1), em porcentagem da
     // largura do texto: a tabela fica com a soma, no lugar do modelo (no meio ou
@@ -2996,6 +3134,14 @@ function tabelaParaTypst(b: Tabela, m: Medidas, escrita: Escrita): string {
         : [`[`, partes(recuo ? `${recuo}[#grade(${fracoes})]` : `grade(${fracoes})`), `]`];
     return [`#block(above: ${il.fora}, below: ${il.foraDepois}, width: 100%, {`, grade, `[]`, ...pedacos, `})`, ""].join("\n");
   }
+  /** A largura natural de uma coluna, pelas células que são só dela. "Pela vírgula", ela precisa da maior metade de cada lado. */
+  const medirCelula = `  let medir(c) = measure(block(inset: (x: 0.4em), { ${il.tamanhoDaTabela ? `set text(size: ${il.tamanhoDaTabela}); ` : ""}set par(leading: ${il.entreDoCorpo}, spacing: ${il.entreDoCorpo}); c })).width`;
+  const naturalDaColuna = (k: number) => {
+    const soDela = b.linhas.flatMap((linha, l) => (mapa[l][k].dona && (juncoes.get(chaveDaCelula(l, k))?.colunas ?? 1) === 1 ? [`[${daCelula.get(linha[k])!}]`] : []));
+    const daVirgula = [...metades].filter(([chave]) => chave.endsWith(`,${k}`)).map(([, m]) => m);
+    const lado = (qual: 0 | 1) => `calc.max(..(${daVirgula.map((m) => `[${m[qual]}],`).join(" ")}).map(medir))`;
+    return `calc.max(0pt, ..(${soDela.join(", ")},).map(medir)${daVirgula.length ? `, ${lado(0)} + ${lado(1)} - medir([])` : ""})`;
+  };
   if (il.tabelaNaLarguraDoConteudo) {
     // A largura do conteúdo, no meio da página. Se o título for mais largo, a
     // tabela se estica até ele, e os fios ficam na largura da identificação.
@@ -3007,7 +3153,9 @@ function tabelaParaTypst(b: Tabela, m: Medidas, escrita: Escrita): string {
       `  let natural = measure(${medir}, width: espaco.width).width`,
       `  let doTitulo = measure([${titulo}], width: espaco.width).width`,
       `  let largura = calc.min(calc.max(natural, doTitulo), espaco.width)`,
-      `  let final = if doTitulo > natural { grade((1fr,) * ${colunas}) } else { grade((auto,) * ${colunas}) }`,
+      // Colunas iguais poderiam ficar estreitas para os números alinhados: aí a sobra é que se divide por igual.
+      ...(metades.size ? [medirCelula, `  let naturais = (${Array.from({ length: colunas }, (_, k) => naturalDaColuna(k)).join(", ")},)`, `  let sobra = (largura - naturais.sum()) / ${colunas}`] : []),
+      `  let final = if doTitulo > natural { grade(${metades.size ? "naturais.map(l => l + sobra)" : `(1fr,) * ${colunas}`}) } else { grade((auto,) * ${colunas}) }`,
       `  align(${lugar}, block(width: largura)[`,
       partes("final", !continuidade),
       `])`,
@@ -3025,16 +3173,11 @@ function tabelaParaTypst(b: Tabela, m: Medidas, escrita: Escrita): string {
   // deixa as outras com pelo menos 3em cada). Sem essa junção, o código é o de sempre.
   const juntaAPrimeira = colunas > 1 && (b.juncoes ?? []).some((j) => j.coluna === 0 && j.colunas > 1);
   if (juntaAPrimeira) {
-    const daPrimeira = b.linhas.flatMap((linha, l) => {
-      const j = juncoes.get(chaveDaCelula(l, 0));
-      return mapa[l][0].dona && !(j && j.colunas > 1) ? [`[${textoDaCelula(linha[0])}]`] : [];
-    });
-    const letra = il.tamanhoDaTabela ? `set text(size: ${il.tamanhoDaTabela}); ` : "";
     return [
       `#block(above: ${il.fora}, below: ${il.foraDepois}, width: 100%, layout(espaco => {`,
       grade,
-      `  let medir(c) = measure(block(inset: (x: 0.4em), { ${letra}set par(leading: ${il.entreDoCorpo}, spacing: ${il.entreDoCorpo}); c })).width`,
-      `  let natural = calc.max(0pt, ..(${daPrimeira.join(", ")},).map(medir))`,
+      medirCelula,
+      `  let natural = ${naturalDaColuna(0)}`,
       `  let primeira = calc.min(natural, espaco.width - (${colunas - 1} * 3em).to-absolute())`,
       `  [`,
       partes(`grade((primeira, ..((1fr,) * ${colunas - 1})))`, !continuidade),

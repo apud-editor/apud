@@ -5,7 +5,7 @@
 
 import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
-import { desenhadorDePdf, type Desenhista, type WebpEmPng } from "./desenho";
+import { desenhadorDePdf, type Desenhista, type SvgEmPng, type WebpEmPng } from "./desenho";
 import type { Pdfjs } from "./leitor";
 
 const pasta = dirname(createRequire(import.meta.url).resolve("pdfjs-dist/package.json"));
@@ -28,5 +28,21 @@ export const webpNoNode: WebpEmPng = async (webp) => {
   }
 };
 
-/** O desenhista do Node: o PDF e o WEBP. */
-export const desenhistaDoNode: Desenhista = { pdf: desenharNoNode, webp: webpNoNode };
+/** O SVG em PNG, no Node, na mesma tela. */
+export const svgNoNode: SvgEmPng = async (svg, largura) => {
+  try {
+    const { createCanvas, loadImage } = await import("@napi-rs/canvas");
+    const imagem = await loadImage(Buffer.from(svg));
+    const altura = Math.max(1, Math.round((largura * imagem.height) / imagem.width));
+    imagem.width = largura;
+    imagem.height = altura;
+    const tela = createCanvas(largura, altura);
+    tela.getContext("2d").drawImage(imagem, 0, 0, largura, altura);
+    return { png: new Uint8Array(tela.toBuffer("image/png")), largura, altura };
+  } catch {
+    return undefined;
+  }
+};
+
+/** O desenhista do Node: o PDF, o WEBP e o SVG. */
+export const desenhistaDoNode = { pdf: desenharNoNode, webp: webpNoNode, svg: svgNoNode } satisfies Desenhista;
