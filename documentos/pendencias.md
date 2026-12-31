@@ -768,6 +768,3 @@ O que só dá para testar no instalador. **Se você já conferiu algum, diga, e 
 100. **A fórmula no título e nas referências (R27e-3)** (`documentos/estado/R27e-3.md`). O Claude faz no seu computador, junto com os outros, quando você pedir, com os .docx de prova:
     1. No Word, a capa mostra a fórmula no título, sem negrito e no tamanho certo?
     2. Na lista de referências, a fórmula e o subscrito estão no lugar?
-103. **O traço das notas no Word (R27i)** (`documentos/estado/R27i.md`). O Claude faz no computador do Francisco, na revisão que já está em andamento, com os .docx de prova 22 e 23:
-    1. Uma nota que continua na página seguinte: o traço da continuação também começa na margem?
-    2. As notas no fim do capítulo: saem sem traço, como no PDF?

@@ -990,3 +990,4 @@ A R20a, a R20b e a R20c ele deu por certas no uso. A pinça do touchpad não faz
 
 ## Resolvido na R27i (31/12/2026)
 - **O título da seção na primeira página do texto** (item 102, da R27h), conferido no Word do computador do Francisco: a página do título do trabalho mostra o capítulo, antes e depois do F9, e as seguintes estão certas.
+- **O traço das notas** (item 103), conferido no mesmo Word: o traço da nota e o da continuação na página seguinte começam na margem, com 5 cm; as notas no fim do capítulo saem sem traço.
