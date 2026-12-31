@@ -5,6 +5,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { CATALOGO, GRUPOS_DO_CATALOGO } from "./catalogo";
+import { preenchido } from "./exemplos/formulas";
 import { formulaVazia, lerFormula, semCifroes, type No } from "./ler";
 import { formulaComoPalavra, formulaEmTexto } from "./texto";
 import { formulaNaFrase } from "./typst";
@@ -31,7 +32,7 @@ describe("o que o leitor entende", () => {
     for (const i of CATALOGO) {
       expect(i.nome.trim(), i.comando).not.toBe("");
       expect(GRUPOS_DO_CATALOGO, i.comando).toContain(i.grupo);
-      const codigo = (i.modelo ?? i.comando).replace(/#\?/g, "x");
+      const codigo = preenchido(i);
       // Alguns só existem ao lado de outra coisa: o tamanho pede o parêntese; o \\not, um sinal; o \\limits, a soma.
       const formas = [codigo, `${codigo}(`, `${codigo}=`, `\\sum${codigo}_a`, `x${codigo}{a}`, `\\begin{array}{c}${codigo} a\\end{array}`];
       expect(formas.some((x) => !erro(x)), `${codigo}: ${erro(codigo)}`).toBe(true);

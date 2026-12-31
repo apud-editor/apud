@@ -5,11 +5,12 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { CATALOGO } from "./catalogo";
+import { preenchido } from "./exemplos/formulas";
 import { comandosDoCodigo, comLinhasEmbaixo, daPeca, emConta, mesmaFormula, paraAPeca, semConta } from "./ida-e-volta";
 import { lerFormula } from "./ler";
 
 const PROVA = readFileSync(join(import.meta.dirname, "exemplos", "formulas-de-prova.txt"), "utf8").trim().split("\n");
-const DO_CATALOGO = CATALOGO.map((i) => (i.modelo ?? i.comando).replace(/#\?/g, "x"));
+const DO_CATALOGO = CATALOGO.map(preenchido);
 
 describe("ir e voltar", () => {
   it("as fórmulas de prova e o catálogo voltam iguais", () => {

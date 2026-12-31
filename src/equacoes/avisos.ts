@@ -80,7 +80,8 @@ function temCaixaVazia(nos: readonly No[]): boolean {
     // `{}` é uma caixa, menos no começo de uma conta, onde serve para o sinal ou o índice que vem depois (`{}^{14}C`, `{} + b`).
     if (n.tipo === "grupo" && !n.nos.length) return i > 0 || nos.length === 1;
     if (CAIXAS[n.tipo]?.some((c) => (n as unknown as Record<string, No[] | undefined>)[c]?.length === 0)) return true;
-    if (n.tipo === "seta" && !n.cima.length && !n.baixo.length) return true;
+    if (n.tipo === "seta" && !n.cima.length && !n.baixo.length && !n.daQuimica) return true;
+    if (n.tipo === "junto" && n.falta) return true;
     if (n.tipo === "cerca" && n.partes.every((p) => !p.length)) return true;
     return Object.entries(n).some(([campo, v]) => (n.tipo === "indices" && campo === "base" ? !!v && !(v.tipo === "grupo" && !v.nos.length) && temCaixaVazia([v]) : listas(v).some(temCaixaVazia)));
   });

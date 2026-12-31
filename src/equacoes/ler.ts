@@ -1,4 +1,6 @@
 import { EFEITOS, NEGADOS, SINAIS_SOLTOS, type Alfabeto, type Borda, type Papel } from "./catalogo";
+import { lerQuimica, partirAsReacoes } from "./quimica";
+import { umAngulo, umaMedida, umaUnidade, umNumero, type Emprestado } from "./unidades";
 
 // O leitor de LaTeX do Apud (R27a-1): transforma o código de uma fórmula numa árvore. Dela saem o PDF (typst.ts) e o texto
 // legível (texto.ts); a mesma árvore vai servir para o Word (R27b) e para o .tex (R28).
@@ -30,7 +32,8 @@ export type No =
   | { tipo: "sinal"; sinal: string; papel: Papel; limites?: boolean; forcado?: true; semLimites?: true; onde?: number }
   /** `forcado`: os limites ficam em cima e embaixo também dentro da frase (`\limits`). */
   | { tipo: "funcao"; nome: No[]; limites: boolean; forcado?: true }
-  | { tipo: "grupo"; nos: No[] }
+  /** `solto`: só durante a leitura, a reação química, que a lista em volta recebe peça por peça. */
+  | { tipo: "grupo"; nos: No[]; solto?: true }
   | { tipo: "texto"; pedacos: PedacoDoTexto[] }
   | Indices
   | { tipo: "fracao"; cima: No[]; baixo: No[]; tamanho?: "grande" | "pequeno"; combinacao?: true }
@@ -38,7 +41,8 @@ export type No =
   | { tipo: "acento"; sinal: string; largo?: true; dentro: No[] }
   | { tipo: "traco"; onde: "cima" | "baixo"; dentro: No[] }
   | { tipo: "chave"; onde: "cima" | "baixo"; sinal: string; dentro: No[] }
-  | { tipo: "seta"; sinal: string; cima: No[]; baixo: No[] }
+  /** `daQuimica`: a de uma reação, que pode não ter texto nenhum. */
+  | { tipo: "seta"; sinal: string; cima: No[]; baixo: No[]; daQuimica?: true }
   | { tipo: "empilhar"; onde: "cima" | "baixo"; nota: No[]; base: No[] }
   | { tipo: "linhasDoLimite"; linhas: No[][] }
   | { tipo: "riscar"; como: "sobe" | "desce" | "xis"; dentro: No[] }
@@ -58,7 +62,13 @@ export type No =
   | { tipo: "espacoMedido"; pt: number }
   /** `\displaystyle` e os outros: valem até o fim do grupo. */
   | { tipo: "tamanho"; como: "grande" | "linha" | "indice" | "indiceDoIndice" }
-  | { tipo: "modulo"; comParenteses: boolean; dentro: No[] };
+  | { tipo: "modulo"; comParenteses: boolean; dentro: No[] }
+  /** Os números que vêm antes de uma letra e são dela (R27e-1): o isótopo, "²³⁸₉₂U". */
+  | { tipo: "esquerda"; sobe?: No[]; desce?: No[]; base: No }
+  /** O traço de uma ligação química ("C−C", "C=O"): sem espaço em volta, e não é conta nem igualdade. */
+  | { tipo: "ligacao"; sinal: string }
+  /** Uma medida, que não se parte no fim da linha. `falta`: uma das caixas dela ficou vazia. */
+  | { tipo: "junto"; dentro: No[]; falta?: true };
 
 /** Uma linha da equação: as células, separadas pelo `&` do LaTeX. */
 export interface LinhaDaFormula {
@@ -178,7 +188,7 @@ class Leitor {
       }
       if (c === "^" || c === "_") this.falhar(`falta uma parte depois de ${de}`);
       const no = this.peca(true);
-      return no ? [semLugar(no)] : [];
+      return no ? soltos([semLugar(no)]) : [];
     });
   }
 
@@ -188,6 +198,47 @@ class Leitor {
     if (this.s[this.i] !== "[") return undefined;
     const inicio = this.i++;
     return this.descer(() => this.lista("colchete", inicio));
+  }
+
+  /** O que está entre as chaves, como foi escrito, e onde começa: a unidade e a reação, que têm leitura própria. */
+  private cruComLugar(de: string): { texto: string; onde: number } {
+    this.pularEspacos();
+    const onde = this.i + 1;
+    return { texto: this.cru(de), onde };
+  }
+
+  /** O que a leitura das unidades e a da química pedem a esta. */
+  private emprestado(): Emprestado {
+    return {
+      formula: (codigo, onde, reto) => {
+        const dentro = new Leitor(codigo);
+        dentro.fundo = this.fundo + 1;
+        if (dentro.fundo > FUNDO_MAXIMO) this.falhar("há partes demais uma dentro da outra", onde);
+        dentro.alfabeto = reto ? "reto" : "italico";
+        try {
+          return dentro.lista("tudo", 0);
+        } catch (e) {
+          if (e instanceof Falha) throw new Falha(e.motivo, Math.max(0, e.onde + onde));
+          throw e;
+        }
+      },
+      falhar: (motivo, onde) => this.falhar(motivo, onde),
+      descer: (fazer) => this.descer(fazer),
+    };
+  }
+
+  /** As opções entre colchetes de um comando, que ficam de fora. */
+  private opcoes() {
+    const inicio = this.i;
+    let fundo = 0;
+    for (this.i++; this.i < this.s.length; this.i++) {
+      const c = this.s[this.i];
+      if (c === "\\") this.i++;
+      else if (c === "{") fundo++;
+      else if (c === "}") fundo--;
+      else if (c === "]" && fundo <= 0) return void this.i++;
+    }
+    this.falhar("um colchete [ não fecha", inicio);
   }
 
   /** As letras cruas entre chaves: o nome de um ambiente, uma medida. */
@@ -273,7 +324,7 @@ class Leitor {
     }
     this.alfabeto = alfabeto;
     this.fundo = fundo;
-    return juntarNumeros(nos, this.s);
+    return soltos(juntarNumeros(nos, this.s));
   }
 
   /** `^`, `_` e `'`: vão para a última peça. */
@@ -473,6 +524,22 @@ class Leitor {
         return null;
       case "modulo":
         return { tipo: "modulo", comParenteses: efeito.comParenteses, dentro: this.argumento(c) };
+      case "quimica": {
+        const { texto, onde: la } = this.cruComLugar(c);
+        // Vazia, é uma caixa por preencher, como as outras.
+        return { tipo: "grupo", nos: this.descer(() => lerQuimica(texto, la, this.emprestado())), ...(texto.trim() ? { solto: true as const } : {}) };
+      }
+      case "medida": {
+        // As opções do siunitx, entre colchetes, não mudam nada aqui.
+        this.pularEspacos();
+        if (this.s[this.i] === "[") this.opcoes();
+        if (efeito.qual === "medida") {
+          const numero = this.cruComLugar(c);
+          return umaMedida(numero, this.cruComLugar(c), this.emprestado());
+        }
+        const { texto, onde: la } = this.cruComLugar(c);
+        return (efeito.qual === "numero" ? umNumero : efeito.qual === "unidade" ? umaUnidade : umAngulo)(texto, la, this.emprestado());
+      }
       case "semNumero":
         this.semNumero = true;
         return null;
@@ -724,6 +791,9 @@ class Leitor {
   }
 }
 
+/** A reação química se junta às peças em volta: assim uma comprida ainda pode quebrar a linha na seta. */
+const soltos = (nos: No[]): No[] => (nos.some((n) => n.tipo === "grupo" && n.solto) ? nos.flatMap((n) => (n.tipo === "grupo" && n.solto ? n.nos : [n])) : nos);
+
 /** Os acentos que o catálogo conhece, pelo sinal deles. */
 const ACENTOS: ReadonlySet<string> = new Set([...EFEITOS.values()].flatMap((e) => (e.faz === "acento" && !e.largo ? [e.sinal] : [])));
 
@@ -842,6 +912,9 @@ export function semCifroes(codigo: string): string {
   return s;
 }
 
+/** O que cada corte de uma reação põe a mais no código: `}` e `\ce{`. */
+const LETRAS_DO_CORTE = 5;
+
 /** As leituras já feitas: o editor e o PDF leem a mesma fórmula a cada tecla. */
 const LIDAS = new Map<string, Leitura>();
 
@@ -850,14 +923,17 @@ export function lerFormula(codigo: string): Leitura {
   const guardada = LIDAS.get(codigo);
   if (guardada) return guardada;
   let leitura: Leitura;
+  let cortes: number[] = [];
   try {
     const limpo = semCifroes(codigo);
     if (limpo.length > TAMANHO_MAXIMO) throw new Falha("a fórmula é grande demais", 0);
-    leitura = { formula: new Leitor(limpo).inteira() };
+    const partido = partirAsReacoes(limpo);
+    cortes = partido.cortes;
+    leitura = { formula: new Leitor(partido.codigo).inteira() };
   } catch (e) {
     // O limite do fundo vem antes, mas a pilha do navegador é menor num computador do que noutro.
     if (!(e instanceof Falha) && !(e instanceof RangeError)) throw e;
-    leitura = { erro: e instanceof Falha ? { motivo: e.motivo, onde: Math.min(e.onde, codigo.length) } : { motivo: "há partes demais uma dentro da outra", onde: 0 } };
+    leitura = { erro: e instanceof Falha ? { motivo: e.motivo, onde: Math.min(e.onde - cortes.filter((k) => k <= e.onde).length * LETRAS_DO_CORTE, codigo.length) } : { motivo: "há partes demais uma dentro da outra", onde: 0 } };
   }
   if (LIDAS.size > 2000) LIDAS.clear();
   LIDAS.set(codigo, leitura);

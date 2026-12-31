@@ -15,6 +15,14 @@ describe("a busca das fórmulas", () => {
     ["soma", "\\sum"],
     ["alfa", "\\alpha"],
     ["media", "\\bar"],
+    ["medida", "\\qty"],
+    ["unidade", "\\qty"],
+    ["metro", "\\qty"],
+    ["quilo", "\\qty"],
+    ["química", "\\ce"],
+    ["reação", "\\ce"],
+    ["íon", "\\ce"],
+    ["molécula", "\\ce"],
     ["\\al", "\\alpha"],
     ["\\in", "\\in"],
     ["\\inf", "\\inf"],
@@ -38,6 +46,10 @@ describe("a busca das fórmulas", () => {
     expect(contas.filter((a) => a.nome === contas[0].nome)).toHaveLength(1);
   });
 
+  it("com a palavra pela metade, a barra em cima também vem antes do ângulo que abre", () => {
+    for (const q of ["méd", "médi", "média"]) expect(comandos(q, 60).indexOf("\\bar"), q).toBeLessThan(comandos(q, 60).indexOf("\\langle"));
+  });
+
   it("não acha o que não existe", () => {
     expect(procurar("zzzz")).toEqual([]);
     expect(procurar("   ")).toEqual([]);
@@ -45,7 +57,7 @@ describe("a busca das fórmulas", () => {
 
   it("mostra os grupos na ordem combinada, sem espaços nem ajustes", () => {
     const grupos = gruposDaBusca();
-    expect(grupos.map((g) => g.nome)).toEqual(["Estruturas", "Funções", "Grego", "Acentos e letras", "Sinais", "Setas", "Conjuntos"]);
+    expect(grupos.map((g) => g.nome)).toEqual(["Estruturas", "Química e unidades", "Funções", "Grego", "Acentos e letras", "Sinais", "Setas", "Conjuntos"]);
     const todos = grupos.flatMap((g) => g.itens.map((i) => i.comando));
     expect(todos).not.toContain("\\quad");
     expect(todos).not.toContain("\\hline");

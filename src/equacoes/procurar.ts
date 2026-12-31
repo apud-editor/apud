@@ -77,6 +77,13 @@ const AMOSTRAS: Readonly<Record<string, string>> = {
   "\\hspace": "a\\hspace{1cm}b",
   "\\not": "\\not=",
   "\\mathop": "\\mathop{A}",
+  "\\ce": "\\ce{H2O}",
+  "\\qty": "\\qty{5}{m/s}",
+  "\\SI": "\\SI{5}{m/s}",
+  "\\unit": "\\unit{m/s}",
+  "\\si": "\\si{m/s}",
+  "\\num": "\\num{2e5}",
+  "\\ang": "\\ang{30}",
 };
 /** O que não se desenha sozinho: na busca aparece só com o nome. */
 const SEM_DESENHO = new Set<GrupoDoCatalogo>(["Espaços", "Ajustes"]);
@@ -148,6 +155,7 @@ const COMUNS: readonly string[] = ["\\frac", "\\sqrt", "\\sum", "\\int", "\\alph
 
 const GRUPOS: readonly { nome: string; de: readonly GrupoDoCatalogo[]; primeiro?: readonly Achado[]; largo?: true }[] = [
   { nome: "Estruturas", de: ["Frações, raízes e índices", "Somas, integrais e limites", "Parênteses", "Matrizes e contas em linhas"], primeiro: PRIMEIRAS },
+  { nome: "Química e unidades", de: ["Química e unidades"], largo: true },
   { nome: "Funções", de: ["Funções"], primeiro: brasileiras, largo: true },
   { nome: "Grego", de: ["Letras gregas"] },
   { nome: "Acentos e letras", de: ["Acentos, barras e setas", "Letras"] },
@@ -182,7 +190,7 @@ export function gruposDaBusca(): GrupoDaBusca[] {
 }
 
 /** As mesmas peças em tamanho forçado: só na busca escrita. */
-const SO_NA_BUSCA = new Set(["\\operatorname", "\\dfrac", "\\tfrac", "\\dbinom", "\\tbinom", "\\limits", "\\nolimits", "\\hline"]);
+const SO_NA_BUSCA = new Set(["\\operatorname", "\\dfrac", "\\tfrac", "\\dbinom", "\\tbinom", "\\limits", "\\nolimits", "\\hline", "\\SI", "\\si"]);
 
 /** O que já está à vista nos botões, ou que não é símbolo, não conta como "usado neste trabalho". */
 const FORA_DOS_USADOS = new Set([...PRIMEIRAS.map((p) => p.comando), "\\left", "\\right", ...SO_NA_BUSCA]);
@@ -238,7 +246,7 @@ export function procurar(escrito: string, quantos = 60): Achado[] {
     else if (nome.startsWith(palavra)) menor(porBarra ? 6 : 1 + (nome.startsWith(`${palavra},`) || nome.startsWith(`${palavra} `) ? 0 : 0.5));
     // A primeira palavra de cada um é a que mais diz o que ele é.
     if (palavras.includes(palavra)) menor(porBarra ? 6 : palavras[0] === palavra ? 2.5 : 3);
-    else if (palavras.some((p) => comecaUmaPalavra(p, palavra))) menor(porBarra ? 7 : 5);
+    else if (palavras.some((p) => comecaUmaPalavra(p, palavra))) menor(porBarra ? 7 : palavras[0].startsWith(palavra) ? 4.5 : 5);
     if (comecaUmaPalavra(nome, palavra)) menor(porBarra ? 7 : 4);
     if (nota < Infinity) notas.push({ a, nota, ordem });
   });

@@ -171,6 +171,12 @@ function peca(no: No): string {
       return `${comando((e) => e.faz === "chave" && e.sinal === no.sinal)}${chaves(no.dentro)}`;
     case "seta":
       return `${comando((e) => e.faz === "seta" && e.sinal === no.sinal)}${no.baixo.length ? colchetes(no.baixo) : ""}${chaves(no.cima)}`;
+    case "esquerda":
+      return `{}${no.desce ? `_${chaves(no.desce)}` : ""}${no.sobe ? `^${chaves(no.sobe)}` : ""}${peca(no.base)}`;
+    case "ligacao":
+      return `{${sinalEmLatex(no.sinal)}}`;
+    case "junto":
+      return lista(no.dentro);
     case "empilhar":
       return `${no.onde === "cima" ? "\\overset" : "\\underset"}${chaves(no.nota)}${chaves(no.base)}`;
     case "linhasDoLimite":

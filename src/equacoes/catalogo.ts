@@ -51,6 +51,10 @@ export type Efeito =
   | { faz: "matriz"; borda: Borda; pequena?: true }
   | { faz: "tabela" }
   | { faz: "filete" }
+  /** `\ce{…}`: a reação ou a substância (quimica.ts). */
+  | { faz: "quimica" }
+  /** `\qty`, `\num`, `\unit` e `\ang` (unidades.ts). */
+  | { faz: "medida"; qual: "medida" | "numero" | "unidade" | "angulo" }
   | { faz: "casos"; lado: "abre" | "fecha"; grande?: true }
   | { faz: "contas"; alinhada: boolean };
 
@@ -58,6 +62,7 @@ export const GRUPOS_DO_CATALOGO = [
   "Frações, raízes e índices",
   "Somas, integrais e limites",
   "Parênteses",
+  "Química e unidades",
   "Matrizes e contas em linhas",
   "Funções",
   "Letras",
@@ -110,6 +115,16 @@ por(F, [
   ["\\binom", "combinação", "binomial, número binomial, coeficiente", { faz: "fracao", combinacao: true }, "\\binom{#?}{#?}"],
   ["\\dbinom", "combinação grande", "binomial", { faz: "fracao", combinacao: true, tamanho: "grande" }, "\\dbinom{#?}{#?}"],
   ["\\tbinom", "combinação pequena", "binomial", { faz: "fracao", combinacao: true, tamanho: "pequeno" }, "\\tbinom{#?}{#?}"],
+]);
+
+por("Química e unidades", [
+  ["\\ce", "química", "reação, reação química, íon, molécula, substância, elemento, isótopo, carga, seta de reação, mhchem", { faz: "quimica" }, "\\ce{#?}"],
+  ["\\qty", "número com unidade", "unidade, medida, metro, quilo, grandeza, segundo, siunitx", { faz: "medida", qual: "medida" }, "\\qty{#?}{#?}"],
+  ["\\unit", "só a unidade", "unidade, medida, metro, quilo", { faz: "medida", qual: "unidade" }, "\\unit{#?}"],
+  ["\\num", "número com potência de dez", "notação científica, incerteza, expoente, mais ou menos", { faz: "medida", qual: "numero" }, "\\num{#?}"],
+  ["\\ang", "ângulo em graus", "graus, minutos, segundos, latitude, longitude", { faz: "medida", qual: "angulo" }, "\\ang{#?}"],
+  ["\\SI", "número com unidade (nome antigo)", "unidade, medida", { faz: "medida", qual: "medida" }, "\\SI{#?}{#?}"],
+  ["\\si", "só a unidade (nome antigo)", "unidade, medida", { faz: "medida", qual: "unidade" }, "\\si{#?}"],
 ]);
 
 const S = "Somas, integrais e limites";

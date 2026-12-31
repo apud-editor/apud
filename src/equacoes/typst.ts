@@ -219,6 +219,9 @@ function lista(nos: readonly No[], jeito: Jeito, vizinhos: { antes?: Classe; dep
 const retaSolta = (no: No): boolean => (no.tipo === "letra" || no.tipo === "numero") && no.alfabeto === "reto" && !(no.tipo === "letra" && no.sinal && no.letra !== "-") && !(no.tipo === "letra" && /[^\p{L}-]/u.test(no.letra));
 const conteudoReto = (no: No): string => (no.tipo === "letra" ? no.letra : no.tipo === "numero" ? no.numero : "");
 
+/** A linha pode acabar depois de um sinal de conta ou de igualdade. */
+export const temOndeQuebrar = (nos: readonly No[]): boolean => nos.some((n) => n.tipo === "sinal" && (n.papel === "conta" || n.papel === "relacao"));
+
 /** O código de uma lista, para ficar dentro de outra peça. */
 const dentro = (nos: readonly No[], jeito: Jeito): string => lista(nos, jeito).codigo;
 const noTamanho = (tamanho: Tamanho, codigo: string): string => `${FUNCAO_DO_TAMANHO[tamanho]}(${codigo})`;
@@ -276,6 +279,19 @@ function peca(no: No, jeito: Jeito, barras: Map<No, "abre" | "fecha">): Atomo {
       const j = { ...jeito, tamanho: menor(jeito.tamanho) };
       const partes = [no.cima.length ? `, t: ${dentro(no.cima, j)}` : "", no.baixo.length ? `, b: ${dentro(no.baixo, j)}` : ""].join("");
       return atomo(comClasse("relation", `attach(limits(stretch(${sinal(no.sinal)}, size: #(100% + 1.2em)))${partes})`), "rel", "relation");
+    }
+    case "esquerda": {
+      const j = { ...jeito, tamanho: menor(jeito.tamanho) };
+      const base = peca(no.base, jeito, barras);
+      return { ...base, codigo: `attach(${base.codigo}${no.sobe ? `, tl: ${dentro(no.sobe, j)}` : ""}${no.desce ? `, bl: ${dentro(no.desce, j)}` : ""})` };
+    }
+    case "ligacao":
+      return atomo(comClasse("normal", sinal(no.sinal)), "ord", "normal");
+    case "junto": {
+      const l = lista(no.dentro, jeito);
+      // Na frase, a linha se quebra depois do "×": a medida com ele vai numa caixa. A outra não tem onde quebrar.
+      if (jeito.tamanho === 1 && temOndeQuebrar(no.dentro)) return composto(`#box($${noTamanho(1, l.codigo)}$)`);
+      return composto(l.codigo);
     }
     case "empilhar": {
       const base = lista(no.base, jeito);
@@ -464,6 +480,12 @@ function alta(no: No): boolean {
       return no.nos.some(alta);
     case "acento":
       return no.dentro.some(alta);
+    case "ligacao":
+      return false;
+    case "junto":
+      return no.dentro.some(alta);
+    case "esquerda":
+      return alta(no.base) || [...(no.sobe ?? []), ...(no.desce ?? [])].some((n) => n.tipo === "indices" || alta(n));
     case "indices":
       return (!!no.base && alta(no.base)) || [...(no.sobe ?? []), ...(no.desce ?? [])].some((n) => n.tipo === "indices" || alta(n));
     default:

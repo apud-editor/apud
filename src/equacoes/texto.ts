@@ -89,6 +89,13 @@ function no(n: No): string {
       return lista(n.dentro);
     case "seta":
       return ` ${n.sinal} `;
+    case "esquerda":
+      // "²³⁸₉₂U": os números antes da letra.
+      return `${n.sobe?.length ? indice(lista(n.sobe), EM_CIMA, "^") : ""}${n.desce?.length ? indice(lista(n.desce), EMBAIXO, "_") : ""}${no(n.base)}`;
+    case "ligacao":
+      return n.sinal;
+    case "junto":
+      return lista(n.dentro);
     case "empilhar":
       return n.base.length === 1 ? no(n.base[0]) : lista(n.base);
     case "linhasDoLimite":

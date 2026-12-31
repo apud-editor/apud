@@ -5,11 +5,19 @@ import { linhasDoCodigo } from "../documento/equacao";
 import { semONumeroDoCodigo, semPontas } from "../equacoes/de-fora";
 import { lerFormula, semCifroes } from "../equacoes/ler";
 import { formulaEmTexto } from "../equacoes/texto";
+import { fimDaChave } from "../equacoes/unidades";
 import type { NumeroDaEquacao } from "../modelos/equacoes";
 import { entreCrases, type Peca } from "./inline";
 
-/** O código para outro programa ler: o `%` e o `#` soltos, que ali seriam um comentário e um comando, ganham a barra. */
-const paraLatex = (codigo: string): string => semCifroes(codigo).replace(/\\[\s\S]|[%#]/g, (s) => (s.length > 1 ? s : `\\${s}`));
+/**
+ * O código para outro programa ler: o `%` e o `#` soltos, que ali seriam um comentário e um comando, ganham a barra. O `#` da
+ * química é a ligação tripla, e fica como é.
+ */
+function paraLatex(codigo: string): string {
+  const limpo = semCifroes(codigo);
+  const quimicas = [...limpo.matchAll(/\\ce\s*(?=\{)/g)].map((m) => [m.index + m[0].length, fimDaChave(limpo, m.index + m[0].length)]);
+  return limpo.replace(/\\[\s\S]|[%#]/g, (s, i: number) => (s.length > 1 || (s === "#" && quimicas.some(([de, ate]) => i > de && i < ate)) ? s : `\\${s}`));
+}
 
 /** Um código que fecharia o `$` antes da hora: ele sai entre crases, como código, e nada depois dele se estraga. */
 const quebraria = (codigo: string): boolean => {
