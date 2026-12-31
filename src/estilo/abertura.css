@@ -539,6 +539,20 @@
   outline: var(--contorno-foco);
   outline-offset: calc(var(--contorno-foco-folga) * -1);
 }
+/* O título e o subtítulo (R27e-3), que aceitam fórmula, no mesmo jeito de caixa. */
+.ab-peca.editando > .area-do-titulo {
+  flex: 1 1 200px;
+  border: 1px solid var(--borda);
+  border-radius: var(--canto-6);
+  background: var(--campo);
+}
+.ab-peca.editando > .area-do-titulo > .campo-do-titulo {
+  padding: var(--esp-4) var(--esp-8);
+}
+.ab-peca.editando > .area-do-titulo:focus-within {
+  outline: var(--contorno-foco);
+  outline-offset: calc(var(--contorno-foco-folga) * -1);
+}
 .ab-peca.editando > .ab-nota,
 .ab-peca.editando > .ab-erro {
   flex-basis: 100%;
@@ -774,6 +788,26 @@
 }
 .ab-corpo .ab-linha :is(input, textarea):hover {
   background-color: var(--hover);
+}
+/* O título do resumo (R27e-3): o campo do título, com a mesma cara dos outros da linha. Ele quebra e cresce, como antes. */
+.ab-corpo .ab-linha > .area-do-titulo {
+  flex: 1;
+  border: 1px solid transparent;
+  border-radius: var(--canto-6);
+}
+.ab-corpo .ab-linha > .area-do-titulo > .campo-do-titulo {
+  padding: var(--esp-2) var(--esp-6);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.ab-corpo .ab-linha > .area-do-titulo:hover {
+  background-color: var(--hover);
+}
+.ab-corpo .ab-linha > .area-do-titulo:focus-within {
+  border-color: var(--borda);
+  background-color: var(--campo);
+  outline: var(--contorno-foco);
+  outline-offset: calc(var(--contorno-foco-folga) * -1);
 }
 .ab-corpo .ab-linha :is(input, textarea):focus {
   border-color: var(--borda);

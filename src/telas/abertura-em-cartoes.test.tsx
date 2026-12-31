@@ -9,6 +9,8 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { carregarPerfil } from "../../scripts/prova-lib";
 import { aberturaVazia, dadosVazios, type Abertura, type Bloco } from "../documento/modelo";
+import type { Editor } from "@tiptap/core";
+import { colarNoCampo } from "../editor/colar-no-campo";
 import { focoNaAbertura } from "../editor/foco-na-abertura";
 import { ImagensNoEditor } from "../editor/imagens";
 import { LugarDosAvisos, limparOsAvisos } from "../pecas/Aviso";
@@ -73,7 +75,7 @@ describe("a Abertura em cartões", () => {
 
   it("as palavras-chave e o título do resumo noutro idioma crescem com o texto; o Enter não cria linha e a quebra colada vira espaço (R18a)", async () => {
     await montar(abertura({ blocos: [{ tipo: "resumo", idioma: "en-US", trechos: [], palavrasChave: ["one"], titulo: "A title" }] }));
-    const campo = (rotulo: RegExp) => Array.from(div.querySelectorAll<HTMLLabelElement>("label.ab-linha")).find((l) => rotulo.test(l.textContent!))!.querySelector<HTMLTextAreaElement>("textarea")!;
+    const campo = (rotulo: RegExp) => Array.from(div.querySelectorAll<HTMLElement>(".ab-linha")).find((l) => rotulo.test(l.textContent!))!.querySelector<HTMLTextAreaElement>("textarea, .campo-do-titulo")!;
     const escrever = async (el: HTMLTextAreaElement, texto: string) =>
       act(async () => {
         Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")!.set!.call(el, texto);
@@ -86,7 +88,10 @@ describe("a Abertura em cartões", () => {
     }
     await escrever(campo(/Keywords/), "health;\r\n school");
     expect(campo(/Keywords/).value).toBe("health; school");
-    await escrever(campo(/Título neste idioma/), "A longer\ntitle");
+    // O título é um editorzinho desde a R27e-3 (ele aceita fórmula): cola-se nele.
+    const titulo = campo(/Título neste idioma/) as HTMLElement as HTMLElement & { editor: Editor };
+    await act(async () => void titulo.editor.commands.selectAll());
+    await act(async () => void colarNoCampo(titulo.editor, { html: "", texto: "A longer\ntitle", soTexto: false }, { jeito: "unico" }));
     expect(atual.blocos[0]).toMatchObject({ palavrasChave: ["health", "school"], titulo: "A longer title" });
     expect(readFileSync("src/estilo/abertura.css", "utf-8")).toMatch(/\.ab-linha textarea \{[^}]*field-sizing: content;/);
   });

@@ -45,6 +45,8 @@ import {
   IDIOMA_OUTRO,
 } from "../documento/modelo";
 import CampoDeParagrafos from "../editor/CampoDeParagrafos";
+import CampoDoTitulo from "../editor/CampoDoTitulo";
+import { comOTitulo, trechosDoTitulo } from "../documento/titulo-com-forma";
 import { enderecoDaImagem, escolherArquivo, ImagemRecusada, lerFichaDoArquivo, lerFolhaProntaDoArquivo, TIPOS_DA_FICHA } from "../editor/imagens";
 import { comecaEmPaginaNovaNaAbertura, nomeDoIdiomaNoModelo, paginaDeTituloPropria, rotulosDoResumo } from "../forma/abertura";
 import { explicacaoDaLinha } from "../editor/exemplos-do-painel";
@@ -1337,21 +1339,28 @@ function ResumoNaTela({
         </label>
       )}
       {comTitulo && (
-        <label className="ab-linha">
-          <span className="ab-linha-rotulo">Título neste idioma</span>
-          <LinhaQueCresce
-            inicial={b.titulo ?? ""}
-            placeholder="Opcional (revistas pedem)"
-            aoMudar={(t) => {
+        <div className="ab-linha">
+          <label className="ab-linha-rotulo" htmlFor={`${base}-titulo`}>
+            Título neste idioma
+          </label>
+          <CampoDoTitulo
+            id={`${base}-titulo`}
+            rotulo="Título neste idioma"
+            trechos={trechosDoTitulo(b)}
+            convite="Opcional (revistas pedem)"
+            idioma={outro ? "" : b.idioma}
+            aoMudar={(t) =>
               aoMudar((x) => {
-                const r = { ...(x as Resumo) };
-                if (t.trim()) r.titulo = t;
-                else delete r.titulo;
+                const r = comOTitulo(x as Resumo, "titulo", t);
+                if (!r.titulo?.trim()) {
+                  delete r.titulo;
+                  delete r.formaDoTitulo;
+                }
                 return r;
-              });
-            }}
+              })
+            }
           />
-        </label>
+        </div>
       )}
       <CampoDeParagrafos
         id={`${base}-texto`}

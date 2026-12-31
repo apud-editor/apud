@@ -339,7 +339,7 @@ export function textoDaPeca(
 }
 
 /** Os resumos em outro idioma que trazem o título do trabalho. */
-const resumosComTitulo = (abertura: ComAsPecas | undefined, d: DadosDoTrabalho) => (abertura?.blocos ?? []).flatMap((b) => (b.tipo === "resumo" && b.idioma !== d.idioma && b.titulo?.trim() ? [b] : []));
+export const resumosComTitulo = (abertura: ComAsPecas | undefined, d: DadosDoTrabalho) => (abertura?.blocos ?? []).flatMap((b) => (b.tipo === "resumo" && b.idioma !== d.idioma && b.titulo?.trim() ? [b] : []));
 
 /** As linhas de uma peça de título em pedaços, se algum título dela tem aparência (R27e-3). Um por linha, como em `linhasDoDado`. */
 function titulosDaPeca(campo: CampoDaPeca, d: DadosDoTrabalho, abertura: ComAsPecas | undefined): PedacoDaPeca[][] | undefined {
