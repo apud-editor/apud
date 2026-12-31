@@ -9,6 +9,7 @@ import { trabalhoDosTitulos } from "../../scripts/prova-dos-titulos";
 import { documentoParaTypstComLista } from "../conversor/com-lista";
 import { avisosDasFormulas } from "../equacoes/avisos";
 import { tituloCurtoDoTrabalho } from "../forma/abertura";
+import { textoDaPeca } from "../forma/pecas";
 import type { NormaDoTrabalho } from "../modelos/norma";
 import { documentoParaWordComLista } from "../word/com-lista";
 import { textoDe } from "./lista";
@@ -103,6 +104,34 @@ describe("no Word", () => {
     for (const p of titulos) expect(p).toContain("<m:rad>");
     expect(paragrafoCom(arquivos["word/document.xml"], "Correlations at ")[0]).toContain("<m:rad>");
   });
+});
+
+describe("nas propriedades do arquivo", () => {
+  const LEGIVEL = "Correlações a √(s_NN) = 5,02 TeV: o caso do ℏω e do pT";
+  it("o PDF/A leva o título que se lê, e na versão sem identificação só o autor sai", () => {
+    const doc = trabalhoDosTitulos(APA, true);
+    const propriedades = (d: Documento) => documentoParaTypstComLista(d, APA.modelo, { titulo: "Prova", csl: APA.csl, paraPdfa: true }).split("\n").find((l) => l.startsWith("#set document("));
+    expect(propriedades(doc)).toBe(`#set document(title: "${LEGIVEL}", author: ("Marina Alves Prado",))`);
+    expect(propriedades({ ...doc, semIdentificacao: true as const })).toBe(`#set document(title: "${LEGIVEL}")`);
+  });
+
+  it("na versão sem identificação a fórmula continua no título, no PDF e no Word", async () => {
+    const doc = trabalhoDosTitulos(APA, true);
+    const cego = { ...doc, semIdentificacao: true as const };
+    const [primeira] = await pdf(cego, APA);
+    expect(primeira.replace(/\s/g, "")).toMatch(/Correlaçõesa√s=5,02TeV/);
+    expect(primeira).not.toContain("Marina");
+    const arquivos = await word(cego, APA);
+    expect(paragrafoCom(arquivos["word/document.xml"], "Correlações a ")[0]).toContain("<m:rad>");
+    expect(arquivos["docProps/core.xml"]).not.toMatch(/Marina|apud-|\\sqrt/);
+  });
+});
+
+it("na capa, o título escrito diferente só ali vale sobre o dos Dados, sem a fórmula de lá", async () => {
+  const dados = trabalhoDosTitulos(MAIUSCULAS).dados;
+  const peca = (texto?: string) => textoDaPeca({ tipo: "dado", campo: "titulo", ...(texto === undefined ? {} : { texto }) }, dados, MAIUSCULAS.modelo, false);
+  expect(peca().pedacos?.flat()).toContainEqual({ trecho: expect.objectContaining({ formula: "\\raiz=5{,}02" }) });
+  expect(peca("Outro título\nem duas linhas")).toEqual({ linhas: ["Outro título", "em duas linhas"], escondida: false, soAqui: true });
 });
 
 describe("o título curto que vem do título", () => {

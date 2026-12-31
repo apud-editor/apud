@@ -27,6 +27,7 @@ import { carregarNorma, comoNaNorma, documentoDeProva, documentoDoArtigo, normaD
 import { normaDaProvaDeCodigo } from "./prova-de-codigo";
 import { normaDaProvaDeFisica, trabalhoDeFisica } from "./prova-de-fisica";
 import { trabalhoDeTabelas } from "./prova-de-tabelas";
+import { PROVAS_DOS_TITULOS, trabalhoDosTitulos } from "./prova-dos-titulos";
 import { trabalhoDeTeste } from "./trabalho-de-teste";
 import { comAFichaEmPdf, comPdfsDeVerdade, pedidoDoCaso, type Pedido } from "./word-lib";
 
@@ -59,6 +60,11 @@ for (const [nome, letra] of [["fisica-latin-modern", undefined], ["fisica-times"
 for (const qual of ["do LaTeX", "beiradas"] as const) {
   const norma = normaDaProvaDeCodigo();
   casos.push({ nome: qual === "do LaTeX" ? "tabelas-e-graficos-em-pdf" : "tabelas-casos-de-beirada", doc: trabalhoDeTabelas(norma, qual), norma: norma as ReturnType<typeof carregarNorma> });
+}
+// R27e-3: a fórmula no título, que também vai para as propriedades do arquivo.
+for (const { arquivo, artigo } of PROVAS_DOS_TITULOS) {
+  const norma = carregarNorma(arquivo);
+  casos.push({ nome: artigo ? "titulos-apa" : "titulos-abnt", doc: trabalhoDosTitulos(norma, artigo), norma });
 }
 // 6b-1c: a ficha e a capa e a folha de rosto em PDF, desenhadas.
 const doPedido = (nome: string, p: Pedido) => ({ nome, doc: p.doc, norma: { modelo: p.modelo, csl: p.opcoes.csl } as ReturnType<typeof carregarNorma> });
