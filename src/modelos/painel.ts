@@ -339,6 +339,7 @@ export const PROPRIEDADES_DO_PAINEL: Record<string, readonly Linha[]> = {
   ],
   // R27d-1: o código ocupa a largura do texto, e por isso não tem a posição nem a largura da legenda.
   "ilustracoes.codigo": ["destaque do código", "rótulo", "espaço antes", "espaço depois", "lugar da identificação", "alinhamento da identificação", "alinhamento da fonte", { p: "numeração", em: "ilustracoes" }],
+  "ilustracoes.algoritmo": ["fim dos blocos", "rótulo", "espaço antes", "espaço depois", "lugar da identificação", "alinhamento da identificação", "alinhamento da fonte", { p: "numeração", em: "ilustracoes" }],
   "ilustracoes.identificacao": ["separador", "destaque do número", "título na linha de baixo", "destaque do título", "entrelinha"],
   "ilustracoes.fonte": ["rótulo da fonte", "fonte quando é sua", "rótulo da nota", "destaque do rótulo da nota", "fonte dentro da nota", "tamanho", "entrelinha"],
   // 5c-2: a fonte e o tamanho da própria lista (a 5c-1 fez por dentro; sem eles, os do Texto).
@@ -403,6 +404,7 @@ const PARTES: Record<string, readonly string[]> = {
   "ilustracoes.tabela": ["ilustracoes.identificacao", "ilustracoes.fonte"],
   "ilustracoes.tabela.quadro": ["ilustracoes.identificacao", "ilustracoes.fonte"],
   "ilustracoes.codigo": ["ilustracoes.identificacao", "ilustracoes.fonte"],
+  "ilustracoes.algoritmo": ["ilustracoes.identificacao", "ilustracoes.fonte"],
   "abertura.resumo": ["abertura.resumo.palavrasChave"],
   // Etapa 3k-2: Modelo › Página e numeração… abre a página com o número, as duas partes da numeração e o cabeçalho.
   pagina: ["pagina.numero", "pagina.numero.antesDoTexto", "pagina.numero.texto", "pagina.cabecalho"],
@@ -451,6 +453,7 @@ const NOME_DO_BLOCO: Array<[prefixo: string, frase: string]> = [
   ["ilustracoes.tabela.quadro", "neste quadro"],
   ["ilustracoes.tabela", "nesta tabela"],
   ["ilustracoes.codigo", "neste código"],
+  ["ilustracoes.algoritmo", "neste algoritmo"],
   ["nota", "nesta nota"],
   ["abertura.pecas", "nesta peça"],
   ["referencias", "nesta lista de referências"],

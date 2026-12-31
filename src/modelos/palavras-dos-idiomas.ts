@@ -44,7 +44,7 @@ export const PROPRIEDADES_DAS_DATAS = ["meses por extenso", "data por extenso", 
 export const GRUPOS_DE_PALAVRAS: ReadonlyArray<{ grupo: string; palavras: readonly string[] }> = [
   {
     grupo: "A Abertura e as listas",
-    palavras: ["Sumário", "Agradecimentos", "Errata", "Folha", "Linha", "Onde se lê", "Leia-se", "Lista de ilustrações", "Lista de tabelas", "Lista de abreviaturas e siglas", "Lista de símbolos", "Lista de figuras", "Lista de quadros", "Lista de gráficos", "Lista de desenhos", "Lista de esquemas", "Lista de fluxogramas", "Lista de fotografias", "Lista de imagens", "Lista de mapas", "Lista de organogramas", "Lista de plantas", "Lista de retratos", "Lista de códigos"],
+    palavras: ["Sumário", "Agradecimentos", "Errata", "Folha", "Linha", "Onde se lê", "Leia-se", "Lista de ilustrações", "Lista de tabelas", "Lista de abreviaturas e siglas", "Lista de símbolos", "Lista de figuras", "Lista de quadros", "Lista de gráficos", "Lista de desenhos", "Lista de esquemas", "Lista de fluxogramas", "Lista de fotografias", "Lista de imagens", "Lista de mapas", "Lista de organogramas", "Lista de plantas", "Lista de retratos", "Lista de códigos", "Lista de algoritmos"],
   },
   {
     grupo: "As peças da capa, da folha de rosto, da folha de aprovação e do artigo",
@@ -52,7 +52,7 @@ export const GRUPOS_DE_PALAVRAS: ReadonlyArray<{ grupo: string; palavras: readon
   },
   {
     grupo: "As ilustrações (as espécies da NBR 14724:2024, a tabela, a fonte e a nota)",
-    palavras: ["Figura", "Quadro", "Gráfico", "Tabela", "Desenho", "Esquema", "Fluxograma", "Fotografia", "Imagem", "Mapa", "Organograma", "Planta", "Retrato", "Código", "(continua)", "(continuação)", "(conclusão)", "Fonte", "Nota.", "Elaborado pelo próprio autor"],
+    palavras: ["Figura", "Quadro", "Gráfico", "Tabela", "Desenho", "Esquema", "Fluxograma", "Fotografia", "Imagem", "Mapa", "Organograma", "Planta", "Retrato", "Código", "Algoritmo", "(continua)", "(continuação)", "(conclusão)", "Fonte", "Nota.", "Elaborado pelo próprio autor"],
   },
   {
     grupo: "As referências, as notas e o que vem depois do texto",

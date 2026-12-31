@@ -879,6 +879,18 @@ export const PROPRIEDADES_NOVAS_DA_R27D: ReadonlyArray<readonly [string, string]
   ...IDIOMAS_DO_APUD.flatMap((i) => (i.elemento ? ["Código", "Lista de códigos"].map((p) => [i.elemento!, p] as const) : [])),
 ];
 
+/** O algoritmo (R27d-2, versão 64 do .apud): o elemento dele e as palavras em cada idioma. */
+export const PROPRIEDADES_NOVAS_DA_R27D_2: ReadonlyArray<readonly [string, string]> = [
+  ["ilustracoes.algoritmo", "rótulo"],
+  ["ilustracoes.algoritmo", "fim dos blocos"],
+  ...IDIOMAS_DO_APUD.flatMap((i) => (i.elemento ? ["Algoritmo", "Lista de algoritmos"].map((p) => [i.elemento!, p] as const) : [])),
+];
+
+/** A cópia de um trabalho até a versão 63, com o algoritmo no valor do Em branco: nada nele o usa, e as saídas são as mesmas. */
+export function copiaDaVersao63(copia: ModeloResolvido, emBranco: ModeloResolvido | undefined): ModeloResolvido {
+  return comAsDoEmBranco(copia, emBranco, PROPRIEDADES_NOVAS_DA_R27D_2);
+}
+
 /** A cópia de um trabalho até a versão 62, com o código de programação no valor do Em branco: nada nele o usa, e as saídas são as mesmas. */
 export function copiaDaVersao62(copia: ModeloResolvido, emBranco: ModeloResolvido | undefined): ModeloResolvido {
   return comAsDoEmBranco(copia, emBranco, PROPRIEDADES_NOVAS_DA_R27D);

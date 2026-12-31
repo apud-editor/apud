@@ -208,6 +208,8 @@ export const TIPOS_DE_ENUNCIADO = ["Teorema", "Lema", "Corolário", "Proposiçã
 export const TEXTOS_DO_TEOREMA = ["itálico", "normal"] as const;
 /** R27d-1: como as palavras do código de programação se destacam, na tela, no PDF e no Word. */
 export const DESTAQUES_DO_CODIGO = ["negrito e itálico", "colorido", "nenhum"] as const;
+/** R27d-2: onde um bloco do algoritmo acaba: só o traço ao lado dele, ou a palavra "fim", que o programa escreve no idioma do trabalho. */
+export const FINS_DOS_BLOCOS = ["só o traço", "escrito"] as const;
 export const DEPOIS_DO_NUMERO_DO_ENUNCIADO = ["ponto", "travessão", "nada"] as const;
 export const SINAIS_DO_FIM_DA_DEMONSTRACAO = ["□", "■", "C.Q.D."] as const;
 export const FINS_DA_DEMONSTRACAO = [...SINAIS_DO_FIM_DA_DEMONSTRACAO, "nada"] as const;
@@ -778,6 +780,14 @@ export const ELEMENTOS: readonly DefinicaoDeElemento[] = [
     pai: "ilustracoes",
     descricao: "O código de programação: o rótulo e como as palavras da linguagem se destacam.",
     propriedades: [montagem("rótulo", texto()), aparencia("destaque do código", opcao(...DESTAQUES_DO_CODIGO))],
+  },
+  {
+    // R27d-2: o algoritmo, igual ao código.
+    id: "ilustracoes.algoritmo",
+    nome: "Algoritmo",
+    pai: "ilustracoes",
+    descricao: "O algoritmo em pseudocódigo: o rótulo e como cada bloco termina.",
+    propriedades: [montagem("rótulo", texto()), aparencia("fim dos blocos", opcao(...FINS_DOS_BLOCOS))],
   },
   {
     id: "ilustracoes.identificacao",

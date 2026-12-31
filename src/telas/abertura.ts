@@ -53,7 +53,7 @@ import { ENTRADAS_DO_SUMARIO, SINAIS_DOS_SEPARADORES } from "../modelos/elemento
 import { comPersonalizar, type LinhaDaJanelinha } from "../editor/janelinha";
 import { valorEfetivo } from "../modelos/herdar";
 import { descricaoDoTipo } from "../documento/tipos-de-trabalho";
-import { entraNaListaDeIlustracoes, ESPECIE_DO_CODIGO, especiesDoModelo, mesmaEspecie, numerarIlustracoes, tituloDaListaDaEspecie, type ListaDaIlustracao } from "../modelos/ilustracoes";
+import { entraNaListaDeIlustracoes, ESPECIES_COM_ELEMENTO, especiesDoModelo, mesmaEspecie, numerarIlustracoes, tituloDaListaDaEspecie, type ListaDaIlustracao } from "../modelos/ilustracoes";
 import { excecoesDaPeca, type LugarDaPeca } from "./pecas";
 import type { ModeloResolvido } from "../modelos/tipos";
 import { IDIOMAS_DO_RESUMO, dataDoCampo, dataParaCampo, lerAno, nomeDoIdioma } from "./trabalho";
@@ -410,7 +410,7 @@ export function linhasDoSumario(modelo: ModeloResolvido): LinhaDaJanelinha[] {
  * juntas, que vem primeiro ("uma só") ou por último ("uma para cada espécie"). É a ordem do "+ Adicionar à abertura".
  */
 export function ordemDasListasDoModelo(modelo: ModeloResolvido): string[] {
-  const especies = [...especiesDoModelo(modelo), ESPECIE_DO_CODIGO];
+  const especies = [...especiesDoModelo(modelo), ...ESPECIES_COM_ELEMENTO];
   const cadaEspecie = valorEfetivo(modelo, "abertura.listas.ilustracoes", "listas")?.texto === "uma para cada espécie";
   return cadaEspecie ? [...especies, ""] : ["", ...especies];
 }
@@ -421,8 +421,8 @@ export function listasDeIlustracoes(abertura: Abertura, modelo: ModeloResolvido)
     return indice >= 0 ? { naAbertura: true, indice } : { naAbertura: false };
   };
   const todas: OpcaoDeLista = { rotulo: "Todas juntas", ...onde() };
-  // R27d-1: o código de programação não é uma espécie do modelo, e pode ter a lista dele em toda norma.
-  const porEspecie: OpcaoDeLista[] = [...especiesDoModelo(modelo), ESPECIE_DO_CODIGO].map((especie) => ({ rotulo: tituloDaListaDaEspecie(especie), especie, ...onde(especie) }));
+  // R27d-1: o código de programação e o algoritmo não são uma espécie do modelo, e podem ter a lista deles em toda norma.
+  const porEspecie: OpcaoDeLista[] = [...especiesDoModelo(modelo), ...ESPECIES_COM_ELEMENTO].map((especie) => ({ rotulo: tituloDaListaDaEspecie(especie), especie, ...onde(especie) }));
   const cadaEspecie = valorEfetivo(modelo, "abertura.listas.ilustracoes", "listas")?.texto === "uma para cada espécie";
   return cadaEspecie ? [...porEspecie, todas] : [todas, ...porEspecie];
 }

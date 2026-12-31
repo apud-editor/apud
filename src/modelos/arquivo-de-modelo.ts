@@ -106,12 +106,13 @@ export const EXTENSAO_DO_MODELO = ".apudmodelo";
  * letra das partes de uma figura e o lugar dela e da legenda (R26b); 22: as
  * opções das Equações (R27a-1); 23: o recuo do parágrafo depois da equação
  * (R27a-2); 24: as opções dos Teoremas e definições (R27c);
- * 25: o elemento Código e as palavras dele em cada idioma (R27d-1).
- * Um arquivo das versões 4 a 24 abre como está (o modelo da pessoa só
+ * 25: o elemento Código e as palavras dele em cada idioma (R27d-1); 26: o
+ * elemento Algoritmo, igual (R27d-2).
+ * Um arquivo das versões 4 a 25 abre como está (o modelo da pessoa só
  * guarda as diferenças: as regras novas vêm do modelo de cima); um Apud de
  * antes recusa o mais novo, com o aviso de sempre (os valores novos não valem nele).
  */
-export const VERSAO_DO_ARQUIVO_DE_MODELO = 25;
+export const VERSAO_DO_ARQUIVO_DE_MODELO = 26;
 
 /** O código de um modelo da pessoa: "m-" e 12 letras e números. */
 const CODIGO = /^m-[a-z0-9]{6,32}$/;

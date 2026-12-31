@@ -661,6 +661,22 @@
 // (copiaDaVersao62), sem pergunta, e as saídas são as mesmas (os exemplos da 62
 // em src/arquivos/exemplos/).
 //
+// Versão 64 (parte R27d-2): o algoritmo em pseudocódigo. O bloco é uma
+// ilustração, com uma linha por passo:
+//     { "tipo": "algoritmo", "id": "il-…",
+//       "linhas": [{ "id": "lin-…", "nivel": 0, "trechos": [...] }, ...],
+//       "semNumeros": true, "titulo": [...], "fonte": [...], "nota": [...] }
+// "nivel" diz quantos blocos contêm a linha: a primeira tem 0, e a de baixo, no
+// máximo um a mais que a de cima (o que passar disso se acerta ao abrir). O "id"
+// da linha só existe quando uma referência cruzada a aponta. As palavras-chave
+// ficam nos trechos, em negrito comum; o itálico do comentário ("// …"), os
+// números e o "fim" dos blocos são do programa, e não se guardam. "semNumeros" só
+// existe quando a pessoa desligou os números. Num arquivo até a 63, o bloco
+// estraga o arquivo. Não há conversão do documento. A cópia do modelo ganha o
+// elemento Algoritmo e as palavras dele em cada idioma no valor do Em branco
+// (copiaDaVersao63), sem pergunta, e as saídas são as mesmas (os exemplos da 63
+// em src/arquivos/exemplos/).
+//
 // Os arquivos das versões 1 a 4 são da versão de testes do Apud (a versão 1 do
 // programa) e não abrem mais (decisão do Francisco, 23/11/2026): são recusados
 // com uma mensagem clara e ficam como estão no disco. Arquivo de uma versão
@@ -757,9 +773,11 @@ import {
   NUMERACOES_DA_EQUACAO,
   type NumeracaoDaEquacao,
   type LinhaDaEquacao,
+  type LinhaDoAlgoritmo,
 } from "../documento/modelo";
 import { semLinhasVazias } from "../documento/equacao";
 import { codigoDeFora, linhasCitadasQueValem, nomeDaLinguagem } from "../documento/codigo";
+import { comNiveisCertos } from "../algoritmo/trechos";
 import { comOsEnunciadosCertos, outroNomeValido, todosOsItens } from "../documento/enunciados";
 import { lerGradeDoArquivo } from "../documento/tabela";
 import {
@@ -775,7 +793,7 @@ import {
   copiaDaVersao25,
   copiaDaVersao26,
   copiaDaVersao27,
-  copiaDaVersao29, copiaDaVersao34, copiaDaVersao37, copiaDaVersao38, copiaDaVersao40, copiaDaVersao41, copiaDaVersao42, copiaDaVersao43, copiaDaVersao44, copiaDaVersao45, copiaDaVersao58, copiaDaVersao59, copiaDaVersao60, copiaDaVersao61, copiaDaVersao62, copiaDaVersao15, comARegraLigadaDa14a,
+  copiaDaVersao29, copiaDaVersao34, copiaDaVersao37, copiaDaVersao38, copiaDaVersao40, copiaDaVersao41, copiaDaVersao42, copiaDaVersao43, copiaDaVersao44, copiaDaVersao45, copiaDaVersao58, copiaDaVersao59, copiaDaVersao60, copiaDaVersao61, copiaDaVersao62, copiaDaVersao63, copiaDaVersao15, comARegraLigadaDa14a,
   ajustesDaVersao24,
   ajustesDaVersao43,
   separadoresDaVersao43,
@@ -800,7 +818,7 @@ import { fimDaAbertura } from "../documento/lista";
 import type { ModeloResolvido } from "../modelos/tipos";
 import { IDIOMAS_DO_APUD } from "../modelos/palavras-dos-idiomas";
 
-export const VERSAO_DO_ARQUIVO = 63;
+export const VERSAO_DO_ARQUIVO = 64;
 
 /** A primeira versão do arquivo na versão 2 do Apud. As anteriores são da versão de testes. */
 export const PRIMEIRA_VERSAO_DA_V2 = 5;
@@ -1017,7 +1035,9 @@ export function lerArquivo(texto: string, embutido: (nome: string) => ModeloReso
   const comAR27c = dados.versao < 62 ? copiaDaVersao61(comAR27a2, embutido("Em branco")) : comAR27a2;
   // Até a 62, sem o Código de programação (R27d-1): também com o valor do Em branco.
   const comAR27d = dados.versao < 63 ? copiaDaVersao62(comAR27c, embutido("Em branco")) : comAR27c;
-  const modelo = incompleta ? completarCopia(comAR27d, referenciaDaCopia(comAR27d, embutido)) : comAR27d;
+  // Até a 63, sem o Algoritmo (R27d-2): também com o valor do Em branco.
+  const comAR27d2 = dados.versao < 64 ? copiaDaVersao63(comAR27d, embutido("Em branco")) : comAR27d;
+  const modelo = incompleta ? completarCopia(comAR27d2, referenciaDaCopia(comAR27d2, embutido)) : comAR27d2;
   const lidos = conferirAjustes(dados.ajustes);
   if (!lidos) return { ok: false, erro: "as escolhas do trabalho estão estragadas" };
   const estilo = modelo.valores.get("citacoes")?.get("estilo csl")?.texto ?? "";
@@ -1140,8 +1160,8 @@ function conferirDocumento(v: unknown, modelo: ModeloResolvido): Documento | str
     if (!bloco) return `o bloco ${i + 1} do texto está estragado`;
     if (typeof bloco === "string") return `o bloco ${i + 1} do texto está estragado: ${bloco}`;
     // Dois alvos com o mesmo identificador: a referência cruzada não saberia a qual apontar (desde a 57, também um título).
-    // As partes de uma figura (R26b), as linhas de uma equação (R27a-1), os itens de uma lista (R27c) e as linhas de um código (R27d-1) também são alvos.
-    const deDentro = (bloco.tipo === "figura" && bloco.partes) || (bloco.tipo === "equacao" && bloco.linhas) || (bloco.tipo === "lista" && todosOsItens(bloco.itens)) || (bloco.tipo === "codigo" && bloco.linhasCitadas) || [];
+    // As partes de uma figura (R26b), as linhas de uma equação (R27a-1), os itens de uma lista (R27c) e as linhas de um código (R27d-1) e de um algoritmo (R27d-2) também são alvos.
+    const deDentro = (bloco.tipo === "figura" && bloco.partes) || (bloco.tipo === "equacao" && bloco.linhas) || (bloco.tipo === "lista" && todosOsItens(bloco.itens)) || (bloco.tipo === "codigo" && bloco.linhasCitadas) || (bloco.tipo === "algoritmo" && bloco.linhas) || [];
     for (const id of ["id" in bloco ? bloco.id : undefined, ...deDentro.map((p) => p.id)]) {
       if (!id) continue;
       if (idsDosAlvos.has(id)) return `o bloco ${i + 1} do texto usa o mesmo código de outra figura, tabela, equação, seção, teorema, item ou linha (${id})`;
@@ -1479,6 +1499,23 @@ function conferirBloco(b: unknown, versao: number): Bloco | string | null {
         ...id,
         ...ex,
       };
+    }
+    // Versão 64 (R27d-2): o algoritmo.
+    case "algoritmo": {
+      if (versao < 64 || !opcional(b.id, idDaIlustracao) || !(b.semNumeros === undefined || b.semNumeros === true) || !Array.isArray(b.linhas) || !b.linhas.length) return null;
+      const linhas: LinhaDoAlgoritmo[] = [];
+      for (const l of b.linhas) {
+        if (!objeto(l) || !opcional(l.id, idDaIlustracao) || !Number.isInteger(l.nivel) || (l.nivel as number) < 0) return null;
+        const trechos = conferirTrechos(l.trechos, versao);
+        if (!trechos) return null;
+        linhas.push({ ...(l.id ? { id: l.id as string } : {}), nivel: l.nivel as number, trechos });
+      }
+      const colunas = duasColunasDoArquivo(b, versao);
+      const id = conferirIdentificacao(b, versao);
+      if (!colunas || !id) return null;
+      const ex = excecoesDoBloco(b, "ilustracoes.algoritmo");
+      if (typeof ex === "string") return ex;
+      return { tipo: "algoritmo", ...(b.id ? { id: b.id as string } : {}), linhas: comNiveisCertos(linhas), ...(b.semNumeros ? { semNumeros: true as const } : {}), ...colunas, ...id, ...ex };
     }
     // Versão 60 (R27a-1): a equação em linha própria.
     case "equacao": {

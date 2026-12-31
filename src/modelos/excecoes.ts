@@ -61,6 +61,7 @@ const PROPRIEDADES_COM_EXCECAO: Record<string, readonly string[]> = {
   "ilustracoes.tabela.quadro": ["posição", "espaço antes", "espaço depois", "fios", "alinhamento das células", "largura", "entrelinha", "tamanho", ...DA_LEGENDA],
   // R27d-1: o destaque é um só no trabalho.
   "ilustracoes.codigo": ["espaço antes", "espaço depois", ...DA_LEGENDA],
+  "ilustracoes.algoritmo": ["espaço antes", "espaço depois", ...DA_LEGENDA],
   nota: ["tamanho", "entrelinha"],
   // Etapa 3g: a página nova das listas da abertura, da lista de referências e
   // das partes depois do texto (Delete na linha "Página nova" do editor).
@@ -105,6 +106,8 @@ export function elementoDoBloco(b: Bloco): string | undefined {
       return b.especie === "quadro" ? ELEMENTO_DO_QUADRO : "ilustracoes.tabela";
     case "codigo":
       return "ilustracoes.codigo";
+    case "algoritmo":
+      return "ilustracoes.algoritmo";
     case "referencias":
       return "referencias";
     case "glossario":
@@ -232,7 +235,7 @@ export function deOndeVemNoBloco(modelo: ModeloResolvido, elemento: string, prop
 }
 
 /** A procedência em palavras, para a janelinha: "Só neste título", "Do modelo ABNT (Texto)". */
-export function descreverProcedencia(p: Procedencia, bloco: "parágrafo" | "título" | "citação longa" | "lista" | "figura" | "tabela" | "nota" | "código" | "lista de referências" | "glossário" | "índice" | "apêndice" | "anexo"): string {
+export function descreverProcedencia(p: Procedencia, bloco: "parágrafo" | "título" | "citação longa" | "lista" | "figura" | "tabela" | "nota" | "código" | "algoritmo" | "lista de referências" | "glossário" | "índice" | "apêndice" | "anexo"): string {
   if (p.tipo === "bloco") return `Só ${["citação longa", "lista", "figura", "tabela", "nota", "lista de referências"].includes(bloco) ? "nesta" : "neste"} ${bloco}`;
   const onde = definicaoDoElemento(p.elemento).nome;
   if (p.de === "este trabalho") return `Deste trabalho (${onde})`;

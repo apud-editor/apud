@@ -39,6 +39,7 @@ export function pluralDoBloco(nome: string, n: number): string {
     Tabela: ["tabela", "tabelas"],
     Quadro: ["quadro", "quadros"],
     Código: ["código", "códigos"],
+    Algoritmo: ["algoritmo", "algoritmos"],
     "Nota de rodapé": ["nota", "notas"],
   };
   const par = plurais[nome];

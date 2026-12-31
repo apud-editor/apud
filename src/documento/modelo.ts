@@ -214,6 +214,9 @@
 //  63. Parte R27d-1. O código de programação: o bloco "codigo" e a marca
 //      "codigo", do trecho no meio da frase. Sem conversão do documento.
 //      Detalhes em src/arquivos/formato.ts.
+//  64. Parte R27d-2. O algoritmo em pseudocódigo: o bloco "algoritmo", com uma
+//      linha por passo e o nível dela. Sem conversão do documento. Detalhes em
+//      src/arquivos/formato.ts.
 
 import { formulaEmTexto } from "../equacoes/texto";
 import type { Citacao, Data, Referencia } from "./referencias";
@@ -221,7 +224,7 @@ import type { Citacao, Data, Referencia } from "./referencias";
 export * from "./referencias";
 
 /** Versão do formato. Sobe quando o formato mudar, para os arquivos antigos serem convertidos. */
-export const VERSAO_DO_FORMATO = 63;
+export const VERSAO_DO_FORMATO = 64;
 
 /** A versão mais antiga do documento que este Apud lê (a primeira da versão 2). */
 export const PRIMEIRA_VERSAO_DO_FORMATO = 5;
@@ -799,9 +802,36 @@ export interface Codigo extends Identificacao {
   excecoes?: Excecoes;
 }
 
+/** Um passo do algoritmo (R27d-2): o texto dele e quantos blocos o contêm. A de baixo fica no máximo um nível depois da de cima. */
+export interface LinhaDoAlgoritmo {
+  /** O identificador que não muda, para a referência ("linha 5 do Algoritmo 1"). Só existe depois da primeira citação. */
+  id?: string;
+  nivel: number;
+  trechos: Trecho[];
+}
+
+/**
+ * Um algoritmo em pseudocódigo (R27d-2, versão 64): uma ilustração, como o código, com uma linha por passo. As palavras-chave ("se",
+ * "então") ficam guardadas em negrito, como qualquer negrito: o que é palavra-chave se lê do lugar dela (src/algoritmo/palavras.ts). O
+ * itálico do comentário e o "fim" dos blocos não se guardam: são do programa. As contas estão em src/algoritmo/.
+ */
+export interface Algoritmo extends Identificacao {
+  tipo: "algoritmo";
+  /** O identificador que não muda, como o da figura. */
+  id?: string;
+  /** Sempre uma, pelo menos. */
+  linhas: LinhaDoAlgoritmo[];
+  /** A pessoa desligou "Numerar as linhas". Ausente: numeradas. */
+  semNumeros?: true;
+  /** Ocupa as duas colunas, como a figura (Figura.duasColunas). */
+  duasColunas?: true;
+  /** "Só este": a posição na página e o espaço em volta. */
+  excecoes?: Excecoes;
+}
+
 /** O que leva título, fonte e nota, e se numera com um rótulo ("Figura 1", "Código 2"). */
-export type Ilustracao = Figura | Tabela | Codigo;
-export const ehIlustracao = <B extends { tipo: string }>(b: B): b is Extract<B, { tipo: "figura" | "tabela" | "codigo" }> => b.tipo === "figura" || b.tipo === "tabela" || b.tipo === "codigo";
+export type Ilustracao = Figura | Tabela | Codigo | Algoritmo;
+export const ehIlustracao = <B extends { tipo: string }>(b: B): b is Extract<B, { tipo: "figura" | "tabela" | "codigo" | "algoritmo" }> => b.tipo === "figura" || b.tipo === "tabela" || b.tipo === "codigo" || b.tipo === "algoritmo";
 
 /**
  * Como uma equação em linha própria se numera: um número só (o valor inicial, que não se guarda), um em cada linha, uma letra
@@ -934,6 +964,7 @@ export type Bloco = (
   | Figura
   | Tabela
   | Codigo
+  | Algoritmo
   | Equacao
   | Enunciado
   | ParteDepoisDoTexto
@@ -1596,6 +1627,10 @@ export function textosDosBlocos(blocos: Bloco[]): Trecho[][] {
       case "codigo":
         // O código não é texto do trabalho: não tem citação, não se conta e não se corrige. Quem o quer o lê do bloco.
         daIdentificacao(b);
+        break;
+      case "algoritmo":
+        // As linhas são texto do trabalho (R27d-2), com citações, como as células da tabela.
+        daIdentificacao(b, () => b.linhas.forEach((l) => saida.push(l.trechos)));
         break;
       // A equação não tem texto: quem precisa da fórmula (o Localizar, a Contagem) a lê do bloco.
       case "equacao":
