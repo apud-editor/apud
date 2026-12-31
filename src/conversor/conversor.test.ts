@@ -412,7 +412,7 @@ describe("fase 3: citação longa, notas, figuras e tabelas no PDF", () => {
 
   it("ABNT: citação longa com recuo de 4 cm, fonte 10, espaço simples, uma linha em branco antes e depois e o ponto depois da chamada", () => {
     const typst = documentoParaTypst(comLista(doc([longa])), abnt, csl(abnt));
-    expect(typst).toContain("#block(above: 0.575em + 1 * 1.725em, below: 0.575em + 1 * 1.725em, pad(left: 4cm)[");
+    expect(typst).toContain("#block(above: 0.575em + 1 * 1.725em, below: 0.575em + 1 * 1.725em, width: 100%, pad(left: 4cm)[");
     expect(typst).toContain("#set text(size: 10pt)");
     expect(typst).toContain("#set par(first-line-indent: 0pt, leading: 0em, spacing: 0em)");
     expect(typst).toContain(String.raw`termina aqui #metadata("apud-obra")\(Silva\, 2019\, p\. 15\)\.` + "\n");
@@ -421,7 +421,7 @@ describe("fase 3: citação longa, notas, figuras e tabelas no PDF", () => {
 
   it("APA: citação em bloco com recuo de 1,27 cm, espaço duplo, sem espaço a mais e o ponto antes da chamada", () => {
     const typst = documentoParaTypst(comLista(doc([{ tipo: "citacaoLonga", paragrafos: [[{ texto: "Termina aqui " }, cit, { texto: "." }]] }])), apa, csl(apa));
-    expect(typst).toContain("#block(above: 1.15em, below: 1.15em, pad(left: 1.27cm)[");
+    expect(typst).toContain("#block(above: 1.15em, below: 1.15em, width: 100%, pad(left: 1.27cm)[");
     expect(typst).toContain("#set text(size: 12pt)");
     expect(typst).toContain("#set par(first-line-indent: 0pt, leading: 1.15em, spacing: 1.15em)");
     expect(typst).toContain(String.raw`Termina aqui\. #metadata("apud-obra")\(Silva\, 2019\, p\. 15\)` + "\n");
@@ -436,8 +436,8 @@ describe("fase 3: citação longa, notas, figuras e tabelas no PDF", () => {
     };
     const typst = documentoParaTypst(comLista(doc([longa, diferente])), abnt, csl(abnt));
     // A primeira segue o modelo; a segunda, as exceções.
-    expect(typst).toContain("#block(above: 0.575em + 1 * 1.725em, below: 0.575em + 1 * 1.725em, pad(left: 4cm)[");
-    expect(typst).toContain("#block(above: 0.575em, below: 0.575em, pad(left: 2cm)[\n#set text(size: 11pt)");
+    expect(typst).toContain("#block(above: 0.575em + 1 * 1.725em, below: 0.575em + 1 * 1.725em, width: 100%, pad(left: 4cm)[");
+    expect(typst).toContain("#block(above: 0.575em, below: 0.575em, width: 100%, pad(left: 2cm)[\n#set text(size: 11pt)");
     expect(typst).toContain("#set par(justify: false)\n#set align(left)");
     expect(typst.match(/#set align\(left\)/g)).toHaveLength(1);
     expect(() => compilar(typst)).not.toThrow();

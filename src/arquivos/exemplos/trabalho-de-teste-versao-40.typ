@@ -273,7 +273,7 @@ Este parágrafo está #strong[centralizado só aqui]\, como uma exceção “só
 
 O acolhimento é a primeira forma de cuidado oferecida a quem chega a um serviço de saúde mental #metadata("apud-obra")#h(0pt, weak: true)#footnote[#"SILVA, João Pedro. "#strong[#"Psicologia clínica"]#": fundamentos e prática. 2. ed. Petrópolis: Vozes, 2019."#" p. 15"#"."]\. Segundo #metadata("apud-obra")Lima\, Costa e Reis#h(0pt, weak: true)#footnote[#"LIMA, Ana; COSTA, Bruno; REIS, Carla. "#strong[#"Saúde mental na atenção básica"]#". Porto Alegre: Artmed, 2018."]\, ele começa antes da primeira consulta\. A Lei da Reforma Psiquiátrica redirecionou o modelo assistencial para serviços abertos #metadata("apud-obra")#h(0pt, weak: true)#footnote[#"BRASIL. "#strong[#"Lei nº 10.216, de 6 de abril de 2001"]#". Dispõe sobre a proteção e os direitos das pessoas portadoras de transtornos mentais e redireciona o modelo assistencial em saúde mental. Brasília, DF: Presidência da República, 2001. Disponível em: "#link("https://www.planalto.gov.br/ccivil_03/leis/leis_2001/l10216.htm")[#box[#"https:"]#box[#"//"]#box[#"www"]#box[#".planalto"]#box[#".gov"]#box[#".br"]#box[#"/ccivil"]#box[#"_03"]#box[#"/leis"]#box[#"/leis"]#box[#"_2001"]#box[#"/l10216"]#box[#".htm"]]#". Acesso em: 15 maio 2025."]\. A ideia de cuidado em liberdade também aparece em textos de formação \(Silva\, 2019\)\, e Lima\, Costa e Reis \(2018\) chamam a atenção para a atenção básica\.
 
-#block(above: 0.575em + 1 * 1.725em, below: 0.575em + 1 * 1.725em, pad(left: 4cm)[
+#block(above: 0.575em + 1 * 1.725em, below: 0.575em + 1 * 1.725em, width: 100%, pad(left: 4cm)[
 #set text(size: 10pt)
 #set par(first-line-indent: 0pt, leading: 0em, spacing: 0em)
 Art\. 2º Nos atendimentos em saúde mental\, de qualquer natureza\, a pessoa e seus familiares ou responsáveis serão formalmente cientificados dos direitos enumerados no parágrafo único deste artigo\.
@@ -320,7 +320,7 @@ O relato está dividido em partes que não dependem da ordem de leitura\:
 
 A rede de atenção psicossocial depende da articulação entre serviços #metadata("apud-obra")#h(0pt, weak: true)#footnote[#"COSTA, Helena. O acolhimento no serviço de saúde mental. "#emph[#"In"]#": MELO, Rui; NUNES, Sara (org.). "#strong[#"Psicologia e saúde coletiva"]#": práticas no SUS. Porto Alegre: Artmed, 2021. p. 9-30."#" p. 12"#"."]\. O conceito de pulsão já aparecia nos primeiros textos metapsicológicos #metadata("apud-obra")#h(0pt, weak: true)#footnote[#"Freud, 1915 "#emph[#"apud"]#" COSTA, 2021, p. 12"#"."]\. A diferença entre psicopatologia e psicoterapia também é discutida por autores com o mesmo sobrenome #metadata("apud-obra")#metadata("apud-obra")#h(0pt, weak: true)#footnote[#"SILVA, José. "#strong[#"Psicopatologia descritiva"]#". Barueri: Manole, 2021"#"; "#"SILVA, Marta. "#strong[#"Psicoterapia breve"]#". Barueri: Manole, 2021."]\.
 
-#block(above: 0.575em + 1 * 1.725em, below: 0.575em + 1 * 1.725em, pad(left: 4cm)[
+#block(above: 0.575em + 1 * 1.725em, below: 0.575em + 1 * 1.725em, width: 100%, pad(left: 4cm)[
 #set text(size: 10pt)
 #set par(first-line-indent: 0pt, leading: 0em, spacing: 0em)
 O acolhimento não é uma etapa\, um lugar ou uma pessoa\: é uma postura ética que atravessa todo o serviço\. Ele exige que cada profissional se pergunte\, a cada atendimento\, o que aquela pessoa precisa e o que o serviço pode oferecer\, sem reduzir o sofrimento a uma queixa a ser triada e encaminhada #metadata("apud-obra")#h(0pt, weak: true)#footnote[#"SILVA, 2019, p. 47, grifo nosso"#"."]\.
@@ -493,7 +493,7 @@ Uma usuária descreveu assim a chegada ao serviço\: “aqui ninguém me apresso
 Este parágrafo começa sem recuo só aqui\, para testar a exceção do recuo da primeira linha\.
 ]
 
-#block(above: 0.575em, below: 0.575em, pad(left: 2cm)[
+#block(above: 0.575em, below: 0.575em, width: 100%, pad(left: 2cm)[
 #set text(size: 11pt)
 #set par(first-line-indent: 0pt, leading: 0em, spacing: 0em)
 #set par(justify: false)

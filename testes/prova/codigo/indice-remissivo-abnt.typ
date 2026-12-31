@@ -230,7 +230,7 @@ O conceito de pulsão#metadata(none)<apud-termo-2> já aparecia nos primeiros te
 
 Para Sigmund Freud#metadata(none)<apud-termo-8>\, a transferência#metadata(none)<apud-termo-6> é o motor do tratamento\.
 
-#block(above: 0.575em + 1 * 1.725em, below: 0.575em + 1 * 1.725em, pad(left: 4cm)[
+#block(above: 0.575em + 1 * 1.725em, below: 0.575em + 1 * 1.725em, width: 100%, pad(left: 4cm)[
 #set text(size: 10pt)
 #set par(first-line-indent: 0pt, leading: 0em, spacing: 0em)
 O acolhimento não é uma etapa\, um lugar ou uma pessoa\: é uma postura ética que atravessa todo o serviço\. Ele exige que cada profissional se pergunte\, a cada atendimento\, o que aquela pessoa precisa e o que o serviço pode oferecer\, sem reduzir o sofrimento a uma queixa a ser triada e encaminhada #metadata("apud-obra")\(Silva\, 2019\, p\. 47\, grifo nosso\)\.

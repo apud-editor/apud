@@ -141,7 +141,7 @@ Para #metadata("apud-obra")Dias e Lopes \(2025\, p\. 4\)\, o vínculo terapêuti
 
 O conceito de pulsão já aparecia nos primeiros textos metapsicológicos #metadata("apud-obra")\(Freud\, 1915\, como citado em Costa\, 2021\, p\. 12\)\. A diferença entre psicopatologia e psicoterapia também é discutida por autores com o mesmo sobrenome #metadata("apud-obra")#metadata("apud-obra")\(J\. Silva\, 2021\; M\. Silva\, 2021\)\. A pesquisa clínica tem uma longa tradição de orientação não diretiva #metadata("apud-obra")#metadata("apud-obra")\(Rudio\, 2002\, 2003\)\.
 
-#block(above: 1.15em, below: 1.15em, pad(left: 1.27cm)[
+#block(above: 1.15em, below: 1.15em, width: 100%, pad(left: 1.27cm)[
 #set text(size: 12pt)
 #set par(first-line-indent: 0pt, leading: 1.15em, spacing: 1.15em)
 O acolhimento não é uma etapa\, um lugar ou uma pessoa\: é uma postura ética que atravessa todo o serviço\. Ele exige que cada profissional se pergunte\, a cada atendimento\, o que aquela pessoa precisa e o que o serviço pode oferecer\, sem reduzir o sofrimento a uma queixa a ser triada e encaminhada\. #metadata("apud-obra")\(J\. P\. Silva\, 2019\, p\. 47\)

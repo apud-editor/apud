@@ -239,3 +239,18 @@ describe("os arquivos de antes da 3n-2c: o espaço do Texto fica onde valia, e o
     expect(ler("apa.txt", 17)).toEqual([undefined, undefined, undefined]);
   });
 });
+
+describe("o texto justificado vai até a margem direita (R27k)", () => {
+  // Só palavras que não se partem: a linha natural mais comprida fica bem antes da margem.
+  const FRASE = `Alfa ${"MMMMMMMM ".repeat(20).trim()}.`;
+  /** Onde acaba a primeira linha do parágrafo que começa com "Alfa". */
+  const fimDaLinha = async (...m: Parameters<typeof montarNoModeloDaPessoa>) => linhaDoTexto(await lerPdf(montarNoModeloDaPessoa(...m)), "Alfa").fim;
+  const citacao = (d: DocumentoDeAntes): DocumentoDeAntes => ({ ...d, blocos: [{ tipo: "citacaoLonga", paragrafos: [[{ texto: FRASE }]] } as never] });
+
+  it("no parágrafo com espaço antes ou depois, no de letra própria e na citação longa, como no parágrafo comum", async () => {
+    const comum = await fimDaLinha("abnt.txt", [], soParagrafos(FRASE));
+    expect(await fimDaLinha("abnt.txt", [], soParagrafos([FRASE, { "espaço antes": "6 pt" }]))).toBeCloseTo(comum, 0);
+    expect(await fimDaLinha("abnt.txt", [], soParagrafos([FRASE, { tamanho: "11 pt" }]))).toBeCloseTo(comum, 0);
+    expect(await fimDaLinha("abnt.txt", [], citacao)).toBeCloseTo(comum, 0);
+  });
+});

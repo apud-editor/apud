@@ -2331,7 +2331,7 @@ function blocoParaTypst(b: Bloco, m: Medidas, e: Escrita): string {
       const papel = m.enunciados.get(b);
       const rotulo = papel?.rotulo ? rotuloParaTypst(papel.e, m, e) : "";
       // O rótulo sozinho na linha fica preso ao que vem embaixo.
-      if (papel?.rotulo === "sozinho") return noBlocoDoParagrafo(b, forma, `#block(above: ${m.entre}, below: ${m.entre}, sticky: true)[\n${paragrafoComForma(`#par[${rotulo}]`, forma, m)}]\n`, m);
+      if (papel?.rotulo === "sozinho") return noBlocoDoParagrafo(b, forma, `#block(above: ${m.entre}, below: ${m.entre}, width: 100%, sticky: true)[\n${paragrafoComForma(`#par[${rotulo}]`, forma, m)}]\n`, m);
       return noBlocoDoParagrafo(b, forma, paragrafoComForma(`${rotulo && `${rotulo} `}${noEnunciado(trechosParaTypst(b.trechos, e), b, m, b.trechos)}`, forma, m), m);
     }
     case "titulo": {
@@ -2655,7 +2655,7 @@ function citacaoLongaParaTypst(b: CitacaoLonga, m: Medidas, e: Escrita): string 
   // Com um parágrafo só, ou sem o recuo, o código é o de antes da 3m-1.
   const recuo = paragrafos.length > 1 && c.recuoDosSeguintes !== "0pt" ? `(amount: ${c.recuoDosSeguintes}, all: false)` : "0pt";
   return [
-    `#block(above: ${c.fora}, below: ${c.foraDepois}, pad(left: ${c.recuo})[`,
+    `#block(above: ${c.fora}, below: ${c.foraDepois}, width: 100%, pad(left: ${c.recuo})[`,
     `#set text(size: ${c.tamanho})`,
     `#set par(first-line-indent: ${recuo}, leading: ${c.entre}, spacing: ${c.entre})`,
     ...alinhar,
@@ -3266,10 +3266,12 @@ function tituloNaMesmaLinha(titulo: Titulo, paragrafo: Paragrafo, m: Medidas, e:
  * O parágrafo no bloco que dá o espaço em volta dele: com espaço antes ou depois (3n-2c, ideia 15), o bloco com o
  * espaço; com letra própria (R6k-3), o bloco com o espaço da linha em pontos (`linhasEmVolta`), o mesmo do Word.
  * Sem nenhum dos dois, o parágrafo sai como está.
+ * R27k: os blocos têm a largura toda (`width: 100%`). Sem ela, o Typst dá ao bloco a largura da linha natural mais
+ * comprida, e o texto justificado para antes da margem direita.
  */
 function noBlocoDoParagrafo(b: Paragrafo, forma: FormaDoParagrafo, corpo: string, m: Medidas): string {
   const espaco = m.espacosDosParagrafos.get(b);
-  if (espaco) return `#block(above: ${espaco.acima}, below: ${espaco.abaixo})[\n${corpo}${comSobra(espaco.sobra)}]\n`;
+  if (espaco) return `#block(above: ${espaco.acima}, below: ${espaco.abaixo}, width: 100%)[\n${corpo}${comSobra(espaco.sobra)}]\n`;
   return comLinhasEmVolta(b, forma, corpo, m);
 }
 
@@ -3283,7 +3285,7 @@ const comSobra = (sobra: number | undefined) => (sobra ? `#v(${numero(sobra)}pt)
 function comLinhasEmVolta(b: Bloco, forma: { tamanho: Medida }, corpo: string, m: Medidas): string {
   const linhas = m.linhasEmVolta.get(b);
   if (!linhas || mesmaMedida(forma.tamanho, m.formaDoTexto.tamanho)) return corpo;
-  return `#block(above: ${numero(linhas.acima)}pt, below: ${numero(linhas.abaixo)}pt)[\n${corpo.replace(/\n$/, "")}\n${comSobra(linhas.sobra)}]\n`;
+  return `#block(above: ${numero(linhas.acima)}pt, below: ${numero(linhas.abaixo)}pt, width: 100%)[\n${corpo.replace(/\n$/, "")}\n${comSobra(linhas.sobra)}]\n`;
 }
 
 /**

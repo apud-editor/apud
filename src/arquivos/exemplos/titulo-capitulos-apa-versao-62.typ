@@ -277,7 +277,7 @@ Aqui\, #apud-sublinhado[parágrafo liso]\, #apud-sublinhado[#strong[parágrafo f
 #alinea(1.27cm + 1 * 1.27cm, [•], [um subitem #apud-sublinhado[com traço]\;])
 #alinea(1.27cm, [•], [o último item\.])
 
-#block(above: 1.15em, below: 1.15em, pad(left: 1.27cm)[
+#block(above: 1.15em, below: 1.15em, width: 100%, pad(left: 1.27cm)[
 #set text(size: 12pt)
 #set par(first-line-indent: 0pt, leading: 1.15em, spacing: 1.15em)
 Aqui\, #apud-sublinhado[citação liso]\, #apud-sublinhado[#strong[citação forte]]\, #apud-sublinhado[#emph[citação leve]] e #apud-sublinhado[#strong[#emph[citação total]]]\.

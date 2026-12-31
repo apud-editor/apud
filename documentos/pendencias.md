@@ -168,6 +168,7 @@ A etapa 7 não mudou código: entregou a lista dos problemas, com a prioridade. 
 - **As colunas vazias da Biblioteca** (R20a, 25/12/2026): com 95 obras, Etiquetas e Anotações ficaram vazias enquanto títulos longos apareciam cortados. A ordem deste, do clique na Prévia que leva ao texto e do Ctrl+K se decide depois do teste com os colegas.
 
 ## Ver no uso (limites conhecidos; só mudam se incomodarem)
+- **Um quadro torto ao soltar a pastilha do pop-up "Anotar lendo"** voltou uma vez na prova do Windows (31/12/2026, PR 336, que não mexe no pop-up): ao soltar no canto alto à direita, com o cartão aberto, a janela desceu 86 pontos e um quadro saiu com o cartão fora do lugar. Na segunda vez, a prova passou. O conserto de antes está em `documentos/estado/claude-md-enxuto.md` (`recorte.rs`, `anotar_lendo.rs`). Se repetir, investigar.
 - **O justificado na tela pode sair sem hífen** (R20c): o computador do Francisco parte as palavras em português, mas a máquina de provas do GitHub não (parece que o WebView2 baixa o dicionário depois de instalado). Só mexer se alguém ficar sem hífen e os buracos incomodarem; o caminho seria uma biblioteca de hifenização.
 - **A lista do "@" perto do pé da tela** (visto na R20b; é de antes dela, também a 100%): ela abre para baixo mesmo quando cabem só uma ou duas obras ali e há mais lugar para cima. Com o texto aumentado, acontece mais vezes. **O motivo apareceu na R23,** que corrigiu o mesmo na lista do "#": o editor avisa que a lista abriu antes de ter os itens, e o lado é escolhido com ela vazia. A correção é esperar os itens (`src/editor/referencia-cruzada.ts`).
 - **Uma palavra na ponta da linha anda para o lado na pinça** (R20b): a coluna continua no centro da janela, e só a altura fica parada.
@@ -769,4 +770,3 @@ O que só dá para testar no instalador. **Se você já conferiu algum, diga, e 
 100. **A fórmula no título e nas referências (R27e-3)** (`documentos/estado/R27e-3.md`). O Claude faz no seu computador, junto com os outros, quando você pedir, com os .docx de prova:
     1. No Word, a capa mostra a fórmula no título, sem negrito e no tamanho certo?
     2. Na lista de referências, a fórmula e o subscrito estão no lugar?
-104. **A marca dos autores no Word (R27j)** (`documentos/estado/R27j.md`). O Claude faz no computador do Francisco, na revisão que já está em andamento, com os .docx de prova 29 e 30: gerar o PDF, e de novo depois do F9; a marca * do segundo autor continua, em sobrescrito?
