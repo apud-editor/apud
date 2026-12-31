@@ -248,11 +248,12 @@ function referenciaDoWord(p: ReferenciaNoWord, extra: IRunOptions, italico: ComI
   const texto = (t: string) => pedacos(t).map((r) => new TextRun(r));
   const filhos: ParagraphChild[] = [];
   if (p.antes) filhos.push(...texto(p.antes));
-  // Sem itálico em volta, o campo fica como sempre foi: a forma é a do parágrafo.
+  // Sem itálico em volta, o campo é o simples: a forma é a do parágrafo. O de MERGEFORMAT vai sempre aberto: no simples, o Word
+  // troca o resultado por "Erro! Argumento de opção desconhecido." ao atualizar.
   if (p.campo) {
     const [primeiro] = pedacos(p.texto);
     const { text: _, ...forma } = primeiro ?? {};
-    filhos.push(...(italico || extra.italics !== undefined ? campoDoWord(p.campo, p.texto, forma, pedacos(p.texto)) : campoDoWord(p.campo, p.texto)));
+    filhos.push(...(italico || extra.italics !== undefined || p.campo.includes("MERGEFORMAT") ? campoDoWord(p.campo, p.texto, forma, pedacos(p.texto)) : campoDoWord(p.campo, p.texto)));
   } else {
     const runs = texto(p.texto);
     filhos.push(...(p.link ? [new InternalHyperlink({ anchor: p.link, children: runs })] : runs));

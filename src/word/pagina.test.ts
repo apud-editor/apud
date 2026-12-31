@@ -113,7 +113,7 @@ const lerCabecalho = (xml: string) => ({
     .map((m) => m[1])
     .join(""),
   numero: xml.includes("PAGE"),
-  campo: xml.match(/w:instr="([^"]*)"/)?.[1].replace(/&quot;/g, '"'),
+  campo: xml.match(/<w:instrText[^>]*> (STYLEREF [^<]*) <\/w:instrText>/)?.[1],
   fundo: xml.includes("<wp:anchor"),
   alinhamento: xml.match(/<w:jc w:val="(\w+)"\/>/)?.[1],
 });
@@ -316,7 +316,7 @@ describe("o cabeçalho com o título da seção", () => {
     const lidos = cabecalhos.map(lerCabecalho);
     const comCampo = lidos.filter((c) => c.campo);
     expect(comCampo).toHaveLength(1);
-    expect(comCampo[0].campo).toBe('STYLEREF "Heading 1" \\l \\* MERGEFORMAT');
+    expect(comCampo[0].campo).toBe("STYLEREF 1 \\l \\* MERGEFORMAT");
     expect(comCampo[0].texto).toBe(
       "O acolhimento em saúde mental – Introdução",
     );

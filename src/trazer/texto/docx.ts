@@ -937,7 +937,8 @@ class LeitorDoDocx {
         return lugar?.getElementsByTagName("m:oMath").length ? [b.getAttribute("w:name") ?? ""] : [];
       }),
     );
-    return this.apontadas.has(marcador);
+    // Na equação do programa, o número pode estar na linha de baixo (word/equacoes.ts).
+    return this.apontadas.has(marcador) || /^_apud_equacao_\d/.test(marcador);
   }
 
   private marcas(rPr: Element | null): MarcasDoRun {
@@ -1384,16 +1385,38 @@ class LeitorDoDocx {
    * As colunas de antes do "=" encostam à direita, e as de depois, à esquerda.
    */
   private contaDoApud(tbl: Element): FormulaDeFora | null {
-    const trs = linhasDa(tbl);
-    const marcas = trs.map((tr) => marcadoresDe(tr));
-    if (!marcas.flat().some((m) => (trs.length < 2 ? /^_apud_conta_\d/ : /^_apud_(?:equacao|conta)_\d/).test(m))) return null;
-    const celulas = trs.map((tr) => celulasDa(tr).map((tc) => ({ mat: primeiroDescendente(tc, "m:oMathPara"), texto: textoDosT(tc).trim() })));
+    const todas = linhasDa(tbl).map((tr) => ({
+      marcas: marcadoresDe(tr),
+      numero: undefined as string | undefined,
+      celulas: celulasDa(tr).map((tc) => ({ mat: primeiroDescendente(tc, "m:oMathPara"), texto: textoDosT(tc).trim(), quantas: tc.getElementsByTagName("m:oMath").length })),
+    }));
+    if (!todas.some((l) => l.marcas.some((m) => /^_apud_(?:equacao|conta)_\d/.test(m)))) return null;
+    // O número que desceu, por não caber ao lado da equação, e o sinal do fim da demonstração estão numa linha só deles, embaixo dela.
+    const daTabela: typeof todas = [];
+    for (const l of todas) {
+      const [so, ...outras] = l.celulas;
+      const acima = daTabela[daTabela.length - 1];
+      const numero = so && !so.quantas ? numeroDoLado(so.texto) : undefined;
+      if (acima && so && !outras.length && !so.quantas && (numero || (!so.texto && l.marcas.some((m) => /^_apud_enunciado_\d+_fim$/.test(m))))) {
+        acima.marcas.push(...l.marcas);
+        acima.numero = numero;
+      } else daTabela.push(l);
+    }
+    // A equação que a pessoa pôs numa célula, no Word, não se perde: aí ela entra como tabela.
+    const naConta = (mat: Element | null) => (mat ? filhos(mat).filter((f) => f.nodeName === "m:oMath").length : 0);
+    if (daTabela.some((l) => l.celulas.some((c) => c.quantas !== naConta(c.mat) || (daTabela.length > 1 && c.quantas > 1)))) return null;
+    const trs = daTabela;
+    const marcas = daTabela.map((l) => l.marcas);
+    const celulas = daTabela.map((l) => l.celulas);
+    const deBaixo = daTabela.map((l) => l.numero);
+    // A equação com o número ao lado é uma linha só, e quem a lê é `equacoesDaTabela`.
+    if (trs.length < 2 && !deBaixo[0] && !marcas.flat().some((m) => m.startsWith("_apud_conta_"))) return null;
     // R27c: a coluna do sinal do fim da demonstração, já sem ele.
     while (celulas.every((l) => l.length > 1 && !l[l.length - 1].mat && !l[l.length - 1].texto)) celulas.forEach((l) => l.pop());
     if (trs.length === 1) {
       const comEla = celulas[0].filter((c) => c.mat);
       const lida = comEla.length === 1 && celulas[0].every((c) => !c.texto) ? doWord(filhos(comEla[0].mat!).filter((f) => f.nodeName === "m:oMath"), { propria: true }) : null;
-      return lida && { tipo: "formula", propria: true, ...lida, marcadores: marcas[0] };
+      return lida && { tipo: "formula", propria: true, ...lida, ...(deBaixo[0] && !lida.numeros ? { numero: deBaixo[0] } : {}), marcadores: marcas[0] };
     }
     const quantas = Math.max(...celulas.map((l) => l.length));
     const doNumero = [0, quantas - 1].find((c) => celulas.some((l) => l[c] && !l[c].mat && numeroDoLado(l[c].texto)));
@@ -1414,7 +1437,7 @@ class LeitorDoDocx {
     const linhas = corpo.map((l) => l.slice(alinhada ? primeira : 0).map((mat) => (mat && primeiroDescendente(mat, "m:oMath")) ?? undefined));
     const lida = contaDoWord(alinhada ? linhas.map((l) => l.slice(0, 1 + Math.max(...linhas.map((x) => x.reduce((u, mat, c) => (mat ? c : u), 0))))) : linhas.map((l) => l.filter(Boolean)), alinhada);
     if (!lida) return null;
-    const numeros = celulas.map((l) => (doNumero === undefined ? undefined : numeroDoLado(l[doNumero].texto)));
+    const numeros = celulas.map((l, i) => deBaixo[i] ?? (doNumero === undefined ? undefined : numeroDoLado(l[doNumero].texto)));
     const escritos = numeros.filter(Boolean);
     // Um número só, com o marcador da equação inteira: é o do conjunto, que a conta alta mostra na última linha.
     const doConjunto = escritos.length === 1 && !/\p{L}$/u.test(escritos[0]!) && marcas.flat().some((m) => /^_apud_equacao_\d+$/.test(m));

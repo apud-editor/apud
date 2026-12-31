@@ -4,6 +4,7 @@
 import { strFromU8, unzipSync } from "fflate";
 import { describe, expect, it } from "vitest";
 import { carregarNorma, comoNaNorma, documentoDeProva, modeloDaPessoaCom, normaDoModeloDaPessoa } from "../../scripts/prova-lib";
+import { enunciado } from "../../scripts/prova-de-teoremas";
 import { normaDaProvaDeFisica, provaDeFisicaNoWord, trabalhoDeFisica } from "../../scripts/prova-de-fisica";
 import type { Bloco, Documento, Equacao, Trecho } from "../documento/modelo";
 import { textoDe } from "../documento/lista";
@@ -200,9 +201,65 @@ describe("em linha própria", () => {
   });
 
   it("larga demais para as pontas iguais, perde a célula vazia e fica com o espaço dela", async () => {
-    const longa = Array.from({ length: 24 }, (_, i) => `a_{${i}}`).join("+");
+    const longa = Array.from({ length: 14 }, (_, i) => `a_{${i}}`).join("+");
     const [tabela] = tabelas((await montar([eq(longa)])).documento);
     expect(celulas(tabela).map(texto)).toEqual(["∑", "(1)"]);
+  });
+});
+
+describe("a que não cabe ao lado do número (revisão no Word, 31/12/2026)", () => {
+  const soma = (n: number) => Array.from({ length: n }, (_, i) => `a_{${i}}`).join("+");
+  const LARGA = `x &= ${soma(14)} \\\\ &= b`;
+  const letras = (xml: string) => [...new Set([...xml.matchAll(/<m:r>(?:(?!<\/m:r>)[\s\S])*?<w:sz w:val="(\d+)"/g)].map((m) => Number(m[1])))];
+
+  it("o número desce para baixo dela, na margem dele, e ela fica com a largura toda", async () => {
+    const [tabela, ...outras] = tabelas((await montar([eq(LARGA)])).documento);
+    expect(outras).toEqual([]);
+    expect(larguras(tabela)).toEqual([9071]);
+    const [daEquacao, doNumero] = paragrafos(tabela);
+    expect([texto(daEquacao), texto(doNumero)]).toEqual(["∑", "(1)"]);
+    expect(doNumero).toContain('<w:jc w:val="right"/>');
+    const esquerda = tabelas((await montar([eq(LARGA)], { "Equações › lado do número": "esquerdo" })).documento)[0];
+    expect(paragrafos(esquerda)[1]).toContain('<w:jc w:val="left"/>');
+  });
+
+  it("a que nem sozinha cabe sai com a letra menor, com número ou sem", async () => {
+    const enorme = `x &= ${soma(24)} \\\\ &= b`;
+    for (const mais of [{}, { numeracao: "nenhuma" as const }]) {
+      const { documento } = await montar([p("a"), eq(enorme, mais)]);
+      const [letra, ...outras] = letras(documento);
+      expect(outras).toEqual([]);
+      expect(letra).toBeLessThan(24);
+      expect(letra).toBeGreaterThan(8);
+    }
+  });
+
+  it("a de uma linha só o Word quebra sozinho: a letra só diminui por um pedaço que ele não quebra", async () => {
+    expect(letras((await montar([p("a"), eq(soma(80))])).documento)).toEqual([]);
+    for (const inteira of [`\\left(${soma(80)}\\right)`, `\\bigl(${soma(80)}\\bigr)`, `\\log(${soma(80)})`, `\\sum_i(${soma(80)})`]) expect(letras((await montar([p("a"), eq(inteira)])).documento), inteira.slice(0, 8)).toHaveLength(1);
+  });
+
+  it("com um número em cada linha, todos descem", async () => {
+    const ls = linhas(tabelas((await montar([eq(LARGA, { numeracao: "linhas" })])).documento)[0]);
+    expect(ls.map((l) => celulas(l).map(texto))).toEqual([["∑", "∑"], ["(1)"], ["", "∑"], ["(2)"]]);
+    // O número vai de margem a margem, e nunca se separa da linha dele.
+    expect(ls[1]).toContain('<w:gridSpan w:val="2"/>');
+    expect(ls.map((l) => l.includes("<w:keepNext/>"))).toEqual([true, true, true, false]);
+  });
+
+  it("com o número à esquerda, o sinal do fim da demonstração continua na margem direita", async () => {
+    for (const numeracao of ["linhas", undefined] as const) {
+      const { documento } = await montar([...enunciado("demonstracao", {}, p("Temos:"), eq(LARGA, numeracao ? { numeracao } : {}))], { "Equações › lado do número": "esquerdo" });
+      const ultima = linhas(tabelas(documento)[0]).at(-1)!;
+      expect(celulas(ultima).map(texto)).toEqual([numeracao ? "(2)□" : "(1)□"]);
+      expect(ultima).toContain('<w:tab w:val="right" w:pos="9071"/>');
+    }
+  });
+
+  it("no trabalho de Física, só a equação larga muda", async () => {
+    const documento = strFromU8(unzipSync(await provaDeFisicaNoWord())["word/document.xml"]);
+    const comUmaCelula = tabelas(documento).filter((x) => x.includes("_apud_equacao_") && larguras(x).length === 1);
+    expect(comUmaCelula.map((x) => texto(paragrafos(x)[1]))).toEqual(["(2.4)"]);
   });
 });
 
@@ -255,6 +312,15 @@ describe("a conta em linhas", () => {
     expect(centro).toContain('<m:jc m:val="center"/>');
   });
 
+  it("até quatro linhas, uma equação só; de cinco em diante, ela se divide entre as páginas, e o número fica na última linha", async () => {
+    const conta = (n: number) => Array.from({ length: n }, (_, i) => `${i ? "" : "x"} &= ${i}`).join(" \\\\ ");
+    expect(linhas(tabelas((await montar([eq(conta(4))])).documento)[0])).toHaveLength(1);
+    const ls = linhas(tabelas((await montar([eq(conta(5))])).documento)[0]);
+    expect(ls.map((l) => texto(celulas(l).at(-1)!))).toEqual(["", "", "", "", "(1)"]);
+    // Duas linhas ficam juntas de cada lado.
+    expect(ls.map((l) => l.includes("<w:keepNext/>"))).toEqual([true, false, false, true, false]);
+  });
+
   it("mais alta que a página, uma linha da tabela por linha, para poder se dividir, e o número na última", async () => {
     const alta = Array.from({ length: 30 }, (_, i) => `${i ? "" : "x"} &= \\frac{${i}}{2}`).join(" \\\\ ");
     const ls = linhas(tabelas((await montar([eq(alta)])).documento)[0]);
@@ -271,7 +337,7 @@ it("o trabalho de Física: os mesmos números do PDF, e toda referência com o m
   expect(noSumario.map(texto).filter((x) => /^(1\.1|2\.1|APÊNDICE A)/.test(x))).toEqual([expect.stringMatching(/A energia e a taxa ∑/), expect.stringMatching(/Os operadores ∑ e ∑/), expect.stringMatching(/A integral ∑/)]);
   const norma = normaDaProvaDeFisica();
   const esperados = numerarEquacoes(textoDe(trabalhoDeFisica(norma)), norma.modelo).flatMap((n) => (n.linhas ? n.linhas.map((l) => l.numero) : [n.numero])).filter((x) => x !== undefined);
-  const escritos = tabelas(documento).filter((x) => x.includes("_apud_equacao_")).flatMap((x) => linhas(x).map((l) => texto(celulas(l).at(-1)!)).filter(Boolean));
+  const escritos = tabelas(documento).filter((x) => x.includes("_apud_equacao_")).flatMap((x) => linhas(x).map((l) => texto(celulas(l).at(-1)!)).filter((x) => x && x !== "∑"));
   expect(escritos).toEqual(esperados.map((x) => `(${x})`));
   const apontados = [...documento.matchAll(/REF (_apud_equacao_\w+)/g)].map((m) => m[1]);
   expect(apontados.length).toBeGreaterThan(5);

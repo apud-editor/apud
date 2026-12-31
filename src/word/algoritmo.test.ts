@@ -69,6 +69,20 @@ describe("o algoritmo no Word", () => {
     expect(linhas(xml).map((l) => /<w:vAlign w:val="center"\/>/.test(celulas(l)[0]))).toEqual([true, false, false]);
   });
 
+  it("a largura da fórmula é a do desenho, e não a do código dela; e no passo de várias linhas, o número desce até a primeira", async () => {
+    const espaco = (l: string) => Number(/<w:spacing [^>]*w:before="(\d+)"/.exec(celulas(l)[0])![1]);
+    const noMeio = (l: string) => /<w:vAlign w:val="center"\/>/.test(celulas(l)[0]);
+    // O passo da revisão no Word (31/12/2026): numa linha só, com um código comprido.
+    const [antes, soma, fracao, depois] = linhas((await word([algoritmo(`some\n$s\\leftarrow\\displaystyle\\sum_{i=1}^{n}\\frac{x_i^2}{\\sqrt{1+y_i}}$ // a soma\n$\\displaystyle\\frac{a}{b}$ ${"palavra ".repeat(40)}\nsome\nsome`, "Altos")])).xml);
+    expect([antes, soma, fracao, depois].map(noMeio)).toEqual([false, true, false, false]);
+    expect(espaco(fracao)).toBeGreaterThan(espaco(depois) + 60);
+    expect(espaco(soma)).toBe(espaco(depois));
+    // A chamada de uma nota quase não ocupa lugar.
+    const comNota = algoritmo(`${"palavra ".repeat(8)}$\\displaystyle\\sum_{i=1}^{n}i$`, "Nota");
+    comNota.linhas[0].trechos.splice(1, 0, { nota: { trechos: [{ texto: "n" }] } });
+    expect(noMeio(linhas((await word([comNota])).xml)[0])).toBe(true);
+  });
+
   it("um fio em cima do título, e o da tabela em cima e embaixo", async () => {
     const { xml } = await word([algoritmo("a\nb\nc", "Fios")]);
     const titulo = [...xml.matchAll(/<w:p>(?:(?!<\/w:p>)[\s\S])*<\/w:p>/g)].map((m) => m[0]).find((x) => texto(x).includes("Fios"))!;

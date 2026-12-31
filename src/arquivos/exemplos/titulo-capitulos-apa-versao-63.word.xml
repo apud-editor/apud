@@ -2337,11 +2337,21 @@
       <w:r>
         <w:t xml:space="preserve">teorema </w:t>
       </w:r>
-      <w:fldSimple w:instr="REF _apud_enunciado_2_numero \h \* MERGEFORMAT">
-        <w:r>
-          <w:t xml:space="preserve">2</w:t>
-        </w:r>
-      </w:fldSimple>
+      <w:r>
+        <w:fldChar w:fldCharType="begin"/>
+      </w:r>
+      <w:r>
+        <w:instrText xml:space="preserve"> REF _apud_enunciado_2_numero \h \* MERGEFORMAT </w:instrText>
+      </w:r>
+      <w:r>
+        <w:fldChar w:fldCharType="separate"/>
+      </w:r>
+      <w:r>
+        <w:t xml:space="preserve">2</w:t>
+      </w:r>
+      <w:r>
+        <w:fldChar w:fldCharType="end"/>
+      </w:r>
       <w:r>
         <w:t xml:space="preserve"> e pelo </w:t>
       </w:r>
@@ -2356,22 +2366,42 @@
       <w:r>
         <w:t xml:space="preserve"> do teorema </w:t>
       </w:r>
-      <w:fldSimple w:instr="REF _apud_enunciado_2_numero \h \* MERGEFORMAT">
-        <w:r>
-          <w:t xml:space="preserve">2</w:t>
-        </w:r>
-      </w:fldSimple>
+      <w:r>
+        <w:fldChar w:fldCharType="begin"/>
+      </w:r>
+      <w:r>
+        <w:instrText xml:space="preserve"> REF _apud_enunciado_2_numero \h \* MERGEFORMAT </w:instrText>
+      </w:r>
+      <w:r>
+        <w:fldChar w:fldCharType="separate"/>
+      </w:r>
+      <w:r>
+        <w:t xml:space="preserve">2</w:t>
+      </w:r>
+      <w:r>
+        <w:fldChar w:fldCharType="end"/>
+      </w:r>
       <w:r>
         <w:t xml:space="preserve">, com a </w:t>
       </w:r>
       <w:r>
         <w:t xml:space="preserve">definição </w:t>
       </w:r>
-      <w:fldSimple w:instr="REF _apud_enunciado_1_numero \h \* MERGEFORMAT">
-        <w:r>
-          <w:t xml:space="preserve">1</w:t>
-        </w:r>
-      </w:fldSimple>
+      <w:r>
+        <w:fldChar w:fldCharType="begin"/>
+      </w:r>
+      <w:r>
+        <w:instrText xml:space="preserve"> REF _apud_enunciado_1_numero \h \* MERGEFORMAT </w:instrText>
+      </w:r>
+      <w:r>
+        <w:fldChar w:fldCharType="separate"/>
+      </w:r>
+      <w:r>
+        <w:t xml:space="preserve">1</w:t>
+      </w:r>
+      <w:r>
+        <w:fldChar w:fldCharType="end"/>
+      </w:r>
       <w:r>
         <w:t xml:space="preserve"> e a </w:t>
       </w:r>
@@ -5799,16 +5829,46 @@
         <w:tab w:val="right" w:pos="9026"/>
       </w:tabs>
     </w:pPr>
-    <w:fldSimple w:instr="STYLEREF &quot;Heading 1&quot; \l \* MERGEFORMAT">
-      <w:r>
-        <w:rPr>
-          <w:caps/>
-          <w:sz w:val="24"/>
-          <w:szCs w:val="24"/>
-        </w:rPr>
-        <w:t xml:space="preserve">Introdução</w:t>
-      </w:r>
-    </w:fldSimple>
+    <w:r>
+      <w:rPr>
+        <w:caps/>
+        <w:sz w:val="24"/>
+        <w:szCs w:val="24"/>
+      </w:rPr>
+      <w:fldChar w:fldCharType="begin"/>
+    </w:r>
+    <w:r>
+      <w:rPr>
+        <w:caps/>
+        <w:sz w:val="24"/>
+        <w:szCs w:val="24"/>
+      </w:rPr>
+      <w:instrText xml:space="preserve"> STYLEREF 1 \l \* MERGEFORMAT </w:instrText>
+    </w:r>
+    <w:r>
+      <w:rPr>
+        <w:caps/>
+        <w:sz w:val="24"/>
+        <w:szCs w:val="24"/>
+      </w:rPr>
+      <w:fldChar w:fldCharType="separate"/>
+    </w:r>
+    <w:r>
+      <w:rPr>
+        <w:caps/>
+        <w:sz w:val="24"/>
+        <w:szCs w:val="24"/>
+      </w:rPr>
+      <w:t xml:space="preserve">Introdução</w:t>
+    </w:r>
+    <w:r>
+      <w:rPr>
+        <w:caps/>
+        <w:sz w:val="24"/>
+        <w:szCs w:val="24"/>
+      </w:rPr>
+      <w:fldChar w:fldCharType="end"/>
+    </w:r>
     <w:r>
       <w:tab/>
     </w:r>
@@ -5850,16 +5910,46 @@
       <w:pStyle w:val="Header"/>
       <w:jc w:val="left"/>
     </w:pPr>
-    <w:fldSimple w:instr="STYLEREF &quot;Heading 1&quot; \l \* MERGEFORMAT">
-      <w:r>
-        <w:rPr>
-          <w:caps/>
-          <w:sz w:val="24"/>
-          <w:szCs w:val="24"/>
-        </w:rPr>
-        <w:t xml:space="preserve">Introdução</w:t>
-      </w:r>
-    </w:fldSimple>
+    <w:r>
+      <w:rPr>
+        <w:caps/>
+        <w:sz w:val="24"/>
+        <w:szCs w:val="24"/>
+      </w:rPr>
+      <w:fldChar w:fldCharType="begin"/>
+    </w:r>
+    <w:r>
+      <w:rPr>
+        <w:caps/>
+        <w:sz w:val="24"/>
+        <w:szCs w:val="24"/>
+      </w:rPr>
+      <w:instrText xml:space="preserve"> STYLEREF 1 \l \* MERGEFORMAT </w:instrText>
+    </w:r>
+    <w:r>
+      <w:rPr>
+        <w:caps/>
+        <w:sz w:val="24"/>
+        <w:szCs w:val="24"/>
+      </w:rPr>
+      <w:fldChar w:fldCharType="separate"/>
+    </w:r>
+    <w:r>
+      <w:rPr>
+        <w:caps/>
+        <w:sz w:val="24"/>
+        <w:szCs w:val="24"/>
+      </w:rPr>
+      <w:t xml:space="preserve">Introdução</w:t>
+    </w:r>
+    <w:r>
+      <w:rPr>
+        <w:caps/>
+        <w:sz w:val="24"/>
+        <w:szCs w:val="24"/>
+      </w:rPr>
+      <w:fldChar w:fldCharType="end"/>
+    </w:r>
     <w:r>
       <w:rPr>
         <w:caps/>
@@ -5908,16 +5998,46 @@
         <w:tab w:val="right" w:pos="13958"/>
       </w:tabs>
     </w:pPr>
-    <w:fldSimple w:instr="STYLEREF &quot;Heading 1&quot; \l \* MERGEFORMAT">
-      <w:r>
-        <w:rPr>
-          <w:caps/>
-          <w:sz w:val="24"/>
-          <w:szCs w:val="24"/>
-        </w:rPr>
-        <w:t xml:space="preserve">Introdução</w:t>
-      </w:r>
-    </w:fldSimple>
+    <w:r>
+      <w:rPr>
+        <w:caps/>
+        <w:sz w:val="24"/>
+        <w:szCs w:val="24"/>
+      </w:rPr>
+      <w:fldChar w:fldCharType="begin"/>
+    </w:r>
+    <w:r>
+      <w:rPr>
+        <w:caps/>
+        <w:sz w:val="24"/>
+        <w:szCs w:val="24"/>
+      </w:rPr>
+      <w:instrText xml:space="preserve"> STYLEREF 1 \l \* MERGEFORMAT </w:instrText>
+    </w:r>
+    <w:r>
+      <w:rPr>
+        <w:caps/>
+        <w:sz w:val="24"/>
+        <w:szCs w:val="24"/>
+      </w:rPr>
+      <w:fldChar w:fldCharType="separate"/>
+    </w:r>
+    <w:r>
+      <w:rPr>
+        <w:caps/>
+        <w:sz w:val="24"/>
+        <w:szCs w:val="24"/>
+      </w:rPr>
+      <w:t xml:space="preserve">Introdução</w:t>
+    </w:r>
+    <w:r>
+      <w:rPr>
+        <w:caps/>
+        <w:sz w:val="24"/>
+        <w:szCs w:val="24"/>
+      </w:rPr>
+      <w:fldChar w:fldCharType="end"/>
+    </w:r>
     <w:r>
       <w:tab/>
     </w:r>
@@ -5959,16 +6079,46 @@
       <w:pStyle w:val="Header"/>
       <w:jc w:val="left"/>
     </w:pPr>
-    <w:fldSimple w:instr="STYLEREF &quot;Heading 1&quot; \l \* MERGEFORMAT">
-      <w:r>
-        <w:rPr>
-          <w:caps/>
-          <w:sz w:val="24"/>
-          <w:szCs w:val="24"/>
-        </w:rPr>
-        <w:t xml:space="preserve">Introdução</w:t>
-      </w:r>
-    </w:fldSimple>
+    <w:r>
+      <w:rPr>
+        <w:caps/>
+        <w:sz w:val="24"/>
+        <w:szCs w:val="24"/>
+      </w:rPr>
+      <w:fldChar w:fldCharType="begin"/>
+    </w:r>
+    <w:r>
+      <w:rPr>
+        <w:caps/>
+        <w:sz w:val="24"/>
+        <w:szCs w:val="24"/>
+      </w:rPr>
+      <w:instrText xml:space="preserve"> STYLEREF 1 \l \* MERGEFORMAT </w:instrText>
+    </w:r>
+    <w:r>
+      <w:rPr>
+        <w:caps/>
+        <w:sz w:val="24"/>
+        <w:szCs w:val="24"/>
+      </w:rPr>
+      <w:fldChar w:fldCharType="separate"/>
+    </w:r>
+    <w:r>
+      <w:rPr>
+        <w:caps/>
+        <w:sz w:val="24"/>
+        <w:szCs w:val="24"/>
+      </w:rPr>
+      <w:t xml:space="preserve">Introdução</w:t>
+    </w:r>
+    <w:r>
+      <w:rPr>
+        <w:caps/>
+        <w:sz w:val="24"/>
+        <w:szCs w:val="24"/>
+      </w:rPr>
+      <w:fldChar w:fldCharType="end"/>
+    </w:r>
     <w:r>
       <w:rPr>
         <w:caps/>
@@ -6017,16 +6167,46 @@
         <w:tab w:val="right" w:pos="9026"/>
       </w:tabs>
     </w:pPr>
-    <w:fldSimple w:instr="STYLEREF &quot;Heading 1&quot; \l \* MERGEFORMAT">
-      <w:r>
-        <w:rPr>
-          <w:caps/>
-          <w:sz w:val="24"/>
-          <w:szCs w:val="24"/>
-        </w:rPr>
-        <w:t xml:space="preserve">Introdução</w:t>
-      </w:r>
-    </w:fldSimple>
+    <w:r>
+      <w:rPr>
+        <w:caps/>
+        <w:sz w:val="24"/>
+        <w:szCs w:val="24"/>
+      </w:rPr>
+      <w:fldChar w:fldCharType="begin"/>
+    </w:r>
+    <w:r>
+      <w:rPr>
+        <w:caps/>
+        <w:sz w:val="24"/>
+        <w:szCs w:val="24"/>
+      </w:rPr>
+      <w:instrText xml:space="preserve"> STYLEREF 1 \l \* MERGEFORMAT </w:instrText>
+    </w:r>
+    <w:r>
+      <w:rPr>
+        <w:caps/>
+        <w:sz w:val="24"/>
+        <w:szCs w:val="24"/>
+      </w:rPr>
+      <w:fldChar w:fldCharType="separate"/>
+    </w:r>
+    <w:r>
+      <w:rPr>
+        <w:caps/>
+        <w:sz w:val="24"/>
+        <w:szCs w:val="24"/>
+      </w:rPr>
+      <w:t xml:space="preserve">Introdução</w:t>
+    </w:r>
+    <w:r>
+      <w:rPr>
+        <w:caps/>
+        <w:sz w:val="24"/>
+        <w:szCs w:val="24"/>
+      </w:rPr>
+      <w:fldChar w:fldCharType="end"/>
+    </w:r>
     <w:r>
       <w:tab/>
     </w:r>
@@ -6068,16 +6248,46 @@
       <w:pStyle w:val="Header"/>
       <w:jc w:val="left"/>
     </w:pPr>
-    <w:fldSimple w:instr="STYLEREF &quot;Heading 1&quot; \l \* MERGEFORMAT">
-      <w:r>
-        <w:rPr>
-          <w:caps/>
-          <w:sz w:val="24"/>
-          <w:szCs w:val="24"/>
-        </w:rPr>
-        <w:t xml:space="preserve">Introdução</w:t>
-      </w:r>
-    </w:fldSimple>
+    <w:r>
+      <w:rPr>
+        <w:caps/>
+        <w:sz w:val="24"/>
+        <w:szCs w:val="24"/>
+      </w:rPr>
+      <w:fldChar w:fldCharType="begin"/>
+    </w:r>
+    <w:r>
+      <w:rPr>
+        <w:caps/>
+        <w:sz w:val="24"/>
+        <w:szCs w:val="24"/>
+      </w:rPr>
+      <w:instrText xml:space="preserve"> STYLEREF 1 \l \* MERGEFORMAT </w:instrText>
+    </w:r>
+    <w:r>
+      <w:rPr>
+        <w:caps/>
+        <w:sz w:val="24"/>
+        <w:szCs w:val="24"/>
+      </w:rPr>
+      <w:fldChar w:fldCharType="separate"/>
+    </w:r>
+    <w:r>
+      <w:rPr>
+        <w:caps/>
+        <w:sz w:val="24"/>
+        <w:szCs w:val="24"/>
+      </w:rPr>
+      <w:t xml:space="preserve">Introdução</w:t>
+    </w:r>
+    <w:r>
+      <w:rPr>
+        <w:caps/>
+        <w:sz w:val="24"/>
+        <w:szCs w:val="24"/>
+      </w:rPr>
+      <w:fldChar w:fldCharType="end"/>
+    </w:r>
     <w:r>
       <w:rPr>
         <w:caps/>
