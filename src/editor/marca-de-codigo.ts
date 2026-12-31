@@ -5,7 +5,7 @@
 //
 // Não se usa a marca de fábrica do TipTap: ela tira o negrito e o itálico do trecho.
 
-import { Mark, markInputRule } from "@tiptap/core";
+import { InputRule, Mark } from "@tiptap/core";
 
 export const MARCA_DE_CODIGO = "code";
 
@@ -20,6 +20,10 @@ declare module "@tiptap/core" {
     };
   }
 }
+
+/** O trecho entre crases (uma ou duas de cada lado) e, se veio junto, a letra seguinte. O que fica entre elas não começa nem acaba com
+ *  espaço: "`a` e `b`" são dois trechos, e o " e " do meio é texto. */
+const ENTRE_CRASES = /(?<!`)(`{1,2})([^`\s](?:[^`]*[^`\s])?)(`{1,2})([^`]?)$/;
 
 export const MarcaDeCodigo = Mark.create({
   name: MARCA_DE_CODIGO,
@@ -50,7 +54,27 @@ export const MarcaDeCodigo = Mark.create({
   },
 
   addInputRules() {
-    // O que fica entre as crases não começa nem acaba com espaço: "`a` e `b`" são dois trechos, e o " e " do meio é texto.
-    return [markInputRule({ find: /(?:^|[^`])(`([^`\s](?:[^`]*[^`\s])?)`)$/, type: this.type })];
+    return [
+      new InputRule({
+        find: ENTRE_CRASES,
+        handler: ({ state, range, match }) => {
+          const [tudo, abre, dentro, fecha, depois] = match;
+          // Quantas letras chegaram de uma vez. No teclado brasileiro a crase espera a tecla seguinte, e as duas chegam juntas: a
+          // crase e o ponto, ou duas crases. Num teclado que manda uma por uma, o trecho só fecha quando as crases são iguais.
+          const deUmaVez = tudo.length - (this.editor.state.selection.from - range.from);
+          if (deUmaVez > fecha.length + depois.length || (deUmaVez < 2 && (depois || abre !== fecha))) return null;
+          const { tr } = state;
+          const comeco = range.from + abre.length;
+          const fim = comeco + dentro.length;
+          // O que se digitou já pode estar no texto, ou não: depende de quem chama a regra.
+          const jaEsta = range.to - range.from === tudo.length;
+          tr.delete(fim, jaEsta ? fim + fecha.length : range.to).delete(range.from, comeco);
+          const acaba = range.from + dentro.length;
+          tr.addMark(range.from, acaba, this.type.create());
+          if (depois && !jaEsta) tr.insert(acaba, state.schema.text(depois, tr.doc.resolve(acaba).marks().filter((m) => m.type !== this.type)));
+          tr.removeStoredMark(this.type);
+        },
+      }),
+    ];
   },
 });

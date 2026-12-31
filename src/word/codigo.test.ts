@@ -23,7 +23,7 @@ const noEstilo = (xml: string) => paragrafos(xml).filter((x) => /<w:pStyle w:val
 
 describe("o código no Word", () => {
   it.each([true, false])("o programa, letra por letra, uma linha por parágrafo (com os números: %s)", async (numerarLinhas) => {
-    const { xml } = await word([codigo(ENGANOSO, "O que engana", { linguagem: "c", numerarLinhas })]);
+    const { xml } = await word([codigo(ENGANOSO, "O que engana", { linguagem: "c", ...(numerarLinhas ? { numerarLinhas: true as const } : {}) })]);
     const linhas = noEstilo(xml).filter((x) => !/<w:numPr>/.test(x)).map(texto);
     expect(linhas.join("\n")).toBe(ENGANOSO);
     expect(noEstilo(xml).filter((x) => /<w:numPr>/.test(x))).toHaveLength(numerarLinhas ? ENGANOSO.split("\n").length : 0);

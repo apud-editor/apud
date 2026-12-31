@@ -235,7 +235,7 @@ describe("colar", () => {
   });
 
   it("numa lista, o código entra depois dela", () => {
-    abrir([{ tipo: "lista", numerada: false, itens: [{ trechos: [{ texto: "um" }] }] } as Bloco]);
+    abrir([{ tipo: "lista", numerada: false, sequencia: false, itens: [{ trechos: [{ texto: "um" }] }] } as unknown as Bloco]);
     colar(PROGRAMA, { mode: "python" });
     expect(tipos().slice(0, 2)).toEqual(["lista", "codigo"]);
   });
@@ -387,6 +387,29 @@ describe("o código na frase", () => {
     digitar(" fora");
     expect(editor.getText()).toContain("c fora");
     expect(blocos()[0]).toMatchObject({ trechos: [{}, {}, {}, {}, { texto: " fora" }] });
+  });
+
+  it("no teclado brasileiro a crase chega junto com a letra seguinte, ou duas de uma vez; o que está em volta fica (R27d-1)", () => {
+    const deUmaVez = (...pedacos: string[]) => {
+      abrir([par("")]);
+      for (const texto of pedacos) {
+        const { from, to } = editor.state.selection;
+        if (!editor.view.someProp("handleTextInput", (f) => f(editor.view, from, to, texto, () => editor.state.tr.insertText(texto, from, to)))) editor.view.dispatch(editor.state.tr.insertText(texto, from, to));
+      }
+      const [b] = blocos();
+      return b.tipo === "paragrafo" ? b.trechos.map((t) => ("texto" in t ? (t.marcas?.includes("codigo") ? `[${t.texto}]` : t.texto) : "?")).join("|") : b.tipo;
+    };
+    expect(deUmaVez("(", "`x", "y", "`.", "a")).toBe("(|[xy]|.a");
+    expect(deUmaVez("(", "`", "x", "`", ")")).toBe("(|[x]|)");
+    expect(deUmaVez("``", "x", "``", " fim")).toBe("[x]| fim");
+    expect(deUmaVez("`x", "``", " fim")).toBe("[x]| fim");
+    expect(deUmaVez("`", "`", "x", "`", "`", "!")).toBe("[x]|!");
+    expect(deUmaVez("`` ", "x", "`")).toBe("`` x`");
+    // O que se desfez continua como a pessoa quis.
+    abrir([par("`x`")]);
+    digitar(".");
+    expect(blocos()[0]).toEqual(par("`x`."));
+    expect(deUmaVez("``", "``")).toBe("codigo");
   });
 
   it("Ctrl+E liga e desliga, e junta com o negrito", () => {
