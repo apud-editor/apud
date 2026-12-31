@@ -65,7 +65,8 @@ function Ferramentas({ vista, sessao }: { vista: VistaDaFormula; sessao: SessaoD
   const grupo = e.soPeloCodigo ? null : letras ? "letras" : onde;
   const parado = !e.pronta || e.soPeloCodigo;
 
-  const aFormula = useMemo(() => () => vista.dom, [vista]);
+  // A fórmula na frase é parte da linha do texto, e o navegador não avisa quando ela cresce: quem tem tamanho é o campo, dentro dela.
+  const aFormula = useMemo(() => () => vista.dom.querySelector("math-field") ?? vista.dom, [vista, e.pronta]);
   const ancoraDoCartao = useMemo<AncoraNoTexto>(() => ({ medir: () => vista.dom.getBoundingClientRect(), dentroDe: () => vista.dom }), [vista]);
   useFlutuar({ aberta: naFrase, ancora: ancoraDoCartao, caixa, folga: 6, parada: !naFrase, seguir: aFormula, abaixoDe: ".md-cabecalho, .md-barra", acimaDe: ".md-estado" });
   useEsconderComAFormula(naFrase, caixa, vista);

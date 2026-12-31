@@ -437,5 +437,20 @@ describe.skipIf(!CHROME && !process.env.CI)("a equação no texto, num Chrome de
     await p.rodar("void atalhos([])");
   });
 
+  it("as ferramentas acompanham a fórmula da frase que passa para a linha de baixo", async () => {
+    await por(par("Uma frase comprida, para a fórmula começar já perto do fim dela e não caber: ", f("a"), "."), par("Fim."));
+    await p.rodar("void (document.getElementById('a').style.width = '640px')");
+    await abrir(".formula");
+    const lugares = () => p.rodar<number[]>("(() => { const r = document.querySelector('.formula math-field').getBoundingClientRect(), c = document.querySelector('.eq-cartao').getBoundingClientRect(); return [r.bottom, c.top - r.bottom]; })()");
+    const [antes, folga] = await lugares();
+    await p.digitar("+b+c+d+e+f+g+h+i");
+    await folego();
+    await folego();
+    const [depois, folgaDepois] = await lugares();
+    expect(depois).toBeGreaterThan(antes + 10);
+    expect(Math.abs(folgaDepois - folga)).toBeLessThan(2);
+    await p.rodar("void (document.getElementById('a').style.width = '')");
+  });
+
   it("nenhum erro na página", () => expect(p.erros).toEqual([]));
 });
