@@ -19,12 +19,14 @@
 // pela conferência do arquivo (conferirReferencia), e a tela o mostra para conferir antes de salvar.
 
 import { conferirReferencia } from "../arquivos/formato";
-import { novoIdDeReferencia, type Autor, type Data, type PapelNaObra, type Publicacao, type Referencia, type TipoDeReferencia } from "../documento/modelo";
+import { ehFormula, ehTexto, novoIdDeReferencia, type Autor, type Data, type FormulaDoTitulo, type PapelNaObra, type Publicacao, type Referencia, type TipoDeReferencia, type TrechoDoTitulo } from "../documento/modelo";
 import { PAPEL_NO_CSL, paraCslJson, type ItemCsl } from "../citacoes/csl-json";
 import { normalizarDoi } from "../referencias/doi";
 import { chavesLegiveis } from "../referencias/chave";
 import { completarEndereco } from "../referencias/endereco";
+import { comUmEspaco, comoTitulo, comOTitulo, FORMA_DO_CAMPO, formaQueVale, MARCAS_DO_TITULO_DA_OBRA, temAparencia, type ComTitulo } from "../documento/titulo-com-forma";
 import { NOME_DO_CAMPO } from "./nomes-de-fora";
+import { semGuardadas, semSinaisDeDentro, textoDeFora, tituloDeFora } from "./titulo-de-fora";
 
 /** O campo extra do CSL-JSON com a obra inteira, como o Apud a guarda (sem o código e sem a ligação com a biblioteca). */
 export const CAMPO_DO_APUD = "apud";
@@ -32,19 +34,44 @@ export const CAMPO_DO_APUD = "apud";
 // ---------------------------------------------------------------------------
 // Levar
 
+/** O sobrescrito e o subscrito como o CSL-JSON e o RIS os escrevem (o Zotero os respeita na lista), e a fórmula em texto legível. */
+const comoNoZotero = (t: TrechoDoTitulo): string => {
+  if (ehFormula(t)) return t.legivel;
+  const marca = t.marcas?.includes("sobrescrito") ? "sup" : t.marcas?.includes("subscrito") ? "sub" : undefined;
+  return marca ? `<${marca}>${t.texto}</${marca}>` : t.texto;
+};
+
+function comTitulosEscritos<T extends ComTitulo>(d: T, escrever: (t: TrechoDoTitulo) => string): T {
+  let novo = d;
+  for (const campo of ["titulo", "subtitulo"] as const) {
+    const forma = formaQueVale(d[campo], d[FORMA_DO_CAMPO[campo]]);
+    if (forma && temAparencia(forma)) novo = { ...novo, [campo]: forma.map(escrever).join("") };
+  }
+  return novo;
+}
+
+/** O item do CSL-JSON, com a aparência dos títulos (R27e-3) como `escrever` a diz. */
+function paraFora(r: Referencia, escrever = comoNoZotero): ItemCsl {
+  const obra = comTitulosEscritos(r, escrever);
+  return paraCslJson(obra.publicacao ? { ...obra, publicacao: comTitulosEscritos(obra.publicacao, escrever) } : obra);
+}
+
 /** As obras no CSL-JSON, com a chave legível como código e a cópia do Apud no campo extra. */
-export function levarEmCslJson(obras: readonly Referencia[]): ItemCsl[] {
+export function levarEmCslJson(obras: readonly Referencia[], escrever?: (t: TrechoDoTitulo) => string): ItemCsl[] {
   const chaves = chavesLegiveis(obras);
   return obras.map((r) => {
     const comAChave: Referencia = { ...r, chave: chaves[r.id] };
     // Os dados ignorados (R11b) são da pessoa, neste Apud: não vão no arquivo de obras.
     const { id: _id, biblioteca: _ligacao, ignorados: _ignorados, ...copia } = comAChave;
-    return { ...paraCslJson(comAChave), id: chaves[r.id], [CAMPO_DO_APUD]: copia };
+    return { ...paraFora(comAChave, escrever), id: chaves[r.id], [CAMPO_DO_APUD]: copia };
   });
 }
 
 /** O texto do arquivo .json para levar as obras (o que o Zotero importa). */
 export const textoEmCslJson = (obras: readonly Referencia[]): string => JSON.stringify(levarEmCslJson(obras), null, 2) + "\n";
+
+/** O endereço de uma obra no arXiv, pelo número dela. */
+export const enderecoNoArxiv = (numero: string): string => `https://arxiv.org/abs/${numero}`;
 
 // ---------------------------------------------------------------------------
 // Trazer: os tipos
@@ -120,10 +147,8 @@ const COM_ARQUIVO = new Set<TipoDeReferencia>(["documento-de-arquivo", "imagem",
 // Trazer: os pedaços
 
 const objeto = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
-/** As marcas que o CSL aceita nos textos (o itálico do Zotero, "<i>E. coli</i>"): os campos do programa são texto simples (R17d). */
-const MARCAS_DO_CSL = /<\/?(?:i|b|em|strong|sup|sub|sc)>|<span(?:\s[^<>]*)?>|<\/span>/gi;
 const textoDe = (v: unknown): string | undefined => {
-  const t = typeof v === "string" ? v.replace(MARCAS_DO_CSL, "").replace(/\s+/g, " ").trim() : typeof v === "number" ? String(v) : "";
+  const t = typeof v === "string" ? textoDeFora(v).replace(/\s+/g, " ").trim() : typeof v === "number" ? String(v) : "";
   return t || undefined;
 };
 
@@ -154,14 +179,14 @@ function nomeEmTexto(t: string): Autor | undefined {
 }
 
 /** Os nomes de um campo de pessoas: os que se leem e, à parte, como estavam escritos os que não se leem. */
-function lerNomes(v: unknown): { autores: Autor[]; naoLidos: string[] } {
-  const saida = { autores: [] as Autor[], naoLidos: [] as string[] };
+function lerNomes(v: unknown): { autores: Autor[]; naoLidos: string[]; haMais?: true } {
+  const saida: ReturnType<typeof lerNomes> = { autores: [], naoLidos: [] };
   if (v === undefined || v === null) return saida;
   for (const n of Array.isArray(v) ? v : [v]) {
     // "and others" no BibTeX, "et al." em outros: não é o nome de ninguém (R17d).
     const nome = objeto(n) ? [n.given, n.family, n.literal].map(textoDe).filter(Boolean).join(" ") : textoDe(n);
     if (nome && /^(?:(?:and\s+)?others|et\.?\s+al\.?|e\s+outros)$/i.test(nome)) {
-      saida.naoLidos.push(nome);
+      saida.haMais = true;
       continue;
     }
     if (objeto(n)) {
@@ -239,6 +264,16 @@ function separarSubtitulo(titulo: string): { titulo: string; subtitulo?: string 
   return { titulo: titulo.slice(0, i), subtitulo: titulo.slice(i + 2) };
 }
 
+const LUGAR = "\ufdd0";
+/** O mesmo num título com fórmula ou índice: o ": " de dentro deles não separa nada. */
+function separarTrechos(trechos: readonly TrechoDoTitulo[]): { titulo: TrechoDoTitulo[]; subtitulo: TrechoDoTitulo[] } {
+  const inteiro = (t: TrechoDoTitulo): t is FormulaDoTitulo => !ehTexto(t) || !!t.marcas?.length;
+  const { titulo, subtitulo } = separarSubtitulo(trechos.map((t) => (inteiro(t) ? LUGAR : t.texto)).join(""));
+  const inteiros = trechos.filter(inteiro);
+  const devolver = (s = "") => s.split(LUGAR).flatMap((parte, i): TrechoDoTitulo[] => [...(i ? [inteiros.shift()!] : []), ...(parte ? [{ texto: parte }] : [])]);
+  return { titulo: devolver(titulo), subtitulo: devolver(subtitulo) };
+}
+
 /** Os códigos do BibTeX para o tipo do trabalho, que não são texto para a pessoa ler (R17d). */
 const TIPOS_DO_BIBTEX: Record<string, { tipoDoTrabalho: string; grau?: string }> = {
   phdthesis: { tipoDoTrabalho: "Tese", grau: "Doutorado" },
@@ -313,7 +348,7 @@ export function deCslJson(item: unknown, opcoes: OpcoesDeTrazer): ObraTrazida | 
   // A cópia do Apud: vale inteira quando o item é o que ela levaria; senão, só o que o CSL-JSON não tem.
   const bruta = item[CAMPO_DO_APUD];
   const copia = objeto(bruta) ? conferirReferencia({ ...bruta, id }) : null;
-  if (copia && comoComparar(paraCslJson(copia)) === comoComparar(item)) return { referencia: copia, perdas: [] };
+  if (copia && comoComparar(paraFora(copia)) === comoComparar(item)) return { referencia: copia, perdas: [] };
 
   const convertida = converter(item, id);
   if ("erro" in convertida) return convertida;
@@ -342,9 +377,11 @@ function converter(item: Record<string, unknown>, id: string): { referencia: Ref
   const nomeDoCampo = (campo: string) => NOME_DO_CAMPO[campo] ?? `o campo “${campo}”`;
   // As pessoas (R0c-8, A-D14): sem nenhum nome que se leia, o campo fica guardado como veio; com alguns, a tela diz quais ficaram de fora.
   const pessoas = (campo: string): Autor[] => {
-    const { autores, naoLidos } = lerNomes(pegar(campo));
-    if (naoLidos.length && !autores.length) usados.delete(campo);
+    const { autores, naoLidos, haMais } = lerNomes(pegar(campo));
+    if ((naoLidos.length || haMais) && !autores.length) usados.delete(campo);
     else for (const n of naoLidos) perdas.push(`não deu para ler o nome “${n}” (${nomeDoCampo(campo)}): ficou de fora`);
+    // "and others" (R27e-3): a obra não tem onde guardar o "et al.", e quem lê precisa saber que faltam nomes.
+    if (haMais && autores.length) perdas.push(`${nomeDoCampo(campo)}: o arquivo não traz todos os nomes (diz “e outros”)`);
     return autores;
   };
   // As datas (R0c-8, A-D14): a que não se lê fica guardada como veio; a que mudou ao entrar tem aviso.
@@ -365,9 +402,20 @@ function converter(item: Record<string, unknown>, id: string): { referencia: Ref
   if (par.subtipo && tipo === par.tipo) r.subtipo = par.subtipo;
 
   // O título.
-  const tituloInteiro = texto("title") ?? "";
-  if (!tituloInteiro) perdas.push("a obra veio sem título");
-  Object.assign(r, COM_SUBTITULO.has(tipo) ? separarSubtitulo(tituloInteiro) : { titulo: tituloInteiro });
+  // Um título com a aparência dele (R27e-3); sem nenhuma, o texto de sempre. Vazio: não veio.
+  const umTitulo = (campo: string, comSubtitulo: boolean): Partial<ComTitulo> => {
+    const inteiro = texto(campo) ?? "";
+    const { trechos, naoLidas } = tituloDeFora(typeof item[campo] === "string" ? (item[campo] as string) : "");
+    for (const codigo of naoLidas) perdas.push(`não deu para ler uma fórmula do título, e ela entrou como o código: ${codigo}`);
+    const lido = comoTitulo(trechos, MARCAS_DO_TITULO_DA_OBRA);
+    const { texto: escrito, forma } = comoTitulo(comUmEspaco(lido.forma ?? [{ texto: lido.texto }]), MARCAS_DO_TITULO_DA_OBRA);
+    if (!forma) return comSubtitulo ? separarSubtitulo(escrito || inteiro) : { titulo: escrito || inteiro };
+    if (!comSubtitulo) return comOTitulo<ComTitulo>({}, "titulo", forma, MARCAS_DO_TITULO_DA_OBRA);
+    const { titulo, subtitulo } = separarTrechos(forma);
+    return comOTitulo(comOTitulo<ComTitulo>({}, "titulo", titulo, MARCAS_DO_TITULO_DA_OBRA), "subtitulo", subtitulo, MARCAS_DO_TITULO_DA_OBRA);
+  };
+  Object.assign(r, umTitulo("title", COM_SUBTITULO.has(tipo)));
+  if (!r.titulo) perdas.push("a obra veio sem título");
 
   // As pessoas.
   const autores = pessoas("author");
@@ -385,7 +433,10 @@ function converter(item: Record<string, unknown>, id: string): { referencia: Ref
   const nomeDoSite = tipo === "site" ? texto("container-title") : undefined;
   const doTodo = tipo === "site" ? undefined : texto("container-title");
   const publicacao: Partial<Publicacao> = {};
-  if (doTodo) Object.assign(publicacao, separarSubtitulo(doTodo));
+  if (doTodo) {
+    const { formaDoSubtitulo: _semLugar, ...daObraMaior } = umTitulo("container-title", true);
+    Object.assign(publicacao, daObraMaior);
+  }
   const abreviado = texto("container-title-short");
   const autoresDoTodo = pessoas("container-author");
   if (doTodo) {
@@ -451,6 +502,9 @@ function converter(item: Record<string, unknown>, id: string): { referencia: Ref
   const doi = normalizarDoi(texto("DOI"));
   if (doi) r.doi = doi;
   else if (item.DOI !== undefined) usados.delete("DOI");
+  // O Zotero guarda o número da pré-impressão assim (R27e-3). O link só entra na obra que não tem outro jeito de se achar.
+  const noArxiv = /^arxiv:\s*(\S+)$/i.exec(textoDe(item.number) ?? "")?.[1];
+  if (noArxiv && tipo === "pre-impressao" && !r.url && !r.doi) r.url = enderecoNoArxiv(noArxiv);
 
   // A cidade: a da revista ou do jornal, ou a da editora.
   const cidade = texto("publisher-place");
@@ -545,7 +599,7 @@ function converter(item: Record<string, unknown>, id: string): { referencia: Ref
   const semForma: Record<string, unknown> = {};
   for (const [campo, valor] of Object.entries(item)) {
     if (usados.has(campo) || valor === undefined || valor === null || valor === "") continue;
-    semForma[campo] = valor;
+    semForma[campo] = semGuardadas(valor);
   }
   if (Object.keys(semForma).length) {
     r.semForma = semForma;
@@ -567,7 +621,7 @@ export interface ArquivoTrazido {
 export function lerCslJson(texto: string, opcoes: OpcoesDeTrazer): ArquivoTrazido | { erro: string } {
   let dados: unknown;
   try {
-    dados = JSON.parse(texto.replace(/^﻿/, ""));
+    dados = JSON.parse(semSinaisDeDentro(texto).replace(/^﻿/, ""));
   } catch {
     return { erro: "o arquivo não é um CSL-JSON (o texto não é JSON)" };
   }

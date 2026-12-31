@@ -25,6 +25,7 @@
 import { conferirReferencia } from "../arquivos/formato";
 import type { Referencia, TipoDeReferencia } from "../documento/modelo";
 import { deCslJson, tipoDoApudNoCsl } from "../trazer/csl-json";
+import { comMathmlGuardado, textoDeFora } from "../trazer/titulo-de-fora";
 import { normalizarDoi } from "./doi";
 import { NOME_DO_TIPO_NA_TELA } from "./formulario";
 
@@ -54,11 +55,20 @@ export function limparTextoDoCrossref(texto: string): string {
 
 const objeto = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 
+/**
+ * Um título do Crossref (R27e-3) como o CSL-JSON o leva: a fórmula (o MathML) guardada, o sobrescrito e o subscrito com a marca
+ * deles, e o resto limpo. Quem o lê é o `deCslJson`.
+ */
+const tituloDoCrossref = (t: string): string =>
+  limparTextoDoCrossref(comMathmlGuardado(t).replace(/<(\/?)(?:jats:)?(su[bp])\b[^>]*>/gi, (_m, fecha: string, marca: string) => (fecha ? "\uE019" : marca.toLowerCase() === "sup" ? "\uE01A" : "\uE01B")))
+    .replace(/([\uE01A\uE01B])([^\uE019-\uE01B]*)\uE019/g, (_m, abre: string, dentro: string) => (abre === "\uE01A" ? `<sup>${dentro}</sup>` : `<sub>${dentro}</sub>`))
+    .replace(/[\uE019-\uE01B]/g, "");
+
 /** Um texto do Crossref, limpo. Aceita o texto solto ou uma lista (o primeiro não vazio). Vazio vira undefined. */
-function texto(v: unknown): string | undefined {
+function texto(v: unknown, limpar = (t: string) => limparTextoDoCrossref(textoDeFora(comMathmlGuardado(t)))): string | undefined {
   const itens = Array.isArray(v) ? v : [v];
   for (const item of itens) {
-    const t = typeof item === "string" ? limparTextoDoCrossref(item) : typeof item === "number" ? String(item) : "";
+    const t = typeof item === "string" ? limpar(item) : typeof item === "number" ? String(item) : "";
     if (t) return t;
   }
   return undefined;
@@ -256,7 +266,8 @@ function itemDaFicha(m: Record<string, unknown>, doiPedido: string | undefined):
   // O título; o subtítulo vai depois de ": ", como o Zotero o traz (alguns registros o repetem dentro do título).
   const titulo = texto(m.title) ?? "";
   const subtitulo = texto(m.subtitle);
-  colocar("title", subtitulo && !titulo.toLowerCase().includes(subtitulo.toLowerCase()) ? `${titulo}: ${subtitulo}` : titulo);
+  const [comForma, subComForma] = [texto(m.title, tituloDoCrossref) ?? "", texto(m.subtitle, tituloDoCrossref)];
+  colocar("title", subtitulo && !titulo.toLowerCase().includes(subtitulo.toLowerCase()) ? `${comForma}: ${subComForma}` : comForma);
 
   // As pessoas: a ordem é a do Crossref.
   colocar("author", nomesDoCsl(m.author));
@@ -272,7 +283,7 @@ function itemDaFicha(m: Record<string, unknown>, doiPedido: string | undefined):
   colocar("abstract", texto(m.abstract));
 
   const doTodo = texto(m["container-title"]);
-  if (campos.doTodo) colocar("container-title", doTodo);
+  if (campos.doTodo) colocar("container-title", texto(m["container-title"], tituloDoCrossref));
   if (campos.revista && doTodo) {
     // O nome curto da revista ("Psicol. Soc."), que o Crossref manda junto (5e-4): o modelo decide se a lista o usa.
     const curto = texto(m["short-container-title"]);

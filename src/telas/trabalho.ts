@@ -250,7 +250,7 @@ export function trabalhoNovo(r: RespostasDoAssistente, modelo: ModeloResolvido, 
   // R3g-1: a Abertura entra na lista do trabalho, antes do texto, na ordem da norma e com as quebras do modelo.
   documento.blocos = [...listaDaAbertura(abertura.blocos, modelo, dados.tipo), ...texto];
   return {
-    nome: dados.titulo.slice(0, 80) || "Trabalho sem título",
+    nome: [...dados.titulo].slice(0, 80).join("") || "Trabalho sem título",
     modelo,
     ajustes: {},
     criadoEm: iso,

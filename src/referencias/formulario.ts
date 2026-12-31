@@ -11,7 +11,9 @@
 
 import { conferirReferencia } from "../arquivos/formato";
 import { textoDaReferenciaAMao, trechosDaReferencia } from "../citacoes/a-mao-na-tela";
+import { codigoInteiro } from "../equacoes/ler";
 import {
+  ehFormula,
   ehInstituicao,
   novoIdDeReferencia,
   SUBTIPOS,
@@ -20,7 +22,9 @@ import {
   type PapelNaObra,
   type Referencia,
   type TipoDeReferencia,
+  type TrechoDoTitulo,
 } from "../documento/modelo";
+import { comoTitulo, comUmEspaco, FORMA_DO_CAMPO, formaQueVale, MARCAS_DO_TITULO_DA_OBRA, trechosDoTitulo, type ComTitulo } from "../documento/titulo-com-forma";
 import { chaveComLetra, chavesLegiveis } from "./chave";
 import { normalizarDoi } from "./doi";
 import { completarEndereco } from "./endereco";
@@ -161,6 +165,11 @@ export const CAMPOS_DE_TEXTO = [
 ] as const;
 
 export type ChaveDoCampo = (typeof CAMPOS_DE_TEXTO)[number];
+
+/** Os títulos da obra que aceitam fórmula, sobrescrito e subscrito (R27e-3). */
+export const CAMPOS_DE_TITULO = ["titulo", "subtitulo", "publicacao.titulo"] as const;
+export type CampoComForma = (typeof CAMPOS_DE_TITULO)[number];
+export const aceitaForma = (chave: ChaveDoCampo): chave is CampoComForma => (CAMPOS_DE_TITULO as readonly string[]).includes(chave);
 
 export interface CampoDeTexto {
   chave: ChaveDoCampo;
@@ -743,11 +752,26 @@ export interface Formulario {
    * tela o mostra na linha do que está guardado com a obra, cada campo com um "×" (`dadosGuardados`).
    */
   semForma?: Record<string, unknown>;
+  /** A aparência dos títulos (R27e-3), ao lado do texto deles. Quem lê e quem muda passa por `trechosDoCampo` e `comOTituloNoCampo`. */
+  formas?: Partial<Record<CampoComForma, TrechoDoTitulo[]>>;
   /**
    * Os dados que a pessoa mandou ignorar (R11b): o "Ignorar" da linha "Faltam: …". Ao salvar, fica só o que continua
    * vazio e é do tipo (`ignoradosQueValem`). Um rascunho de antes da R11b não tem.
    */
   ignorados?: string[];
+}
+
+/** O título no formulário, com a aparência, se ele tem. */
+export const trechosDoCampo = (f: Formulario, chave: CampoComForma): readonly TrechoDoTitulo[] => trechosDoTitulo({ titulo: f.texto[chave], formaDoTitulo: f.formas?.[chave] });
+
+/** O formulário com este título. As fórmulas de uma obra não usam os atalhos do trabalho: vão por extenso, porque a obra sai dele. */
+export function comOTituloNoCampo(f: Formulario, chave: CampoComForma, trechos: readonly TrechoDoTitulo[]): Formulario {
+  const porExtenso = trechos.map((t) => (ehFormula(t) ? { formula: codigoInteiro(t) } : t));
+  const { texto, forma } = comoTitulo(porExtenso, MARCAS_DO_TITULO_DA_OBRA);
+  const { [chave]: _antes, ...outras } = f.formas ?? {};
+  const formas = forma ? { ...outras, [chave]: forma } : outras;
+  const { formas: _formas, ...resto } = f;
+  return { ...resto, texto: { ...f.texto, [chave]: texto }, ...(Object.keys(formas).length ? { formas } : {}) };
 }
 
 export const pessoaVazia = (): AutorNoFormulario => ({ tipo: "pessoa", sobrenome: "", prenomes: "" });
@@ -844,6 +868,12 @@ export function referenciaParaFormulario(r: Referencia): Formulario {
       : (r as unknown as Record<string, unknown>)[grupo];
     if (typeof valor === "string") texto[chave] = valor;
   }
+  const formas: Formulario["formas"] = {};
+  for (const [chave, dono, campo] of [["titulo", r, "titulo"], ["subtitulo", r, "subtitulo"], ["publicacao.titulo", r.publicacao, "titulo"]] as const) {
+    const forma = dono && formaQueVale((dono as ComTitulo)[campo], (dono as ComTitulo)[FORMA_DO_CAMPO[campo]]);
+    if (forma) formas[chave] = [...forma];
+  }
+  if (Object.keys(formas).length) f.formas = formas;
   f.subtipo = casoValido(r.tipo, r.subtipo);
   f.autores = r.autores.length ? r.autores.map(autorNoFormulario) : [pessoaVazia()];
   f.autoresOrganizadores = r.autoresOrganizadores === true;
@@ -902,8 +932,7 @@ export function ignoradosQueValem(f: Formulario): string[] {
  */
 export function capituloDoLivro(livro: Referencia): Formulario {
   const doLivro = referenciaParaFormulario(livro);
-  const f = formularioVazio("capitulo");
-  f.texto["publicacao.titulo"] = doLivro.texto.titulo;
+  const f = comOTituloNoCampo(formularioVazio("capitulo"), "publicacao.titulo", trechosDoCampo(doLivro, "titulo"));
   f.texto["publicacao.subtitulo"] = doLivro.texto.subtitulo;
   f.texto.edicao = doLivro.texto.edicao;
   f.texto.cidade = doLivro.texto.cidade;
@@ -1234,11 +1263,14 @@ const CHAVES_DO_FORMULARIO = new Set<string>([
   "textoPronto",
   // R11b: as marcas de "ignorado" voltam conferidas (`ignoradosQueValem`), e não como a obra as tinha.
   "ignorados",
+  // R27e-3: a aparência vem com o texto de cada título.
+  "formaDoTitulo",
+  "formaDoSubtitulo",
   ...CAMPOS_DE_TEXTO.filter((k) => !k.includes(".")),
 ]);
 
 /** Os dados de um grupo que este Apud não conhece (de um Apud mais novo): passam como estavam, como no arquivo. */
-const CONHECIDOS_NOS_GRUPOS = new Set(["titulo", "subtitulo", "cidade", "volume", "numero", "tituloAbreviado", "organizadores", "autores", "nome", "ano"]);
+const CONHECIDOS_NOS_GRUPOS = new Set(["titulo", "formaDoTitulo", "subtitulo", "cidade", "volume", "numero", "tituloAbreviado", "organizadores", "autores", "nome", "ano"]);
 const desconhecidos = (grupo: object | undefined): Record<string, unknown> => Object.fromEntries(Object.entries(grupo ?? {}).filter(([k]) => !CONHECIDOS_NOS_GRUPOS.has(k)));
 
 /** A chave legível escrita pela pessoa: letras sem acento, números, hífen e sublinhado (o que o BibTeX aceita sem tropeço). */
@@ -1253,7 +1285,10 @@ export function formularioParaReferencia(f: Formulario, opcoes: OpcoesDoFormular
   const erros: ErroDoFormulario[] = [];
   const caso = casoValido(f.tipo, f.subtipo);
   const usados = camposDoTipo(f.tipo, caso);
-  const valor = (chave: ChaveDoCampo) => limpar(f.texto[chave] ?? "");
+  // R27e-3: os títulos com a aparência deles, sem os espaços a mais. O texto é o que a forma diz.
+  const titulos = new Map(CAMPOS_DE_TITULO.map((c) => [c as ChaveDoCampo, comoTitulo(comUmEspaco(trechosDoCampo(f, c)), MARCAS_DO_TITULO_DA_OBRA)]));
+  const formaDe = (chave: CampoComForma) => titulos.get(chave)?.forma;
+  const valor = (chave: ChaveDoCampo) => (formaDe(chave as CampoComForma) ? titulos.get(chave)!.texto : limpar(f.texto[chave] ?? ""));
   const usa = (chave: ChaveDoCampo) => usados.some((u) => u.chave === chave);
   const rotuloDe = (chave: ChaveDoCampo) => usados.find((u) => u.chave === chave)?.rotulo ?? ROTULO_DO_CAMPO[chave];
   // R0c-2: o que o formulário deste tipo não mostra vai quando é da obra (o tipo e o caso não mudaram). A pessoa o vê
@@ -1365,6 +1400,10 @@ export function formularioParaReferencia(f: Formulario, opcoes: OpcoesDoFormular
     if (campo.includes(".") || campo === "titulo" || campo === "doi" || !vai(campo)) continue;
     if (valor(campo)) referencia[campo] = valor(campo);
   }
+  const formaDoTitulo = formaDe("titulo");
+  if (formaDoTitulo) referencia.formaDoTitulo = formaDoTitulo;
+  const formaDoSubtitulo = formaDe("subtitulo");
+  if (formaDoSubtitulo && referencia.subtitulo) referencia.formaDoSubtitulo = formaDoSubtitulo;
   if (doi) referencia.doi = doi;
   // O endereço escrito sem o começo ("www.ibge.gov.br/censo") ganha o "https://" (B-D12): sem ele, o link da lista
   // levaria a "https://doi.org/www.ibge.gov.br/censo".
@@ -1387,6 +1426,7 @@ export function formularioParaReferencia(f: Formulario, opcoes: OpcoesDoFormular
     referencia.publicacao = {
       ...desconhecidos(daObra ? base?.publicacao : undefined),
       ...publicacao,
+      ...(formaDe("publicacao.titulo") ? { formaDoTitulo: formaDe("publicacao.titulo") } : {}),
       ...(organizadores.length ? { organizadores } : {}),
       ...(autoresDoLivro.length ? { autores: autoresDoLivro } : {}),
     };

@@ -13,6 +13,7 @@ import { SemObras } from "../editor/FonteDaObra";
 import { nomeDaCopiaDoTrabalho } from "./trabalhos/nome-da-copia";
 import { ordenar } from "./trabalhos/lembrancas";
 import Gaveta from "./Gaveta";
+import { escreverNo } from "../editor/titulo-no-teste";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -116,17 +117,13 @@ describe("as peças", () => {
       });
     }
     await m.desenhar(<Trabalho />);
-    const escrever = async (el: HTMLInputElement, texto: string) =>
-      act(async () => {
-        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(el, texto);
-        el.dispatchEvent(new Event("input", { bubbles: true }));
-      });
+    const escrever = (el: HTMLElement, texto: string) => act(async () => escreverNo(el, texto));
     const botao = (nome: string) => Array.from(m.div.querySelectorAll("button")).find((b) => b.textContent?.trim() === nome);
     await escrever(m.div.querySelector<HTMLInputElement>('input[type="search"], input[aria-label^="Buscar"]')!, "Alves");
     await m.clicar(botao("Nova obra")!);
     const campo = (rotulo: RegExp) => {
       const l = Array.from(m.div.querySelectorAll("label")).find((x) => rotulo.test(x.textContent ?? ""))!;
-      return document.getElementById(l.htmlFor) as HTMLInputElement;
+      return document.getElementById(l.htmlFor)!;
     };
     await escrever(campo(/^Título/), "Manual novo");
     await escrever(m.div.querySelector<HTMLInputElement>('input[aria-label*="obrenome"], input[id*="sobrenome"]') ?? campo(/Sobrenome/), "Borges");

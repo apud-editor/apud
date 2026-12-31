@@ -147,7 +147,16 @@ export default function CampoDoTitulo({ id, rotulo, trechos, aoMudar, marcas = M
 
   useSaida(campo?.view, agora);
 
-  return <EditorContent editor={campo} className="area-do-titulo" data-caixa={comCaixa ? "" : undefined} />;
+  const caixa = { className: "area-do-titulo", "data-caixa": comCaixa ? "" : undefined };
+  if (campo) return <EditorContent editor={campo} {...caixa} />;
+  // No primeiro desenho o editorzinho ainda não existe: o título já aparece, e a caixa já tem o tamanho dela.
+  return (
+    <div {...caixa}>
+      <div className="campo-do-titulo">
+        <p>{comoTitulo(trechos, marcas).texto || "\u00a0"}</p>
+      </div>
+    </div>
+  );
 }
 
 /** Avisa quando o foco sai do campo. Com uma fórmula aberta, ele está nela ou na linha de ferramentas, que fica fora da caixa. */

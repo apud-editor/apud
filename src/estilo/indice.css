@@ -30,6 +30,7 @@
 /* A etapa 6: as telas refeitas. */
 @import "./moldura.css";
 @import "./texto-do-editor.css";
+@import "./campo-do-titulo.css";
 @import "./trabalhos.css";
 @import "./comecar.css";
 @import "./exportar.css";

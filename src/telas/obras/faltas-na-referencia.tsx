@@ -39,6 +39,10 @@ export function pedacosComFaltas(pedacos: readonly PedacoDaLista[]): Array<Pedac
   const saida: Array<PedacoDaLista & { falta?: true }> = [];
   let dentro = false;
   for (const p of pedacos) {
+    if (p.formula !== undefined) {
+      saida.push(p);
+      continue;
+    }
     // Um pedaço pode abrir uma falta e fechá-la em outro (o motor parte o texto pela forma: itálico, negrito).
     const partes = p.texto.split(/([\uE000\uE001])/);
     for (const parte of partes) {

@@ -876,5 +876,5 @@ function usosJuntos(uso: ReadonlyMap<string, readonly UsoDaObra[]> | null, codig
   return [...porArquivo.values()];
 }
 
-const tituloCurto = (r: Referencia) => nomeEntreAspas(r.titulo.length > 60 ? `${r.titulo.slice(0, 57).trimEnd()}…` : r.titulo);
+const tituloCurto = (r: Referencia) => nomeEntreAspas([...r.titulo].length > 60 ? `${[...r.titulo].slice(0, 57).join("").trimEnd()}…` : r.titulo);
 

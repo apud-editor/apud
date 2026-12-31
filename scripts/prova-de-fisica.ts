@@ -12,6 +12,7 @@ import { documentoParaTypstComLista } from "../src/conversor/com-lista";
 import { createCanvas, loadImage } from "@napi-rs/canvas";
 import { documentoParaWordComLista } from "../src/word/com-lista";
 import { documentoVazio, type Bloco, type Documento, type Imagem, type Referencia, type Trecho } from "../src/documento/modelo";
+import { comOTitulo } from "../src/documento/titulo-com-forma";
 import { naListaDoTrabalho } from "../src/forma/abertura-na-lista";
 import type { NormaDoTrabalho } from "../src/modelos/norma";
 import { criarCompiladorDeTeste } from "./compilador-de-teste";
@@ -182,10 +183,11 @@ export function trabalhoDeFisica(norma: Pick<NormaDoTrabalho, "modelo">): Docume
   return naListaDoTrabalho(
     {
       ...documentoVazio(),
-      dados: {
+      dados: comOTitulo(
+       {
         ...documentoVazio().dados,
         tipo: "tcc",
-        titulo: "O oscilador harmônico a ħω = 0,50 eV",
+        titulo: "",
         subtitulo: "do clássico ao quântico",
         autores: ["Marina Alves Prado"],
         orientador: "Rui Teles Moura",
@@ -193,7 +195,10 @@ export function trabalhoDeFisica(norma: Pick<NormaDoTrabalho, "modelo">): Docume
         ano: 2026,
         instituicao: "Universidade de Exemplo",
         curso: "Física",
-      },
+       },
+       "titulo",
+       t("O oscilador harmônico a $\\hbar\\omega=0{,}50\\ \\mathrm{eV}$"),
+      ),
       abertura: {
         guardados: [],
         semIdentificacao: false,

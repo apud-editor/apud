@@ -7,6 +7,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Referencia } from "../documento/modelo";
 import Gaveta, { type PedidoDeFormulario } from "./Gaveta";
+import { escreverNo } from "../editor/titulo-no-teste";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -43,10 +44,9 @@ describe("a gaveta", () => {
         />,
       ),
     );
-  const escrever = (el: HTMLInputElement, valor: string) =>
+  const escrever = (el: HTMLElement, valor: string) =>
     act(async () => {
-      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(el, valor);
-      el.dispatchEvent(new Event("input", { bubbles: true }));
+      escreverNo(el, valor);
     });
   const campo = (rotulo: string) => div.querySelector<HTMLInputElement>(`input[aria-label="${rotulo}"]`)!;
   const botao = (texto: string) => Array.from(div.querySelectorAll("button")).find((b) => b.textContent?.trim() === texto) as HTMLButtonElement | undefined;
@@ -130,8 +130,8 @@ describe("a gaveta", () => {
       await desenhar({ pedidoDeFormulario: pedido("Silva", { aoSalvar, aoCancelar }), aoSalvar: aoSalvarDaGaveta });
       await escrever(campo("Prenomes do autor 1"), "Ana");
       // O formulário abre no primeiro tipo (artigo): título, revista e ano bastam.
-      await escrever(div.querySelector<HTMLInputElement>('input[id$="-titulo"]')!, "Escuta clínica");
-      await escrever(div.querySelector<HTMLInputElement>('input[placeholder="Psicologia em Estudo"]')!, "Psicologia & Sociedade");
+      await escrever(div.querySelector<HTMLElement>('[contenteditable][id$="-titulo"]')!, "Escuta clínica");
+      await escrever(div.querySelector<HTMLElement>('[contenteditable][id$="-publicacao.titulo"]')!, "Psicologia & Sociedade");
       await escrever(div.querySelector<HTMLInputElement>('input[placeholder="2019"]')!, "2021");
       await act(async () => botao("Salvar")!.click());
       expect(aoSalvarDaGaveta).toHaveBeenCalledTimes(1);

@@ -4,6 +4,7 @@ import { carregarPerfil } from "../../scripts/prova-lib";
 import { elementosDaAbertura } from "../forma/abertura";
 import { lerArquivo, escreverArquivo } from "../arquivos/formato";
 import { pecasDe, textoDe } from "../documento/lista";
+import { nomeSemCaracteresProibidos } from "../arquivos/armazenamento";
 import { dadosVazios, type DadosDoTrabalho } from "../documento/modelo";
 import { blocosDoTipo } from "../documento/tipos-de-trabalho";
 import {
@@ -155,5 +156,22 @@ describe("trabalho novo", () => {
 
   it("título muito longo vira um nome de arquivo de até 80 letras", () => {
     expect(trabalhoNovo({ dados: dados({ titulo: "a".repeat(200) }), resumo: null }, abnt).nome).toHaveLength(80);
+  });
+});
+
+describe("o nome do trabalho e o do arquivo saem do título que se lê (R27e-3)", () => {
+  it("com fórmula: o código dela não vai para o nome, e o que o Windows recusa sai", () => {
+    const d = comOTitulo(dados(), "titulo", [{ texto: "Decaimento " }, { formula: "K_L \\to \\pi^0 : \\frac{a}{b} < 1" }, { texto: "?" }]);
+    const { nome } = trabalhoNovo({ dados: d, resumo: null }, abnt);
+    expect(nome).toBe(d.titulo);
+    expect(nome).not.toMatch(/[\\{}]/);
+    const arquivo = nomeSemCaracteresProibidos(nome);
+    expect(arquivo).not.toMatch(/[<>:"/\\|?*]/);
+    expect(arquivo).toMatch(/^Decaimento K/);
+  });
+
+  it("o corte em 80 letras não parte uma letra ao meio", () => {
+    const { nome } = trabalhoNovo({ dados: dados({ titulo: `${"a".repeat(79)}𝒮 e o resto` }), resumo: null }, abnt);
+    expect(nome).toBe(`${"a".repeat(79)}𝒮`);
   });
 });

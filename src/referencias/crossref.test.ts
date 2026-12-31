@@ -109,6 +109,8 @@ describe("os quatro exemplos do Crossref", () => {
       tipo: "evento",
       autores: [{ sobrenome: "Matos", prenomes: "Paula" }, { instituicao: "Associação Brasileira de Ensino de Psicologia" }],
       titulo: "Políticas públicas de saúde mental: um balanço",
+      // R27e-3: o <sub> do título fica.
+      formaDoTitulo: [{ texto: "Políticas públicas de saúde mental: " }, { texto: "um", marcas: ["subscrito"] }, { texto: " balanço" }],
       data: { ano: 2024, mes: 11 },
       doi: "10.1234/sem.2024.15",
       evento: { nome: "Seminário de Políticas Públicas", numero: "20", ano: "2024", cidade: "Florianópolis, Brasil" },

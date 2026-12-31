@@ -18,9 +18,12 @@
 import { Cite, plugins } from "@citation-js/core";
 import "@citation-js/plugin-bibtex";
 import "@citation-js/plugin-ris";
-import type { Referencia } from "../documento/modelo";
+import { ehFormula, type Referencia, type TrechoDoTitulo } from "../documento/modelo";
 import type { ItemCsl } from "../citacoes/csl-json";
-import { CAMPO_DO_APUD, deCslJson, levarEmCslJson, type ArquivoTrazido, type OpcoesDeTrazer } from "./csl-json";
+import { codigoInteiro } from "../equacoes/ler";
+import { antesDaCitationJs, type NoArxiv } from "./bibtex-antes";
+import { CAMPO_DO_APUD, deCslJson, enderecoNoArxiv, levarEmCslJson, type ArquivoTrazido, type OpcoesDeTrazer } from "./csl-json";
+import { cabeEmLetras, formulaGuardada, semSinaisDeDentro, trocarGuardadas } from "./titulo-de-fora";
 
 // O .bib com os acentos como são (o BibLaTeX e o Zotero leem UTF-8): sem isso, a citation-js troca
 // "ã" por {\~ a} e o "º" de "Lei nº" se perde ("Lei no").
@@ -129,17 +132,41 @@ function obrasDoBibtex(texto: string): Array<{ chave: string; texto: string }> {
 const itemDoBibtex = ({ id: _id, note, ...item }: Record<string, unknown>): Record<string, unknown> =>
   typeof note === "string" && !NOTA_DO_ACESSO.test(note.trim()) ? { ...item, note } : item;
 
+/**
+ * O item com o que o arquivo diz do arXiv (R27e-3): a pré-impressão entra como tal, com o arXiv no lugar de quem publica. O link só
+ * entra na obra que não tem link nem DOI: num artigo que já saiu, ele mudaria a referência.
+ */
+function comOArxiv(item: Record<string, unknown>, a: NoArxiv | undefined): Record<string, unknown> {
+  if (!a) return item;
+  return {
+    ...item,
+    ...(item.URL || item.DOI ? {} : { URL: enderecoNoArxiv(a.numero) }),
+    ...(a.preImpressao ? { type: "article", ...(a.outraEditora ? {} : { publisher: "arXiv" }) } : {}),
+  };
+}
+
 /** O texto de um arquivo BibTeX ou BibLaTeX (.bib), como o Zotero, o Mendeley e o JabRef o escrevem. */
-export function lerBibtex(texto: string, opcoes: OpcoesDeTrazer): ArquivoTrazido | { erro: string } {
-  if (!/@\s*[a-z]+\s*[{(]/i.test(texto)) return { erro: "o arquivo não é um BibTeX (não tem nenhuma obra, como @article{…})" };
+export function lerBibtex(doArquivo: string, opcoes: OpcoesDeTrazer): ArquivoTrazido | { erro: string } {
+  if (!/@\s*[a-z]+\s*[{(]/i.test(doArquivo)) return { erro: "o arquivo não é um BibTeX (não tem nenhuma obra, como @article{…})" };
+  const { texto, arxiv } = antesDaCitationJs(semSinaisDeDentro(doArquivo), escaparNoBibtex);
+  const comoItem = () => {
+    const vezes = new Map<string, number>();
+    return (item: Record<string, unknown>): ItemLido => {
+      const chave = String(item["citation-key"] ?? item.id ?? "");
+      const n = vezes.get(chave) ?? 0;
+      vezes.set(chave, n + 1);
+      return { item: comOArxiv(itemDoBibtex(item), arxiv.get(chave)?.[n]) };
+    };
+  };
   try {
-    return trazerItens(lerComACitationJs(texto, "@biblatex/text").map((item) => ({ item: itemDoBibtex(item) })), opcoes);
+    return trazerItens(lerComACitationJs(texto, "@biblatex/text").map(comoItem()), opcoes);
   } catch {
     // O arquivo inteiro não se leu: uma obra a uma, e o aviso diz qual não deu.
   }
+  const cada = comoItem();
   const itens: ItemLido[] = obrasDoBibtex(texto).flatMap(({ chave, texto: obra }): ItemLido[] => {
     try {
-      return lerComACitationJs(obra, "@biblatex/text").map((item) => ({ item: itemDoBibtex(item) }));
+      return lerComACitationJs(obra, "@biblatex/text").map(cada);
     } catch {
       return [{ erro: "o texto dela no BibTeX está estragado (uma chave “{” sem fechar?)", chave }];
     }
@@ -156,7 +183,7 @@ function dataInteira(registro: string): number[] | undefined {
 
 /** O texto de um arquivo RIS (.ris), como o Zotero, o Mendeley e as bases de dados o escrevem. */
 export function lerRis(texto: string, opcoes: OpcoesDeTrazer): ArquivoTrazido | { erro: string } {
-  const registros = registrosDoRis(texto);
+  const registros = registrosDoRis(semSinaisDeDentro(texto));
   if (!registros.length) return { erro: "o arquivo não é um RIS (não tem nenhuma obra, começando por TY  - )" };
   const itens = registros.map(({ ty, texto: registro }): ItemLido => {
     let item: Record<string, unknown> | undefined;
@@ -221,9 +248,29 @@ function noBibtex(campo: string, valor: unknown): unknown {
   return valor;
 }
 
+// O título com aparência (R27e-3): a fórmula e os índices vão guardados pelos escapes e pela citation-js, e só no texto pronto viram
+// código. A fórmula que caberia em letras diz que é uma: sem isso, ela voltaria em letras.
+const [SOBE, DESCE, VOLTA] = ["\uE015", "\uE016", "\uE017"];
+const tituloNoBibtex = (t: TrechoDoTitulo): string => {
+  if (ehFormula(t)) return formulaGuardada(codigoInteiro(t).replace(/\s+/g, " ").trim());
+  const marca = t.marcas?.includes("sobrescrito") ? SOBE : t.marcas?.includes("subscrito") ? DESCE : "";
+  return marca ? marca + t.texto + VOLTA : t.texto;
+};
+const comOsTitulos = (texto: string): string =>
+  trocarGuardadas(texto, (codigo) => (cabeEmLetras(codigo) ? `\\ensuremath{${codigo}}` : `$${codigo}$`))
+    .replace(/\uE015/g, "\\textsuperscript{")
+    .replace(/\uE016/g, "\\textsubscript{")
+    .replace(/\uE017/g, "}");
+
+/** O arXiv no BibTeX, como o próprio arXiv o escreve: o número no "eprint". Ele sai do link ou do DOI da obra. */
+function eprintDe(r: Referencia): string | undefined {
+  const doLink = /^https?:\/\/(?:www\.)?arxiv\.org\/(?:abs|pdf)\/([^\s?#]+?)(?:\.pdf)?$/i.exec(r.url?.trim() ?? "")?.[1];
+  return doLink ?? /^10\.48550\/arxiv\.(\S+)$/i.exec(r.doi ?? "")?.[1];
+}
+
 /** Os itens do CSL-JSON para a citation-js: sem a cópia do Apud, que o BibTeX e o RIS não guardam, e com os nomes inteiros. */
 const semACopia = (obras: readonly Referencia[], formato: "bibtex" | "ris"): ItemCsl[] =>
-  levarEmCslJson(obras).map(({ [CAMPO_DO_APUD]: _copia, ...item }) =>
+  levarEmCslJson(obras, formato === "bibtex" ? tituloNoBibtex : undefined).map(({ [CAMPO_DO_APUD]: _copia, ...item }) =>
     Object.fromEntries(Object.entries(formato === "bibtex" ? (noBibtex("", item) as ItemCsl) : item).map(([campo, valor]) => [campo, Array.isArray(valor) ? valor.map((n) => nomeParaLevar(n, formato)) : valor])) as ItemCsl,
   );
 
@@ -239,9 +286,11 @@ export function textoEmBibtex(obras: readonly Referencia[]): string {
   obras.forEach((r, i) => {
     const chave = String(itens[i].id).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
     if (r.tipo === "documento-sonoro") texto = texto.replace(new RegExp(`^@music\\{${chave},$`, "m"), `@audio{${String(itens[i].id)},`);
+    const eprint = eprintDe(r);
+    if (eprint) texto = texto.replace(new RegExp(`^(@\\w+\\{${chave},\\n)`, "m"), `$1\teprint = {${eprint}},\n\teprinttype = {arxiv},\n`);
     if (!r.data && r.dataIncerta) texto = texto.replace(new RegExp(`^(@\\w+\\{${chave},\\n)`, "m"), `$1\tyear = {${r.dataIncerta}},\n`);
   });
-  return texto;
+  return comOsTitulos(texto);
 }
 
 /** O TY do RIS que o Zotero usa, quando o da citation-js é outro: o vídeo (VIDEO) e os slides (SLIDE). */
