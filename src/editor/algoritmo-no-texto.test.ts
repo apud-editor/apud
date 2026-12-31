@@ -348,6 +348,17 @@ describe("as palavras em negrito", () => {
     expect(linhas()).toEqual(["*se* y < 0 *então* *retorne* 0", ""]);
   });
 
+  it("o “para” fica em negrito quando a fórmula ao lado dele ganha a atribuição", () => {
+    novo();
+    digitar("para ");
+    porEquacao(editor.view);
+    expect(linhas()).toEqual(["para "]);
+    const { pos } = asLinhas()[0];
+    const daFormula = pos + 1 + 5;
+    editor.view.dispatch(editor.state.tr.setNodeAttribute(daFormula, "formula", "i=1"));
+    expect(linhas()).toEqual(["*para* $i=1$"]);
+  });
+
   it("a palavra que deixa de ser palavra-chave perde o negrito", () => {
     abrir([alg("se x então")]);
     irPara(0, 2);

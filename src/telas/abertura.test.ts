@@ -344,9 +344,10 @@ describe("as listas de ilustrações por espécie (3n-2a)", () => {
       "Lista de plantas",
       "Lista de retratos",
       "Lista de códigos",
+      "Lista de algoritmos",
     ]);
-    // A APA lista só Figura; o código tem a lista dele em qualquer norma (R27d-1).
-    expect(opcoesDeAdicionar(abertura(), apa).find((x) => x.tipo === "listaDeIlustracoes")!.listas!.map((x) => x.rotulo)).toEqual(["Todas juntas", "Lista de figuras", "Lista de códigos"]);
+    // A APA lista só Figura; o código e o algoritmo têm a lista deles em qualquer norma (R27d-1 e R27d-2).
+    expect(opcoesDeAdicionar(abertura(), apa).find((x) => x.tipo === "listaDeIlustracoes")!.listas!.map((x) => x.rotulo)).toEqual(["Todas juntas", "Lista de figuras", "Lista de códigos", "Lista de algoritmos"]);
   });
 
   it("com “listas: uma para cada espécie”, as listas das espécies vêm primeiro", () => {

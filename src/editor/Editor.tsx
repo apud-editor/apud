@@ -1765,7 +1765,7 @@ function MenuDaReferenciaCruzada({ controle }: { controle: ControleDaReferenciaC
           : { rotulo: alvo.texto, detalhe: alvo.titulo || "(sem título ainda)" }),
       ...(alvo.formula ? { desenho: { detalhe: <EquacaoNumaLinha codigo={alvo.formula} /> } } : {}),
       ...(alvo.trechos ? { desenho: { [alvo.tipo === "titulo" ? "rotulo" : "detalhe"]: <>{alvo.tipo === "titulo" && alvo.numero ? `${alvo.numero} ` : null}<TextoComFormulas trechos={alvo.trechos} /></> } } : {}),
-      icone: ICONE_DO_ALVO[alvo.tipo],
+      icone: alvo.doAlgoritmo ? "algoritmo" : ICONE_DO_ALVO[alvo.tipo],
       ...(item.atual ? { marca: "marcado" as const, marcaDica: "É o alvo de agora" } : {}),
       ...naSeta,
       aoEscolher: () => controle.confirmar(i),

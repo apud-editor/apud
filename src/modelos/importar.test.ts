@@ -62,7 +62,7 @@ describe("os dados da instituição no modelo (decisão 5)", () => {
   const m = daUniversidade();
 
   it("ficam no arquivo do modelo (versão 4), com a logo inteira, e voltam iguais", () => {
-    expect(VERSAO_DO_ARQUIVO_DE_MODELO).toBe(25);
+    expect(VERSAO_DO_ARQUIVO_DE_MODELO).toBe(26);
     const json = JSON.parse(escreverArquivoDeModelo(m));
     expect(json.modelo.dadosDaInstituicao).toEqual({ instituicao: "Universidade Y", curso: "Psicologia", cidade: "Itajaí", logo: LOGO });
     const lido = lerArquivoDeModelo(escreverArquivoDeModelo(m));
@@ -107,7 +107,7 @@ describe("os dados da instituição no modelo (decisão 5)", () => {
     const r = resolvidoDe(m)(m.identificacao.id);
     const t = trabalhoNovo({ dados: { ...documentoVazio().dados, titulo: "Teste", autores: ["Ana"] }, resumo: null }, r);
     const texto = escreverArquivo(t);
-    expect(JSON.parse(texto).versao).toBe(63);
+    expect(JSON.parse(texto).versao).toBe(64);
     expect(JSON.parse(texto).modelo.dadosDaInstituicao.logo.id).toBe(LOGO.id);
     expect(JSON.parse(texto).documento.imagens).toEqual([]);
     const lido = lerArquivo(texto, () => undefined);
@@ -469,6 +469,27 @@ describe("o modelo da turma, da versão 24 do .apudmodelo (R27d-1)", () => {
     const lido = lerArquivoDeModelo(escreverArquivoDeModelo(m));
     if (!lido.ok) throw new Error(lido.erro);
     expect(lido.modelo.diferencas.get("ilustracoes.codigo")?.get("destaque do código")?.texto).toBe("colorido");
+  });
+});
+
+describe("o modelo da turma, da versão 25 do .apudmodelo (R27d-2)", () => {
+  // O da 24, com o destaque do código em uso, gravado antes de a R27d-2 subir a versão.
+  const texto = readFileSync(join(raiz, "src", "arquivos", "exemplos", "abnt-da-turma-versao-25.apudmodelo"), "utf8");
+
+  it("abre como está, com as opções do algoritmo da ABNT de agora, e volta igual", () => {
+    expect(JSON.parse(texto).versao).toBe(25);
+    const lido = lerArquivoDeModelo(texto);
+    if (!lido.ok) throw new Error(lido.erro);
+    const algoritmo = resolvidoDe(lido.modelo)(lido.modelo.identificacao.id).valores.get("ilustracoes.algoritmo");
+    expect(["rótulo", "fim dos blocos"].map((x) => algoritmo?.get(x)?.texto)).toEqual(["Algoritmo", "só o traço"]);
+    expect(JSON.parse(escreverArquivoDeModelo(lido.modelo))).toEqual({ ...JSON.parse(texto), versao: VERSAO_DO_ARQUIVO_DE_MODELO });
+  });
+
+  it("um modelo com o fim dos blocos escrito volta igual", () => {
+    const m = modeloAPartirDe(abnt, "Com fim", { codigo: "m-333333333333", data: "31/12/2026", diferencas: new Map([["ilustracoes.algoritmo", new Map([["fim dos blocos", valor("ilustracoes.algoritmo", "fim dos blocos", "escrito", "Com fim")]])]]) });
+    const lido = lerArquivoDeModelo(escreverArquivoDeModelo(m));
+    if (!lido.ok) throw new Error(lido.erro);
+    expect(lido.modelo.diferencas.get("ilustracoes.algoritmo")?.get("fim dos blocos")?.texto).toBe("escrito");
   });
 });
 

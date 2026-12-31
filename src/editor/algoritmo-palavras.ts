@@ -44,6 +44,9 @@ export function faltamNaLinha(a: AlgoritmoDoCursor, idioma: string): AsQueFaltam
 /** A posição da linha do algoritmo em que a pessoa está escrevendo. Só ela ganha negrito quando o cursor sai dali. */
 const ESCREVENDO = new PluginKey<number | null>("escrevendoNoAlgoritmo");
 
+/** O que está escrito numa linha, sem as marcas. */
+const oEscrito = (pecas: ReturnType<typeof pecasDoNo>) => JSON.stringify([textoDasPecas(pecas), pecas.map((p) => p.formula ?? (p.texto === undefined ? p.tamanho : 0)).filter(Boolean)]);
+
 const naLinha = ($pos: ResolvedPos) => (ehLinhaDoAlgoritmo($pos.parent) ? $pos.before() : null);
 
 export function reconhecerPalavras(trs: readonly Transaction[], antes: EditorState, depois: EditorState, idioma: string): Transaction | null {
@@ -59,8 +62,8 @@ export function reconhecerPalavras(trs: readonly Transaction[], antes: EditorSta
   if (!ehLinhaDoAlgoritmo(linha)) return null;
   const velha = antes.doc.nodeAt(onde)!;
   const [pecasDeAntes, pecas] = [pecasDoNo(velha), pecasDoNo(linha)];
-  // Pôr ou tirar um negrito, ou mudar de nível, não é escrever.
-  if (mudou && !terminou && textoDasPecas(pecasDeAntes) === textoDasPecas(pecas) && velha.content.size === linha.content.size) return null;
+  // Pôr ou tirar um negrito, ou mudar de nível, não é escrever. Mudar uma fórmula é: "para i = 1" só vira um "para" com a atribuição.
+  if (mudou && !terminou && oEscrito(pecasDeAntes) === oEscrito(pecas)) return null;
   const cursorDe = (estado: EditorState, inicio: number) => (estado.selection.empty && naLinha(estado.selection.$head) === inicio ? estado.selection.$head.parentOffset : undefined);
   const colou = trs.some((t) => t.getMeta("paste") || t.getMeta("uiEvent") === "drop");
   const eram = palavrasProntas(pecasDeAntes, idioma, cursorDe(antes, onde));

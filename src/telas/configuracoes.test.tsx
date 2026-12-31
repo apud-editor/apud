@@ -46,8 +46,8 @@ describe("as linhas de cada assunto (a seção 5.4 da revisão)", () => {
       for (const g of lido.titulos) expect(g.linhas.map((l) => l.rotulo)).toEqual(["Destaque", "Posição", "Tamanho", "Página nova"]);
       expect(rotulos("citacoes")).toEqual(["Tamanho", "Recuo à esquerda"]);
       // R6k-4: o tamanho da "Fonte:", o da nota e o do número da página ficam à vista (não estão no menu da barra).
-      expect(rotulos("ilustracoes")).toEqual(["Numeração", "Letra das partes", "Lugar da letra e da legenda", "Destaque do código", "Tamanho"]);
-      expect(lido.ilustracoes.map((g) => g.titulo)).toEqual(["Figura", "Código", "Fonte e nota"]);
+      expect(rotulos("ilustracoes")).toEqual(["Numeração", "Letra das partes", "Lugar da letra e da legenda", "Destaque do código", "Fim dos blocos", "Tamanho"]);
+      expect(lido.ilustracoes.map((g) => g.titulo)).toEqual(["Figura", "Código", "Algoritmo", "Fonte e nota"]);
       expect(rotulos("notas")).toEqual(["Tamanho", "Lugar das notas", "Numeração das notas"]);
       expect(lido["pagina-e-texto"].find((g) => g.titulo === "Número da página")!.linhas.map((l) => l.rotulo)).toEqual(["Posição", "Tamanho"]);
       expect(rotulos("referencias")).toEqual(["Título", "Listas"]);
@@ -175,7 +175,7 @@ describe("o resto de cada assunto (“Mostrar todas”)", () => {
 
   it("a identificação e a fonte das ilustrações aparecem uma vez só (valem para a figura, a tabela e o quadro)", () => {
     const { resto } = linhasDoResto(abnt, abnt, sem);
-    expect(resto.ilustracoes.map((g) => g.titulo)).toEqual(["Figura", "Identificação", "Fonte e nota", "Tabela", "Quadro", "Código"]);
+    expect(resto.ilustracoes.map((g) => g.titulo)).toEqual(["Figura", "Identificação", "Fonte e nota", "Tabela", "Quadro", "Código", "Algoritmo"]);
     expect(rotulosDe(resto.notas)).toEqual(expect.arrayContaining(["Entrelinha"]));
     expect(rotulosDe(resto.notas)).not.toContain("Tamanho");
     expect(rotulosDe(resto.referencias)).toEqual(expect.arrayContaining(["Ordem", "Recuo das linhas seguintes"]));

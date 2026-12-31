@@ -42,6 +42,8 @@ export interface AlvoDaReferencia {
   tipo: "figura" | "parte" | "tabela" | "equacao" | "titulo" | "apendice" | "anexo" | "enunciado" | "item" | "codigo" | "algoritmo" | "linha";
   /** Numa equação com um número em cada linha, ou letras (R27a-1), e num código de programação (R27d-1): qual linha é, a partir de 0. */
   linha?: number;
+  /** A linha é de um algoritmo (R27d-2), e não de um código. */
+  doAlgoritmo?: true;
   /** O identificador; null no que ninguém apontou ainda (ganha um quando alguém aponta). */
   id: string | null;
   /** "Figura 1", "seção 2.1": o que a referência escreve (a mesma conta do PDF, modelos/alvos.ts). */
@@ -69,7 +71,7 @@ export function alvosDaReferencia(doc: NoPM, titulos: TitulosDoTrabalho): AlvoDa
     .map(({ pos, bloco, parte, equacao, linhaDoCodigo, id, texto, numero, titulo }) => ({
       pos,
       tipo: parte ? ("parte" as const) : bloco.tipo === "lista" ? ("item" as const) : linhaDoCodigo !== undefined ? ("linha" as const) : bloco.tipo,
-      ...(equacao?.linha !== undefined ? { linha: equacao.linha } : linhaDoCodigo !== undefined ? { linha: linhaDoCodigo } : {}),
+      ...(equacao?.linha !== undefined ? { linha: equacao.linha } : linhaDoCodigo !== undefined ? { linha: linhaDoCodigo, ...(bloco.tipo === "algoritmo" ? { doAlgoritmo: true as const } : {}) } : {}),
       id: id ?? null,
       texto,
       ...(numero ? { numero } : {}),
