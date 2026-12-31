@@ -24,7 +24,9 @@ import { PADRAO_DO_PDFA, pdfNoPadrao } from "../src/conversor/padrao-do-pdf";
 import { trabalhoDesenhadoParaPdfa } from "../src/exportar/pdfa";
 import { desenharNoNode } from "../src/pdf/desenho-no-node";
 import { carregarNorma, comoNaNorma, documentoDeProva, documentoDoArtigo, normaDoArtigo, PASTA_PROVA, PASTA_TESTES, type NormaDoArtigo } from "./prova-lib";
+import { normaDaProvaDeCodigo } from "./prova-de-codigo";
 import { normaDaProvaDeFisica, trabalhoDeFisica } from "./prova-de-fisica";
+import { trabalhoDeTabelas } from "./prova-de-tabelas";
 import { trabalhoDeTeste } from "./trabalho-de-teste";
 import { comAFichaEmPdf, comPdfsDeVerdade, pedidoDoCaso, type Pedido } from "./word-lib";
 
@@ -52,6 +54,11 @@ casos.push({ nome: "prova-apa-latin-modern", doc: documentoDeProva().documento, 
 for (const [nome, letra] of [["fisica-latin-modern", undefined], ["fisica-times", "Times New Roman"]] as const) {
   const norma = normaDaProvaDeFisica(letra);
   casos.push({ nome, doc: trabalhoDeFisica(norma), norma: norma as ReturnType<typeof carregarNorma> });
+}
+// R27e-2: as figuras em PDF, desenhadas, e as colunas "Pela vírgula".
+for (const qual of ["do LaTeX", "beiradas"] as const) {
+  const norma = normaDaProvaDeCodigo();
+  casos.push({ nome: qual === "do LaTeX" ? "tabelas-e-graficos-em-pdf" : "tabelas-casos-de-beirada", doc: trabalhoDeTabelas(norma, qual), norma: norma as ReturnType<typeof carregarNorma> });
 }
 // 6b-1c: a ficha e a capa e a folha de rosto em PDF, desenhadas.
 const doPedido = (nome: string, p: Pedido) => ({ nome, doc: p.doc, norma: { modelo: p.modelo, csl: p.opcoes.csl } as ReturnType<typeof carregarNorma> });

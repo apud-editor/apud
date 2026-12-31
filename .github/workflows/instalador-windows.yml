@@ -110,7 +110,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        prova: [instalador, pop-up, anotacoes, zoom, touchpad, equacoes, codigo, algoritmo, quimica]
+        prova: [instalador, pop-up, anotacoes, zoom, touchpad, equacoes, codigo, algoritmo, quimica, figuras]
     env:
       PROVA: ${{ matrix.prova }}
       NUMERO: ${{ needs.montar.outputs.numero }}
@@ -151,6 +151,7 @@ jobs:
       # R27d-1 (codigo): as crases de um teclado ABNT2, o Ctrl+E, o programa no disco e a letra dele no PDF.
       # R27d-2 (algoritmo): "então", "senão" e "até" num teclado ABNT2, o Tab, o Alt com as setas, o algoritmo no disco e o PDF.
       # R27e-1 (quimica): "m/s^2" e "SO4^2-" num teclado ABNT2, um atalho criado, copiado e colado, o trabalho no disco e o PDF.
+      # R27e-2 (figuras): um gráfico em PDF arrastado e outro colado de verdade, a página escolhida, os números pela vírgula, o PDF, o PDF/A e o Word.
       - name: Prova com o programa aberto
         if: matrix.prova != 'instalador'
         shell: pwsh
@@ -161,7 +162,7 @@ jobs:
             # O Windows 11 do GitHub nasce com as boas-vindas da conta Microsoft por cima de tudo: nada chegaria ao programa.
             for ($i = 0; $i -lt 5; $i++) { Get-Process WWAHost -ErrorAction SilentlyContinue | Stop-Process -Force; Start-Sleep 1 }
           }
-          $script = @{ 'pop-up' = 'prova-do-pop-up.mjs'; 'anotacoes' = 'prova-das-anotacoes.mjs'; 'zoom' = 'prova-do-zoom.mjs'; 'touchpad' = 'prova-do-zoom.mjs'; 'equacoes' = 'prova-das-equacoes.mjs'; 'codigo' = 'prova-do-codigo.mjs'; 'algoritmo' = 'prova-do-algoritmo.mjs'; 'quimica' = 'prova-da-quimica.mjs' }[$env:PROVA]
+          $script = @{ 'pop-up' = 'prova-do-pop-up.mjs'; 'anotacoes' = 'prova-das-anotacoes.mjs'; 'zoom' = 'prova-do-zoom.mjs'; 'touchpad' = 'prova-do-zoom.mjs'; 'equacoes' = 'prova-das-equacoes.mjs'; 'codigo' = 'prova-do-codigo.mjs'; 'algoritmo' = 'prova-do-algoritmo.mjs'; 'quimica' = 'prova-da-quimica.mjs'; 'figuras' = 'prova-das-figuras.mjs' }[$env:PROVA]
           node "scripts/$script" montado/apud.exe fotos
 
       - name: Guardar as fotos

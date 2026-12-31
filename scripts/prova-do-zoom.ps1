@@ -63,6 +63,13 @@ public static class Maos {
   }
   public static void Levar(int x, int y) { SetCursorPos(x - 6, y); Thread.Sleep(40); SetCursorPos(x, y); Thread.Sleep(40); }
   public static void Clicar(int x, int y) { Levar(x, y); mouse_event(2, 0, 0, 0, UIntPtr.Zero); Thread.Sleep(20); mouse_event(4, 0, 0, 0, UIntPtr.Zero); }
+  /// Aperta num lugar, leva até o outro sem pressa, e solta (R27e-2): quem arrasta um arquivo.
+  public static void Arrastar(int deX, int deY, int x, int y) {
+    Levar(deX, deY); mouse_event(2, 0, 0, 0, UIntPtr.Zero); Thread.Sleep(300);
+    // Pelo mouse_event (1), e não só pelo SetCursorPos: o arrastar do Windows espera o movimento chegar como entrada.
+    for (var i = 1; i <= 25; i++) { SetCursorPos(deX + (x - deX) * i / 25, deY + (y - deY) * i / 25); mouse_event(1, i % 2 == 0 ? 1 : -1, 0, 0, UIntPtr.Zero); Thread.Sleep(30); }
+    Thread.Sleep(500); mouse_event(4, 0, 0, 0, UIntPtr.Zero);
+  }
   [DllImport("user32.dll")] static extern uint MapVirtualKey(uint codigo, uint para);
   // O código da tecla no teclado (a varredura) vai junto, como num teclado de verdade: sem ele, a página recebe a tecla sem o `code`.
   static bool comVarredura = true;
@@ -233,6 +240,12 @@ function Fazer($o) {
       return [Convert]::ToBase64String($m.ToArray())
     }
     "clicar" { [Maos]::Clicar($o.x, $o.y); return $true }
+    "arrastar" { [Maos]::Arrastar($o.deX, $o.deY, $o.x, $o.y); return $true }
+    # Um arquivo copiado no Explorador de Arquivos, para colar.
+    "copiar-arquivo" {
+      $lista = [Collections.Specialized.StringCollection]::new(); [void]$lista.Add($o.caminho)
+      [Windows.Forms.Clipboard]::SetFileDropList($lista); return $true
+    }
     "teclar" { [Maos]::Teclar([int[]]$o.codigos, -not $o.semVarredura); return $true }
     "teclado" { return [Maos]::Teclado($o.nome) }
     "escrever" { [Maos]::Escrever($o.texto); return $true }
