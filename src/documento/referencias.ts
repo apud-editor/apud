@@ -8,7 +8,7 @@
 // Uma referência guarda os dados da obra, nunca a forma: "SILVA, João Pedro."
 // ou "Silva, J. P." quem decide é o perfil da norma.
 
-import type { TrechoDaReferencia } from "./modelo";
+import type { TrechoDaReferencia, TrechoDoTitulo } from "./modelo";
 
 // ---------------------------------------------------------------------------
 // Referências
@@ -135,6 +135,8 @@ export interface Data {
  */
 export interface Publicacao {
   titulo: string;
+  /** A forma do título (R27e-3), como a da obra. */
+  formaDoTitulo?: TrechoDoTitulo[];
   subtitulo?: string;
   /** Organizadores do livro ou dos anais. */
   organizadores?: Autor[];
@@ -311,6 +313,12 @@ export interface Referencia {
   autores: Autor[];
   titulo: string;
   subtitulo?: string;
+  /**
+   * A forma do título e a do subtítulo (R27e-3, versão 67): só quando têm fórmula, sobrescrito ou subscrito. O texto acima
+   * continua valendo para a ordem, a busca e tudo o que só lê texto. O itálico ainda não se oferece aqui.
+   */
+  formaDoTitulo?: TrechoDoTitulo[];
+  formaDoSubtitulo?: TrechoDoTitulo[];
   data?: Data;
   /**
    * Data que não se sabe ao certo, já escrita como a ABNT pede: "[2019?]",

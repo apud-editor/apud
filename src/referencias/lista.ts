@@ -49,9 +49,13 @@ export function nomeNaLista(r: Referencia, resumo: { autores: string; titulo: st
   return semAutor ? { nome: resumo.titulo, embaixo: "sem autor", semAutor } : { nome: resumo.autores, embaixo: resumo.titulo, semAutor };
 }
 
-/** Minúsculas e sem acento, para a busca achar "psicologia" em "Psicólogo". */
+/** Os números e as letras pequenos, de cima e de baixo da linha: "²", "₂", "ⁿ". */
+const PEQUENOS = /[\u00b2\u00b3\u00b9\u2070-\u209c]/g;
+
+/** Minúsculas e sem acento, para a busca achar "psicologia" em "Psicólogo" e, desde a R27e-3, "co2" em "CO₂". */
 export const simplificar = (s: string) =>
   s
+    .replace(PEQUENOS, (c) => c.normalize("NFKD"))
     .normalize("NFD")
     .replace(/[̀-ͯ]/g, "")
     .toLowerCase()

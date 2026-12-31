@@ -223,6 +223,10 @@
 //  66. Parte R27e-2. O alinhamento "pela vírgula" de uma célula da tabela, e a
 //      página de uma imagem em PDF (`pagina`). Sem conversão. Detalhes em
 //      src/arquivos/formato.ts.
+//  67. Parte R27e-3. A forma de um título (`formaDoTitulo`, `formaDoSubtitulo`):
+//      o itálico, o sobrescrito, o subscrito e as fórmulas do título do trabalho,
+//      do título num resumo e do título de uma obra. O texto continua onde
+//      estava. Sem conversão. Detalhes em src/arquivos/formato.ts.
 
 import type { Atalho } from "../equacoes/atalhos";
 import type { FormulaEscrita } from "../equacoes/ler";
@@ -232,7 +236,7 @@ import type { Citacao, Data, Referencia } from "./referencias";
 export * from "./referencias";
 
 /** Versão do formato. Sobe quando o formato mudar, para os arquivos antigos serem convertidos. */
-export const VERSAO_DO_FORMATO = 66;
+export const VERSAO_DO_FORMATO = 67;
 
 /** A versão mais antiga do documento que este Apud lê (a primeira da versão 2). */
 export const PRIMEIRA_VERSAO_DO_FORMATO = 5;
@@ -328,6 +332,17 @@ export type TrechoDaNota = TrechoDeTexto | TrechoDeCitacao | TrechoDeReferenciaC
 
 /** O conteúdo de um resumo: texto e, desde a versão 60, fórmulas na frase. */
 export type TrechoDoResumo = TrechoDeTexto | TrechoDeFormula;
+
+/** Uma fórmula num título: o código e como ela se lê no texto dele. */
+export interface FormulaDoTitulo extends TrechoDeFormula {
+  legivel: string;
+}
+
+/**
+ * Um pedaço da forma de um título (R27e-3, versão 67): do trabalho, dele em outro idioma ou de uma obra. O texto só tem itálico,
+ * sobrescrito e subscrito. Quem lê e quem muda um título passa por documento/titulo-com-forma.ts.
+ */
+export type TrechoDoTitulo = TrechoDeTexto | FormulaDoTitulo;
 
 /** Um trecho na ordem de leitura (trechosNaOrdemDeLeitura). */
 export interface TrechoLido {
@@ -1047,6 +1062,9 @@ export interface DadosDoTrabalho {
   /** Vazio: o trabalho ainda não tem título (arquivos antigos); nada sai no PDF. */
   titulo: string;
   subtitulo?: string;
+  /** A forma do título e a do subtítulo (R27e-3): só quando têm itálico, sobrescrito, subscrito ou fórmula. */
+  formaDoTitulo?: TrechoDoTitulo[];
+  formaDoSubtitulo?: TrechoDoTitulo[];
   /** Nomes completos, na ordem em que saem. */
   autores: string[];
   ano?: number;
@@ -1352,6 +1370,8 @@ export interface Resumo {
   rotuloDasPalavrasChave?: string;
   /** O título do trabalho neste idioma. Ausente: não sai. */
   titulo?: string;
+  /** A forma dele (R27e-3), como em DadosDoTrabalho. */
+  formaDoTitulo?: TrechoDoTitulo[];
   /** Um parágrafo só (NBR 6028: parágrafo único). */
   trechos: TrechoDoResumo[];
   palavrasChave: string[];

@@ -7,6 +7,7 @@ import { codigoNaBiblioteca, obraDaBiblioteca } from "../../biblioteca/bibliotec
 import type { TrabalhoDaPasta } from "../../biblioteca/dos-trabalhos";
 import { marcasDaObra } from "../../biblioteca/mesma-obra";
 import { ehInstituicao, type Referencia } from "../../documento/modelo";
+import { FORMA_DO_CAMPO } from "../../documento/titulo-com-forma";
 import { simplificar } from "../../referencias/lista";
 
 /** Um trabalho que usa a obra: o arquivo (para abrir) e o nome que a pessoa vê. */
@@ -176,6 +177,8 @@ export function dadosJuntados(fica: Referencia, sai: Referencia, daQueSai: Itera
     if (campo === "id" || campo === "biblioteca") continue;
     if (outra[campo] === undefined) delete saida[campo];
     else saida[campo] = structuredClone(outra[campo]);
+    // A aparência do título (R27e-3) vai com ele.
+    if (campo === "titulo" || campo === "subtitulo") saida[FORMA_DO_CAMPO[campo]] = structuredClone(outra[FORMA_DO_CAMPO[campo]]);
   }
   return saida as unknown as Referencia;
 }

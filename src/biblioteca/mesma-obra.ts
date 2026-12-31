@@ -22,10 +22,10 @@ import { normalizarDoi } from "../referencias/doi";
 import { chaveDoEndereco } from "../referencias/pagina";
 import type { Biblioteca, ObraDaBiblioteca } from "./biblioteca";
 
-/** O texto para comparar: minúsculas, sem acentos e só letras e números. */
+/** O texto para comparar: minúsculas, sem acentos e só letras e números. O "₂" e o "²" valem o "2" (R27e-3): "CO₂" e "CO2" são o mesmo. */
 const paraComparar = (t: string | undefined) =>
   (t ?? "")
-    .normalize("NFD")
+    .normalize("NFKD")
     .replace(/\p{M}/gu, "")
     .toLowerCase()
     .replace(/[^\p{L}\p{N}]+/gu, "");

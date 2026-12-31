@@ -7,6 +7,7 @@
 // Só conta: nada é lido nem gravado, e o que se recebe não muda.
 
 import type { LigacaoComABiblioteca, Referencia } from "../documento/modelo";
+import { obraComAFormaDe } from "../documento/titulo-com-forma";
 import { destinoDoCodigo, impressaoDosDados, mesmaObra, novoCodigoDaBiblioteca, obraDaBiblioteca, oQueMudouNaBiblioteca, type Biblioteca, type ObraDaBiblioteca, type ObraQueMudou } from "./biblioteca";
 
 /** A obra está travada neste trabalho: ela, ou o trabalho inteiro. */
@@ -58,7 +59,7 @@ export function destravarObras(b: Biblioteca, referencias: readonly Referencia[]
       const { biblioteca: _l, id: _id, ...dados } = structuredClone(o.obra);
       return { ...dados, id: r.id, biblioteca: { ...semTrava(l), revisao: o.revisao, dados: impressaoDosDados(o.obra) } } as Referencia;
     }
-    return { ...r, biblioteca: { ...semTrava(l), revisao: o.revisao, dados: impressaoDosDados(o.obra) } };
+    return { ...obraComAFormaDe(r, o.obra), biblioteca: { ...semTrava(l), revisao: o.revisao, dados: impressaoDosDados(o.obra) } };
   });
 }
 
@@ -79,7 +80,7 @@ export function porNaBiblioteca(b: Biblioteca, r: Referencia, agora: string, sor
   const l = r.biblioteca;
   if (!l?.soNesteTrabalho) return { biblioteca: b, obra: r };
   const existente = obraDaBiblioteca(b, l.codigo);
-  if (existente && mesmaObra(existente.obra, r)) return { biblioteca: b, obra: { ...r, biblioteca: ligacaoCom(existente) } };
+  if (existente && mesmaObra(existente.obra, r)) return { biblioteca: b, obra: { ...obraComAFormaDe(r, existente.obra), biblioteca: ligacaoCom(existente) } };
   const codigo = existente ? novoCodigoDaBiblioteca(b.obras.map((o) => o.codigo), sorteio) : l.codigo;
   const { biblioteca: _l, ...dados } = structuredClone(r);
   const obra: ObraDaBiblioteca = { codigo, revisao: (existente ? 0 : l.revisao) + 1, cadastradaEm: agora, modificadaEm: agora, obra: { ...dados, id: codigo } };
