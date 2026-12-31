@@ -2,6 +2,7 @@
 // morava dentro da tela do trabalho; agora a tela do trabalho e o "Exportar…" do ⋯ da tela Trabalhos (pendência 27, que
 // exporta sem abrir o trabalho) usam o mesmo caminho, e o arquivo sai igual pelos dois.
 
+import { destaquesDoTrabalho } from "../codigo/destaque";
 import { nomeDoDocx, nomeDoMarkdown, nomeDoPdf, nomeDoPdfa, nomeDoZipDoMarkdown, type Armazenamento } from "../arquivos/armazenamento";
 import { emAndamento } from "../atualizacao/em-andamento";
 import { doProcessadorNoWorker } from "../citacoes/lista-no-worker";
@@ -69,6 +70,7 @@ async function montarESalvarAgora({ formato, doc, norma, titulo, markdown, pasta
   // dele), e as propriedades levam o título e os autores.
   const pdfa = formato === "pdfa";
   const t = pdfa ? await trabalhoDesenhadoParaPdfa(doc, modelo, desenharNoWorker) : { doc, modelo };
+  await destaquesDoTrabalho(t.doc);
   const typst = documentoParaTypst(t.doc, t.modelo, { titulo, listas, citacoes, ...(pdfa ? { paraPdfa: true } : {}) });
   const { pdf, largas } = await motor.pdfComAvisos(typst, arquivosDasImagens(t.doc, t.modelo), pdfa ? PADRAO_DO_PDFA : undefined);
   const aviso = avisoDasLargas(t.doc, largas);

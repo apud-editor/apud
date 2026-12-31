@@ -33,7 +33,7 @@ export interface Destaque {
  */
 export const LINHA_SIMPLES = 1.15;
 
-const PONTOS_POR_CM = 72 / 2.54;
+export const PONTOS_POR_CM = 72 / 2.54;
 
 /** Uma medida em pontos (1 cm = 28,35 pt). */
 export function emPontos(m: Medida): number {

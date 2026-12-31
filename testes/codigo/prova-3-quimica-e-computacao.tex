@@ -1,0 +1,63 @@
+% Documento de prova do Apud (R27d, R27e, R28), em duas colunas. Texto próprio; os dados são fictícios.
+\documentclass[10pt,a4paper,twocolumn]{article}
+\usepackage[T1]{fontenc}\usepackage[utf8]{inputenc}\usepackage[brazil]{babel}\usepackage{lmodern,microtype}
+\usepackage[margin=1.8cm,columnsep=.8cm]{geometry}\usepackage{amsmath,amssymb,graphicx,booktabs,xcolor,listings}
+\usepackage[version=4]{mhchem}\usepackage[output-decimal-marker={,},group-separator={.},group-digits=integer,group-minimum-digits=4,separate-uncertainty=true,per-mode=symbol]{siunitx}
+\usepackage[portuguese,portuguesekw,ruled,vlined,linesnumbered]{algorithm2e}\usepackage[hidelinks]{hyperref}
+\SetKwInput{KwIn}{Entrada}\SetKwInput{KwOut}{Saída}\SetKw{Return}{retorne}\SetKw{KwTo}{até}\SetKwFor{For}{para}{faça}{fim}\SetKwIF{If}{ElseIf}{Else}{se}{então}{senão se}{senão}{fim}
+\lstset{basicstyle=\ttfamily\scriptsize,numbers=left,numberstyle=\tiny\color{gray},frame=single,breaklines=true,showstringspaces=false,keywordstyle=\color{blue!70!black},commentstyle=\color{green!40!black},stringstyle=\color{red!60!black},
+literate={á}{{\'a}}1{ã}{{\~a}}1{ç}{{\c c}}1{é}{{\'e}}1{ê}{{\^e}}1{í}{{\'i}}1{ó}{{\'o}}1{õ}{{\~o}}1{ú}{{\'u}}1}
+\renewcommand{\lstlistingname}{Código}
+\title{Cinética da decomposição de \ce{H2O2}: do dado ao programa}\author{Lia Campos Nery \and Davi Rocha Pinto}\date{2026}
+\begin{document}\maketitle
+\begin{abstract}Ajustamos a decomposição de \ce{H2O2} a \qty{25}{\celsius} a uma lei de primeira ordem, com $k=\qty{0.0300}{\per\minute}$, e estimamos $E_a=\qty{54.8}{\kilo\joule\per\mol}$. O método de Euler, com passo de \qty{0.1}{\minute}, reproduz a solução exata com erro de \num{5.4e-4}. Os dados são fictícios.\end{abstract}
+\section{As reações}
+A decomposição, catalisada por \ce{I-}, é
+\begin{equation}\ce{2 H2O2(aq) ->[\ce{I-}] 2 H2O(l) + O2(g) ^}.\label{decomposicao}\end{equation}
+Em duas etapas, a primeira lenta:
+\begin{align}\ce{H2O2 + I- &-> H2O + IO-}\label{lenta}\\\ce{H2O2 + IO- &-> H2O + O2 + I-}\label{rapida}\end{align}
+Outros casos de escrita: o equilíbrio \ce{N2 + 3 H2 <=> 2 NH3}, o íon \ce{SO4^2-}, o complexo \ce{[Cu(NH3)4]^2+}, o sal \ce{CuSO4*5H2O}, a precipitação \ce{Ag+ + Cl- -> AgCl v} e o decaimento \ce{^{238}_{92}U -> ^{234}_{90}Th + ^{4}_{2}He}.
+\section{O modelo}
+A lei de primeira ordem e a solução dela são
+\begin{equation}-\frac{d[\ce{H2O2}]}{dt}=k[\ce{H2O2}]\implies[\ce{H2O2}]=[\ce{H2O2}]_0\,e^{-kt},\label{lei}\end{equation}
+e a meia-vida é $t_{1/2}=\ln2/k=\qty{23.1}{\minute}$. Pela equação de Arrhenius, com $k_1=\qty{0.0300}{\per\minute}$ a $T_1=\qty{298.15}{\kelvin}$ e $k_2=\qty{0.0615}{\per\minute}$ a $T_2=\qty{308.15}{\kelvin}$,
+\begin{equation}E_a=\frac{R\ln(k_2/k_1)}{\frac{1}{T_1}-\frac{1}{T_2}}=\qty{54.8}{\kilo\joule\per\mol}.\label{arrhenius}\end{equation}
+\section{Os dados}
+A Tabela~\ref{dados} traz as medidas, e a Figura~\ref{ajuste}, o ajuste linear, em que $c^\circ=\qty{1}{\mol\per\litre}$.
+\begin{table}[htb]\centering\caption{Concentração de \ce{H2O2} a \qty{25}{\celsius} e volume de \ce{O2} por mililitro de solução}\label{dados}
+\begin{tabular}{@{}S[table-format=2.0]S[table-format=1.3(1)]S[table-format=-1.4]S[table-format=4.1]@{}}\toprule{$t$ (min)}&{$[\ce{H2O2}]$ (\unit{\mol\per\litre})}&{$\ln([\ce{H2O2}]/c^\circ)$}&{$V_{\ce{O2}}$ (\unit{\micro\litre})}\\\midrule
+0&1.000(5)&0.0000&0.0\\10&0.741(5)&-0.2998&3168.2\\20&0.549(4)&-0.5997&5516.9\\30&0.407(4)&-0.8989&7253.9\\40&0.301(3)&-1.2006&8550.5\\\bottomrule\end{tabular}\end{table}
+\begin{figure}[htb]\centering\includegraphics[width=.92\linewidth]{ajuste.pdf}\caption{$\ln([\ce{H2O2}]/c^\circ)$ em função de $t$; a inclinação é $-k$.}\label{ajuste}\end{figure}
+\section{O método numérico}
+O Algoritmo~\ref{euler} aplica o método de Euler, $y_{i+1}=y_i+h\,f(t_i,y_i)$, à Eq.~\eqref{lei}, e o Código~\ref{python} o escreve em Python. O erro em $t=\qty{40}{\minute}$ cai com $\mathcal{O}(h)$ (Tabela~\ref{erros}).
+\begin{algorithm}[htb]\caption{Método de Euler}\label{euler}\KwIn{$f$, $y_0$, $t_f$ e o passo $h>0$}\KwOut{a aproximação de $y(t_f)$}
+$t\leftarrow0$; $y\leftarrow y_0$\;$N\leftarrow\lceil t_f/h\rceil$\;
+\For{$i\leftarrow1$ \KwTo $N$}{$y\leftarrow y+h\,f(t,y)$\;$t\leftarrow t+h$\;\eIf{$|y|<10^{-12}$}{\Return{ $0$}\;}{continua\tcp*{ainda há reagente}}}\Return{ $y$}\;\end{algorithm}
+\begin{lstlisting}[language=Python,caption={Euler em Python},label=python]
+import math
+
+def euler(f, y0, tf, h):
+    """Aproxima y(tf) com passo h."""
+    t, y = 0.0, y0
+    for _ in range(round(tf / h)):
+        y += h * f(t, y)   # um passo
+        t += h
+    return y
+
+k = 0.0300  # 1/min
+aprox = euler(lambda t, y: -k * y, 1.0, 40, 0.1)
+print(f"erro: {abs(aprox - math.exp(-1.2)):.1e}")
+\end{lstlisting}
+A mesma tabela, guardada num banco de dados, sai com o Código~\ref{sql}. No texto corrido, um comando como \lstinline|SELECT *| fica em letra de largura fixa.
+\begin{lstlisting}[language=SQL,caption={Consulta das medidas},label=sql]
+SELECT t_min, conc, LN(conc) AS ln_conc
+FROM medidas
+WHERE temp_c = 25 AND conc <> 0  -- 100% dos pontos
+ORDER BY t_min;
+\end{lstlisting}
+\begin{table}[htb]\centering\caption{Erro do método de Euler em $t=\qty{40}{\minute}$}\label{erros}
+\begin{tabular}{S[table-format=2.1]S[table-format=1.5]S[table-format=1.5]}\toprule{$h$ (min)}&{aproximação}&{erro}\\\midrule10&0.24010&0.06109\\5&0.27249&0.02870\\1&0.29571&0.00548\\0.1&0.30065&0.00054\\\bottomrule\end{tabular}\end{table}
+\section{Conclusão}
+A etapa \eqref{lenta} define a velocidade, o que explica a ordem 1 na Eq.~\eqref{lei}. Reduzir $h$ de \qty{1}{\minute} para \qty{0.1}{\minute} divide o erro por cerca de 10, como esperado \cite{atkins,burden}.
+\bibliographystyle{plain}\bibliography{referencias}
+\end{document}

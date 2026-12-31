@@ -8,7 +8,8 @@
 // A largura das colunas e os fios de cada tabela, como valores prontos para o
 // Word, ficam em tabelas.ts.
 
-import type { Excecoes, Figura, Tabela, TamanhoDoEspaco } from "../documento/modelo";
+import type { Excecoes, Ilustracao, TamanhoDoEspaco } from "../documento/modelo";
+import type { DestaqueDoCodigo } from "../codigo/destaque";
 import { SINAIS_DOS_SEPARADORES } from "../modelos/elementos";
 import { ELEMENTO_DO_QUADRO } from "../modelos/excecoes";
 import { formaDasPartes, type FormaDasPartes } from "../modelos/partes-da-figura";
@@ -91,17 +92,19 @@ export interface FormaDasIlustracoes extends FormaDaIlustracao {
   tabela: FormaDaTabela;
   /** A figura com partes (R26b): a letra de cada uma e o lugar dela e da legenda. */
   partes: FormaDasPartes;
+  /** Como as palavras de um código se destacam (R27d-1), igual em todos. */
+  destaqueDoCodigo: DestaqueDoCodigo;
   /** A largura do texto na página, em cm, para a largura padrão das figuras. */
   larguraDoTexto: number;
   /** Na página deitada (R26a): a altura que uma figura não passa, em cm. Na página em pé, não há. */
   alturaDaFigura?: number;
   /** A forma de uma figura ou tabela: a do elemento dela, com as exceções "só esta". */
-  doBloco(b: Figura | Tabela): FormaDaIlustracao;
+  doBloco(b: Ilustracao): FormaDaIlustracao;
 }
 
 /** O elemento de uma figura ou tabela no modelo (o quadro feito como tabela lê o dele, que herda da Tabela). */
-export const elementoDaIlustracao = (b: Figura | Tabela): string =>
-  b.tipo === "figura" ? "ilustracoes.figura" : b.especie === "quadro" ? ELEMENTO_DO_QUADRO : "ilustracoes.tabela";
+export const elementoDaIlustracao = (b: Ilustracao): string =>
+  b.tipo === "figura" ? "ilustracoes.figura" : b.tipo === "codigo" ? "ilustracoes.codigo" : b.especie === "quadro" ? ELEMENTO_DO_QUADRO : "ilustracoes.tabela";
 
 function formaDaLegenda(r: Leitor, el: string): FormaDaLegenda {
   return {
@@ -158,6 +161,7 @@ export function formaDasIlustracoes(modelo: ModeloResolvido): FormaDasIlustracoe
     ...formaDoElemento(r, "ilustracoes"),
     tabela,
     partes: formaDasPartes(modelo),
+    destaqueDoCodigo: r.texto("ilustracoes.codigo", "destaque do código") as DestaqueDoCodigo,
     larguraDoTexto: larguraDoTextoNaPagina(modelo),
     doBloco(b) {
       const el = elementoDaIlustracao(b);
@@ -176,7 +180,7 @@ export function formaDasIlustracoes(modelo: ModeloResolvido): FormaDasIlustracoe
  * quando ela ocupa as duas. É sobre ela que valem a porcentagem da figura (e a largura padrão, o tamanho natural da
  * imagem) e as larguras da tabela: no PDF, o bloco fica dentro da coluna, e o Word faz a mesma conta.
  */
-export function larguraDaArea(b: Pick<Figura | Tabela, "duasColunas">, forma: { ilustracoes: Pick<FormaDasIlustracoes, "larguraDoTexto">; pagina: Pick<FormaDaPagina, "colunas"> }): number {
+export function larguraDaArea(b: Pick<Ilustracao, "duasColunas">, forma: { ilustracoes: Pick<FormaDasIlustracoes, "larguraDoTexto">; pagina: Pick<FormaDaPagina, "colunas"> }): number {
   const texto = forma.ilustracoes.larguraDoTexto;
   const colunas = forma.pagina.colunas;
   return colunas.duas && !b.duasColunas ? (texto - emCm(colunas.espaco)) / 2 : texto;

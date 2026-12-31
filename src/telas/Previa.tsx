@@ -1,3 +1,4 @@
+import { destaquesDoTrabalho } from "../codigo/destaque";
 import { Botao, BotaoDeIcone } from "../pecas/Botao";
 import { mensagemDoPdfComSenha } from "../exportar/erro";
 import { comportamentoDaRolagem } from "../tema/movimento";
@@ -334,6 +335,7 @@ export default function Previa({ lerTexto, lerNorma, mudancas, nome, aoFechar, c
         // As listas de referências vêm prontas do worker (parte 5a; 5d-1b: uma por capítulo, se o modelo pede); sem mudança nas obras, nem são montadas de novo.
         // Num estilo importado, as citações do texto também (4a-3b).
         const { listas, citacoes } = await doProcessadorNoWorker(doc, modelo, csl);
+        await destaquesDoTrabalho(doc);
         if (!ativo) return;
         const pronto = await motor.previa(documentoParaTypst(doc, modelo, { titulo: nomeRef.current, listas, citacoes, marcarBlocos: true }), arquivosDasImagens(doc, modelo));
         if (!ativo) return;

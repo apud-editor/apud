@@ -11,22 +11,31 @@
 //     quadros feitos como imagem, e entra na lista de ilustrações, onde o
 //     modelo tem a espécie Quadro (ABNT). Onde não tem (APA), conta como Tabela
 //     e entra na lista de tabelas: a APA põe texto em grade numa Tabela.
+//   - O código de programação (R27d-1) tem o elemento dele, com o rótulo
+//     ("Código"), e conta à parte em toda norma. Entra na lista de ilustrações
+//     e, se a pessoa quiser, tem a dele ("Lista de códigos").
 //   - Com a numeração "por capítulo" (etapa 3k-1a), a contagem recomeça a cada
 //     seção primária numerada e o número leva o dela ("Figura 2.1"); num
 //     apêndice ou anexo leva a letra dele ("Figura A.1"). Uma ilustração antes
 //     da primeira seção primária leva o 0 ("Figura 0.1"), como o Word faz.
 
-import type { Bloco, Figura, Tabela } from "../documento/modelo";
+import { ehIlustracao, type Bloco, type Ilustracao, type Tabela } from "../documento/modelo";
 import { numeroEmLetra, numeroNaForma } from "./algarismos";
 import { valorEfetivo } from "./herdar";
 import { modeloOriginal, palavraNoIdioma } from "./idiomas";
 import { formaDoNumeroDosTitulos, numeraSozinho } from "./titulos";
 import type { ModeloResolvido } from "./tipos";
 
+/** O código de programação na conta: não é um nome que um modelo liste como espécie de figura. */
+const DO_CODIGO = "bloco de código";
+
 const semAcento = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 
 /** Em que lista a ilustração entra: a de ilustrações (figuras, quadros, gráficos) ou a de tabelas. */
 export type ListaDaIlustracao = "ilustracoes" | "tabelas";
+
+/** A espécie do código de programação (R27d-1): é por ela, e não pelo rótulo do modelo, que a lista dele acha os seus. */
+export const ESPECIE_DO_CODIGO = "Código";
 
 export interface RotulosDasIlustracoes {
   /** O nome que vai antes do número, pela espécie ("Figura", "Gráfico", "Quadro", "Tabela"). */
@@ -67,13 +76,20 @@ export function pluralDaEspecie(especie: string): string {
 /** O título da lista de uma espécie só: "Lista de " e a espécie no plural (3n-2a). */
 export const tituloDaListaDaEspecie = (especie: string) => `Lista de ${pluralDaEspecie(especie)}`;
 
+/** O mesmo, com o rótulo que o modelo dá ao código de programação ("Lista de listagens"), no idioma do trabalho (R27d-1). */
+export function tituloDaListaNoModelo(modelo: ModeloResolvido, especie: string): string {
+  const doCodigo = mesmaEspecie(especie, ESPECIE_DO_CODIGO) ? valorEfetivo(modeloOriginal(modelo), "ilustracoes.codigo", "rótulo")?.texto : undefined;
+  return palavraNoIdioma(modelo, tituloDaListaDaEspecie(doCodigo ?? especie));
+}
+
 /**
  * Se a ilustração entra na lista de ilustrações (3n-2a): sem espécie, todas as
  * figuras e quadros; com a espécie, só as que saem com aquele rótulo (uma
  * espécie que o modelo não tem sai com o rótulo da primeira e entra na lista dela).
+ * O código de programação (R27d-1) entra na dos códigos com qualquer rótulo.
  */
-export const entraNaListaDeIlustracoes = (n: Pick<NumeroDaIlustracao, "lista" | "rotulo" | "rotuloNoModelo">, especie?: string) =>
-  n.lista === "ilustracoes" && (!especie || mesmaEspecie(n.rotuloNoModelo ?? n.rotulo, especie));
+export const entraNaListaDeIlustracoes = (n: Pick<NumeroDaIlustracao, "lista" | "rotulo" | "rotuloNoModelo"> & { bloco: Pick<Ilustracao, "tipo"> }, especie?: string) =>
+  n.lista === "ilustracoes" && (!especie || (n.bloco.tipo === "codigo" ? mesmaEspecie(ESPECIE_DO_CODIGO, especie) : mesmaEspecie(n.rotuloNoModelo ?? n.rotulo, especie)));
 
 /**
  * Os rótulos e as contagens das espécies, lidos do modelo. Num trabalho em
@@ -84,6 +100,9 @@ export function rotulosDasIlustracoes(modelo: ModeloResolvido): RotulosDasIlustr
   const especies = especiesDoModelo(modeloOriginal(modelo));
   const traduzidas = especiesDoModelo(modelo);
   const rotuloDaTabela = valorEfetivo(modelo, "ilustracoes.tabela", "rótulo")?.texto ?? palavraNoIdioma(modelo, "Tabela");
+  const doCodigo = (m: ModeloResolvido) => valorEfetivo(m, "ilustracoes.codigo", "rótulo")?.texto ?? palavraNoIdioma(m, ESPECIE_DO_CODIGO);
+  // Com o rótulo de outra ilustração ("Figura"), o código conta junto com ela: duas "Figura 1" não se distinguem.
+  const chaveDoCodigo = semAcento(doCodigo(modeloOriginal(modelo)));
   // A espécie da figura é o nome que o modelo lista (3n-2a) ou, nos arquivos antigos, "grafico" e
   // "quadro": as duas formas se acham sem acento e sem maiúsculas.
   const indice = (especie: string) => especies.findIndex((t) => semAcento(t) === semAcento(especie));
@@ -91,16 +110,17 @@ export function rotulosDasIlustracoes(modelo: ModeloResolvido): RotulosDasIlustr
   return {
     rotulo: (especie) => {
       if (especie === "tabela") return rotuloDaTabela;
+      if (especie === DO_CODIGO) return doCodigo(modelo);
       const i = indice(especie);
       return i >= 0 ? saida(i) : especies.length ? saida(0) : palavraNoIdioma(modelo, "Figura");
     },
-    chave: (especie, deTabela) => (especie === "tabela" ? especie : indice(especie) >= 0 ? semAcento(especie) : deTabela ? "tabela" : semAcento(especies[0] ?? "Figura")),
+    chave: (especie, deTabela) => (especie === DO_CODIGO ? chaveDoCodigo : especie === "tabela" ? especie : indice(especie) >= 0 ? semAcento(especie) : deTabela ? "tabela" : semAcento(especies[0] ?? "Figura")),
     temEspecie: (especie) => indice(especie) >= 0,
   };
 }
 
 export interface NumeroDaIlustracao {
-  bloco: Figura | Tabela;
+  bloco: Ilustracao;
   /** A posição do bloco no texto. */
   indice: number;
   /** "Figura", "Quadro", "Tabela"... (num trabalho em outro idioma, traduzido: "Figure"). */
@@ -117,8 +137,8 @@ export interface NumeroDaIlustracao {
 /** Se o modelo numera as figuras e tabelas por capítulo. */
 export const numeracaoPorCapitulo = (modelo: ModeloResolvido): boolean => valorEfetivo(modelo, "ilustracoes", "numeração")?.texto === "por capítulo";
 
-/** A espécie da figura ou tabela: "figura", "tabela", o nome que o modelo lista ("Fotografia") ou, nos arquivos antigos, "grafico" e "quadro". */
-export const especieDoBloco = (b: Figura | Tabela) => b.especie ?? (b.tipo === "tabela" ? "tabela" : "figura");
+/** A espécie da ilustração: "figura", "tabela", "codigo", o nome que o modelo lista ("Fotografia") ou, nos arquivos antigos, "grafico" e "quadro". */
+export const especieDoBloco = (b: Ilustracao) => (b.tipo === "codigo" ? DO_CODIGO : (b.especie ?? (b.tipo === "tabela" ? "tabela" : "figura")));
 
 export interface ContagemPorCapitulo {
   /** Anda pelo texto: chamada em cada bloco, na ordem, antes de contar o que há nele. */
@@ -167,18 +187,18 @@ export function numerarIlustracoes(blocos: Bloco[], modelo: ModeloResolvido): Nu
   const saida: NumeroDaIlustracao[] = [];
   blocos.forEach((b, indice) => {
     contagem.passar(b);
-    if (b.tipo !== "figura" && b.tipo !== "tabela") return;
+    if (!ehIlustracao(b)) return;
     const especie = especieDoBloco(b);
     const chave = r.chave(especie, b.tipo === "tabela");
     const { numero, escrito } = contagem.proximo(chave);
     saida.push({
       bloco: b,
       indice,
-      rotulo: r.rotulo(chave),
-      ...(noModelo ? { rotuloNoModelo: noModelo.rotulo(chave) } : {}),
+      rotulo: r.rotulo(b.tipo === "codigo" ? especie : chave),
+      ...(noModelo ? { rotuloNoModelo: noModelo.rotulo(b.tipo === "codigo" ? especie : chave) } : {}),
       numero,
       numeroEscrito: escrito,
-      lista: chave === "tabela" ? "tabelas" : "ilustracoes",
+      lista: chave === "tabela" && b.tipo !== "codigo" ? "tabelas" : "ilustracoes",
     });
   });
   return saida;

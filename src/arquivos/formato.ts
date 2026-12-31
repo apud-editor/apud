@@ -645,6 +645,22 @@
 // as seis opções no valor do Em branco (copiaDaVersao61), sem pergunta, e as
 // saídas são as mesmas (os exemplos da 61 em src/arquivos/exemplos/).
 //
+// Versão 63 (parte R27d-1): o código de programação. O bloco é uma ilustração:
+//     { "tipo": "codigo", "id": "il-…", "codigo": "import math\n\ndef f(x):\n    …",
+//       "linguagem": "python", "numerarLinhas": true,
+//       "linhasCitadas": [{ "id": "lin-…", "linha": 6 }],
+//       "titulo": [...], "fonte": [...], "nota": [...] }
+// "codigo" fica como a pessoa o escreveu: os espaços, as tabulações e as linhas
+// em branco são dela, e as linhas se separam por "\n". "linguagem" só vai quando
+// há uma, em minúsculas. "linhasCitadas" só existe quando uma referência cruzada
+// aponta uma linha (contadas a partir de 0); a que não existe no código sai ao
+// abrir, e a referência avisa. E a marca "codigo", do trecho no meio da frase,
+// em todo lugar em que o itálico vale. Num arquivo até a 62, o bloco e a marca
+// estragam o arquivo. Não há conversão do documento. A cópia do modelo ganha o
+// elemento Código e as palavras dele em cada idioma no valor do Em branco
+// (copiaDaVersao62), sem pergunta, e as saídas são as mesmas (os exemplos da 62
+// em src/arquivos/exemplos/).
+//
 // Os arquivos das versões 1 a 4 são da versão de testes do Apud (a versão 1 do
 // programa) e não abrem mais (decisão do Francisco, 23/11/2026): são recusados
 // com uma mensagem clara e ficam como estão no disco. Arquivo de uma versão
@@ -743,6 +759,7 @@ import {
   type LinhaDaEquacao,
 } from "../documento/modelo";
 import { semLinhasVazias } from "../documento/equacao";
+import { codigoDeFora, linhasCitadasQueValem, nomeDaLinguagem } from "../documento/codigo";
 import { comOsEnunciadosCertos, outroNomeValido, todosOsItens } from "../documento/enunciados";
 import { lerGradeDoArquivo } from "../documento/tabela";
 import {
@@ -758,7 +775,7 @@ import {
   copiaDaVersao25,
   copiaDaVersao26,
   copiaDaVersao27,
-  copiaDaVersao29, copiaDaVersao34, copiaDaVersao37, copiaDaVersao38, copiaDaVersao40, copiaDaVersao41, copiaDaVersao42, copiaDaVersao43, copiaDaVersao44, copiaDaVersao45, copiaDaVersao58, copiaDaVersao59, copiaDaVersao60, copiaDaVersao61, copiaDaVersao15, comARegraLigadaDa14a,
+  copiaDaVersao29, copiaDaVersao34, copiaDaVersao37, copiaDaVersao38, copiaDaVersao40, copiaDaVersao41, copiaDaVersao42, copiaDaVersao43, copiaDaVersao44, copiaDaVersao45, copiaDaVersao58, copiaDaVersao59, copiaDaVersao60, copiaDaVersao61, copiaDaVersao62, copiaDaVersao15, comARegraLigadaDa14a,
   ajustesDaVersao24,
   ajustesDaVersao43,
   separadoresDaVersao43,
@@ -783,7 +800,7 @@ import { fimDaAbertura } from "../documento/lista";
 import type { ModeloResolvido } from "../modelos/tipos";
 import { IDIOMAS_DO_APUD } from "../modelos/palavras-dos-idiomas";
 
-export const VERSAO_DO_ARQUIVO = 62;
+export const VERSAO_DO_ARQUIVO = 63;
 
 /** A primeira versão do arquivo na versão 2 do Apud. As anteriores são da versão de testes. */
 export const PRIMEIRA_VERSAO_DA_V2 = 5;
@@ -998,7 +1015,9 @@ export function lerArquivo(texto: string, embutido: (nome: string) => ModeloReso
   const comAR27a2 = dados.versao < 61 ? copiaDaVersao60(comAR27a, embutido("Em branco")) : comAR27a;
   // Até a 61, sem as opções dos teoremas e das definições (R27c): também com o valor do Em branco.
   const comAR27c = dados.versao < 62 ? copiaDaVersao61(comAR27a2, embutido("Em branco")) : comAR27a2;
-  const modelo = incompleta ? completarCopia(comAR27c, referenciaDaCopia(comAR27c, embutido)) : comAR27c;
+  // Até a 62, sem o Código de programação (R27d-1): também com o valor do Em branco.
+  const comAR27d = dados.versao < 63 ? copiaDaVersao62(comAR27c, embutido("Em branco")) : comAR27c;
+  const modelo = incompleta ? completarCopia(comAR27d, referenciaDaCopia(comAR27d, embutido)) : comAR27d;
   const lidos = conferirAjustes(dados.ajustes);
   if (!lidos) return { ok: false, erro: "as escolhas do trabalho estão estragadas" };
   const estilo = modelo.valores.get("citacoes")?.get("estilo csl")?.texto ?? "";
@@ -1121,11 +1140,11 @@ function conferirDocumento(v: unknown, modelo: ModeloResolvido): Documento | str
     if (!bloco) return `o bloco ${i + 1} do texto está estragado`;
     if (typeof bloco === "string") return `o bloco ${i + 1} do texto está estragado: ${bloco}`;
     // Dois alvos com o mesmo identificador: a referência cruzada não saberia a qual apontar (desde a 57, também um título).
-    // As partes de uma figura (R26b), as linhas de uma equação (R27a-1) e os itens de uma lista (R27c) também são alvos.
-    const deDentro = (bloco.tipo === "figura" && bloco.partes) || (bloco.tipo === "equacao" && bloco.linhas) || (bloco.tipo === "lista" && todosOsItens(bloco.itens)) || [];
+    // As partes de uma figura (R26b), as linhas de uma equação (R27a-1), os itens de uma lista (R27c) e as linhas de um código (R27d-1) também são alvos.
+    const deDentro = (bloco.tipo === "figura" && bloco.partes) || (bloco.tipo === "equacao" && bloco.linhas) || (bloco.tipo === "lista" && todosOsItens(bloco.itens)) || (bloco.tipo === "codigo" && bloco.linhasCitadas) || [];
     for (const id of ["id" in bloco ? bloco.id : undefined, ...deDentro.map((p) => p.id)]) {
       if (!id) continue;
-      if (idsDosAlvos.has(id)) return `o bloco ${i + 1} do texto usa o mesmo código de outra figura, tabela, equação, seção, teorema ou item (${id})`;
+      if (idsDosAlvos.has(id)) return `o bloco ${i + 1} do texto usa o mesmo código de outra figura, tabela, equação, seção, teorema, item ou linha (${id})`;
       idsDosAlvos.add(id);
     }
     blocos.push(bloco);
@@ -1436,6 +1455,31 @@ function conferirBloco(b: unknown, versao: number): Bloco | string | null {
       if (!opcional(b.id, idDaIlustracao)) return null;
       return typeof ex === "string" ? ex : { tipo: "tabela", ...(b.id ? { id: b.id as string } : {}), linhas, cabecalho: cab, ...grade, ...(especie ? { especie } : {}), ...colunas, ...id, ...ex };
     }
+    // Versão 63 (R27d-1): o código de programação.
+    case "codigo": {
+      if (versao < 63 || !texto(b.codigo) || !opcional(b.id, idDaIlustracao) || !(b.numerarLinhas === undefined || b.numerarLinhas === true)) return null;
+      const linguagem = nomeDaLinguagem(b.linguagem);
+      if (b.linguagem !== undefined && !linguagem) return null;
+      if (b.linhasCitadas !== undefined && !(Array.isArray(b.linhasCitadas) && b.linhasCitadas.every((l) => objeto(l) && idDaIlustracao(l.id) && Number.isInteger(l.linha)))) return null;
+      const colunas = duasColunasDoArquivo(b, versao);
+      const id = conferirIdentificacao(b, versao);
+      if (!colunas || !id) return null;
+      const ex = excecoesDoBloco(b, "ilustracoes.codigo");
+      if (typeof ex === "string") return ex;
+      const codigo = codigoDeFora(b.codigo);
+      const citadas = linhasCitadasQueValem(b.linhasCitadas, codigo);
+      return {
+        tipo: "codigo",
+        ...(b.id ? { id: b.id as string } : {}),
+        codigo,
+        ...(linguagem ? { linguagem } : {}),
+        ...(b.numerarLinhas ? { numerarLinhas: true as const } : {}),
+        ...(citadas.length ? { linhasCitadas: citadas } : {}),
+        ...colunas,
+        ...id,
+        ...ex,
+      };
+    }
     // Versão 60 (R27a-1): a equação em linha própria.
     case "equacao": {
       if (versao < 60 || !texto(b.formula) || !opcional(b.id, idDaIlustracao)) return null;
@@ -1592,7 +1636,7 @@ function conferirItens(v: unknown, versao: number): ItemDeLista[] | null {
 }
 
 /** O que um pedaço de texto pode levar, conforme o lugar e a versão do arquivo. */
-type OQueOTrechoAceita = { indice: boolean; idioma: boolean; sublinhado: boolean; subscrito: boolean };
+type OQueOTrechoAceita = { indice: boolean; idioma: boolean; sublinhado: boolean; subscrito: boolean; codigo: boolean };
 
 /**
  * Um pedaço de texto com as marcas. A marca do termo do índice (3n-2b,
@@ -1600,7 +1644,7 @@ type OQueOTrechoAceita = { indice: boolean; idioma: boolean; sublinhado: boolean
  * glossário e num arquivo de antes, ela estraga o bloco. A do trecho em outro
  * idioma (3n-3b, versão 47) vale também nos da Abertura; só os seis códigos do
  * Apud valem. O sublinhado (R15a) existe desde a versão 56 e o subscrito (R23),
- * desde a 57, em todo lugar; o subscrito e o sobrescrito nunca vêm juntos.
+ * desde a 57, em todo lugar; o código (R27d-1), desde a 63. O subscrito e o sobrescrito nunca vêm juntos.
  */
 function conferirTrechoDeTexto(t: Record<string, unknown>, aceita: OQueOTrechoAceita): TrechoDeTexto | null {
   if (typeof t.texto !== "string") return null;
@@ -1610,7 +1654,7 @@ function conferirTrechoDeTexto(t: Record<string, unknown>, aceita: OQueOTrechoAc
   const comIndice = { ...(indice ? { indice } : {}), ...(t.idioma !== undefined ? { idioma: t.idioma as string } : {}) };
   if (t.marcas === undefined) return { texto: t.texto, ...comIndice };
   const lidas: unknown[] | null = Array.isArray(t.marcas) ? t.marcas : null;
-  const aceitas = ORDEM_DAS_MARCAS.filter((m) => (m !== "sublinhado" || aceita.sublinhado) && (m !== "subscrito" || aceita.subscrito));
+  const aceitas = ORDEM_DAS_MARCAS.filter((m) => (m !== "sublinhado" || aceita.sublinhado) && (m !== "subscrito" || aceita.subscrito) && (m !== "codigo" || aceita.codigo));
   if (!lidas?.every((m) => (aceitas as readonly unknown[]).includes(m))) return null;
   if (lidas.includes("sobrescrito") && lidas.includes("subscrito")) return null;
   const marcas = aceitas.filter((m) => lidas.includes(m));
@@ -1665,7 +1709,7 @@ function conferirTrechos(v: unknown, versao: number, naNota = false): Trecho[] |
       trechos.push({ nota: { trechos: dentro, ...ex } });
       continue;
     }
-    const tt = conferirTrechoDeTexto(t, { indice: versao >= 44, idioma: versao >= 47, sublinhado: versao >= 56, subscrito: versao >= 57 });
+    const tt = conferirTrechoDeTexto(t, { indice: versao >= 44, idioma: versao >= 47, sublinhado: versao >= 56, subscrito: versao >= 57, codigo: versao >= 63 });
     if (!tt) return null;
     trechos.push(tt);
   }
@@ -1699,7 +1743,7 @@ function conferirRemissivas(v: unknown): Remissiva[] | null {
  */
 function conferirSoTexto(v: unknown, versao?: number): TrechoDeTexto[] | null {
   if (!Array.isArray(v)) return null;
-  const aceita = { indice: false, idioma: versao !== undefined && versao >= 47, sublinhado: versao !== undefined && versao >= 56, subscrito: versao !== undefined && versao >= 57 };
+  const aceita = { indice: false, idioma: versao !== undefined && versao >= 47, sublinhado: versao !== undefined && versao >= 56, subscrito: versao !== undefined && versao >= 57, codigo: versao !== undefined && versao >= 63 };
   const trechos: TrechoDeTexto[] = [];
   for (const t of v) {
     const tt = objeto(t) ? conferirTrechoDeTexto(t, aceita) : null;

@@ -34,17 +34,17 @@ class WorkerDeMentira {
 
 function motorDeMentira() {
   const workers: WorkerDeMentira[] = [];
-  /** Cada vez que o motor buscou as letras: com as das equações ou sem. */
-  const pedidas: boolean[] = [];
+  /** Cada vez que o motor buscou as letras: "e" com as das equações, "c" com as do código. */
+  const pedidas: string[] = [];
   const motor = new Motor({
     criarWorker: () => {
       const w = new WorkerDeMentira();
       workers.push(w);
       return w as unknown as Worker;
     },
-    fontes: async (comAsDasEquacoes) => {
-      pedidas.push(comAsDasEquacoes);
-      return { reserva: [new Uint8Array([comAsDasEquacoes ? 2 : 1])], doComputador: [] };
+    fontes: async ({ equacoes, codigo }) => {
+      pedidas.push(`${equacoes ? "e" : ""}${codigo ? "c" : ""}`);
+      return { reserva: [new Uint8Array([(equacoes ? 2 : 1) + (codigo ? 10 : 0)])], doComputador: [] };
     },
   });
   return { motor, workers, pedidas };
@@ -132,7 +132,7 @@ describe("as letras das equações só entram quando o trabalho tem fórmula (R2
     await umPouco();
     responder(workers[0]);
     await sem;
-    expect(pedidas).toEqual([false]);
+    expect(pedidas).toEqual([""]);
 
     const duas = [motor.previa(COM), motor.pdfComAvisos(COM)] as const;
     await umPouco();
@@ -148,7 +148,7 @@ describe("as letras das equações só entram quando o trabalho tem fórmula (R2
     await umPouco();
     responder(workers[0]);
     await outra;
-    expect(pedidas).toEqual([false, true]);
+    expect(pedidas).toEqual(["", "e"]);
     expect(workers).toHaveLength(1);
   });
 
@@ -159,7 +159,49 @@ describe("as letras das equações só entram quando o trabalho tem fórmula (R2
     expect(workers[0].pedidos.map((p) => p.tipo)).toEqual(["previa"]);
     responder(workers[0]);
     await previa;
-    expect(pedidas).toEqual([true]);
+    expect(pedidas).toEqual(["e"]);
+  });
+
+  it("R27d-1: as do código de programação vão do mesmo jeito, sem tirar as das equações", async () => {
+    const CODIGO = "#let apud-codigo(corpo) = corpo\n#apud-codigo[x]";
+    const { motor, workers, pedidas } = motorDeMentira();
+    const responderTudo = async () => {
+      for (let i = 0; i < 6; i++) {
+        await umPouco();
+        if (workers[0]) responder(workers[0]);
+      }
+    };
+    // Dois trabalhos ao mesmo tempo, cada um com as suas: a segunda troca leva as duas.
+    const todas = [motor.previa(SEM), motor.previa(COM), motor.previa(CODIGO)];
+    await responderTudo();
+    await Promise.all(todas);
+    expect(pedidas).toEqual(["", "e", "ec"]);
+    const outras = [motor.previa(CODIGO), motor.previa(COM), motor.previa(SEM)];
+    await responderTudo();
+    await Promise.all(outras);
+    expect(pedidas).toHaveLength(3);
+  });
+
+  it("R27d-1: a troca que falha não deixa a seguinte presa a ela", async () => {
+    const CODIGO = "#let apud-codigo(corpo) = corpo";
+    const { motor, workers, pedidas } = motorDeMentira();
+    const sem = motor.previa(SEM);
+    await umPouco();
+    responder(workers[0]);
+    await sem;
+    const falhas = [motor.previa(COM), motor.previa(CODIGO)].map((p) => p.catch((e: Error) => e.message));
+    for (let i = 0; i < 4; i++) {
+      await umPouco();
+      if (workers[0].pedidos.splice(0).length) workers[0].responder({ tipo: "letras", erro: "não encontrei a fonte" });
+    }
+    expect(await Promise.all(falhas)).toEqual(["não encontrei a fonte", "não encontrei a fonte"]);
+    const outra = motor.previa(COM);
+    for (let i = 0; i < 4; i++) {
+      await umPouco();
+      responder(workers[0]);
+    }
+    await expect(outra).resolves.toMatchObject({ svg: "<svg/>" });
+    expect(pedidas.at(-1)).toBe("e");
   });
 
   it("se elas não chegam, o pedido termina com o erro, e o seguinte tenta de novo", async () => {
@@ -179,6 +221,6 @@ describe("as letras das equações só entram quando o trabalho tem fórmula (R2
     await umPouco();
     responder(workers[0]);
     await expect(outra).resolves.toMatchObject({ svg: "<svg/>" });
-    expect(pedidas).toEqual([false, true, true]);
+    expect(pedidas).toEqual(["", "e", "e"]);
   });
 });

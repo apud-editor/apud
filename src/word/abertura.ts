@@ -54,8 +54,8 @@ import { LINHA_SIMPLES, emPontos } from "../forma/medidas";
 import { paginaDeTituloPropria } from "../forma/abertura";
 import { tituloEmOutroIdiomaNaFolha } from "../forma/pecas";
 import { larguraDoTextoNaPagina } from "../forma/tabelas";
-import { idiomaDoApud, palavraNoIdioma } from "../modelos/idiomas";
-import { entraNaListaDeIlustracoes, tituloDaListaDaEspecie, type NumeroDaIlustracao } from "../modelos/ilustracoes";
+import { idiomaDoApud } from "../modelos/idiomas";
+import { entraNaListaDeIlustracoes, tituloDaListaNoModelo, type NumeroDaIlustracao } from "../modelos/ilustracoes";
 import { corrido, type Escrita } from "./corrido";
 import {
   ESTILOS,
@@ -158,7 +158,7 @@ function conteudoDoElemento(el: ElementoDaAbertura, k: number, c: ContextoDaAber
     case "listaDeTabelas": {
       const especie = el.tipo === "listaDeIlustracoes" ? el.especie : undefined;
       const f = abertura.listas;
-      const titulo = especie ? palavraNoIdioma(forma.modelo, tituloDaListaDaEspecie(especie)) : el.tipo === "listaDeTabelas" ? f.tituloDasTabelas : f.tituloDasIlustracoes;
+      const titulo = especie ? tituloDaListaNoModelo(forma.modelo, especie) : el.tipo === "listaDeTabelas" ? f.tituloDasTabelas : f.tituloDasIlustracoes;
       return { filhos: [rotuloDeSecao(titulo, forma), listaNoWord(el.tipo === "listaDeTabelas", especie, c)] };
     }
   }

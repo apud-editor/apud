@@ -6,6 +6,7 @@
 // testes, que rodam no Node, não há tela para travar: este atalho monta a lista
 // ali mesmo e chama o conversor.
 
+import "../codigo/gramaticas";
 import { modeloNoIdioma } from "../modelos/idiomas";
 import { itensDoTrabalho } from "../citacoes/dados-da-lista";
 import { montarLista, type ListaPronta } from "../citacoes/lista";

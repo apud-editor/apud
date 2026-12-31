@@ -59,6 +59,8 @@ const PROPRIEDADES_COM_EXCECAO: Record<string, readonly string[]> = {
   "ilustracoes.tabela": ["posição", "espaço antes", "espaço depois", "fios", "alinhamento das células", "largura", "entrelinha", "tamanho", ...DA_LEGENDA],
   // Etapa 3l-1: o quadro feito como tabela aceita o mesmo "só este" da tabela.
   "ilustracoes.tabela.quadro": ["posição", "espaço antes", "espaço depois", "fios", "alinhamento das células", "largura", "entrelinha", "tamanho", ...DA_LEGENDA],
+  // R27d-1: o destaque é um só no trabalho.
+  "ilustracoes.codigo": ["espaço antes", "espaço depois", ...DA_LEGENDA],
   nota: ["tamanho", "entrelinha"],
   // Etapa 3g: a página nova das listas da abertura, da lista de referências e
   // das partes depois do texto (Delete na linha "Página nova" do editor).
@@ -101,6 +103,8 @@ export function elementoDoBloco(b: Bloco): string | undefined {
       return "ilustracoes.figura";
     case "tabela":
       return b.especie === "quadro" ? ELEMENTO_DO_QUADRO : "ilustracoes.tabela";
+    case "codigo":
+      return "ilustracoes.codigo";
     case "referencias":
       return "referencias";
     case "glossario":

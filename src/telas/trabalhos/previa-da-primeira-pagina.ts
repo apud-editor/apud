@@ -7,6 +7,7 @@
 // voltar para a tela Trabalhos (o trabalho que acabou de ser fechado) e, na própria tela, para os trabalhos que ainda
 // não têm uma ou cuja prévia ficou mais velha que o arquivo (um de cada vez, sem pressa).
 
+import { destaquesDoTrabalho } from "../../codigo/destaque";
 import type { Trabalho } from "../../arquivos/formato";
 import { doProcessadorNoWorker } from "../../citacoes/lista-no-worker";
 import { arquivosDasImagens } from "../../conversor/elementos";
@@ -35,6 +36,7 @@ export async function pdfDoTrabalho(t: Trabalho): Promise<Uint8Array> {
   const norma = normaDoTrabalho(t.modelo, estilosEmbutidos(), t.ajustes[t.modelo.identificacao.nome] ?? {}, t.documento.dados.idioma);
   const doc = t.documento;
   const { listas, citacoes } = await doProcessadorNoWorker(doc, norma.modelo, norma.csl);
+  await destaquesDoTrabalho(doc);
   const typst = documentoParaTypst(doc, norma.modelo, { titulo: t.nome, listas, citacoes });
   return motor.pdf(typst, arquivosDasImagens(doc, norma.modelo));
 }

@@ -49,6 +49,7 @@ import {
   ORDEM_DAS_MARCAS,
   type AlinhamentoDaCelula,
   type Bloco,
+  type Codigo,
   type Citacao,
   type Epigrafe,
   type ListaDeReferencias,
@@ -70,6 +71,7 @@ import {
 } from "./modelo";
 import { encerraOEnunciado, outroNomeValido } from "./enunciados";
 import { semLinhasVazias } from "./equacao";
+import { codigoDeFora, linhasCitadasQueValem, nomeDaLinguagem } from "./codigo";
 import { ELEMENTO_DA_NOTA, ELEMENTO_DO_QUADRO, excecoesQueValem } from "../modelos/excecoes";
 import { gradeDoEditor, gradeParaOEditor, type GradeDaTabela, type LinhaDoEditor } from "./tabela";
 
@@ -102,6 +104,11 @@ export const NO_DA_FIGURA = "figura";
 /** R26b: cada imagem de uma figura com partes, com a legenda dela dentro (a imagem e o `id` nos atributos). */
 export const NO_DA_PARTE_DA_FIGURA = "parteDaFigura";
 export const NO_DA_TABELA = "tabela";
+/** R27d-1: o código de programação, uma ilustração como a tabela, e o texto do programa dentro dele. */
+export const NO_DO_CODIGO = "blocoDeCodigo";
+export const NO_DO_TEXTO_DO_CODIGO = "textoDoCodigo";
+/** Os blocos que são uma ilustração: com título, fonte e nota. */
+export const NOS_DAS_ILUSTRACOES: readonly string[] = [NO_DA_FIGURA, NO_DA_TABELA, NO_DO_CODIGO];
 export const NO_DO_TITULO_DA_ILUSTRACAO = "tituloDaIlustracao";
 export const NO_DA_FONTE_DA_ILUSTRACAO = "fonteDaIlustracao";
 export const NO_DA_NOTA_DA_ILUSTRACAO = "notaDaIlustracao";
@@ -148,6 +155,7 @@ const MARCA_DO_EDITOR: Record<Marca, string> = {
   sublinhado: "underline",
   sobrescrito: "superscript",
   subscrito: "subscript",
+  codigo: "code",
 };
 const MARCA_DO_APUD: Record<string, Marca> = {
   bold: "negrito",
@@ -155,6 +163,7 @@ const MARCA_DO_APUD: Record<string, Marca> = {
   underline: "sublinhado",
   superscript: "sobrescrito",
   subscript: "subscrito",
+  code: "codigo",
 };
 
 // ---------------------------------------------------------------------------
@@ -244,6 +253,8 @@ function blocosSemAFolha(no: JSONContent): Bloco[] {
       const especie = ESPECIES_DA_TABELA.find((e) => e === no.attrs?.especie);
       return [{ tipo: "tabela", ...idDe(no), ...gradeDe(grade), ...(especie ? { especie } : {}), ...duasColunasDe(no), ...identificacaoDe(no), ...excecoesDe(no) }];
     }
+    case NO_DO_CODIGO:
+      return [codigoDoNo(no)];
     case "bulletList":
     case "orderedList":
       return [{ tipo: "lista", sequencia: no.type === "orderedList", itens: itensDe(no), ...excecoesDe(no) }];
@@ -350,6 +361,27 @@ function enunciadoDoNo(no: JSONContent): Enunciado {
   return { tipo: "enunciado", especie, ...(especie === "outro" ? { outro } : {}), ...(typeof no.attrs?.comNumero === "boolean" ? { comNumero: no.attrs.comNumero } : {}), ...idDe(no), trechos: trechosDe(no) };
 }
 
+/** O texto do programa num bloco de código, como a pessoa o escreveu. */
+const programaDoNo = (no: JSONContent) => codigoDeFora((no.content?.find((f) => f.type === NO_DO_TEXTO_DO_CODIGO)?.content ?? []).map((f) => f.text ?? "").join(""));
+
+/** O código de programação (R27d-1). */
+function codigoDoNo(no: JSONContent): Codigo {
+  const codigo = programaDoNo(no);
+  const linguagem = nomeDaLinguagem(no.attrs?.linguagem);
+  const linhasCitadas = linhasCitadasQueValem(no.attrs?.linhasCitadas, codigo);
+  return {
+    tipo: "codigo",
+    ...idDe(no),
+    codigo,
+    ...(linguagem ? { linguagem } : {}),
+    ...(no.attrs?.numerarLinhas === true ? { numerarLinhas: true as const } : {}),
+    ...(linhasCitadas.length ? { linhasCitadas } : {}),
+    ...duasColunasDe(no),
+    ...identificacaoDe(no),
+    ...excecoesDe(no),
+  };
+}
+
 /** Os termos do glossário. Um termo sem nada escrito (nem termo nem definição) não vai para o arquivo. */
 function termosDe(no: JSONContent): TermoDoGlossario[] {
   const termos: TermoDoGlossario[] = [];
@@ -385,6 +417,8 @@ export function elementoDoNo(tipo: string, nivel?: unknown): string | undefined 
     case NO_DA_TABELA:
       // O quadro feito como tabela (3l-1) tem o elemento dele, que herda da Tabela.
       return nivel === "quadro" ? ELEMENTO_DO_QUADRO : "ilustracoes.tabela";
+    case NO_DO_CODIGO:
+      return "ilustracoes.codigo";
     case NO_DA_LISTA_DE_REFERENCIAS:
       return "referencias";
     case NO_DO_GLOSSARIO:
@@ -411,6 +445,7 @@ export const NOS_COM_EXCECOES = [
   "orderedList",
   NO_DA_FIGURA,
   NO_DA_TABELA,
+  NO_DO_CODIGO,
   NO_DA_LISTA_DE_REFERENCIAS,
   NO_DA_PARTE,
   NO_DO_GLOSSARIO,
@@ -659,6 +694,22 @@ function noSemAFolha(b: Bloco): JSONContent {
         type: NO_DA_TABELA,
         attrs: { id: b.id ?? null, especie: b.especie ?? null, duasColunas: !!b.duasColunas, fontePropria: !!b.fontePropria, ...(b.excecoes ? { excecoes: { ...b.excecoes } } : {}) },
         content: [titulo, grade, ...resto],
+      };
+    }
+    case "codigo": {
+      const [titulo, ...resto] = partesDaIdentificacao(b);
+      return {
+        type: NO_DO_CODIGO,
+        attrs: {
+          id: b.id ?? null,
+          linguagem: b.linguagem ?? null,
+          numerarLinhas: !!b.numerarLinhas,
+          linhasCitadas: b.linhasCitadas ? structuredClone(b.linhasCitadas) : null,
+          duasColunas: !!b.duasColunas,
+          fontePropria: !!b.fontePropria,
+          ...(b.excecoes ? { excecoes: { ...b.excecoes } } : {}),
+        },
+        content: [titulo, { type: NO_DO_TEXTO_DO_CODIGO, ...(b.codigo ? { content: [{ type: "text", text: b.codigo }] } : {}) }, ...resto],
       };
     }
   }

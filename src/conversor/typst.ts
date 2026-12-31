@@ -66,11 +66,13 @@ import {
   type ParteDepoisDoTexto,
   type Bloco,
   type CitacaoLonga,
+  type Codigo,
   type Excecoes,
   type FaixasDaFolha,
   type FolhaEmFaixas,
   type Documento,
   type Figura,
+  type Ilustracao,
   type FiguraComPartes,
   type FichaCatalografica,
   type Imagem,
@@ -116,13 +118,14 @@ import { alinhamentosPorCelula, chaveDaCelula, juncoesPorCelula, larguraDaTabela
 import { semEspaco } from "../modelos/valores";
 import { enderecoQueAbre } from "../documento/texto-limpo";
 import { enderecosNoTexto, pontosDeQuebra } from "./enderecos";
-import { emPontos, formaResolvida, LINHA_SIMPLES, mesmaMedida, SEM_RECUO, type FormaResolvida, type Medida } from "../forma";
+import { emPontos, PONTOS_POR_CM, formaResolvida, LINHA_SIMPLES, mesmaMedida, SEM_RECUO, type FormaResolvida, type Medida } from "../forma";
 import { espacosDosParagrafos as espacosDaForma, formaDoParagrafo, linhasEmVolta, type LinhasEmVolta, mesmaFormaDoParagrafo, type FormaDoParagrafo } from "../forma/texto";
 import { NIVEIS, type FormaDoNivel } from "../forma/titulos";
 import type { FormaDaCitacaoLonga } from "../forma/citacoes";
-import type { FormaDaLegenda, FormaDasIlustracoes, FormaDaTabela } from "../forma/ilustracoes";
+import { larguraDaArea, type FormaDaLegenda, type FormaDasIlustracoes, type FormaDaTabela } from "../forma/ilustracoes";
 import { formaDeitada } from "../forma/pagina-deitada";
 import type { FormaDaLista } from "../forma/listas";
+import { ajudasDoCodigo, blocoDeCodigo, NUMEROS_DAS_LINHAS, tamanhoDoCodigo, trechoDeCodigo } from "../codigo/typst";
 import { LATIN_MODERN, letraDoApud, nomeNoTypst } from "../forma/letras";
 import type { FormaDasNotas } from "../forma/notas";
 import type { FormaDaBanca, FormaDaNotaDoAutor } from "../forma/folhas";
@@ -140,7 +143,7 @@ import {
   entraNaListaDeIlustracoes,
   marcasDasTabelas,
   numerarIlustracoes,
-  tituloDaListaDaEspecie,
+  tituloDaListaNoModelo,
   type ListaDaIlustracao,
   type NumeroDaIlustracao,
 } from "../modelos/ilustracoes";
@@ -350,6 +353,8 @@ interface Medidas {
   numeros: Map<Bloco, NumeroDaIlustracao>;
   /** R27c: o que cada bloco é no enunciado dele, e a marca do rótulo ou do item que alguém aponta. */
   enunciados: Map<Bloco, PapelNoEnunciado>;
+  /** R27d-1: a marca de cada linha de código que uma referência aponta. */
+  linhasDosCodigos: Map<Bloco, Map<number, string>>;
   etiquetasDosEnunciados: Map<BlocoApontado | ItemDeLista, string>;
   /** O número de cada equação em linha própria e a marca dela (R27a-1). */
   equacoes: Map<Bloco, NumeroDaEquacao & { marca: string }>;
@@ -530,7 +535,12 @@ export function documentoParaTypst(original: Documento, modeloDoTrabalho: Modelo
   // 3n-1a (ideia 25): a imagem de fundo do modelo, atrás do texto.
   const fundo = imagemDeFundo(doc, forma, margens, elementos.some((el) => el.tipo === "capa"));
   if (fundo) l(`  background: ${fundo},`);
-  if (esconderAteOTexto) {
+  // R27d-1: os números das linhas dos códigos saem na mesma camada, para não irem junto de quem copia o código do PDF.
+  const comLinhasNumeradas = doTexto.some((b) => b.tipo === "codigo" && b.numerarLinhas);
+  if (comLinhasNumeradas) {
+    const antes = esconderAteOTexto || duasPartes ? `let i = query(<apud-texto>); ` : "";
+    l(`  foreground: context { ${NUMEROS_DAS_LINHAS}; ${antes}${esconderAteOTexto ? `if ${noTexto} { ${numeroDaPagina} }` : numeroDaPagina} },`);
+  } else if (esconderAteOTexto) {
     l(`  foreground: context { let i = query(<apud-texto>); if ${noTexto} { ${numeroDaPagina} } },`);
   } else if (duasPartes) {
     l(`  foreground: context { let i = query(<apud-texto>); ${numeroDaPagina} },`);
@@ -587,6 +597,7 @@ export function documentoParaTypst(original: Documento, modeloDoTrabalho: Modelo
     formaDasEquacoes: formaDasEquacoes(modelo),
     semRecuo: semRecuoDepoisDaEquacao(textoDe(original), modelo),
     enunciados: enunciados.papeis,
+    linhasDosCodigos: new Map([...alvos.linhasApontadas].map(([b, quais], k) => [b, new Map([...quais].map((i) => [i, `apud-linha-${k + 1}-${i + 1}`]))])),
     etiquetasDosEnunciados: new Map([...alvos.enunciadosApontados].map(([alvo, k]) => [alvo, `apud-enunciado-${k}`])),
     marcasDasTabelas: marcasDasTabelas(numeros),
     etiquetas,
@@ -645,7 +656,8 @@ export function documentoParaTypst(original: Documento, modeloDoTrabalho: Modelo
       // A equação sem fórmula não sai e não tem marca. Cada linha da equação tem a sua.
       const daEquacao = alvo && equacoes.get(alvo.bloco)?.marca;
       const doEnunciado = alvo && medidas.etiquetasDosEnunciados.get(alvo.item ?? alvo.bloco);
-      const etiqueta = doEnunciado ? doEnunciado : daEquacao ? `${daEquacao}-${alvo.equacao?.linha ?? 0}` : alvo && (medidas.etiquetasDasSecoes.get(alvo.bloco) ?? etiquetas.get(alvo.bloco));
+      const daLinha = alvo?.bloco.tipo === "codigo" && alvo.linhaDoCodigo !== undefined ? medidas.linhasDosCodigos.get(alvo.bloco)?.get(alvo.linhaDoCodigo) : undefined;
+      const etiqueta = doEnunciado ? doEnunciado : daLinha ? daLinha : daEquacao ? `${daEquacao}-${alvo.equacao?.linha ?? 0}` : alvo && (medidas.etiquetasDasSecoes.get(alvo.bloco) ?? etiquetas.get(alvo.bloco));
       // Um link para a figura, a tabela ou o título (a etiqueta pode se repetir na tabela que passa de página: vale a primeira).
       return etiqueta ? `#context link(query(<${etiqueta}>).first().location())[${t}]` : t;
     },
@@ -845,6 +857,11 @@ export function documentoParaTypst(original: Documento, modeloDoTrabalho: Modelo
     const comFim = enunciados.numeros.some((e) => e.fim);
     linhas.splice(depoisDasRegrasDoTexto, 0, ...ajudasDaFormula(ajudas), ...(equacoes.size ? [ajudaDaEquacao({ ...ajudas, comFim })] : []), ...escrita.formulasDosTitulos);
   }
+  // R27d-1: as letras e as ajudas do código, só no trabalho que o tem (o motor carrega as letras por elas). Vêm antes da página, que
+  // chama a dos números das linhas.
+  if (usa("apud-codigo") || usa("apud-trecho")) {
+    linhas.splice(1, 0, ...ajudasDoCodigo({ latinModern: letraDoApud(fonte.familia) === LATIN_MODERN, tamanho: tamanhoDoCodigo(emPontos(forma.texto.tamanho)), comNumeros: comLinhasNumeradas }));
+  }
   return linhas.join("\n") + "\n";
 }
 
@@ -859,7 +876,7 @@ function medidasDaDeitada(m: Medidas): Medidas {
  * delas, no alto ou no pé da página (o Typst escolhe o mais perto). A tabela
  * precisa caber numa página. Com uma coluna, nada muda.
  */
-function nasDuasColunas(b: Figura | Tabela, codigo: string, m: Medidas): string {
+function nasDuasColunas(b: Ilustracao, codigo: string, m: Medidas): string {
   if (!b.duasColunas || !m.duasColunas || !codigo) return codigo;
   return `#place(auto, scope: "parent", float: true, clearance: ${m.passo})[\n${codigo.trimEnd()}\n]\n`;
 }
@@ -1133,7 +1150,7 @@ function ilustracoesTypst(f: FormaDasIlustracoes, entre: string, passo: string):
  * depois e, na tabela, os fios, o alinhamento das células, a largura, o
  * espaçamento e o tamanho da letra. O resto (rótulos, identificação) é o de todas.
  */
-function ilustracaoDoBloco(b: Figura | Tabela, m: Medidas): Ilustracoes {
+function ilustracaoDoBloco(b: Ilustracao, m: Medidas): Ilustracoes {
   const f = m.forma.ilustracoes.doBloco(b);
   const forma: Partial<Ilustracoes> = {
     centralizada: f.centralizada,
@@ -1857,7 +1874,7 @@ function listaDeIlustracoesParaTypst(qual: ListaDaIlustracao, m: Medidas, e: Esc
   const ligacao = f.ligacaoPontilhada ? "box(width: 1fr, repeat(gap: 0.15em)[.])" : "h(1fr)";
   // 3n-2a: a lista de uma espécie só traz só aquela espécie, com o título dela ("Lista de gráficos").
   const itens = [...m.numeros.values()].filter((n) => (qual === "tabelas" ? n.lista === "tabelas" : entraNaListaDeIlustracoes(n, especie)));
-  const tituloDaLista = especie ? palavraNoIdioma(m.modelo, tituloDaListaDaEspecie(especie)) : qual === "tabelas" ? f.tituloDasTabelas : f.tituloDasIlustracoes;
+  const tituloDaLista = especie ? tituloDaListaNoModelo(m.modelo, especie) : qual === "tabelas" ? f.tituloDasTabelas : f.tituloDasIlustracoes;
   const prefixo = (n: NumeroDaIlustracao) => `[${escaparTexto(`${n.rotulo} ${n.numeroEscrito}`)}${escaparTexto(m.ilustracoes.separador)}]`;
   const titulo = (n: NumeroDaIlustracao) => trechosParaTypst(n.bloco.titulo.filter((t) => ehTexto(t) || ehFormula(t)), { ...e, termos: undefined });
   return [
@@ -2342,6 +2359,8 @@ function blocoParaTypst(b: Bloco, m: Medidas, e: Escrita): string {
       return "";
     case "tabela":
       return nasDuasColunas(b, semPartir(tabelaParaTypst(b, m, e), m), m);
+    case "codigo":
+      return nasDuasColunas(b, semPartir(codigoParaTypst(b, m, e), m), m);
     case "apendice":
     case "anexo":
       return parteParaTypst(b, m, e);
@@ -2622,7 +2641,7 @@ const ALINHAMENTO_TYPST: Record<string, string> = { "à esquerda": "left", centr
  * de a obra já ter sido citada (a sigla na primeira citação) sai no mesmo lugar nos dois.
  */
 function identificacao(
-  b: Figura | Tabela,
+  b: Ilustracao,
   m: Medidas,
   e: Escrita,
   il: Ilustracoes,
@@ -2720,6 +2739,28 @@ function figuraParaTypst(b: Figura, m: Medidas, e: Escrita): string {
     ? `#image(${texto(achada.caminho)}, width: 100%)`
     : `#rect(width: 100%, height: 4cm, stroke: 0.5pt + gray, align(center + horizon, text(size: ${il.tamanhoDoRodape})[Imagem não encontrada no arquivo]))`;
   return figuraMontada(acima, `#block(above: 0pt, below: 0pt)[${imagem}]`, abaixo, largura, il, imagem);
+}
+
+/** O código (R27d-1): a identificação, as linhas entre dois fios e a fonte, na largura de onde ele fica. Passa de página como a tabela. */
+function codigoParaTypst(b: Codigo, m: Medidas, e: Escrita): string {
+  const il = ilustracaoDoBloco(b, m);
+  const { acima, abaixo } = identificacao(b, m, e, il);
+  const tamanho = tamanhoDoCodigo(emPontos(m.forma.texto.tamanho));
+  const { typst } = blocoDeCodigo(
+    {
+      codigo: b.codigo,
+      linguagem: b.linguagem,
+      numerar: !!b.numerarLinhas,
+      destaque: m.forma.ilustracoes.destaqueDoCodigo,
+      largura: larguraDaArea(b, m.forma) * PONTOS_POR_CM,
+      tamanho,
+      latinModern: letraDoApud(m.forma.texto.fonte) === LATIN_MODERN,
+      marcas: m.linhasDosCodigos.get(b),
+    },
+    texto,
+    abaixo.length > 0,
+  );
+  return [`#block(above: ${il.fora}, below: ${il.foraDepois}, width: 100%)[`, `#set par(first-line-indent: 0pt, justify: false)`, ...acima, typst, ...abaixo, `]`, ""].join("\n");
 }
 
 /** A figura inteira, sem se partir entre páginas: a identificação, a imagem (ou as partes) e a fonte. `solta`: a imagem sem o bloco em volta. */
@@ -3098,7 +3139,7 @@ function trechosParaTypst(trechos: Trecho[], e: Escrita): string {
       }
       if (ehReferenciaCruzada(t)) return e.referencia ? e.referencia(t.referenciaCruzada) : escaparTexto(semOAlvo(t.referenciaCruzada.alvo));
       if (ehFormula(t)) return formulaParaTypst(t, e);
-      return textoComMarcas(t) + (termos?.get(i) ?? "");
+      return textoComMarcas(t, e.noTitulo) + (termos?.get(i) ?? "");
     });
   return comOsIdiomas(lista, partes);
 }
@@ -3233,14 +3274,16 @@ const REGRA_DO_SUBSCRITO = `#let ${SUBSCRITO}(x) = sub(typographic: false, basel
 const REGRA_DO_SUBLINHADO_BAIXO = `#let ${SUBLINHADO_BAIXO}(x) = underline(evade: false, offset: -0.04em, stroke: 0.05em, x)`;
 
 /** Um pedaço de texto com as marcas (sobrescrito, subscrito, itálico, negrito, sublinhado). */
-function textoComMarcas(t: TrechoDeTexto): string {
+function textoComMarcas(t: TrechoDeTexto, noTitulo = false): string {
   // O endereço escrito no texto ou na nota, em caixas que não se partem (R0d-5).
-  let s = comEnderecos([t.texto], [false], escaparTexto)[0].conteudo;
   const m = t.marcas ?? [];
+  // R27d-1: o código no meio da frase tem o negrito e o itálico dele, e nada do que está dentro muda.
+  const codigo = m.includes("codigo");
+  let s = codigo ? trechoDeCodigo(t.texto, { negrito: m.includes("negrito"), italico: m.includes("italico"), noTitulo }, texto) : comEnderecos([t.texto], [false], escaparTexto)[0].conteudo;
   if (m.includes("sobrescrito")) s = `#super[${s}]`;
   else if (m.includes("subscrito")) s = `#${SUBSCRITO}[${s}]`;
-  if (m.includes("italico")) s = `#emph[${s}]`;
-  if (m.includes("negrito")) s = `#strong[${s}]`;
+  if (m.includes("italico") && !codigo) s = `#emph[${s}]`;
+  if (m.includes("negrito") && !codigo) s = `#strong[${s}]`;
   if (m.includes("sublinhado")) s = `#${m.includes("sobrescrito") ? SUBLINHADO_ALTO : m.includes("subscrito") ? SUBLINHADO_BAIXO : SUBLINHADO}[${s}]`;
   return s;
 }
@@ -3252,5 +3295,5 @@ function soTextoParaTypst(trechos: TrechoDeTexto[]): string {
     copia[0].texto = copia[0].texto.replace(/^\s+/, "");
     copia[copia.length - 1].texto = copia[copia.length - 1].texto.replace(/\s+$/, "");
   }
-  return comOsIdiomas(copia, copia.map(textoComMarcas));
+  return comOsIdiomas(copia, copia.map((t) => textoComMarcas(t)));
 }
