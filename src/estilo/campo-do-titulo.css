@@ -17,7 +17,8 @@
   line-height: 0;
 }
 /* A norma põe o título em negrito, e a fórmula dele fica como é: assim também na tela. */
-.ab-peca-valor .eq-amostra {
+.ab-peca-valor .eq-amostra,
+.ob-ficha__titulo .eq-amostra {
   font-weight: 400;
 }
 .campo-do-titulo p.is-editor-empty:first-child::before {
