@@ -12,6 +12,7 @@ import { LugarDosAvisos, limparOsAvisos } from "../pecas/Aviso";
 import Gaveta from "./Gaveta";
 import { AVISO_DA_OBRA_NAO_SALVA, useObraPelaMetade } from "./obra-pela-metade";
 import { chaveDoRascunho, esquecerOsRascunhosDasObras, LUGAR_DA_BIBLIOTECA, lugarDoTrabalho, moverOsRascunhos, rascunhoDaObra } from "./obras/rascunho-da-obra";
+import { escreverNo } from "../editor/titulo-no-teste";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -58,11 +59,10 @@ describe("a obra pela metade na coluna Referências (R8b, pendência 43a)", () =
   const clicar = (el: Element | null | undefined) => act(async () => (el as HTMLElement).click());
   const botao = (texto: string, onde: ParentNode = document) => Array.from(onde.querySelectorAll<HTMLButtonElement>("button")).find((b) => b.textContent?.trim() === texto || b.getAttribute("aria-label") === texto);
   const coluna = () => div.querySelector<HTMLElement>(".gaveta-referencias");
-  const titulo = () => coluna()?.querySelector<HTMLInputElement>('input[id$="-titulo"]') ?? null;
-  const escrever = (campo: HTMLInputElement, valor: string) =>
+  const titulo = () => coluna()?.querySelector<HTMLElement>('[contenteditable][id$="-titulo"]') ?? null;
+  const escrever = (campo: HTMLElement, valor: string) =>
     act(async () => {
-      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(campo, valor);
-      campo.dispatchEvent(new Event("input", { bubbles: true }));
+      escreverNo(campo, valor);
     });
   const aviso = () => document.querySelector(".ap-aviso")?.textContent ?? "";
   const continuar = () => clicar(botao("Continuar", document.querySelector(".ap-aviso")!));
@@ -107,7 +107,7 @@ describe("a obra pela metade na coluna Referências (R8b, pendência 43a)", () =
     await continuar();
     await esperar();
     expect(coluna()).not.toBeNull();
-    expect(titulo()?.value).toBe("Uma obra pela metade");
+    expect(titulo()?.textContent).toBe("Uma obra pela metade");
   });
 
   it("abrir outro painel no lugar da coluna (a Prévia) faz o mesmo", async () => {
@@ -119,7 +119,7 @@ describe("a obra pela metade na coluna Referências (R8b, pendência 43a)", () =
     expect(aviso()).toContain(AVISO_DA_OBRA_NAO_SALVA);
     await continuar();
     await esperar();
-    expect(titulo()?.value).toBe("Pela metade");
+    expect(titulo()?.textContent).toBe("Pela metade");
   });
 
   it("sem nada escrito, fecha sem aviso; “Cancelar” descarta; salvar apaga o rascunho", async () => {
@@ -136,7 +136,7 @@ describe("a obra pela metade na coluna Referências (R8b, pendência 43a)", () =
     expect(aviso()).toBe("");
     await act(async () => mudarPainel("referencias"));
     await novaObra();
-    expect(titulo()?.value).toBe("");
+    expect(titulo()?.textContent).toBe("");
     expect(rascunhoDaObra(chaveDoRascunho(RELATO))).toBeUndefined();
   });
 
@@ -148,7 +148,7 @@ describe("a obra pela metade na coluna Referências (R8b, pendência 43a)", () =
     limparOsAvisos();
     await act(async () => mudarPainel("referencias"));
     await novaObra();
-    expect(titulo()?.value).toBe("Ainda não terminei");
+    expect(titulo()?.textContent).toBe("Ainda não terminei");
   });
 
   it("a obra achada na busca abre com os dados dela, e não com o rascunho de “Nova obra” (R17d)", async () => {
@@ -161,16 +161,16 @@ describe("a obra pela metade na coluna Referências (R8b, pendência 43a)", () =
     await escrever(coluna()!.querySelector<HTMLInputElement>("#busca-de-obra")!, "10.1234/livro.2019.7");
     await clicar(botao("Buscar", coluna()!));
     await esperar(120);
-    expect(titulo()?.value).toBe("Um livro do DOI");
+    expect(titulo()?.textContent).toBe("Um livro do DOI");
     // O rascunho de "Nova obra" fica: nem escrever na obra achada, nem fechar, nem cancelar o apaga.
     await escrever(titulo()!, "Um livro do DOI, corrigido");
     await clicar(botao("Fechar as Referências", coluna()!));
     await continuar();
     await esperar();
-    expect(titulo()?.value).toBe("Um livro do DOI, corrigido");
+    expect(titulo()?.textContent).toBe("Um livro do DOI, corrigido");
     await clicar(botao("Cancelar", coluna()!));
     await novaObra();
-    expect(titulo()?.value).toBe("Ainda não terminei");
+    expect(titulo()?.textContent).toBe("Ainda não terminei");
   });
 
   it("“Editar”: o rascunho é daquela obra; salvar o apaga", async () => {
@@ -189,10 +189,10 @@ describe("a obra pela metade na coluna Referências (R8b, pendência 43a)", () =
     limparOsAvisos();
     await act(async () => mudarPainel("referencias"));
     await editar("Clínica e cuidado");
-    expect(titulo()?.value).toBe("Clínica e cuidado");
+    expect(titulo()?.textContent).toBe("Clínica e cuidado");
     await clicar(botao("Cancelar", coluna()!));
     await editar("Escuta no CAPS");
-    expect(titulo()?.value).toBe("Escuta no CAPS II");
+    expect(titulo()?.textContent).toBe("Escuta no CAPS II");
     await clicar(botao("Salvar", coluna()!));
     expect(salvas.map((r) => r.titulo)).toEqual(["Escuta no CAPS II"]);
     expect(rascunhoDaObra(chaveDoRascunho(RELATO, "b"))).toBeUndefined();
@@ -204,14 +204,14 @@ describe("a obra pela metade na coluna Referências (R8b, pendência 43a)", () =
     await escrever(coluna()!.querySelector<HTMLInputElement>("#busca-de-obra")!, "10.1234/livro.2019.7");
     await clicar(botao("Buscar", coluna()!));
     await esperar(120);
-    expect(titulo()?.value).toBe("Um livro do DOI");
+    expect(titulo()?.textContent).toBe("Um livro do DOI");
     const faixa = coluna()!.querySelector(".fr-aviso")?.textContent ?? "";
     expect(faixa).toContain("Confira cada campo");
     await escrever(titulo()!, "Um livro do DOI, corrigido");
     await clicar(botao("Fechar as Referências", coluna()!));
     await continuar();
     await esperar();
-    expect(titulo()?.value).toBe("Um livro do DOI, corrigido");
+    expect(titulo()?.textContent).toBe("Um livro do DOI, corrigido");
     expect(coluna()!.querySelector(".fr-aviso")?.textContent).toBe(faixa);
   });
 
@@ -229,7 +229,7 @@ describe("a obra pela metade na coluna Referências (R8b, pendência 43a)", () =
     expect(aviso()).toContain(AVISO_DA_OBRA_NAO_SALVA);
     await continuar();
     await esperar();
-    expect(titulo()?.value).toBe("Para depois");
+    expect(titulo()?.textContent).toBe("Para depois");
     // Visto o aviso, ele não volta na próxima abertura.
     limparOsAvisos();
     await act(async () => raiz.render(<LugarDosAvisos />));
@@ -245,7 +245,7 @@ describe("a obra pela metade na coluna Referências (R8b, pendência 43a)", () =
     limparOsAvisos();
     await abrirTrabalho(ARTIGO);
     await novaObra();
-    expect(titulo()?.value).toBe("");
+    expect(titulo()?.textContent).toBe("");
     expect(rascunhoDaObra(chaveDoRascunho(LUGAR_DA_BIBLIOTECA))).toBeUndefined();
     const renomeado = lugarDoTrabalho("2026-12-01T10:00:00.000Z", "Relato final.apud");
     moverOsRascunhos(RELATO, renomeado);
@@ -276,7 +276,7 @@ describe("a obra pela metade na coluna Referências (R8b, pendência 43a)", () =
     // Fechar a coluna depois não repete o aviso.
     await clicar(botao("Continuar", document.querySelector(".ap-aviso")!));
     await esperar();
-    expect(titulo()?.value).toBe("Pelo Esc");
+    expect(titulo()?.textContent).toBe("Pelo Esc");
   });
 
   it("o Esc no formulário sem nada escrito fecha só o formulário, sem aviso; “Nova obra” abre vazia", async () => {
@@ -287,7 +287,7 @@ describe("a obra pela metade na coluna Referências (R8b, pendência 43a)", () =
     expect(titulo()).toBeNull();
     expect(aviso()).toBe("");
     await novaObra();
-    expect(titulo()?.value).toBe("");
+    expect(titulo()?.textContent).toBe("");
   });
 
   it("depois do Esc com algo escrito, fechar a coluna não avisa de novo; “Nova obra” volta com o rascunho", async () => {
@@ -300,6 +300,6 @@ describe("a obra pela metade na coluna Referências (R8b, pendência 43a)", () =
     expect(aviso()).toBe("");
     await act(async () => mudarPainel("referencias"));
     await novaObra();
-    expect(titulo()?.value).toBe("Uma vez só");
+    expect(titulo()?.textContent).toBe("Uma vez só");
   });
 });

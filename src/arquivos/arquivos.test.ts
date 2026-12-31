@@ -3965,7 +3965,7 @@ describe("os exemplos da versão 65 (R27e-2): os trabalhos de antes de “Pela v
       if (!r.ok) throw new Error(r.erro);
       if (mudar.imagem) expect(r.trabalho.documento.imagens.at(-1)).toMatchObject({ formato: "pdf", ...mudar.imagem });
       else expect(r.trabalho.documento.blocos.at(-1)).toMatchObject({ alinhamentos: [{ linha: 1, coluna: 0, alinhamento: "pela vírgula" }] });
-      expect(lerArquivo(escreverArquivo(r.trabalho))).toEqual(r);
+      expect(lerArquivo(escreverArquivo(r.trabalho))).toEqual({ ...r, versaoDoArquivo: VERSAO_DO_ARQUIVO });
     }
   });
 
