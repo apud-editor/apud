@@ -18,7 +18,7 @@ import { comOFundoEmPdf, pedidoDoApud, pedidoDoCaso } from "../../scripts/word-l
 import { comOsPdfsDesenhados } from "../exportar/pdfs-desenhados";
 import { desenhistaDoNode } from "../pdf/desenho-no-node";
 import { aberturaDe, comAbertura, comTexto, ehFimDaAbertura, textoDe } from "../documento/lista";
-import type { BlocoNaAbertura, Documento } from "../documento/modelo";
+import type { Bloco, BlocoNaAbertura, Documento } from "../documento/modelo";
 import type { ModeloResolvido } from "../modelos/tipos";
 import {
   documentoDoWordComLista,
@@ -338,6 +338,23 @@ describe("o cabeçalho com o título da seção", () => {
     expect(
       secoes(documento).filter((x) => x.cabecalhos.length).length,
     ).toBeGreaterThanOrEqual(4);
+  });
+
+  it("o capítulo logo abaixo do título do trabalho: a página começa numa seção que já tem o campo, como no PDF (R27h)", async () => {
+    const base = doCaso("titulo-da-secao-no-cabecalho-apa");
+    const [doTrabalho, ...resto] = textoDe(base.doc);
+    const semOCampo = async (blocos: Bloco[]) => {
+      const { cabecalhos } = await partes({ ...base, doc: comTexto(base.doc, blocos) });
+      const lidos = cabecalhos.map(lerCabecalho);
+      expect(lidos.filter((c) => c.campo)).toHaveLength(1);
+      // As seções da Abertura também levam só o título curto: conta-se quantos cabeçalhos assim há.
+      return lidos.filter((c) => c.texto === "O acolhimento em saúde mental" && !c.campo).length;
+    };
+    const junto = await semOCampo([doTrabalho, ...resto]);
+    const vazio: Bloco = { tipo: "paragrafo", trechos: [] };
+    expect(await semOCampo([doTrabalho, vazio, ...resto])).toBe(junto);
+    // Com uma quebra de página no meio, a página do título não tem capítulo: só o título curto.
+    expect(await semOCampo([doTrabalho, { tipo: "quebra" }, ...resto])).toBe(junto + 1);
   });
 
   it("sem o título da seção, nenhum campo e nenhuma seção a mais", async () => {

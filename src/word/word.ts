@@ -614,6 +614,13 @@ function montar(
   // contagem continua a da Abertura ou recomeça em 1. Com o título da seção, antes do primeiro capítulo, só o título curto.
   const comAbertura = secoes.length > 0;
   const comTituloDaSecao = forma.pagina.cabecalho.tituloDaSecao;
+  // R27h: o capítulo que vem logo abaixo do título do trabalho começa na mesma página, e o Word tira o cabeçalho da
+  // seção em que a página começa: o campo já vale desde o título. Com algo entre os dois, a página não se sabe.
+  const abaixoDoTitulo = doComeco && doTexto.slice(doTexto.indexOf(doComeco) + 1).find((b) => !(b.tipo === "paragrafo" || b.tipo === "titulo") || temConteudo(b.trechos));
+  const capituloJunto =
+    comTituloDaSecao && abaixoDoTitulo?.tipo === "titulo" && ehCapitulo(abaixoDoTitulo, doComeco) && !dentroDeParte.has(abaixoDoTitulo) && !abaixoDoTitulo.deitada && !formasDosTitulosDoTexto.get(abaixoDoTitulo)?.paginaNova
+      ? abaixoDoTitulo
+      : undefined;
   const recomeca =
     (comAbertura &&
       forma.pagina.numeracao.texto.contagem === "recomeça em 1") ||
@@ -635,7 +642,7 @@ function montar(
       : inicioDaSeguinte !== undefined
         ? { inicio: inicioDaSeguinte }
         : {}),
-    ...(comTituloDaSecao ? { secao: { nenhum: true as const } } : {}),
+    ...(comTituloDaSecao ? { secao: capituloJunto ? { campo: textoDoTitulo(capituloJunto.trechos, doc.dados.idioma) } : { nenhum: true as const } } : {}),
   };
   secoes.push(saida);
   // R6k-3: os parágrafos e os itens de lista do texto, com o espaço da entrelinha embaixo deles e se têm letra própria

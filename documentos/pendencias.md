@@ -278,6 +278,7 @@ A etapa 7 não mudou código: entregou a lista dos problemas, com a prioridade. 
 - **Da 3n-1a:**
   - a figura e a tabela nas duas colunas são blocos flutuantes: o Typst as põe no alto ou no pé da página onde couberem, que pode ser a seguinte. Uma tabela nas duas colunas precisa caber numa página (um bloco flutuante não se parte);
   - numa coluna estreita, a citação longa (recuo de 4 cm na ABNT) fica com pouco espaço; a pessoa pode ajustar o recuo no modelo;
+  - no Word, com um parágrafo entre o título do trabalho e o primeiro capítulo, a primeira página do texto continua só com o título curto, mesmo quando o capítulo começa nela (R27h);
   - com o título curto e o título da seção ligados, um título de capítulo comprido pode passar da linha do cabeçalho.
 - **Da 5g-3:**
   - o número só acha os tipos da tabela de src/citacoes/pelo-numero.ts (lei, lei complementar, decreto, decreto-lei, medida provisória, emenda constitucional, súmula, súmula vinculante, RE, REsp, HC, MS, ADI, ADPF e NBR), e a Constituição pela palavra. Uma portaria ou uma resolução escrita antes da chamada não desempata;
@@ -766,9 +767,4 @@ O que só dá para testar no instalador. **Se você já conferiu algum, diga, e 
 100. **A fórmula no título e nas referências (R27e-3)** (`documentos/estado/R27e-3.md`). O Claude faz no seu computador, junto com os outros, quando você pedir, com os .docx de prova:
     1. No Word, a capa mostra a fórmula no título, sem negrito e no tamanho certo?
     2. Na lista de referências, a fórmula e o subscrito estão no lugar?
-101. **Os números no Word (R27g)** (`documentos/estado/R27g.md`). O Claude faz no seu computador, na revisão que já está em andamento, com os .docx de prova:
-    1. Ctrl+A e F9 nos trabalhos com teoremas: o número continua no lugar, sem erro e sem negrito? E o título da seção no cabeçalho da APA?
-    2. A equação larga aparece inteira, com o número embaixo, e a maior que a página, com a letra menor?
-    3. O número da linha do algoritmo está na altura do texto, ao lado da soma?
-    4. A conta longa se divide entre as páginas, com o número na última linha?
-    5. O Word quebra uma equação comprida dentro de parênteses comuns? Se não quebrar, a letra dela também precisa diminuir.
+102. **O título da seção na primeira página do texto (R27h)** (`documentos/estado/R27h.md`). O Claude faz no seu computador, na revisão que já está em andamento, com o .docx de prova 20: na página do título do trabalho, o cabeçalho mostra "DESENVOLVIMENTO" depois do título curto, também depois do F9?
