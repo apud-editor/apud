@@ -212,9 +212,10 @@ import type { PaginaDoWord, TituloDaSecao } from "./cabecalho";
 import { imagemNoWord } from "./imagens";
 import { tituloEmTrechos, type ItemDaLista } from "./listas";
 import { destaquesDoTrabalho, temLetraDeCodigo } from "../codigo/destaque";
+import { numeracaoDoAlgoritmo } from "./algoritmo";
 import { numeracaoDoCodigo } from "./codigo";
 import { marcadorDaLinha } from "./marcadores-do-codigo";
-import { codigoNoWord, espacador, figuraNoWord, sequenciaDoRotulo, tabelaNoWord, type CapituloDaIlustracao, type ContextoDasIlustracoes, type PecaDaIlustracao } from "./ilustracoes";
+import { algoritmoNoWord, codigoNoWord, espacador, figuraNoWord, sequenciaDoRotulo, tabelaNoWord, type CapituloDaIlustracao, type ContextoDasIlustracoes, type PecaDaIlustracao } from "./ilustracoes";
 import {
   ehBlocoPronto,
   quebraMaisForte,
@@ -485,6 +486,7 @@ function montar(
   const formasDosTitulosDoTexto = formasDosTitulos(doc, modelo, dentroDeParte);
   const numeracoes: NumberingDefinition[] = [numeracaoDosTitulos(forma)];
   if (doTexto.some((b) => b.tipo === "codigo" && b.numerarLinhas)) numeracoes.push(numeracaoDoCodigo(forma));
+  if (doTexto.some((b) => b.tipo === "algoritmo" && !b.semNumeros)) numeracoes.push(numeracaoDoAlgoritmo(forma));
   const impressa = forma.pagina.impressa;
   const fimDoTrabalho = forma.notas.lugar === "trabalho";
   let notasDoTrabalhoSairam = false;
@@ -1003,14 +1005,17 @@ function montar(
         break;
       case "figura":
       case "tabela":
-      case "codigo": {
+      case "codigo":
+      case "algoritmo": {
         const contexto = b.deitada ? ilustracoesDeitadas : ilustracoes;
         const pecas =
           b.tipo === "figura"
             ? figuraNoWord(b, contexto)
             : b.tipo === "tabela"
               ? tabelaNoWord(b, contexto)
-              : codigoNoWord(b, contexto);
+              : b.tipo === "codigo"
+                ? codigoNoWord(b, contexto)
+                : algoritmoNoWord(b, contexto);
         if (b.duasColunas && contexto.forma.pagina.colunas.duas)
           emUmaColuna(() => porAsPecas(pecas));
         else porAsPecas(pecas);
@@ -1123,6 +1128,7 @@ function montar(
       indice: !!termos,
       enunciados: estilosDosEnunciados(enunciados.numeros),
       codigo: temLetraDeCodigo(original),
+      algoritmo: original.blocos.some((b) => b.tipo === "algoritmo"),
     });
     // R23: com a hifenização, só o texto justificado se parte.
     if (forma.texto.hifenizacao) {

@@ -64,6 +64,7 @@ import {
   type ListaDeSiglas,
   paresEmOrdem,
   type ParteDepoisDoTexto,
+  type Algoritmo,
   type Bloco,
   type CitacaoLonga,
   type Codigo,
@@ -125,6 +126,8 @@ import type { FormaDaCitacaoLonga } from "../forma/citacoes";
 import { larguraDaArea, type FormaDaLegenda, type FormaDasIlustracoes, type FormaDaTabela } from "../forma/ilustracoes";
 import { formaDeitada } from "../forma/pagina-deitada";
 import type { FormaDaLista } from "../forma/listas";
+import { AJUDA_DO_ALGORITMO, ajudasDoAlgoritmo, alturaPorCima, NUMEROS_DOS_PASSOS, passosDoAlgoritmo } from "../algoritmo/typst";
+import { linhasDoAlgoritmo } from "../modelos/algoritmo";
 import { ajudasDoCodigo, ALTURA_DA_LINHA, blocoDeCodigo, NUMEROS_DAS_LINHAS, tamanhoDoCodigo, trechoDeCodigo } from "../codigo/typst";
 import { LATIN_MODERN, letraDoApud, nomeNoTypst } from "../forma/letras";
 import type { FormaDasNotas } from "../forma/notas";
@@ -536,10 +539,12 @@ export function documentoParaTypst(original: Documento, modeloDoTrabalho: Modelo
   const fundo = imagemDeFundo(doc, forma, margens, elementos.some((el) => el.tipo === "capa"));
   if (fundo) l(`  background: ${fundo},`);
   // R27d-1: os números das linhas dos códigos saem na mesma camada, para não irem junto de quem copia o código do PDF.
+  // R27d-2: os dos algoritmos também.
   const comLinhasNumeradas = doTexto.some((b) => b.tipo === "codigo" && b.numerarLinhas);
-  if (comLinhasNumeradas) {
+  const comPassosNumerados = doTexto.some((b) => b.tipo === "algoritmo" && !b.semNumeros);
+  if (comLinhasNumeradas || comPassosNumerados) {
     const antes = esconderAteOTexto || duasPartes ? `let i = query(<apud-texto>); ` : "";
-    l(`  foreground: context { ${NUMEROS_DAS_LINHAS}; ${antes}${esconderAteOTexto ? `if ${noTexto} { ${numeroDaPagina} }` : numeroDaPagina} },`);
+    l(`  foreground: context { ${[...(comLinhasNumeradas ? [NUMEROS_DAS_LINHAS] : []), ...(comPassosNumerados ? [NUMEROS_DOS_PASSOS] : [])].join("; ")}; ${antes}${esconderAteOTexto ? `if ${noTexto} { ${numeroDaPagina} }` : numeroDaPagina} },`);
   } else if (esconderAteOTexto) {
     l(`  foreground: context { let i = query(<apud-texto>); if ${noTexto} { ${numeroDaPagina} } },`);
   } else if (duasPartes) {
@@ -656,7 +661,7 @@ export function documentoParaTypst(original: Documento, modeloDoTrabalho: Modelo
       // A equação sem fórmula não sai e não tem marca. Cada linha da equação tem a sua.
       const daEquacao = alvo && equacoes.get(alvo.bloco)?.marca;
       const doEnunciado = alvo && medidas.etiquetasDosEnunciados.get(alvo.item ?? alvo.bloco);
-      const daLinha = alvo?.bloco.tipo === "codigo" && alvo.linhaDoCodigo !== undefined ? medidas.linhasDosCodigos.get(alvo.bloco)?.get(alvo.linhaDoCodigo) : undefined;
+      const daLinha = alvo?.linhaDoCodigo !== undefined ? medidas.linhasDosCodigos.get(alvo.bloco)?.get(alvo.linhaDoCodigo) : undefined;
       const etiqueta = doEnunciado ? doEnunciado : daLinha ? daLinha : daEquacao ? `${daEquacao}-${alvo.equacao?.linha ?? 0}` : alvo && (medidas.etiquetasDasSecoes.get(alvo.bloco) ?? etiquetas.get(alvo.bloco));
       // Um link para a figura, a tabela ou o título (a etiqueta pode se repetir na tabela que passa de página: vale a primeira).
       return etiqueta ? `#context link(query(<${etiqueta}>).first().location())[${t}]` : t;
@@ -857,6 +862,8 @@ export function documentoParaTypst(original: Documento, modeloDoTrabalho: Modelo
     const comFim = enunciados.numeros.some((e) => e.fim);
     linhas.splice(depoisDasRegrasDoTexto, 0, ...ajudasDaFormula(ajudas), ...(equacoes.size ? [ajudaDaEquacao({ ...ajudas, comFim })] : []), ...escrita.formulasDosTitulos);
   }
+  // R27d-2: as do algoritmo, também antes da página.
+  if (usa(AJUDA_DO_ALGORITMO)) linhas.splice(1, 0, ...ajudasDoAlgoritmo(emPontos(forma.texto.tamanho)));
   // R27d-1: as letras e as ajudas do código, só no trabalho que o tem (o motor carrega as letras por elas). Vêm antes da página, que
   // chama a dos números das linhas.
   if (usa("apud-codigo") || usa("apud-trecho")) {
@@ -2361,6 +2368,8 @@ function blocoParaTypst(b: Bloco, m: Medidas, e: Escrita): string {
       return nasDuasColunas(b, semPartir(tabelaParaTypst(b, m, e), m), m);
     case "codigo":
       return codigoParaTypst(b, m, e);
+    case "algoritmo":
+      return algoritmoParaTypst(b, m, e);
     case "apendice":
     case "anexo":
       return parteParaTypst(b, m, e);
@@ -2769,6 +2778,42 @@ function codigoParaTypst(b: Codigo, m: Medidas, e: Escrita): string {
   const noAlto = !!b.duasColunas && m.duasColunas && codigo.linhas * tamanho * ALTURA_DA_LINHA < altura * 0.85;
   if (b.duasColunas && m.duasColunas && !noAlto) codigo = montar(false);
   const pronto = semPartir([`#block(above: ${il.fora}, below: ${il.foraDepois}, width: 100%)[`, `#set par(first-line-indent: 0pt, justify: false)`, ...acima, codigo.typst, ...abaixo, `]`, ""].join("\n"), m);
+  return noAlto ? nasDuasColunas(b, pronto, m) : pronto;
+}
+
+/**
+ * O algoritmo (R27d-2): um fio em cima do título, um embaixo dele e um no fim. Com a identificação embaixo, os dois fios ficam só em volta
+ * das linhas. O que cabe numa página não se parte; o que não cabe deixa duas linhas, pelo menos, de cada lado.
+ */
+function algoritmoParaTypst(b: Algoritmo, m: Medidas, e: Escrita): string {
+  const il = ilustracaoDoBloco(b, m);
+  const linhas = linhasDoAlgoritmo(b, m.modelo);
+  const corpos: string[] = [];
+  const { acima, abaixo } = identificacao(b, m, e, il, () => corpos.push(...linhas.map((l) => trechosParaTypst(l.trechos, e))));
+  const tamanho = emPontos(m.forma.texto.tamanho);
+  const { tamanho: papel, margens } = m.forma.pagina.impressa;
+  const altura = (papel.altura - margens.superior - margens.inferior) * PONTOS_POR_CM;
+  const medida = (naLarguraToda: boolean) => ({ linhas, corpos, numerar: !b.semNumeros, largura: larguraDaArea(naLarguraToda ? { duasColunas: true } : {}, m.forma) * PONTOS_POR_CM, tamanho, marcas: m.linhasDosCodigos.get(b) });
+  // Por cima das duas colunas, o que passa da página sumiria (como no código): o que pode não caber fica na coluna.
+  const noAlto = !!b.duasColunas && m.duasColunas && alturaPorCima(medida(true)) < altura * 0.75;
+  const fio = (opcoes: string) => `#block(width: 100%, ${opcoes}, line(length: 100%, stroke: 0.5pt))`;
+  const emCima = !il.identificacaoEmbaixo;
+  const corpo = [
+    `#set align(left)`,
+    `#set par(first-line-indent: 0pt, hanging-indent: 0pt, justify: false)`,
+    ...(emCima ? [fio(`above: 0pt, below: 0.5em, sticky: true`)] : []),
+    ...acima,
+    fio(`above: ${emCima ? "0.3em" : "0pt"}, below: 0.3em, sticky: true`),
+    `#[`,
+    `#set par(leading: 0pt, spacing: 0pt)`,
+    ...passosDoAlgoritmo(medida(noAlto || !m.duasColunas), texto),
+    `]`,
+    // A última linha, o fio e a fonte ficam na mesma página.
+    fio(`above: 0.3em, below: 0pt, sticky: ${abaixo.length > 0}`),
+    ...abaixo,
+  ].join("\n");
+  // A fonte e o título são de quem escreve, e podem ocupar várias linhas: a medida é a do bloco inteiro.
+  const pronto = semPartir([`#layout(espaco => { let corpo = [`, corpo, `]; block(above: ${il.fora}, below: ${il.foraDepois}, inset: (top: 0.35em), width: 100%, breakable: measure(block(width: espaco.width, corpo)).height > ${numero(Math.floor(altura * 0.98))}pt, corpo) })`, ""].join("\n"), m);
   return noAlto ? nasDuasColunas(b, pronto, m) : pronto;
 }
 
