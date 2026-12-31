@@ -47,17 +47,22 @@ import {
   TableCell,
   TableLayoutType,
   TableRow,
+  TabStopType,
   TextRun,
   UnderlineType,
   VerticalAlign,
   VerticalMergeType,
   WidthType,
+  type IParagraphOptions,
   type IRunOptions,
+  type ITableOptions,
   type ITableCellBorders,
   type ParagraphChild,
 } from "docx";
 import { ehCitacao, ehFormula, ehTexto, type Algoritmo, type Bloco, type Codigo, type Figura, type FiguraComPartes, type Ilustracao, type Imagem, type Tabela, type Trecho } from "../documento/modelo";
 import { alinhamentosPorCelula, chaveDaCelula, juncoesPorCelula, mapaDaGrade } from "../documento/tabela";
+import { ESTILO_DO_NUMERO } from "./estilo-do-numero";
+import { numerosNoWord, type LugarDoNumero } from "./numeros-da-tabela";
 import type { FormaResolvida } from "../forma";
 import { larguraDaArea, type FormaDaIlustracao } from "../forma/ilustracoes";
 import { emPontos, mesmaMedida, PONTOS_POR_CM, type Destaque } from "../forma/medidas";
@@ -405,11 +410,13 @@ function imagemDaFigura(imagem: Imagem | undefined, larguraCm: number, c: Contex
   return [new ImageRun({ type: noWord.tipo, data: noWord.dados, transformation: { width: largura, height: altura }, altText: { name: nome, description: nome, title: nome } })];
 }
 
-/** O alinhamento de uma célula pelo nome do modelo ("à esquerda", "centralizado", "à direita"). */
+/** O alinhamento de uma célula pelo nome do modelo ("à esquerda", "centralizado", "à direita", "pela vírgula"). */
 const DA_CELULA: Record<string, (typeof AlignmentType)[keyof typeof AlignmentType]> = {
   "à esquerda": AlignmentType.LEFT,
   centralizado: AlignmentType.CENTER,
   "à direita": AlignmentType.RIGHT,
+  // Quem alinha é o recuo ou a tabulação (numeros-da-tabela.ts): sem eles, a célula fica no centro.
+  "pela vírgula": AlignmentType.CENTER,
 };
 
 /**
@@ -444,6 +451,7 @@ export function tabelaNoWord(b: Tabela, c: ContextoDasIlustracoes): PecaDaIlustr
   const textoDoTitulo = textoSimples(b.titulo, c.escrita);
   const larguraDoTitulo = larguraDoTexto(il.tituloNaLinhaDeBaixo ? textoDoTitulo : `${n.rotulo} ${n.numeroEscrito}${textoDoTitulo ? il.separador + textoDoTitulo : ""}`, forma.texto.fonte, emPontos(forma.texto.tamanho));
   if (!colunas) return arrumar([daLegenda, ...embaixo], f, c);
+  const medidas = grade.medidas(largura, larguraDoTitulo);
   if (dentro) {
     // A identificação na linha de cima do cabeçalho, que se repete; a fonte na de baixo; as duas sem fios nem respiro dos lados.
     const linhaSemFios = (paragrafos: ParagrafoDoWord[], cabecalho: boolean, embaixoDela: number) =>
@@ -459,14 +467,14 @@ export function tabelaNoWord(b: Tabela, c: ContextoDasIlustracoes): PecaDaIlustr
           }),
         ],
       });
-    const linhas = [linhaSemFios([daLegenda], true, respiro(emPontos(forma.texto.tamanho))), ...grade.linhas()];
+    const linhas = [linhaSemFios([daLegenda], true, respiro(emPontos(forma.texto.tamanho))), ...grade.linhas(false, medidas)];
     if (embaixo.length) linhas.push(linhaSemFios(embaixo.map((p) => ({ ...p, alignment: alinhamento(f.legenda.alinhamentoDaFonte) })), false, 0));
-    return arrumar([grade.tabela(linhas, largura, f, larguraDoTitulo)], f, c);
+    return arrumar([grade.tabela(linhas, medidas, f)], f, c);
   }
   const recuos = naLargura(larguraCm, f, c, area);
   const legendaNaLargura = { ...daLegenda, ...recuos };
   const rodapes = embaixo.map((p) => ({ ...p, ...recuos }));
-  const tabela = grade.tabela(grade.linhas(rodapes.length > 0 || f.legenda.identificacaoEmbaixo), largura, f, larguraDoTitulo);
+  const tabela = grade.tabela(grade.linhas(rodapes.length > 0 || f.legenda.identificacaoEmbaixo, medidas), medidas, f);
   if (f.legenda.identificacaoEmbaixo) {
     legendaNaLargura.spacing = { ...legendaNaLargura.spacing, before: respiro(emPontos(forma.texto.tamanho)) };
     return arrumar([tabela, legendaNaLargura, ...rodapes], f, c);
@@ -507,9 +515,13 @@ function gradeDaTabela(b: Tabela, c: ContextoDasIlustracoes, f: FormaDaIlustraca
     if (!t.alinharCelulas) return AlignmentType.LEFT;
     return l < b.cabecalho ? AlignmentType.CENTER : k === 0 ? AlignmentType.LEFT : AlignmentType.CENTER;
   };
+  // Os números "Pela vírgula" (R27e-2). Sem nenhum, a tabela sai como sempre saiu.
+  const numeros = numerosNoWord(b, { idioma: c.escrita.idioma, fonte: forma.texto.fonte, tamanho, escrever: (x) => textoSimples([x], c.escrita) });
+  const lado = twipsDePontos(0.4 * tamanho);
   /** As linhas da grade; `comOProximo`: a última linha fica com o parágrafo de baixo (a fonte, a legenda). */
-  const linhas = (comOProximo = false): TableRow[] =>
-    b.linhas.map((_, l) => {
+  const linhas = (comOProximo: boolean, { columnWidths }: MedidasDaTabela): TableRow[] => {
+    const lugares = numeros?.lugares((k) => (columnWidths[k] - 2 * lado) / 20);
+    return b.linhas.map((_, l) => {
       const celulas: TableCell[] = [];
       for (let k = 0; k < colunas; ) {
         const pos = mapa[l][k];
@@ -523,8 +535,7 @@ function gradeDaTabela(b: Tabela, c: ContextoDasIlustracoes, f: FormaDaIlustraca
         const l0 = pos.linha;
         const l1 = pos.dona ? fimDaCelula(l, k) : fimDaCelula(pos.linha, pos.coluna);
         const paragrafo = new Paragraph({
-          style: ESTILOS.textoDaTabela,
-          alignment: alinhamentoDa(pos.linha, pos.coluna),
+          ...daCelula(lugares?.get(chaveDaCelula(pos.linha, pos.coluna)), alinhamentoDa(pos.linha, pos.coluna)),
           ...(entrelinhaPropria ? { spacing: entrelinha(t.entrelinha) } : {}),
           ...(propria ? { run: extra } : {}),
           ...(comOProximo && l === ultima ? { keepNext: true } : {}),
@@ -542,16 +553,16 @@ function gradeDaTabela(b: Tabela, c: ContextoDasIlustracoes, f: FormaDaIlustraca
       }
       return new TableRow({ ...(l < b.cabecalho ? { tableHeader: true } : {}), cantSplit: true, children: celulas });
     });
-  /** A tabela do Word: a largura (fixa, a do texto ou a do conteúdo), o lugar e o respiro das células. */
-  const tabela = (rows: TableRow[], largura: ReturnType<typeof larguraDasColunas>, fd: FormaDaIlustracao, larguraDoTitulo = 0) => {
-    const lado = twipsDePontos(0.4 * tamanho);
-    const cima = twipsDePontos(0.15 * tamanho);
+  };
+  /** A largura da tabela e a de cada coluna: a fixa, a do texto ou a do conteúdo. */
+  const medidas = (largura: ReturnType<typeof larguraDasColunas>, larguraDoTitulo: number): MedidasDaTabela => {
     const texto = twipsDeCm(larguraDaArea(b, c.forma));
     // A largura de partida de cada coluna (o Word refaz a conta com o AutoAjuste): a do texto mais longo das
     // células dela que não se juntam para o lado, mais o respiro dos dois lados.
     const naturais = Array.from({ length: colunas }, (_, k) =>
       Math.max(
         3 * lado,
+        ...(numeros?.larguras.has(k) ? [twipsDePontos(numeros.larguras.get(k)!) + 2 * lado + 20] : []),
         ...b.linhas.flatMap((linha, l) =>
           mapa[l][k].dona && (juncoes.get(chaveDaCelula(l, k))?.colunas ?? 1) === 1 ? [twipsDePontos(larguraDoTexto(textoSimples(linha[k], c.escrita), forma.texto.fonte, tamanho, l < b.cabecalho)) + 2 * lado + 20] : [],
         ),
@@ -578,12 +589,15 @@ function gradeDaTabela(b: Tabela, c: ContextoDasIlustracoes, f: FormaDaIlustraca
     const doTexto = (colunas > 1 ? [primeira, ...Array.from({ length: colunas - 1 }, () => Math.floor((texto - primeira) / (colunas - 1)))] : [texto]).map((x) =>
       Math.max(minimo, x),
     );
-    const medidas =
-      largura.forma === "fixa"
-        ? { width: { size: twipsDeCm(largura.total), type: WidthType.DXA }, columnWidths: largura.colunas.map(twipsDeCm), layout: TableLayoutType.FIXED }
-        : largura.ajuste === "largura do texto"
-          ? { width: { size: 100, type: WidthType.PERCENTAGE }, columnWidths: doTexto, layout: TableLayoutType.AUTOFIT }
-          : { width: { size: 0, type: WidthType.AUTO }, columnWidths: doConteudo, layout: TableLayoutType.AUTOFIT };
+    return largura.forma === "fixa"
+      ? { width: { size: twipsDeCm(largura.total), type: WidthType.DXA }, columnWidths: largura.colunas.map(twipsDeCm), layout: TableLayoutType.FIXED }
+      : largura.ajuste === "largura do texto"
+        ? { width: { size: 100, type: WidthType.PERCENTAGE }, columnWidths: doTexto, layout: TableLayoutType.AUTOFIT }
+        : { width: { size: 0, type: WidthType.AUTO }, columnWidths: doConteudo, layout: TableLayoutType.AUTOFIT };
+  };
+  /** A tabela do Word: as medidas, o lugar e o respiro das células. */
+  const tabela = (rows: TableRow[], medidas: MedidasDaTabela, fd: FormaDaIlustracao) => {
+    const cima = twipsDePontos(0.15 * tamanho);
     return new Table({
       rows,
       ...medidas,
@@ -592,5 +606,15 @@ function gradeDaTabela(b: Tabela, c: ContextoDasIlustracoes, f: FormaDaIlustraca
       borders: { top: SEM_FIO, bottom: SEM_FIO, left: SEM_FIO, right: SEM_FIO, insideHorizontal: SEM_FIO, insideVertical: SEM_FIO },
     });
   };
-  return { linhas, tabela };
+  return { linhas, medidas, tabela };
+}
+
+type MedidasDaTabela = Required<Pick<ITableOptions, "width" | "layout">> & { columnWidths: number[] };
+
+/** O estilo, o alinhamento e, num número "Pela vírgula", a tabulação ou o recuo do parágrafo de uma célula. */
+function daCelula(lugar: LugarDoNumero | undefined, alignment: ReturnType<typeof alinhamento>): Partial<IParagraphOptions> {
+  if (!lugar) return { style: ESTILOS.textoDaTabela, alignment };
+  if (lugar === "centro") return { style: ESTILO_DO_NUMERO, alignment: AlignmentType.CENTER };
+  if ("tabulacao" in lugar) return { style: ESTILO_DO_NUMERO, alignment: AlignmentType.LEFT, tabStops: [{ type: TabStopType.DECIMAL, position: twipsDePontos(lugar.tabulacao) }] };
+  return { style: ESTILO_DO_NUMERO, alignment: AlignmentType.LEFT, indent: { left: twipsDePontos(lugar.recuo), firstLine: 0 } };
 }

@@ -548,11 +548,13 @@ class Traducao {
       }),
     );
     const cabecalho = Math.min(linhas.length, Math.max(0, b.cabecalho ?? (linhas.length > 1 ? 1 : 0)));
+    const alinhamentos = grade.celulas.flatMap((linha, l) => linha.flatMap((celula, coluna) => (celula?.pelaVirgula && l >= cabecalho ? [{ linha: l, coluna, alinhamento: "pela vírgula" as const }] : [])));
     this.blocos.push({
       tipo: "tabela",
       linhas,
       cabecalho,
       ...(grade.juncoes.length ? { juncoes: grade.juncoes } : {}),
+      ...(alinhamentos.length ? { alinhamentos } : {}),
       titulo: b.titulo ? this.trechos(b.titulo) : [],
       fonte: b.fonte ? this.trechos(b.fonte) : [],
     });

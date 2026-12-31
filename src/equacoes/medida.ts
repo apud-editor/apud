@@ -197,6 +197,9 @@ export function medidaDaConta(linhas: readonly (readonly No[][])[], alinhada: bo
 }
 
 /** A medida da fórmula inteira. */
+/** Um pedaço de uma fórmula, na frase (a metade de um número da tabela, R27e-2). */
+export const medidaDosNos = (nos: readonly No[]): Medida => lista(nos, 0, false);
+
 export const medidaDaFormula = (formula: FormulaLida, propria: boolean): Medida => lista(nosDaFormula(formula), propria ? 2 : 0, false);
 
 /** A linha do Word em que a caixa cabe: nunca menor que uma linha da Cambria Math. */

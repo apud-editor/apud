@@ -31,6 +31,7 @@ import { contaDoWord, doWord, textoDoWord } from "../../equacoes/do-word";
 import { especieDaPalavra } from "../../modelos/enunciados";
 import { equacoesDaTabela, numeroDoLado } from "./equacoes";
 import { doMarcadorDoCodigo, ESTILO_DO_CODIGO, ESTILO_DO_CODIGO_NO_TEXTO, NOMES_DO_CODIGO } from "../../word/marcadores-do-codigo";
+import { ESTILO_DO_NUMERO } from "../../word/estilo-do-numero";
 import { doMarcadorDoAlgoritmo, ehMarcadorDoFim, ESTILO_DO_ALGORITMO } from "../../word/marcadores-do-algoritmo";
 import { ehPalavraDoFim } from "../../algoritmo/palavras";
 import { autoresDasPropriedades, comecoDoTexto, formatoPelosBytes, textoCorrido, type AlgoritmoDeFora, type AvisoDeFora, type BlocoDeFora, type CelulaDeFora, type CodigoDeFora, type DocumentoDeFora, type EnunciadoDeFora, type FormulaDeFora, type ImagemDeFora, type MarcaDeFora, type NotaDeFora, type PedacoDeFora } from "./forma";
@@ -1354,7 +1355,8 @@ class LeitorDoDocx {
             continue;
           }
           const { conteudo, papeis: deCada } = this.celula(tc);
-          const celula: CelulaDeFora = { conteudo, ...(colunas > 1 ? { colunas } : {}) };
+          const pelaVirgula = filhos(tc).some((p) => p.nodeName === "w:p" && valor(filho(filho(p, "w:pPr"), "w:pStyle")) === ESTILO_DO_NUMERO);
+          const celula: CelulaDeFora = { conteudo, ...(colunas > 1 ? { colunas } : {}), ...(pelaVirgula ? { pelaVirgula } : {}) };
           for (let k = 0; k < colunas; k++) {
             if (vMerge) juntando.set(coluna + k, celula);
             else juntando.delete(coluna + k);
