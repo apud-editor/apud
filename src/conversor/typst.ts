@@ -1263,7 +1263,7 @@ function escreverNotas(l: (s?: string) => void, forma: FormaDasNotas, justificad
       l(`  set text(size: ${tamanho}${partir})`);
     }
     l(`  set par(justify: ${justificado}, leading: entre, spacing: entre, first-line-indent: 0pt)`);
-    l(sob ? `  block(spacing: entre, grid(columns: (auto, 1fr), column-gutter: 0.2em, super(n), corpo))` : `  block(spacing: entre, [#super(n) #corpo])`);
+    l(sob ? `  block(spacing: entre, grid(columns: (auto, 1fr), column-gutter: 0.2em, super(n), corpo))` : `  block(spacing: entre, width: 100%, [#super(n) #corpo])`);
     l(`}`);
   }
 }
@@ -2056,7 +2056,8 @@ function formaDaLista(recuoDoEstilo: boolean, m: Medidas): string[] {
     ...(daLetra.length ? [`  set text(${daLetra.join(", ")})`] : []),
     `  set par(justify: ${justificar}, first-line-indent: 0pt, hanging-indent: ${pendente}, leading: ${entreAsLinhas}, spacing: ${entreReferencias})`,
     ...(alinhamento === "centralizado" || alinhamento === "à direita" ? [`  set align(${ALINHAMENTO_DO_TEXTO[alinhamento]})`] : []),
-    `  set block(spacing: ${entreReferencias})`,
+    // R27k: justificada, a referência ocupa a largura toda; sem isso, o bloco dela tem a largura da linha natural mais comprida.
+    `  set block(spacing: ${entreReferencias}${justificar ? ", width: 100%" : ""})`,
     // Em português, o Typst repete na linha de baixo o hífen da quebra ("contra-" /
     // "-pessoas"), como manda a regra para palavras. Num endereço da internet isso
     // muda o endereço: nos endereços, o hífen não se repete.

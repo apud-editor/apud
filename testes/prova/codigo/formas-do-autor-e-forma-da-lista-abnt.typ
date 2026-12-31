@@ -252,7 +252,7 @@ Segundo #metadata("apud-obra")J\. Silva \(2021\) e #metadata("apud-obra")M\. Sil
 #{
   set text(font: ("Arial", "Liberation Sans"), size: 10pt)
   set par(justify: true, first-line-indent: 0pt, hanging-indent: 0pt, leading: 0em, spacing: 1 * 1.15em)
-  set block(spacing: 1 * 1.15em)
+  set block(spacing: 1 * 1.15em, width: 100%)
   show link: set text(lang: "en")
   block(par[#"ABRIGO municipal amplia vagas no inverno. "#strong[#"Jornal do Litoral"]#", Itajaí, 3 jul. 2024. Disponível em: "#link("https://jornaldolitoral.example.org/abrigo")[#box[#"https:"]#box[#"//"]#box[#"jornaldolitoral"]#box[#".example"]#box[#".org"]#box[#"/abrigo"]]#". Acesso em: 3 jul. 2024."])
   block(par[#"ALVES, Ana Maria; BRITO, Bruno; CUNHA, Carla; DIAS, Davi. "#strong[#"Avaliação psicológica"]#". São Paulo: Summus, 2022."])

@@ -253,4 +253,20 @@ describe("o texto justificado vai até a margem direita (R27k)", () => {
     expect(await fimDaLinha("abnt.txt", [], soParagrafos([FRASE, { tamanho: "11 pt" }]))).toBeCloseTo(comum, 0);
     expect(await fimDaLinha("abnt.txt", [], citacao)).toBeCloseTo(comum, 0);
   });
+
+  it("nas referências justificadas e nas notas de fim que continuam na margem", async () => {
+    const maior = (pdf: Pdf, desde: string) => {
+      const p = [...pdf].reverse().find((x) => linhas(x).some((l) => l.texto.startsWith(desde)))!;
+      const todas = linhas(p);
+      return Math.max(...todas.slice(todas.findIndex((l) => l.texto.startsWith(desde)) + 1).filter((l) => l.texto.length > 60).map((l) => l.fim));
+    };
+    const comum = await fimDaLinha("abnt.txt", [], soParagrafos(FRASE));
+    expect(maior(await lerPdf(montarNoModeloDaPessoa("abnt.txt", [["referencias", "alinhamento", "justificado"]])), "REFERÊNCIAS")).toBeCloseTo(comum, 0);
+    expect(maior(await lerPdf(montar("abnt.txt", { "sistema de chamada": "notas", "Nota de rodapé › lugar das notas": "no fim do trabalho", "Nota de rodapé › linhas seguintes": "na margem" })), "NOTAS")).toBeCloseTo(comum, 0);
+  });
+
+  it("e o parágrafo centralizado ou à direita, com espaço antes, vai para o lugar dele", async () => {
+    const lugar = async (excecoes: Record<string, string>) => Math.round(linhaDoTexto(await lerPdf(montarNoModeloDaPessoa("abnt.txt", [], soParagrafos(["Alfa um.", excecoes]))), "Alfa").x);
+    for (const alinhamento of ["centralizado", "à direita"]) expect(await lugar({ alinhamento, "espaço antes": "6 pt" })).toBe(await lugar({ alinhamento }));
+  });
 });

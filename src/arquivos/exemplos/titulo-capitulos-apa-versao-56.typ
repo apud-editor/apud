@@ -44,7 +44,7 @@
   let entre = 0em
   set text(size: 10pt)
   set par(justify: false, leading: entre, spacing: entre, first-line-indent: 0pt)
-  block(spacing: entre, [#super(n) #corpo])
+  block(spacing: entre, width: 100%, [#super(n) #corpo])
 }
 #let alinea(recuo, marcador, corpo) = block(above: 1.15em, below: 1.15em, pad(left: recuo, grid(columns: (auto, 1fr), column-gutter: 0.25em, marcador, {
   set par(first-line-indent: 0pt)
