@@ -8,9 +8,10 @@ import { afterEach, describe, expect, it } from "vitest";
 import { carregarModelo } from "../../scripts/prova-lib";
 import { escreverArquivo, lerArquivo, type Trabalho } from "../arquivos/formato";
 import { comTexto, textoDe } from "../documento/lista";
-import { dadosVazios, ehTexto, type Bloco, type DadosDoTrabalho, type Titulo } from "../documento/modelo";
+import { dadosVazios, ehTexto, type Bloco, type DadosDoTrabalho, type Titulo, type Trecho } from "../documento/modelo";
+import { comOTitulo, tituloPorExtensoEmTrechos } from "../documento/titulo-com-forma";
 import { blocosDoEditor, editorDosBlocos } from "../documento/tiptap";
-import { tituloDoComeco, tituloPorExtenso } from "../documento/titulo-do-comeco";
+import { soTemOsDados, tituloDoComeco, tituloPorExtenso } from "../documento/titulo-do-comeco";
 import { AparenciaDaNorma, ControleDaBarra, extensoesDoApud } from "../editor/extensoes";
 import { desfazer, desfazerOPasso, despacharComoPasso, ligarAConfiguracao, mudarConfiguracao, podeDesfazer, refazer } from "../editor/historico-unico";
 import { osTitulosJunto, tituloDoComecoNoEditor } from "../editor/titulo-do-comeco";
@@ -44,7 +45,7 @@ function abrir(t: Trabalho) {
   const titulos = new TitulosDoTrabalho();
   const doTrabalho = () => modeloComAjustes(estado.modelo, estado.ajustes);
   const avisar = () => {
-    titulos.mudarOTitulo(tituloPorExtenso(dados));
+    titulos.mudarOTitulo(tituloPorExtenso(dados), tituloPorExtensoEmTrechos(dados));
     titulos.mudar(doTrabalho(), dados.tipo, estado.modelo);
   };
   avisar();
@@ -401,5 +402,68 @@ describe("trocar de norma", () => {
     expect(t.escritos()[0]).toBe("10 anos de escola: um relato");
     desfazer(t.ed.view);
     expect(t.texto()).toEqual(antes);
+  });
+});
+
+describe("com fórmula, itálico e índices no título (R27e-3)", () => {
+  const comForma = (trechos: Trecho[], d = DADOS) => comOTitulo(d, "titulo", trechos);
+  const RAIZ = { formula: "\\sqrt{s}" };
+  const trechosDe = (t: ReturnType<typeof abrir>) => (t.texto()[0] as Titulo).trechos;
+
+  it("o trabalho novo começa pelo título com a fórmula, e na troca de norma ele sai e volta igual", () => {
+    const t = abrir(novo(apa, comForma([{ texto: "Correlações a " }, RAIZ])));
+    const esperado = [{ texto: "Correlações a " }, RAIZ, { texto: ": um relato" }];
+    expect(trechosDe(t)).toEqual(esperado);
+    expect(t.doComeco()).toBeDefined();
+    t.trocar(abnt);
+    expect(t.doComeco()).toBeUndefined();
+    t.aplicarOTitulo(apa, t.trocar(apa));
+    expect(trechosDe(t)).toEqual(esperado);
+  });
+
+  it("segue os Dados: a fórmula entra, muda e sai, e o que a pessoa pôs no resto fica", () => {
+    const t = abrir(novo(apa));
+    t.ed.commands.setTextSelection({ from: 3, to: 14 });
+    t.ed.commands.toggleUnderline();
+    const comeco = [{ texto: "O " }, { texto: "acolhimento", marcas: ["sublinhado"] }];
+    t.mudarDados(comForma([{ texto: "O acolhimento a " }, RAIZ]));
+    expect(trechosDe(t)).toEqual([...comeco, { texto: " a " }, RAIZ, { texto: ": um relato" }]);
+    t.mudarDados(comForma([{ texto: "O acolhimento a " }, { formula: "\\sqrt{t}" }]));
+    expect(trechosDe(t)).toEqual([...comeco, { texto: " a " }, { formula: "\\sqrt{t}" }, { texto: ": um relato" }]);
+    t.mudarDados(comForma([{ texto: "O acolhimento na " }, { texto: "Escola", marcas: ["italico"] }]));
+    expect(trechosDe(t)).toEqual([...comeco, { texto: " na " }, { texto: "Escola", marcas: ["italico"] }, { texto: ": um relato" }]);
+    // Só a aparência mudou: o texto legível é o mesmo.
+    t.mudarDados({ ...comForma([{ texto: "O acolhimento na Escola" }]), formaDoTitulo: undefined });
+    expect(trechosDe(t)).toEqual([...comeco, { texto: " na Escola: um relato" }]);
+    expect(podeDesfazer(t.ed.state)).toBe(true);
+    desfazer(t.ed.view);
+    expect(trechosDe(t)).toEqual([{ texto: "O acolhimento na Escola: um relato" }]);
+  });
+
+  it("apagado, os Dados mudam e o Ctrl+Z o traz: volta com a aparência de agora", () => {
+    const t = abrir(novo(apa, comForma([{ texto: "A " }, RAIZ, { texto: " e x" }, { texto: "i", marcas: ["subscrito"] }])));
+    apagarComecando(t);
+    t.mudarDados(comForma([{ texto: "A " }, { texto: "raiz", marcas: ["italico"] }, { texto: " e x" }, { texto: "i", marcas: ["subscrito"] }]));
+    desfazer(t.ed.view);
+    expect(trechosDe(t)).toEqual([{ texto: "A " }, { texto: "raiz", marcas: ["italico"] }, { texto: " e x" }, { texto: "i", marcas: ["subscrito"] }, { texto: ": um relato" }]);
+    expect(t.doComeco()).toBeDefined();
+  });
+
+  it("uma fórmula que a pessoa pôs só no texto não se perde quando os Dados mudam nem na troca de norma", () => {
+    const inicial = novo(apa, { ...DADOS, titulo: "O valor de x", subtitulo: undefined });
+    const doc = comTexto(inicial.documento, [{ tipo: "titulo", nivel: 1, doTrabalho: true, trechos: [{ texto: "O valor de " }, { formula: "x" }] }, par("Texto.")]);
+    const t = abrir({ ...inicial, documento: doc });
+    expect(t.doComeco()).toBeDefined();
+    t.trocar(abnt);
+    expect(trechosDe(t)).toEqual([{ texto: "O valor de " }, { formula: "x" }]);
+    t.mudarDados(comForma([{ texto: "O valor de " }, { formula: "x^2" }]));
+    expect(trechosDe(t)).toEqual([{ texto: "O valor de " }, { formula: "x" }]);
+  });
+
+  it("não sai duas vezes no Markdown", () => {
+    const d = novo(apa, comForma([{ texto: "A " }, RAIZ])).documento;
+    expect(textoDe(d)[0]).toMatchObject({ doTrabalho: true });
+    expect(soTemOsDados(textoDe(d)[0] as Titulo, d.dados)).toBe(true);
+    expect(soTemOsDados({ tipo: "titulo", nivel: 1, trechos: [{ formula: "y" }] }, d.dados)).toBe(false);
   });
 });

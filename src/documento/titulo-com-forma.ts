@@ -7,7 +7,7 @@
 
 import { formulaVazia, type FormulaEscrita } from "../equacoes/ler";
 import { formulaEmTexto } from "../equacoes/texto";
-import { ehFormula, ehTexto, type DadosDoTrabalho, type FormulaDoTitulo, type Marca, type Referencia, type Trecho, type TrechoDoTitulo } from "./modelo";
+import { ehFormula, ehTexto, type DadosDoTrabalho, type FormulaDoTitulo, type Marca, type Referencia, type Trecho, type TrechoDeFormula, type TrechoDeTexto, type TrechoDoTitulo } from "./modelo";
 
 /** As marcas que um título aceita. O negrito é da norma. */
 export const MARCAS_DO_TITULO: readonly Marca[] = ["italico", "sobrescrito", "subscrito"];
@@ -37,7 +37,8 @@ export function trechosDoTitulo(d: ComTitulo, campo: CampoDoTitulo = "titulo"): 
   return formaQueVale(texto, d[FORMA_DO_CAMPO[campo]]) ?? (texto ? [{ texto }] : []);
 }
 
-const temForma = (trechos: readonly TrechoDoTitulo[]): boolean => trechos.some((t) => ehFormula(t) || !!t.marcas?.length);
+/** O título tem alguma aparência: uma marca ou uma fórmula. */
+export const temAparencia = (trechos: readonly TrechoDoTitulo[]): boolean => trechos.some((t) => ehFormula(t) || !!t.marcas?.length);
 
 /** O texto de uma linha: a quebra e a tabulação viram um espaço. */
 const numaLinha = (s: string): string => s.replace(/[\r\n\t\u2028\u2029]+/g, " ");
@@ -63,7 +64,7 @@ export function comoTitulo(trechos: readonly Trecho[], marcas: readonly Marca[] 
     }
   }
   const texto = forma.map(lido).join("");
-  return temForma(forma) ? { texto, forma } : { texto };
+  return temAparencia(forma) ? { texto, forma } : { texto };
 }
 
 /** O mesmo dono, com este título (ou subtítulo) e a aparência dele. Vazio: `titulo` fica "", e o subtítulo sai. */
@@ -137,12 +138,33 @@ export function semEspacosNasPontas<T extends Trecho>(trechos: readonly T[]): T[
   return saida;
 }
 
+/** O título com um espaço só onde a pessoa pôs vários, e sem os das pontas. */
+export function comUmEspaco(trechos: readonly TrechoDoTitulo[]): TrechoDoTitulo[] {
+  let depoisDeEspaco = false;
+  return semEspacosNasPontas(
+    trechos.flatMap((t): TrechoDoTitulo[] => {
+      if (!ehTexto(t)) {
+        depoisDeEspaco = false;
+        return [t];
+      }
+      let texto = t.texto.replace(/\s+/g, " ");
+      if (depoisDeEspaco) texto = texto.trimStart();
+      if (texto) depoisDeEspaco = texto.endsWith(" ");
+      return texto ? [{ ...t, texto }] : [];
+    }),
+  );
+}
+
 /** "Título: subtítulo" em trechos, como em `tituloPorExtenso`. */
 export function tituloPorExtensoEmTrechos(d: Pick<DadosDoTrabalho, CampoDoTitulo | "formaDoTitulo" | "formaDoSubtitulo">): TrechoDoTitulo[] {
   const titulo = semEspacosNasPontas(trechosDoTitulo(d));
   const subtitulo = semEspacosNasPontas(trechosDoTitulo(d, "subtitulo"));
   return titulo.length && subtitulo.length ? juntos([...titulo, { texto: ": " }, ...subtitulo]) : titulo;
 }
+
+/** O título como ele vai no texto do trabalho: a fórmula, sem o texto dela, que só os Dados guardam. */
+export const comoNoTexto = (trechos: readonly TrechoDoTitulo[]): (TrechoDeTexto | TrechoDeFormula)[] =>
+  trechos.map((t) => (ehTexto(t) ? t : { formula: t.formula, ...(t.vale === undefined ? {} : { vale: t.vale }) }));
 
 /** Os trechos vizinhos iguais num só. */
 export function juntos(trechos: readonly TrechoDoTitulo[]): TrechoDoTitulo[] {

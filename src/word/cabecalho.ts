@@ -51,6 +51,8 @@ export interface PaginaDoWord {
   forma: FormaResolvida;
   /** O título curto (vazio quando o cabeçalho não o mostra). */
   curto: string;
+  /** O mesmo com a aparência do título do trabalho (R27e-3): o texto na forma do cabeçalho, com os índices e as fórmulas. */
+  curtoComAparencia?: (forma: IRunOptions) => ParagraphChild[];
   /** O sobrenome antes do número (MLA); vazio quando não vai. */
   sobrenome: string;
   /** A imagem de fundo que sai no Word (undefined: nenhuma, ou num formato que o Word não aceita). */
@@ -167,7 +169,7 @@ function paragrafo(p: PaginaDoWord, c: CabecalhoDaSecao, lado: "frente" | "verso
     const run: IRunOptions = { ...marcasDoDestaque(cab.destaque, cab.destaque.maiusculas), size: meiosPontos(cab.tamanho) };
     const l: Lado = cab.centralizado ? "centro" : "esquerda";
     const pecas: ParagraphChild[] = [];
-    if (p.curto) pecas.push(new TextRun({ ...run, text: p.curto }));
+    if (p.curto) pecas.push(...(p.curtoComAparencia?.(run) ?? [new TextRun({ ...run, text: p.curto })]));
     if (secao) {
       // 3n-1a (ideia 21): depois do título curto e de " – ".
       if (p.curto) pecas.push(new TextRun({ ...run, text: " – " }));

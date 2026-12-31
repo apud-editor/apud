@@ -101,6 +101,8 @@ interface Marcas {
   subscrito?: boolean;
   versalete?: boolean;
   sublinhado?: boolean;
+  /** R27e-3: as maiúsculas da norma não mudam as letras dele (o índice, no título do trabalho). */
+  comoEscrito?: boolean;
 }
 
 /** O marcador (bookmark) da figura ou tabela de número `k` (a partir de 1), na ordem do texto: o alvo do campo REF. */
@@ -213,6 +215,7 @@ function marcasDoWord(m: Marcas, extra: IRunOptions): IRunOptions {
     ...(m.versalete ? { smallCaps: true } : {}),
     ...(m.sublinhado ? { underline: { type: UnderlineType.SINGLE } } : {}),
     ...(m.codigo ? comoCodigoNoTexto(!!m.italico) : {}),
+    ...(m.comoEscrito ? { allCaps: false } : {}),
   };
 }
 
@@ -312,3 +315,15 @@ function notaDoWord(p: Extract<Peca, { tipo: "nota" }>, e: Escrita): ParagraphCh
 
 /** Os trechos de um texto como filhos de um parágrafo do Word. */
 export const corrido = (trechos: Trecho[], e: Escrita, extra: IRunOptions = {}, aspas?: TrocaDeAspas, italico?: ComItalico): ParagraphChild[] => filhosDoWord(pecasDosTrechos(trechos, e), e, extra, aspas, italico);
+
+/**
+ * O título do trabalho com a aparência dele (R27e-3), na capa, no cabeçalho, no resumo e no começo do texto: a mesma regra do PDF
+ * (`tituloComAparencia`, typst.ts). As maiúsculas da norma não mudam os índices nem a fórmula.
+ */
+export const tituloNoWord = (trechos: readonly Trecho[], e: Escrita, extra: IRunOptions = {}, aspas?: TrocaDeAspas): ParagraphChild[] =>
+  filhosDoWord(
+    pecasDosTrechos([...trechos], e).map((p) => (p.tipo === "texto" && (p.marcas.sobrescrito || p.marcas.subscrito) ? { ...p, marcas: { ...p.marcas, comoEscrito: true } } : p)),
+    e,
+    extra,
+    aspas,
+  );

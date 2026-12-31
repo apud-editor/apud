@@ -174,7 +174,7 @@ export default function AberturaEmBlocos({ abertura, dados, nomeDaNorma, modelo,
   // O Ctrl+Z e o Ctrl+Y da Abertura inteira (correção de 02/12/2026): cada mudança guarda
   // como a Abertura e os dados estavam antes; a digitação seguida num campo é um passo só.
   const historico = useRef(new HistoricoDaAbertura());
-  useEffect(() => ouvirOsAtalhos((reescrever) => historico.current.mapear((a) => comAMudanca(a, reescrever, atalhosDaqui()))), []);
+  useEffect(() => ouvirOsAtalhos((reescrever) => historico.current.mapear((v) => comAMudanca(v, reescrever, atalhosDaqui()))), []);
   const dadosAtuais = useRef(dados);
   dadosAtuais.current = dados;
   // A Abertura de agora (o texto digitado muda sem redesenhar, e a propriedade fica para trás).

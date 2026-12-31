@@ -38,7 +38,9 @@ import {
   type NomeDaFaixa,
   type PaginaDaAbertura,
   type PecaDaFolha,
+  type TrechoDoTitulo,
 } from "../documento/modelo";
+import { comUmEspaco, semEspacosNasPontas, temAparencia, trechosDoTitulo, type ComTitulo } from "../documento/titulo-com-forma";
 import { PECA_DA_LOGO, PECAS_DA_FOLHA } from "../modelos/elementos";
 import { descricaoDoTipo } from "../documento/tipos-de-trabalho";
 import { valorNoBloco } from "../modelos/excecoes";
@@ -220,7 +222,8 @@ export interface TextoDaPeca {
   /**
    * As linhas em pedaços, quando há marcas das afiliações (etapa 3k-1b): o
    * texto e, no lugar de cada marca, as marcas (no PDF e no Word, sobrescritas,
-   * ou a chamada da nota de rodapé).
+   * ou a chamada da nota de rodapé), ou quando o título tem aparência (R27e-3):
+   * o itálico, os índices e as fórmulas dele.
    */
   pedacos?: PedacoDaPeca[][];
   /**
@@ -231,8 +234,8 @@ export interface TextoDaPeca {
   emNota?: true;
 }
 
-/** Um pedaço de uma linha da peça: um texto, ou as marcas de um autor ou de uma afiliação (etapa 3k-1b). */
-export type PedacoDaPeca = { texto: string } | { marcas: string[]; afiliacoes: number[] };
+/** Um pedaço de uma linha da peça: um texto, um trecho do título com a aparência dele (R27e-3), ou as marcas de um autor ou de uma afiliação (etapa 3k-1b). */
+export type PedacoDaPeca = { texto: string } | { trecho: TrechoDoTitulo } | { marcas: string[]; afiliacoes: number[] };
 
 /** As afiliações como saem numa folha: a conta de afiliacoes.ts, com a forma que a peça da afiliação pede. */
 export type AfiliacoesNaFolha = AfiliacoesDoTrabalho;
@@ -274,7 +277,7 @@ function autoresComMarcas(d: DadosDoTrabalho, a: AfiliacoesNaFolha, numaLinha: b
   const autores = d.autores.flatMap((nome, i) => (nome.trim() ? [{ nome: nome.trim(), dela: a.dosAutores[i] ?? [] }] : []));
   const comMarca = (x: (typeof autores)[number]): PedacoDaPeca[] =>
     x.dela.length ? [{ texto: x.nome }, { marcas: x.dela.map((n) => a.afiliacoes[n].marca), afiliacoes: x.dela }] : [{ texto: x.nome }];
-  const plano = (ps: PedacoDaPeca[]) => ps.map((p) => ("texto" in p ? p.texto : marcasEmSobrescrito(p.marcas, a.forma))).join("");
+  const plano = (ps: PedacoDaPeca[]) => ps.map((p) => ("texto" in p ? p.texto : "marcas" in p ? marcasEmSobrescrito(p.marcas, a.forma) : "")).join("");
   if (!numaLinha) {
     const pedacos = autores.map(comMarca);
     return { linhas: pedacos.map(plano), pedacos };
@@ -331,7 +334,18 @@ export function textoDaPeca(
       soAqui: false,
     };
   }
-  return { linhas: linhasDoDado(p.campo, dados, modelo, folha, abertura), escondida: false, soAqui: false };
+  const pedacos = titulosDaPeca(p.campo, dados, abertura);
+  return { linhas: linhasDoDado(p.campo, dados, modelo, folha, abertura), ...(pedacos ? { pedacos } : {}), escondida: false, soAqui: false };
+}
+
+/** Os resumos em outro idioma que trazem o título do trabalho. */
+const resumosComTitulo = (abertura: ComAsPecas | undefined, d: DadosDoTrabalho) => (abertura?.blocos ?? []).flatMap((b) => (b.tipo === "resumo" && b.idioma !== d.idioma && b.titulo?.trim() ? [b] : []));
+
+/** As linhas de uma peça de título em pedaços, se algum título dela tem aparência (R27e-3). Um por linha, como em `linhasDoDado`. */
+function titulosDaPeca(campo: CampoDaPeca, d: DadosDoTrabalho, abertura: ComAsPecas | undefined): PedacoDaPeca[][] | undefined {
+  const titulos: (readonly TrechoDoTitulo[])[] =
+    campo === "titulo" || campo === "subtitulo" ? [trechosDoTitulo(d, campo)] : campo === "tituloEmOutroIdioma" ? resumosComTitulo(abertura, d).map((r: ComTitulo) => comUmEspaco(trechosDoTitulo(r))) : [];
+  return titulos.some(temAparencia) ? titulos.map((t) => semEspacosNasPontas(t).map((trecho) => ({ trecho }))) : undefined;
 }
 
 /**
@@ -339,7 +353,7 @@ export function textoDaPeca(
  * que a pessoa escreveu nos resumos em outro idioma, na ordem da Abertura.
  */
 export function titulosEmOutroIdioma(abertura: ComAsPecas | undefined, d: DadosDoTrabalho): string[] {
-  return (abertura?.blocos ?? []).flatMap((b) => (b.tipo === "resumo" && b.idioma !== d.idioma && b.titulo?.trim() ? [b.titulo.trim().replace(/\s+/g, " ")] : []));
+  return resumosComTitulo(abertura, d).map((b) => b.titulo!.trim().replace(/\s+/g, " "));
 }
 
 /** Se alguma folha da Abertura mostra os títulos em outro idioma: aí o resumo não repete o título (3n-1b). */

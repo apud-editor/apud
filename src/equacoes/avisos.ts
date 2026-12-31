@@ -1,4 +1,6 @@
 import { pecasDe, textoDe } from "../documento/lista";
+import { formulasDosTitulos, type ComTitulo } from "../documento/titulo-com-forma";
+import { tituloDoComecoDe } from "../documento/titulo-do-comeco";
 import { ehFormula, ehNota, textoSimples, textosDosBlocos, type Bloco, type BlocoDaAbertura, type Documento, type Trecho } from "../documento/modelo";
 import { codigoInteiro, lerFormula, type FormulaEscrita, type No } from "./ler";
 import { equacaoDoWord } from "./omml";
@@ -37,11 +39,17 @@ function doTexto(blocos: readonly Bloco[]): FormulaNoLugar[] {
   });
 }
 
-/** As do trabalho inteiro, com as dos resumos. */
-const doTrabalho = (doc: Documento): FormulaNoLugar[] => [
-  ...pecasDe(doc).flatMap((p) => (p.tipo === "resumo" ? formulasDe(p.trechos).map((f) => ({ f, lugar: "no resumo" })) : [])),
-  ...doTexto(textoDe(doc)),
-];
+/** As do trabalho inteiro: as do título (R27e-3), as dos resumos, as do texto e as dos títulos das obras. O título repetido no começo do texto não conta de novo. */
+function doTrabalho(doc: Documento): FormulaNoLugar[] {
+  const doComeco = tituloDoComecoDe(doc);
+  const repetidas = new Set(formulasDosTitulos(doc.dados).map((f) => f.formula));
+  return [
+    ...formulasDosTitulos(doc.dados).map((f) => ({ f, lugar: "no título do trabalho" })),
+    ...pecasDe(doc).flatMap((p) => (p.tipo === "resumo" ? [...formulasDosTitulos(p).map((f) => ({ f, lugar: "no título em outro idioma" })), ...formulasDe(p.trechos).map((f) => ({ f, lugar: "no resumo" }))] : [])),
+    ...doTexto(textoDe(doc)).filter((x) => !doComeco || !repetidas.has(x.f.formula) || !doComeco.trechos.includes(x.f as Trecho)),
+    ...doc.referencias.flatMap((r) => [r, ...(r.publicacao ? [r.publicacao] : [])].flatMap(formulasDosTitulos).map((f) => ({ f, lugar: `no título da obra “${curto(r.titulo)}”` }))),
+  ];
+}
 
 const asPrimeiras = (todas: string[]): string => {
   const resto = todas.length - POR_EXTENSO;
@@ -128,14 +136,16 @@ export function avisosDasFormulasNoWord(doc: Documento): string[] {
   );
 }
 
-/** Todas as fórmulas do trabalho, na ordem: dos resumos e do texto. */
-export const formulasDoTrabalho = (abertura: readonly BlocoDaAbertura[], texto: readonly Bloco[]): string[] => [
-  ...abertura.flatMap((p) => (p.tipo === "resumo" ? formulasDe(p.trechos) : [])),
+/** Todas as fórmulas do trabalho, na ordem: do título, dos resumos e do texto. As das obras não: elas não usam os atalhos do trabalho. */
+export const formulasDoTrabalho = (dados: ComTitulo, abertura: readonly BlocoDaAbertura[], texto: readonly Bloco[]): string[] => [
+  ...formulasDosTitulos(dados),
+  ...abertura.flatMap((p) => (p.tipo === "resumo" ? [...formulasDosTitulos(p), ...formulasDe(p.trechos)] : [])),
   ...texto.flatMap((b) => (b.tipo === "equacao" ? [b] : textosDosBlocos([b]).flatMap(formulasDe))),
 ].map((f) => f.formula);
 
-/** O trabalho tem alguma fórmula (no texto, numa nota ou num resumo). */
+/** O trabalho tem alguma fórmula (no título, no texto, numa nota, num resumo ou no título de uma obra). */
 export const temFormula = (doc: Documento): boolean =>
+  [doc.dados, ...pecasDe(doc).flatMap((p) => (p.tipo === "resumo" ? [p] : [])), ...doc.referencias.flatMap((r) => [r, r.publicacao ?? {}])].some((d) => formulasDosTitulos(d).length > 0) ||
   pecasDe(doc).some((p) => p.tipo === "resumo" && formulasDe(p.trechos).length > 0) ||
   textoDe(doc).some((b) => (b.tipo === "equacao" ? !!b.formula.trim() : textosDosBlocos([b]).some((t) => formulasDe(t).length > 0)));
 

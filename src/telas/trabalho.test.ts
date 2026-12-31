@@ -1,3 +1,4 @@
+import { comOTitulo, trechosDoTitulo } from "../documento/titulo-com-forma";
 import { describe, expect, it } from "vitest";
 import { carregarPerfil } from "../../scripts/prova-lib";
 import { elementosDaAbertura } from "../forma/abertura";
@@ -45,6 +46,15 @@ describe("elementos que ligam sozinhos", () => {
 });
 
 describe("dados do trabalho", () => {
+  it("a aparência do título fica, com os mesmos espaços arrumados do texto (R27e-3)", () => {
+    const com = comOTitulo(comOTitulo(dados({}), "titulo", [{ texto: "  Correlações   a " }, { formula: "\\sqrt{s}" }, { texto: "  em  p" }, { texto: "T", marcas: ["subscrito"] }, { texto: " " }]), "subtitulo", [{ texto: "em " }, { texto: "Homo  sapiens ", marcas: ["italico"] }]);
+    const l = limparDados(com);
+    expect(l.titulo).toBe("Correlações a √s em pT");
+    expect(trechosDoTitulo(l)).toEqual([{ texto: "Correlações a " }, { formula: "\\sqrt{s}", legivel: "√s" }, { texto: " em p" }, { texto: "T", marcas: ["subscrito"] }]);
+    expect(trechosDoTitulo(l, "subtitulo")).toEqual([{ texto: "em " }, { texto: "Homo sapiens", marcas: ["italico"] }]);
+    expect(limparDados(l)).toEqual(l);
+  });
+
   it("limpa espaços, tira autor em branco e campo vazio", () => {
     const l = limparDados(dados({ titulo: "  Um   título  ", autores: [" Maria  Silva ", "", "  "], subtitulo: "   ", curso: " Psicologia ", ano: 2026, natureza: "  \n " }));
     expect(l.titulo).toBe("Um título");

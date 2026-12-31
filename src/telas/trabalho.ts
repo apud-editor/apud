@@ -5,6 +5,7 @@
 // pessoa digitou e montam o trabalho que vai para o arquivo. A forma de cada
 // elemento na página não está aqui: vem do modelo da norma.
 
+import { comOTitulo, comUmEspaco, temAparencia, trechosDoTitulo } from "../documento/titulo-com-forma";
 import { textoDe } from "../documento/lista";
 import { listaDaAbertura } from "../forma/abertura-na-lista";
 import { comecandoPeloTitulo } from "../forma/titulo-do-comeco";
@@ -118,6 +119,11 @@ export function limparDados(d: DadosDoTrabalho): DadosDoTrabalho {
   for (const [chave, valor] of Object.entries(texto)) {
     const v = limpo(valor);
     if (v) (saida as unknown as Record<string, unknown>)[chave] = v;
+  }
+  // R27e-3: a aparência do título e do subtítulo, com os mesmos espaços do texto.
+  for (const campo of ["titulo", "subtitulo"] as const) {
+    const trechos = comUmEspaco(trechosDoTitulo(d, campo));
+    if (temAparencia(trechos)) Object.assign(saida, comOTitulo(saida, campo, trechos));
   }
   if (d.ano !== undefined && Number.isInteger(d.ano)) saida.ano = d.ano;
   if (d.dataDeEntrega) saida.dataDeEntrega = d.dataDeEntrega;

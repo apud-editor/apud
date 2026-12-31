@@ -4,7 +4,6 @@
 
 import type { Transaction } from "@tiptap/pm/state";
 import type { DadosDoTrabalho } from "../documento/modelo";
-import { tituloPorExtenso } from "../documento/titulo-do-comeco";
 import { porOTituloNoComeco, tirarOTituloDoComeco } from "../editor/titulo-do-comeco";
 import { pedeOTituloNoComeco } from "../forma/titulo-do-comeco";
 import type { ModeloResolvido } from "../modelos/tipos";
@@ -12,7 +11,7 @@ import type { ConfiguracaoDoTrabalho } from "./configuracao-do-trabalho";
 
 /** O que a troca para `modelo` muda no texto: o título que o programa pôs, e que a pessoa não editou, sai se o modelo não o pede. */
 export function oQueSaiNaTroca(modelo: ModeloResolvido, dados: DadosDoTrabalho): ((tr: Transaction) => void) | undefined {
-  return pedeOTituloNoComeco(modelo) ? undefined : (tr) => tirarOTituloDoComeco(tr, tituloPorExtenso(dados));
+  return pedeOTituloNoComeco(modelo) ? undefined : (tr) => tirarOTituloDoComeco(tr, dados);
 }
 
 /**

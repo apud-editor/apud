@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { textoDe } from "../documento/lista";
 import { aberturaNaTela, documentoDaTela } from "../forma/abertura-na-lista";
 import { tituloPorExtenso } from "../documento/titulo-do-comeco";
+import { tituloPorExtensoEmTrechos } from "../documento/titulo-com-forma";
 import { modeloComAjustes } from "../modelos/ajustes";
 import { formulasDoTrabalho } from "../equacoes/avisos";
 import { ligarAsFormulasDoTrabalho } from "../editor/equacao-aberta";
@@ -373,7 +374,7 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAb
     requestAnimationFrame(() => setPedidoDeIr({ bloco, n: Date.now() }));
   };
   const avisarTitulos = () => {
-    titulos.mudarOTitulo(tituloPorExtenso(dados.current));
+    titulos.mudarOTitulo(tituloPorExtenso(dados.current), tituloPorExtensoEmTrechos(dados.current));
     titulos.mudar(lerNorma.current().modelo, dados.current.tipo, modeloAtual.current);
   };
   if (!titulos.modelo) avisarTitulos();
@@ -518,7 +519,7 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAb
   useEffect(() => restaurarExibicao, []);
 
   // Os símbolos usados neste trabalho, na busca das equações (R27a-2).
-  const formulasDaqui = () => formulasDoTrabalho(abertura.current.blocos, lerTexto.current ? lerTexto.current() : ultimoTexto.current);
+  const formulasDaqui = () => formulasDoTrabalho(dados.current, abertura.current.blocos, lerTexto.current ? lerTexto.current() : ultimoTexto.current);
   useEffect(() => ligarAsFormulasDoTrabalho(formulasDaqui), []); // eslint-disable-line react-hooks/exhaustive-deps
 
   // A contagem de palavras (17c): o número da barra de status e a janela por parte. Refeita 300 ms depois de uma mudança
@@ -1135,6 +1136,10 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAb
   const porOsAtalhos = (novos: readonly Atalho[], reescrever?: Reescrita) => {
     atalhos.current = novos;
     abertura.current = comAMudanca(abertura.current, reescrever, novos);
+    // R27e-3: as do título do trabalho também.
+    dados.current = comAMudanca(dados.current, reescrever, novos);
+    // O título do começo do texto muda com ele, antes das outras fórmulas do texto: assim ele continua igual ao dos Dados.
+    titulos.mudarOTitulo(tituloPorExtenso(dados.current), tituloPorExtensoEmTrechos(dados.current));
     avisarOsAtalhos(reescrever ?? null);
     setVersaoDaAbertura((v) => v + 1);
   };

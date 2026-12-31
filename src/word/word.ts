@@ -37,6 +37,7 @@
 
 import { comTexto, textoDe } from "../documento/lista";
 import { ehCapitulo, tituloDoComecoDe } from "../documento/titulo-do-comeco";
+import { temAparencia, tituloPorExtensoEmTrechos } from "../documento/titulo-com-forma";
 import {
   AlignmentType,
   Bookmark,
@@ -155,6 +156,7 @@ import {
   marcadorDaSecao,
   marcadorDoNumero,
   pecasDaLista,
+  tituloNoWord,
   type Escrita,
   COMO_CODIGO,
   codigoDaFormulaNoWord,
@@ -482,6 +484,7 @@ function montar(
   const dentroDeParte = blocosDentroDeParte(doc);
   // O título do trabalho no começo do texto (R14h): fora do sumário, e não é um capítulo.
   const doComeco = tituloDoComecoDe(doc);
+  const comAparencia = temAparencia(tituloPorExtensoEmTrechos(doc.dados));
   // A letra de cada apêndice e anexo (6b-2b; a mesma conta do PDF).
   const letras = letrasDasPartes(doTexto);
   const formasDosTitulosDoTexto = formasDosTitulos(doc, modelo, dentroDeParte);
@@ -1152,7 +1155,7 @@ function montar(
       sections: secoesParaWord(
         finais,
         forma,
-        paginaDoWord(doc, forma),
+        paginaDoWord(doc, forma, escrita),
         propriedades,
       ),
     });
@@ -1246,7 +1249,7 @@ function montar(
           ...base,
           children: noMarcador(b, [
             ...escrito,
-            ...corrido(trechos, escrita, extra),
+            ...(b === doComeco && comAparencia ? tituloNoWord : corrido)(trechos, escrita, extra),
             ...(final ? [new TextRun({ text: final, ...extra })] : []),
           ]),
         },
@@ -1917,18 +1920,18 @@ function textoDoTitulo(trechos: Trecho[], idioma: string): string {
 }
 
 /** O que vale para o cabeçalho de todas as seções: o título curto, o sobrenome (MLA), a imagem de fundo. */
-function paginaDoWord(doc: Documento, forma: FormaResolvida): PaginaDoWord {
+function paginaDoWord(doc: Documento, forma: FormaResolvida, escrita: Escrita): PaginaDoWord {
   const numeracao = forma.pagina.numeracao;
   const imagem =
     forma.pagina.fundo.onde !== "em nenhuma página"
       ? forma.modelo.dadosDaInstituicao?.imagemDeFundo
       : undefined;
   const fundo = imagem ? imagemNoWord(imagem) : undefined;
+  const curto = cabecalhoComTituloCurto(forma.modelo, doc.dados) ? tituloCurtoDoTrabalho(doc.dados) : undefined;
   return {
     forma,
-    curto: cabecalhoComTituloCurto(forma.modelo, doc.dados)
-      ? comAspasCurvas(tituloCurtoDoTrabalho(doc.dados).texto, doc.dados.idioma)
-      : "",
+    curto: comAspasCurvas(curto?.texto ?? "", doc.dados.idioma),
+    ...(curto?.trechos ? { curtoComAparencia: (run) => tituloNoWord(curto.trechos!, escrita, run) } : {}),
     sobrenome: sobrenomeNoCabecalho(
       forma.modelo,
       doc.dados,

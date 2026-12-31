@@ -56,7 +56,8 @@ import { tituloEmOutroIdiomaNaFolha } from "../forma/pecas";
 import { larguraDoTextoNaPagina } from "../forma/tabelas";
 import { idiomaDoApud } from "../modelos/idiomas";
 import { entraNaListaDeIlustracoes, tituloDaListaNoModelo, type NumeroDaIlustracao } from "../modelos/ilustracoes";
-import { corrido, type Escrita } from "./corrido";
+import { corrido, tituloNoWord, type Escrita } from "./corrido";
+import { semEspacosNasPontas, trechosDoTitulo } from "../documento/titulo-com-forma";
 import {
   ESTILOS,
   espacoEmTwips,
@@ -296,7 +297,7 @@ function resumoNoWord(resumo: Resumo, c: ContextoDaAbertura, semOTitulo: boolean
   const saida: ParagrafoDoWord[] = [];
   const titulo = resumo.titulo?.trim();
   if (titulo && !semOTitulo) {
-    saida.push(semRecuo([new TextRun({ text: comAspasCurvas(titulo, noIdioma.idioma), bold: true, ...idioma })], { alignment: AlignmentType.CENTER, spacing: { after: espacoEmTwips({ linhas: 1 }, forma) } }));
+    saida.push(semRecuo(tituloNoWord(semEspacosNasPontas(trechosDoTitulo(resumo)), noIdioma, { bold: true, ...idioma }), { alignment: AlignmentType.CENTER, spacing: { after: espacoEmTwips({ linhas: 1 }, forma) } }));
   }
   saida.push(rotuloDeSecao(rotuloDoResumo, forma));
   saida.push({

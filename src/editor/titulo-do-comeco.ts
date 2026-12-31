@@ -14,11 +14,12 @@
 import { Extension } from "@tiptap/core";
 import type { Node as NoPM } from "@tiptap/pm/model";
 import { Plugin, PluginKey, type Transaction } from "@tiptap/pm/state";
-import type { DadosDoTrabalho, Excecoes, TipoDeTrabalho } from "../documento/modelo";
+import { ehFormula, type DadosDoTrabalho, type Excecoes, type TipoDeTrabalho, type TrechoDoTitulo } from "../documento/modelo";
+import { comoNoTexto, juntos, MARCAS_DO_TITULO, temAparencia, tituloPorExtensoEmTrechos } from "../documento/titulo-com-forma";
 import { igualAoTitulo, tituloPorExtenso } from "../documento/titulo-do-comeco";
 import { excecoesDoComeco, excecoesNoOutroModelo } from "../forma/titulo-do-comeco";
 import type { ModeloResolvido } from "../modelos/tipos";
-import { NO_DA_FORMULA } from "../documento/tiptap";
+import { MARCA_DO_EDITOR, NO_DA_FORMULA, trechosNoEditor } from "../documento/tiptap";
 import { formulaEmTexto } from "../equacoes/texto";
 import { formulaDoNo } from "./equacoes-no-texto";
 import { andouNoHistorico, aplicandoConfiguracao } from "./historico-unico";
@@ -29,7 +30,8 @@ interface NoNoTexto {
   pos: number;
 }
 
-const temFormula = (no: NoPM) => no.content.content.some((f) => f.type.name === NO_DA_FORMULA);
+const ehNoDeFormula = (f: NoPM) => f.type.name === NO_DA_FORMULA;
+const formulasDo = (no: NoPM): string[] => no.content.content.filter(ehNoDeFormula).map((f) => formulaDoNo(f).formula);
 /** Só o que está escrito, com a fórmula em texto: as notas e as citações do título não contam. */
 const soOTexto = (no: NoPM) => no.content.content.map((f) => (f.isText ? f.text : f.type.name === NO_DA_FORMULA ? formulaEmTexto(formulaDoNo(f)) : "")).join("");
 const vazio = (no: NoPM) => no.content.content.every((f) => f.isText && !f.text?.trim());
@@ -57,7 +59,7 @@ export const tituloDoComecoNoEditor = (doc: NoPM, titulo: string): NoNoTexto | n
 function trocarOTexto(tr: Transaction, { no, pos }: NoNoTexto, novo: string) {
   const antigo = soOTexto(no);
   // Com uma fórmula da pessoa no título, ele fica como está: o título dos Dados é texto puro, e trocar o bloco a apagaria.
-  if (antigo === novo || temFormula(no)) return;
+  if (antigo === novo || formulasDo(no).length) return;
   const menor = Math.min(antigo.length, novo.length);
   let comeco = 0;
   while (comeco < menor && antigo[comeco] === novo[comeco]) comeco++;
@@ -88,6 +90,77 @@ function trocarOTexto(tr: Transaction, { no, pos }: NoNoTexto, novo: string) {
     else tr.delete(p.de, p.ate);
   }
   if (entra && !apagar.some((p) => p.de === onde)) tr.insertText(entra, onde);
+}
+
+/** O título dos Dados: o texto e a aparência. */
+interface Escrito {
+  titulo: string;
+  trechos: readonly TrechoDoTitulo[];
+}
+const mesmoEscrito = (a: Escrito, b: Escrito) => a.titulo === b.titulo && JSON.stringify(a.trechos) === JSON.stringify(b.trechos);
+
+/** Uma letra ou uma fórmula do título, para achar o que mudou. `letras`: quantas ela ocupa no texto legível. */
+interface Unidade {
+  letras: number;
+  chave: string;
+  trecho: TrechoDoTitulo;
+}
+const unidadesDe = (trechos: readonly TrechoDoTitulo[]): Unidade[] =>
+  trechos.flatMap((t): Unidade[] => {
+    if (ehFormula(t)) return [{ letras: t.legivel.length, chave: JSON.stringify([t.formula, t.vale]), trecho: t }];
+    const marcas = t.marcas?.length ? { marcas: t.marcas } : {};
+    return [...t.texto].map((c) => ({ letras: c.length, chave: c + (t.marcas ?? []).join(), trecho: { texto: c, ...marcas } }));
+  });
+const quantasLetras = (us: readonly Unidade[]) => us.reduce((s, u) => s + u.letras, 0);
+
+/**
+ * O mesmo quando o título dos Dados tem, ou tinha, uma aparência (R27e-3): o pedaço que mudou sai inteiro, com as fórmulas, e entra
+ * o novo. O que está fora dele, com a formatação e as notas da pessoa, fica.
+ */
+function trocarOTitulo(tr: Transaction, achado: NoNoTexto, de: Escrito, para: Escrito) {
+  if (!temAparencia(de.trechos) && !temAparencia(para.trechos)) return trocarOTexto(tr, achado, para.titulo);
+  const { no, pos } = achado;
+  const deLa = new Set(de.trechos.flatMap((t) => (ehFormula(t) ? [t.formula] : [])));
+  // Uma fórmula que a pessoa pôs só ali não sai.
+  if (formulasDo(no).some((f) => !deLa.has(f))) return;
+  const escrito = soOTexto(no);
+  const antigo = unidadesDe(escrito === de.titulo ? de.trechos : [{ texto: escrito }]);
+  const novo = unidadesDe(para.trechos);
+  const menor = Math.min(antigo.length, novo.length);
+  let antes = 0;
+  while (antes < menor && antigo[antes].chave === novo[antes].chave) antes++;
+  let depois = 0;
+  while (depois < menor - antes && antigo[antigo.length - 1 - depois].chave === novo[novo.length - 1 - depois].chave) depois++;
+  const comeco = quantasLetras(antigo.slice(0, antes));
+  const fim = escrito.length - quantasLetras(antigo.slice(antigo.length - depois));
+  let lidas = 0;
+  let onde: number | undefined;
+  const apagar: Array<{ de: number; ate: number }> = [];
+  no.forEach((filho, desloc) => {
+    if (!filho.isText && !ehNoDeFormula(filho)) return;
+    const inicio = pos + 1 + desloc;
+    const letras = filho.isText ? filho.text!.length : formulaEmTexto(formulaDoNo(filho)).length;
+    if (filho.isText) {
+      if (onde === undefined && comeco <= lidas + letras) onde = inicio + comeco - lidas;
+      const [a, b] = [Math.max(comeco, lidas), Math.min(fim, lidas + letras)];
+      if (a < b) apagar.push({ de: inicio + a - lidas, ate: inicio + b - lidas });
+    } else {
+      if (onde === undefined && comeco < lidas + letras) onde = inicio;
+      if (lidas < fim && lidas + letras > comeco) apagar.push({ de: inicio, ate: inicio + 1 });
+    }
+    lidas += letras;
+  });
+  const lugar = onde ?? pos + 1 + no.content.size;
+  // O que entra leva o negrito e o sublinhado de onde está; o itálico e os índices são os dos Dados.
+  const { schema } = tr.doc.type;
+  const dosDados = new Set(MARCAS_DO_TITULO.map((m) => MARCA_DO_EDITOR[m]));
+  const daqui = tr.doc.resolve(lugar).marks().filter((m) => !dosDados.has(m.type.name));
+  const entram = trechosNoEditor(comoNoTexto(juntos(novo.slice(antes, novo.length - depois).map((u) => u.trecho)))).map((j) => {
+    const n = schema.nodeFromJSON(j);
+    return n.isText ? n.mark(daqui.reduce((ms, m) => m.addToSet(ms), n.marks)) : n;
+  });
+  for (const p of apagar.reverse()) tr.delete(p.de, p.ate);
+  if (entram.length) tr.insert(lugar, entram);
 }
 
 type NoModelo = { modelo: ModeloResolvido; tipo: TipoDeTrabalho };
@@ -121,9 +194,11 @@ export function osTitulosJunto(titulos: TitulosDoTrabalho, junto?: (tr: Transact
 }
 
 /** Tira o título do começo, se ele continua igual ao do trabalho. Com uma nota ou uma citação da pessoa, ele fica. */
-export function tirarOTituloDoComeco(tr: Transaction, titulo: string): void {
-  const achado = tituloDoComecoNoEditor(tr.doc, titulo);
-  if (!achado || achado.no.content.content.some((f) => !f.isText)) return;
+export function tirarOTituloDoComeco(tr: Transaction, dados: DadosDoTrabalho): void {
+  const achado = tituloDoComecoNoEditor(tr.doc, tituloPorExtenso(dados));
+  if (!achado) return;
+  const deLa = new Set(tituloPorExtensoEmTrechos(dados).flatMap((t) => (ehFormula(t) ? [t.formula] : [])));
+  if (achado.no.content.content.some((f) => !f.isText && !(ehNoDeFormula(f) && deLa.has(formulaDoNo(f).formula)))) return;
   const { pos, no } = achado;
   if (tr.doc.childCount === 1) tr.replaceWith(pos, pos + no.nodeSize, tr.doc.type.schema.nodes.paragraph.create());
   else tr.delete(pos, pos + no.nodeSize);
@@ -133,19 +208,17 @@ export function tirarOTituloDoComeco(tr: Transaction, titulo: string): void {
 export function porOTituloNoComeco(tr: Transaction, dados: DadosDoTrabalho, modelo: ModeloResolvido): void {
   const { schema } = tr.doc.type;
   const excecoes = excecoesDoComeco(modelo, dados.tipo) ?? null;
-  tr.insert(0, schema.nodes.heading.create({ level: 1, doTrabalho: true, excecoes }, schema.text(tituloPorExtenso(dados))));
+  tr.insert(0, schema.nodes.heading.create({ level: 1, doTrabalho: true, excecoes }, trechosNoEditor(comoNoTexto(tituloPorExtensoEmTrechos(dados))).map((j) => schema.nodeFromJSON(j))));
 }
 
-interface Estado {
-  /** O título do trabalho de agora. */
-  titulo: string;
+interface Estado extends Escrito {
   /** O bloco segue os Dados. Conta-se quando o texto muda, e não a cada letra dos Dados: um título que a pessoa editou não volta a segui-los porque os Dados ficaram iguais a ele por acaso. */
   acompanha: boolean;
   /** Os títulos que o trabalho já teve desde que abriu, para o Ctrl+Z que traz um deles de volta. */
-  anteriores: string[];
+  anteriores: Escrito[];
 }
 
-type Aviso = { titulo: string } | { acertou: true };
+type Aviso = Escrito | { acertou: true };
 
 const CHAVE = new PluginKey<Estado>("tituloDoComeco");
 
@@ -157,31 +230,35 @@ export const tituloDoComecoNoTexto = (titulos: TitulosDoTrabalho) =>
         new Plugin<Estado>({
           key: CHAVE,
           state: {
-            init: (_, { doc }) => ({ titulo: titulos.titulo, acompanha: !!tituloDoComecoNoEditor(doc, titulos.titulo), anteriores: [] }),
+            init: (_, { doc }) => ({ titulo: titulos.titulo, trechos: titulos.trechos, acompanha: !!tituloDoComecoNoEditor(doc, titulos.titulo), anteriores: [] }),
             apply(tr, valor) {
               const aviso = tr.getMeta(CHAVE) as Aviso | undefined;
-              if (aviso && "titulo" in aviso) return { ...valor, titulo: aviso.titulo, anteriores: valor.titulo && !valor.anteriores.includes(valor.titulo) ? [...valor.anteriores, valor.titulo] : valor.anteriores };
+              if (aviso && "titulo" in aviso) return { ...valor, titulo: aviso.titulo, trechos: aviso.trechos, anteriores: valor.titulo && !valor.anteriores.some((a) => mesmoEscrito(a, valor)) ? [...valor.anteriores, { titulo: valor.titulo, trechos: valor.trechos }] : valor.anteriores };
               if (aviso) return { ...valor, acompanha: true };
               return tr.docChanged ? { ...valor, acompanha: !!tituloDoComecoNoEditor(tr.doc, valor.titulo) } : valor;
             },
           },
           appendTransaction(trs, _antes, estado) {
-            const { titulo, acompanha, anteriores } = CHAVE.getState(estado)!;
+            const { acompanha, anteriores, ...agora } = CHAVE.getState(estado)!;
             if (acompanha || !trs.some((t) => t.docChanged && andouNoHistorico(t))) return null;
-            const achado = primeiroComAMarca(estado.doc, (texto) => anteriores.some((a) => igualAoTitulo(texto, a)));
+            const achado = primeiroComAMarca(estado.doc, (texto) => anteriores.some((a) => igualAoTitulo(texto, a.titulo)));
             if (!achado) return null;
+            const formulas = formulasDo(achado.no).join("\n");
+            const como = anteriores.filter((a) => igualAoTitulo(soOTexto(achado.no), a.titulo));
+            const de = como.find((a) => a.trechos.flatMap((t) => (ehFormula(t) ? [t.formula] : [])).join("\n") === formulas) ?? como[0];
             const tr = estado.tr.setMeta(CHAVE, { acertou: true } satisfies Aviso).setMeta("addToHistory", false);
-            trocarOTexto(tr, achado, titulo);
+            trocarOTitulo(tr, achado, de, agora);
             return tr;
           },
           view(v) {
             let noModelo: NoModelo | null = titulos.modelo && { modelo: titulos.modelo, tipo: titulos.tipo };
             const pararDeOuvirOTitulo = titulos.ouvirOTitulo(() => {
-              const { titulo, acompanha } = CHAVE.getState(v.state)!;
-              if (titulo === titulos.titulo) return;
-              const tr = v.state.tr.setMeta(CHAVE, { titulo: titulos.titulo } satisfies Aviso).setMeta("addToHistory", false);
-              const achado = acompanha ? tituloDoComecoNoEditor(tr.doc, titulo) : null;
-              if (achado) trocarOTexto(tr, achado, titulos.titulo);
+              const { acompanha, ...antes } = CHAVE.getState(v.state)!;
+              const agora: Escrito = { titulo: titulos.titulo, trechos: titulos.trechos };
+              if (mesmoEscrito(antes, agora)) return;
+              const tr = v.state.tr.setMeta(CHAVE, agora satisfies Aviso).setMeta("addToHistory", false);
+              const achado = acompanha ? tituloDoComecoNoEditor(tr.doc, antes.titulo) : null;
+              if (achado) trocarOTitulo(tr, achado, antes, agora);
               v.dispatch(tr);
             });
             const pararDeOuvirOModelo = titulos.ouvir(() => {

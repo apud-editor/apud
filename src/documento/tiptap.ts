@@ -155,7 +155,7 @@ export function termoDosAtributos(attrs: Record<string, unknown> | undefined): T
 const atributosDoTermo = (t: TermoDoIndice) => ({ forma: t.forma ?? null, sub: t.sub ?? null, tipo: t.tipo ?? null });
 const mesmoTermo = (a: TermoDoIndice | undefined, b: TermoDoIndice | undefined) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
 
-const MARCA_DO_EDITOR: Record<Marca, string> = {
+export const MARCA_DO_EDITOR: Record<Marca, string> = {
   negrito: "bold",
   italico: "italic",
   sublinhado: "underline",
@@ -802,6 +802,12 @@ function noDaLista(itens: ItemDeLista[], sequencia: boolean): JSONContent {
 }
 
 function comTexto(no: JSONContent, trechos: Trecho[]): JSONContent {
+  const content = trechosNoEditor(trechos);
+  return content.length ? { ...no, content } : no;
+}
+
+/** Os trechos como o editor os guarda dentro de um parágrafo. */
+export function trechosNoEditor(trechos: readonly Trecho[]): JSONContent[] {
   const content: JSONContent[] = [];
   for (const t of trechos) {
     if (ehCitacao(t)) {
@@ -821,5 +827,5 @@ function comTexto(no: JSONContent, trechos: Trecho[]): JSONContent {
       content.push({ type: "text", text: t.texto, ...(marks.length ? { marks } : {}) });
     }
   }
-  return content.length ? { ...no, content } : no;
+  return content;
 }
