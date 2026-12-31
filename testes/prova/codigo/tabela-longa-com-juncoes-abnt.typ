@@ -148,10 +148,16 @@ As tabelas abaixo juntam células\, alinham algumas células à direita e têm u
 #[
 #set text(hyphenate: false)
 #block(above: 0.575em + 1 * 1.725em, below: 0.575em + 1 * 1.725em, width: 100%)[#layout(espaco => {
-let grade(colunas, topo: true) = {
+let grade(colunas, topo: true) = layout(lugar => {
+  let fora = (text.size, par.leading, par.spacing)
   set par(leading: 0em, spacing: 0em)
+  let largo = lugar.width
+  let embaixo = block(width: largo, above: 0pt, below: 0pt, { set text(size: fora.at(0)); set par(leading: fora.at(1), spacing: fora.at(2)); block(height: 0pt, above: 0pt, below: 0pt); [
+#block(above: 0em + 0.3em, below: 0pt)[#set text(size: 10pt); #set par(leading: 0em, spacing: 0em); Fonte\: Registro do serviço \(2026\)]
+  ] })
+  let junta = measure(embaixo).height + measure(table(columns: colunas, stroke: none, inset: (x: 0.4em, y: 0.15em), [], table.cell(colspan: 1)[42], table.cell(colspan: 1)[16], table.cell(colspan: 1)[3],), width: lugar.width).height <= 0.45 * calc.min(page.width, page.height)
 
-  table(columns: colunas, stroke: none, inset: (x: 0.4em, y: 0.15em), align: (x, y) => if y < 3 { center } else if x == 0 { left } else { center },
+  table(columns: (..colunas, 0pt), stroke: none, inset: (x: 0.4em, y: 0.15em), align: (x, y) => if y < 3 { center } else if x == 0 { left } else { center },
     table.header(repeat: true, ..if topo { (table.cell(colspan: 4, align: left, inset: (x: 0pt, top: 0pt, bottom: 0.575em))[#set par(leading: 0.575em, spacing: 0.575em); Tabela 1 – Acolhimentos e encaminhamentos por mês e semana #context {
   let ini = locate(<apud-tabela-1-inicio>).page()
   let fim = locate(<apud-tabela-1-fim>).page()
@@ -159,13 +165,13 @@ let grade(colunas, topo: true) = {
   if ini != fim {
     block(above: 0.575em, below: 0pt, width: 100%, align(right, if aqui == ini [\(continua\)] else if aqui == fim [\(conclusão\)] else [\(continuação\)]))
   }
-}],) } else { () }, table.hline(stroke: 0.5pt), table.cell(rowspan: 2)[Mês], table.cell(rowspan: 2)[Semana], table.cell(colspan: 2, align: center)[Atendimentos], [Acolhimentos], [Encaminhamentos],  table.hline(stroke: 0.5pt),),
-    table.cell(rowspan: 6)[#metadata(none)<apud-tabela-1-inicio>Mês 1], [1], [17], [2], [2], [15], [3], [3], [13], [4], [4], [11], [1], [5], [18], [2], [6], [16], [3], table.cell(rowspan: 6)[Mês 2], [7], [14], [4], [8], [12], [1], [9], [10], [2], [10], [17], [3], [11], [15], [4], [12], [13], [1], table.cell(rowspan: 6)[Mês 3], [13], [11], [2], [14], [18], [3], [15], [16], [4], [16], [14], [1], [17], [12], [2], [18], [10], [3], table.cell(rowspan: 6)[Mês 4], [19], [17], [4], [20], [15], [1], [21], [13], [2], [22], [11], [3], [23], [18], [4], [24], [16], [1], table.cell(rowspan: 6)[Mês 5], [25], [14], [2], [26], [12], [3], [27], [10], [4], [28], [17], [1], [29], [15], [2], [30], [13], [3], table.cell(rowspan: 6)[Mês 6], [31], [11], [4], [32], [18], [1], [33], [16], [2], [34], [14], [3], [35], [12], [4], [36], [10], [1], table.cell(rowspan: 6)[Mês 7], [37], [17], [2], [38], [15], [3], [39], [13], [4], [40], [11], [1], [41], [18], [2], [#metadata(none)<apud-tabela-1-fim>42], [16], [3],
-    table.hline(y: 8 + if topo { 1 } else { 0 }, stroke: 0.5pt), table.hline(y: 14 + if topo { 1 } else { 0 }, stroke: 0.5pt), table.hline(y: 20 + if topo { 1 } else { 0 }, stroke: 0.5pt), table.hline(y: 26 + if topo { 1 } else { 0 }, stroke: 0.5pt), table.hline(y: 32 + if topo { 1 } else { 0 }, stroke: 0.5pt), table.hline(y: 38 + if topo { 1 } else { 0 }, stroke: 0.5pt),
-    table.hline(y: 44 + if topo { 1 } else { 0 }, stroke: 0.5pt),
-    table.cell(colspan: 4, inset: 0pt, breakable: false)[],
+}], table.cell(inset: 0pt, stroke: none)[]) } else { () }, table.hline(end: 4, stroke: 0.5pt), table.cell(rowspan: 2)[Mês], table.cell(rowspan: 2)[Semana], table.cell(colspan: 2, align: center)[Atendimentos], table.cell(inset: 0pt)[], [Acolhimentos], [Encaminhamentos], table.cell(inset: 0pt)[],  table.hline(end: 4, stroke: 0.5pt),),
+    table.cell(rowspan: 6)[#metadata(none)<apud-tabela-1-inicio>Mês 1], [1], [17], [2], table.cell(inset: 0pt)[], [2], [15], [3], table.cell(inset: 0pt)[], [3], [13], [4], table.cell(inset: 0pt)[], [4], [11], [1], table.cell(inset: 0pt)[], [5], [18], [2], table.cell(inset: 0pt)[], [6], [16], [3], table.cell(inset: 0pt)[], table.cell(rowspan: 6)[Mês 2], [7], [14], [4], table.cell(inset: 0pt)[], [8], [12], [1], table.cell(inset: 0pt)[], [9], [10], [2], table.cell(inset: 0pt)[], [10], [17], [3], table.cell(inset: 0pt)[], [11], [15], [4], table.cell(inset: 0pt)[], [12], [13], [1], table.cell(inset: 0pt)[], table.cell(rowspan: 6)[Mês 3], [13], [11], [2], table.cell(inset: 0pt)[], [14], [18], [3], table.cell(inset: 0pt)[], [15], [16], [4], table.cell(inset: 0pt)[], [16], [14], [1], table.cell(inset: 0pt)[], [17], [12], [2], table.cell(inset: 0pt)[], [18], [10], [3], table.cell(inset: 0pt)[], table.cell(rowspan: 6)[Mês 4], [19], [17], [4], table.cell(inset: 0pt)[], [20], [15], [1], table.cell(inset: 0pt)[], [21], [13], [2], table.cell(inset: 0pt)[], [22], [11], [3], table.cell(inset: 0pt)[], [23], [18], [4], table.cell(inset: 0pt)[], [24], [16], [1], table.cell(inset: 0pt)[], table.cell(rowspan: 6)[Mês 5], [25], [14], [2], table.cell(inset: 0pt)[], [26], [12], [3], table.cell(inset: 0pt)[], [27], [10], [4], table.cell(inset: 0pt)[], [28], [17], [1], table.cell(inset: 0pt)[], [29], [15], [2], table.cell(inset: 0pt)[], [30], [13], [3], table.cell(inset: 0pt)[], table.cell(rowspan: 6)[Mês 6], [31], [11], [4], table.cell(inset: 0pt)[], [32], [18], [1], table.cell(inset: 0pt)[], [33], [16], [2], table.cell(inset: 0pt)[], [34], [14], [3], table.cell(inset: 0pt)[], [35], [12], [4], table.cell(inset: 0pt)[], [36], [10], [1], table.cell(inset: 0pt)[], table.cell(rowspan: 6)[Mês 7], [37], [17], [2], table.cell(inset: 0pt)[], [38], [15], [3], table.cell(inset: 0pt)[], [39], [13], [4], table.cell(inset: 0pt)[], [40], [11], [1], table.cell(inset: 0pt)[], [41], [18], [2], table.cell(inset: 0pt)[], [#metadata(none)<apud-tabela-1-fim>42], [16], [3], table.cell(inset: 0pt, rowspan: if junta { 2 } else { 1 }, breakable: not junta)[],
+    table.hline(y: 8 + if topo { 1 } else { 0 }, end: 4, stroke: 0.5pt), table.hline(y: 14 + if topo { 1 } else { 0 }, end: 4, stroke: 0.5pt), table.hline(y: 20 + if topo { 1 } else { 0 }, end: 4, stroke: 0.5pt), table.hline(y: 26 + if topo { 1 } else { 0 }, end: 4, stroke: 0.5pt), table.hline(y: 32 + if topo { 1 } else { 0 }, end: 4, stroke: 0.5pt), table.hline(y: 38 + if topo { 1 } else { 0 }, end: 4, stroke: 0.5pt),
+    table.hline(y: 44 + if topo { 1 } else { 0 }, end: 4, stroke: 0.5pt),
+    table.cell(colspan: 4, inset: 0pt, align: left)[#block(width: 0pt, above: 0pt, below: 0pt, embaixo)], ..if junta { () } else { (table.cell(inset: 0pt, stroke: none)[],) },
   )
-}
+})
   let natural = measure(grade((auto,) * 4, topo: false), width: espaco.width).width
   let doTitulo = measure([Tabela 1 – Acolhimentos e encaminhamentos por mês e semana], width: espaco.width).width
   let largura = calc.min(calc.max(natural, doTitulo), espaco.width)
@@ -174,7 +180,6 @@ let grade(colunas, topo: true) = {
 #set align(left)
 #set par(first-line-indent: 0pt, justify: false)
 #block(above: 0pt, below: 0pt, final)
-#block(above: 0em + 0.3em, below: 0pt)[#set text(size: 10pt); #set par(leading: 0em, spacing: 0em); Fonte\: Registro do serviço \(2026\)]
 ])
 })]
 

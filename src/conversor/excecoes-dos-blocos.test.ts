@@ -107,7 +107,7 @@ describe("“só esta figura” e “só esta tabela”", () => {
     const typst = codigo(doc);
     const tabela = trecho(typst, "let grade(colunas, topo: true)", "})]");
     expect(tabela).toContain("  set text(size: 10pt)\n  set par(leading: 0.575em, spacing: 0.575em)");
-    expect(tabela).toContain("table(columns: colunas, stroke: 0.5pt, inset:");
+    expect(tabela).toContain("table(columns: (..colunas, 0pt), stroke: 0.5pt, inset:");
     expect(tabela).not.toContain("align: (x, y) =>");
     // O título que se repete em cada página fica com a letra do texto e sem moldura.
     expect(tabela).toContain("stroke: none)[#set text(size: 12pt); ");

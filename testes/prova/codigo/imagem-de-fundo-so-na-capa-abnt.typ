@@ -189,10 +189,16 @@ A rede de atenção psicossocial depende da articulação entre serviços #metad
 #[
 #set text(hyphenate: false)
 #block(above: 0.575em + 1 * 1.725em, below: 0.575em + 1 * 1.725em, width: 100%)[#layout(espaco => {
-let grade(colunas, topo: true) = {
+let grade(colunas, topo: true) = layout(lugar => {
+  let fora = (text.size, par.leading, par.spacing)
   set par(leading: 0em, spacing: 0em)
+  let largo = lugar.width
+  let embaixo = block(width: largo, above: 0pt, below: 0pt, { set text(size: fora.at(0)); set par(leading: fora.at(1), spacing: fora.at(2)); block(height: 0pt, above: 0pt, below: 0pt); [
+#block(above: 0em + 0.3em, below: 0pt)[#set text(size: 10pt); #set par(leading: 0em, spacing: 0em); Fonte\: Registro do serviço \(2026\)]
+  ] })
+  let junta = measure(embaixo).height + measure(table(columns: colunas, stroke: none, inset: (x: 0.4em, y: 0.15em), table.cell(colspan: 1)[Abril], table.cell(colspan: 1)[41],), width: lugar.width).height <= 0.45 * calc.min(page.width, page.height)
   let ultima = 2 + if topo { 1 } else { 0 }
-  table(columns: colunas, stroke: (x, y) => if y == ultima { (bottom: 0.5pt) } else { none }, inset: (x: 0.4em, y: 0.15em), align: (x, y) => if y < 2 { center } else if x == 0 { left } else { center },
+  table(columns: (..colunas, 0pt), stroke: (x, y) => if y == ultima and x < 2 { (bottom: 0.5pt) } else { none }, inset: (x: 0.4em, y: 0.15em), align: (x, y) => if y < 2 { center } else if x == 0 { left } else { center },
     table.header(repeat: true, ..if topo { (table.cell(colspan: 2, align: left, inset: (x: 0pt, top: 0pt, bottom: 0.575em))[#set par(leading: 0.575em, spacing: 0.575em); Tabela 1 – Atendimentos de acolhimento por mês #context {
   let ini = locate(<apud-tabela-1-inicio>).page()
   let fim = locate(<apud-tabela-1-fim>).page()
@@ -200,11 +206,11 @@ let grade(colunas, topo: true) = {
   if ini != fim {
     block(above: 0.575em, below: 0pt, width: 100%, align(right, if aqui == ini [\(continua\)] else if aqui == fim [\(conclusão\)] else [\(continuação\)]))
   }
-}],) } else { () }, table.hline(stroke: 0.5pt), [Mês], [Atendimentos], table.hline(stroke: 0.5pt),),
-    [#metadata(none)<apud-tabela-1-inicio>Março], [32], [#metadata(none)<apud-tabela-1-fim>Abril], [41],
-    table.cell(colspan: 2, inset: 0pt, breakable: false)[],
+}], table.cell(inset: 0pt, stroke: none)[]) } else { () }, table.hline(end: 2, stroke: 0.5pt), [Mês], [Atendimentos], table.cell(inset: 0pt)[], table.hline(end: 2, stroke: 0.5pt),),
+    [#metadata(none)<apud-tabela-1-inicio>Março], [32], table.cell(inset: 0pt)[], [#metadata(none)<apud-tabela-1-fim>Abril], [41], table.cell(inset: 0pt, rowspan: if junta { 2 } else { 1 }, breakable: not junta)[],
+    table.cell(colspan: 2, inset: 0pt, align: left)[#block(width: 0pt, above: 0pt, below: 0pt, embaixo)], ..if junta { () } else { (table.cell(inset: 0pt, stroke: none)[],) },
   )
-}
+})
   let natural = measure(grade((auto,) * 2, topo: false), width: espaco.width).width
   let doTitulo = measure([Tabela 1 – Atendimentos de acolhimento por mês], width: espaco.width).width
   let largura = calc.min(calc.max(natural, doTitulo), espaco.width)
@@ -213,7 +219,6 @@ let grade(colunas, topo: true) = {
 #set align(left)
 #set par(first-line-indent: 0pt, justify: false)
 #block(above: 0pt, below: 0pt, final)
-#block(above: 0em + 0.3em, below: 0pt)[#set text(size: 10pt); #set par(leading: 0em, spacing: 0em); Fonte\: Registro do serviço \(2026\)]
 ])
 })]
 

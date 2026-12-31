@@ -259,22 +259,27 @@ Aqui\, #apud-sublinhado[citação liso]\, #apud-sublinhado[#strong[citação for
 ])
 
 #block(above: 1.15em + 1 * 2.3em, below: 1.15em + 1 * 2.3em, width: 100%, {
-let grade(colunas, topo: true) = {
+let grade(colunas, topo: true) = layout(lugar => {
+  let fora = (text.size, par.leading, par.spacing)
   set par(leading: 1.15em, spacing: 1.15em)
+  let largo = lugar.width
+  let embaixo = block(width: largo, above: 0pt, below: 0pt, { set text(size: fora.at(0)); set par(leading: fora.at(1), spacing: fora.at(2)); block(height: 0pt, above: 0pt, below: 0pt); [
+#block(above: 1.15em + 0.3em, below: 0pt)[#set text(size: 12pt); #set par(leading: 1.15em, spacing: 1.15em); #emph[Nota\.] Dados da #apud-sublinhado[pesquisa]\.]
+  ] })
+  let junta = measure(embaixo).height + measure(table(columns: colunas, stroke: none, inset: (x: 0.4em, y: 0.725em), table.cell(colspan: 1)[#apud-sublinhado[Célula]], table.cell(colspan: 1)[12],), width: lugar.width).height <= 0.45 * calc.min(page.width, page.height)
   let ultima = 1
-  table(columns: colunas, stroke: (x, y) => if y == ultima { (bottom: 0.5pt) } else { none }, inset: (x: 0.4em, y: 0.725em), align: (x, y) => if y < 1 { center } else if x == 0 { left } else { center },
-    table.header(repeat: true, table.hline(stroke: 0.5pt), [Grupo], [Valor #apud-sublinhado[#strong[médio]]], table.hline(stroke: 0.5pt),),
-    [#apud-sublinhado[Célula]], [12],
-    table.cell(colspan: 2, inset: 0pt, breakable: false)[],
+  table(columns: (..colunas, 0pt), stroke: (x, y) => if y == ultima and x < 2 { (bottom: 0.5pt) } else { none }, inset: (x: 0.4em, y: 0.725em), align: (x, y) => if y < 1 { center } else if x == 0 { left } else { center },
+    table.header(repeat: true, table.hline(end: 2, stroke: 0.5pt), [Grupo], [Valor #apud-sublinhado[#strong[médio]]], table.cell(inset: 0pt)[], table.hline(end: 2, stroke: 0.5pt),),
+    [#apud-sublinhado[Célula]], [12], table.cell(inset: 0pt, rowspan: if junta { 2 } else { 1 }, breakable: not junta)[],
+    table.cell(colspan: 2, inset: 0pt, align: left)[#block(width: 0pt, above: 0pt, below: 0pt, embaixo)], ..if junta { () } else { (table.cell(inset: 0pt, stroke: none)[],) },
   )
-}
+})
 [
 #set align(left)
 #set par(first-line-indent: 0pt, justify: false)
 #block(above: 0pt, below: 1.15em, sticky: true)[#metadata(none) <apud-ilustracao-4>#strong[Tabela 2\.1]]
 #block(above: 0pt, below: 1.15em, sticky: true)[#emph[Tabela com #apud-sublinhado[legenda]]]
 #block(above: 0pt, below: 0pt, grade((auto, ..((1fr,) * 1))))
-#block(above: 1.15em + 0.3em, below: 0pt)[#set text(size: 12pt); #set par(leading: 1.15em, spacing: 1.15em); #emph[Nota\.] Dados da #apud-sublinhado[pesquisa]\.]
 ]
 })
 

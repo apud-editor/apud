@@ -41,10 +41,10 @@ describe("tabela com células juntadas (3f)", () => {
     expect(t).toContain("table.cell(rowspan: 2)[Norte]");
     expect(t).toContain("table.cell(align: right)[32]");
     // As células cobertas não aparecem: depois de "Norte", vêm só os números da linha dela e da de baixo.
-    expect(t).toMatch(/\[Norte\], table\.cell\(align: right\)\[32\], \[41\], table\.cell\(align: right\)\[18\], \[22\],/);
+    expect(t).toMatch(/\[Norte\], table\.cell\(align: right\)\[32\], \[41\], table\.cell\(inset: 0pt\)\[\], table\.cell\(align: right\)\[18\], \[22\],/);
     // O fio embaixo da linha "Sul" (linha 4 da grade) e o fio do fim, entre a última linha e a linha vazia que fecha.
-    expect(t).toContain("table.hline(y: 5, stroke: 0.5pt),");
-    expect(t).toContain("table.hline(y: 6, stroke: 0.5pt),");
+    expect(t).toContain("table.hline(y: 5, end: 3, stroke: 0.5pt),");
+    expect(t).toContain("table.hline(y: 6, end: 3, stroke: 0.5pt),");
     expect(t).toContain("stroke: none,");
     expect(t).not.toContain("let ultima");
   });
@@ -70,8 +70,8 @@ describe("tabela com células juntadas (3f)", () => {
     // A última linha (semana 42) tem a primeira coluna coberta pelo "Mês 7": a marca do fim vai na semana.
     expect(t).toContain("[#metadata(none)<apud-tabela-1-fim>42]");
     // Com o título dentro da tabela, o fio embaixo da semana 6 (linha 7 da grade) fica na linha 8 + 1.
-    expect(t).toContain("table.hline(y: 8 + if topo { 1 } else { 0 }, stroke: 0.5pt),");
-    expect(t).toContain("table.hline(y: 44 + if topo { 1 } else { 0 }, stroke: 0.5pt),");
+    expect(t).toContain("table.hline(y: 8 + if topo { 1 } else { 0 }, end: 4, stroke: 0.5pt),");
+    expect(t).toContain("table.hline(y: 44 + if topo { 1 } else { 0 }, end: 4, stroke: 0.5pt),");
   });
 
   it("monta o PDF em ABNT e APA, e a tabela longa passa de página", () => {

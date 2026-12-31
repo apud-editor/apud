@@ -528,10 +528,10 @@ describe("fase 3: citação longa, notas, figuras e tabelas no PDF", () => {
     // A linha 0 é a do número e título; o cabeçalho da pessoa vem depois.
     expect(typst).toContain("align: (x, y) => if y < 2 { center } else if x == 0 { left } else { center },");
     expect(typst).toMatch(/table\.header\(repeat: true, \.\.if topo \{ \(table\.cell\(colspan: 2,[^\n]*Tabela 1 – Usuários/);
-    expect(typst).toContain("table.hline(stroke: 0.5pt), [Grupo], [Total], table.hline(stroke: 0.5pt),),");
+    expect(typst).toContain("table.hline(end: 2, stroke: 0.5pt), [Grupo], [Total], table.cell(inset: 0pt)[], table.hline(end: 2, stroke: 0.5pt),),");
     // O fio do fim é a borda de baixo da última linha (um fio na borda da tabela se repetiria no pé de cada página).
     expect(typst.match(/table\.hline/g)).toHaveLength(2);
-    expect(typst).toContain("stroke: (x, y) => if y == ultima { (bottom: 0.5pt) } else { none }");
+    expect(typst).toContain("stroke: (x, y) => if y == ultima and x < 2 { (bottom: 0.5pt) } else { none }");
     expect(typst).toContain("let ultima = 1 + if topo { 1 } else { 0 }");
     expect(typst).toContain("[Tabela 1 – Usuários]");
     expect(typst).toContain(String.raw`Fonte\: Registro \(2026\)`);
@@ -582,7 +582,7 @@ describe("fase 3: citação longa, notas, figuras e tabelas no PDF", () => {
     });
     const t = documentoParaTypst(doc([tabela()]), sem);
     expect(t).not.toContain("aqui == ini");
-    expect(t).toContain("table.header(repeat: true, table.hline(stroke: 0.5pt), [Grupo], [Total], table.hline(stroke: 0.5pt),),");
+    expect(t).toContain("table.header(repeat: true, table.hline(end: 2, stroke: 0.5pt), [Grupo], [Total], table.cell(inset: 0pt)[], table.hline(end: 2, stroke: 0.5pt),),");
     expect(() => compilar(t)).not.toThrow();
   });
 

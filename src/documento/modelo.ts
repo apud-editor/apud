@@ -709,8 +709,8 @@ export type Figura = FiguraComum | FiguraComPartes;
 /** Os códigos das imagens de uma figura, na ordem (a mesma imagem em duas partes aparece duas vezes). */
 export const imagensDaFigura = (b: Figura): string[] => (b.partes ? b.partes.map((p) => p.imagem) : [b.imagem]);
 
-/** Alinhamento de uma célula escolhido na própria tabela (3f), com os nomes do modelo. */
-export const ALINHAMENTOS_DA_CELULA = ["à esquerda", "centralizado", "à direita"] as const;
+/** Alinhamento de uma célula escolhido na própria tabela (3f), com os nomes do modelo. "Pela vírgula" (R27e-2, versão 66): numero-na-celula.ts. */
+export const ALINHAMENTOS_DA_CELULA = ["à esquerda", "centralizado", "à direita", "pela vírgula"] as const;
 export type AlinhamentoDaCelula = (typeof ALINHAMENTOS_DA_CELULA)[number];
 
 /**

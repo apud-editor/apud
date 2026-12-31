@@ -181,7 +181,7 @@ export function conferirGrade(t: Pick<Tabela, "linhas" | "cabecalho" | "juncoes"
   anterior = -1;
   for (const a of t.alinhamentos ?? []) {
     if (!inteiro(a.linha, 0) || !inteiro(a.coluna, 0) || a.linha >= nl || a.coluna >= nc) return "o alinhamento de uma célula está fora da tabela";
-    if (!(ALINHAMENTOS_DA_CELULA as readonly string[]).includes(a.alinhamento)) return `“${String(a.alinhamento)}” não é um alinhamento de célula (à esquerda, centralizado ou à direita)`;
+    if (!(ALINHAMENTOS_DA_CELULA as readonly string[]).includes(a.alinhamento)) return `“${String(a.alinhamento)}” não é um alinhamento de célula (à esquerda, centralizado, à direita ou pela vírgula)`;
     const ordem = a.linha * nc + a.coluna;
     if (ordem <= anterior) return "os alinhamentos das células estão fora de ordem ou repetidos";
     anterior = ordem;

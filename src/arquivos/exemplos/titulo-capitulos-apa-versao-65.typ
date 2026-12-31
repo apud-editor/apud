@@ -368,22 +368,27 @@ Aqui\, #apud-sublinhado[citação liso]\, #apud-sublinhado[#strong[citação for
 ])
 
 #block(above: 1.15em + 1 * 2.3em, below: 1.15em + 1 * 2.3em, width: 100%, {
-let grade(colunas, topo: true) = {
+let grade(colunas, topo: true) = layout(lugar => {
+  let fora = (text.size, par.leading, par.spacing)
   set par(leading: 1.15em, spacing: 1.15em)
+  let largo = lugar.width
+  let embaixo = block(width: largo, above: 0pt, below: 0pt, { set text(size: fora.at(0)); set par(leading: fora.at(1), spacing: fora.at(2)); block(height: 0pt, above: 0pt, below: 0pt); [
+#block(above: 1.15em + 0.3em, below: 0pt)[#set text(size: 12pt); #set par(leading: 1.15em, spacing: 1.15em); #emph[Nota\.] Dados da #apud-sublinhado[pesquisa]\.]
+  ] })
+  let junta = measure(embaixo).height + measure(table(columns: colunas, stroke: none, inset: (x: 0.4em, y: 0.725em), table.cell(colspan: 1)[#apud-sublinhado[Célula]], table.cell(colspan: 1)[12],), width: lugar.width).height <= 0.45 * calc.min(page.width, page.height)
   let ultima = 1
-  table(columns: colunas, stroke: (x, y) => if y == ultima { (bottom: 0.5pt) } else { none }, inset: (x: 0.4em, y: 0.725em), align: (x, y) => if y < 1 { center } else if x == 0 { left } else { center },
-    table.header(repeat: true, table.hline(stroke: 0.5pt), [Grupo], [Valor #apud-sublinhado[#strong[médio]]], table.hline(stroke: 0.5pt),),
-    [#apud-sublinhado[Célula]], [12],
-    table.cell(colspan: 2, inset: 0pt, breakable: false)[],
+  table(columns: (..colunas, 0pt), stroke: (x, y) => if y == ultima and x < 2 { (bottom: 0.5pt) } else { none }, inset: (x: 0.4em, y: 0.725em), align: (x, y) => if y < 1 { center } else if x == 0 { left } else { center },
+    table.header(repeat: true, table.hline(end: 2, stroke: 0.5pt), [Grupo], [Valor #apud-sublinhado[#strong[médio]]], table.cell(inset: 0pt)[], table.hline(end: 2, stroke: 0.5pt),),
+    [#apud-sublinhado[Célula]], [12], table.cell(inset: 0pt, rowspan: if junta { 2 } else { 1 }, breakable: not junta)[],
+    table.cell(colspan: 2, inset: 0pt, align: left)[#block(width: 0pt, above: 0pt, below: 0pt, embaixo)], ..if junta { () } else { (table.cell(inset: 0pt, stroke: none)[],) },
   )
-}
+})
 [
 #set align(left)
 #set par(first-line-indent: 0pt, justify: false)
 #block(above: 0pt, below: 1.15em, sticky: true)[#metadata(none) <apud-ilustracao-7>#strong[Tabela 2\.1]]
 #block(above: 0pt, below: 1.15em, sticky: true)[#emph[Tabela com #apud-sublinhado[legenda]]]
 #block(above: 0pt, below: 0pt, grade((auto, ..((1fr,) * 1))))
-#block(above: 1.15em + 0.3em, below: 0pt)[#set text(size: 12pt); #set par(leading: 1.15em, spacing: 1.15em); #emph[Nota\.] Dados da #apud-sublinhado[pesquisa]\.]
 ]
 })
 
@@ -394,24 +399,29 @@ Como mostra a #context link(query(<apud-ilustracao-7>).first().location())[Tabel
 Para todo #apud-formula("x \\in \\mathbb{R}", $\u{1d465}class("relation", \u{2208})\u{211d}$)\, com #apud-formula-alta("\\left\\lVert x\\right\\rVert < \\qty{9,81}{m/s^2}", $class("normal", lr(class("opening", \u{2016})\u{1d465}class("closing", \u{2016})))class("relation", \u{3c})class("normal", "9,81"#h(0.1667em)"m"class("normal", \u{2f})attach(upright(\u{73}), t: "2"))$)\, a reação é #apud-formula-alta("\\ce{2H2 + O2 -> 2H2O}", $"2"#h(0.1667em)attach(upright(\u{48}), b: "2")class("binary", \u{2b})attach(upright(\u{4f}), b: "2")class("relation", attach(limits(stretch(\u{2192}, size: #(100% + 1.2em)))))"2"#h(0.1667em)attach(upright(\u{48}), b: "2")"O"$)\.
 
 #block(above: 1.15em + 1 * 2.3em, below: 1.15em + 1 * 2.3em, width: 100%, {
-let grade(colunas, topo: true) = {
+let grade(colunas, topo: true) = layout(lugar => {
+  let fora = (text.size, par.leading, par.spacing)
   set par(leading: 1.15em, spacing: 1.15em)
+  let largo = lugar.width
+  let embaixo = block(width: largo, above: 0pt, below: 0pt, { set text(size: fora.at(0)); set par(leading: fora.at(1), spacing: fora.at(2)); block(height: 0pt, above: 0pt, below: 0pt); [
+#block(above: 1.15em + 0.3em, below: 0pt)[#set text(size: 12pt); #set par(leading: 1.15em, spacing: 1.15em); #emph[Nota\.] Valores fictícios\. Dados da pesquisa\.]
+  ] })
+  let junta = measure(embaixo).height + measure(table(columns: colunas, stroke: none, inset: (x: 0.4em, y: 0.725em), table.cell(colspan: 1)[10], table.cell(colspan: 1)[7\.253\,9], table.cell(colspan: 1)[–],), width: lugar.width).height <= 0.45 * calc.min(page.width, page.height)
 
-  table(columns: colunas, stroke: none, inset: (x: 0.4em, y: 0.725em), align: (x, y) => if y < 1 { center } else if x == 0 { left } else { center },
-    table.header(repeat: true, table.hline(stroke: 0.5pt), [Tempo \(min\)], [Volume], [Erro],  table.hline(stroke: 0.5pt),),
-    [0], table.cell(align: right)[#apud-formula("\\num{3.168,2}", $class("normal", "3.168,2")$)], [0\,05\*], [10], table.cell(align: right)[7\.253\,9], [–],
+  table(columns: (..colunas, 0pt), stroke: none, inset: (x: 0.4em, y: 0.725em), align: (x, y) => if y < 1 { center } else if x == 0 { left } else { center },
+    table.header(repeat: true, table.hline(end: 3, stroke: 0.5pt), [Tempo \(min\)], [Volume], [Erro], table.cell(inset: 0pt)[],  table.hline(end: 3, stroke: 0.5pt),),
+    [0], table.cell(align: right)[#apud-formula("\\num{3.168,2}", $class("normal", "3.168,2")$)], [0\,05\*], table.cell(inset: 0pt)[], [10], table.cell(align: right)[7\.253\,9], [–], table.cell(inset: 0pt, rowspan: if junta { 2 } else { 1 }, breakable: not junta)[],
     
-    table.hline(y: 3, stroke: 0.5pt),
-    table.cell(colspan: 3, inset: 0pt, breakable: false)[],
+    table.hline(y: 3, end: 3, stroke: 0.5pt),
+    table.cell(colspan: 3, inset: 0pt, align: left)[#block(width: 0pt, above: 0pt, below: 0pt, embaixo)], ..if junta { () } else { (table.cell(inset: 0pt, stroke: none)[],) },
   )
-}
+})
 [
 #set align(left)
 #set par(first-line-indent: 0pt, justify: false)
 #block(above: 0pt, below: 1.15em, sticky: true)[#metadata(none) <apud-ilustracao-8>#strong[Tabela 2\.2]]
 #block(above: 0pt, below: 1.15em, sticky: true)[#emph[Medidas de #apud-formula("\\ce{H2O2}", $attach(upright(\u{48}), b: "2")attach(upright(\u{4f}), b: "2")$)]]
 #block(above: 0pt, below: 0pt, grade((auto, ..((1fr,) * 2))))
-#block(above: 1.15em + 0.3em, below: 0pt)[#set text(size: 12pt); #set par(leading: 1.15em, spacing: 1.15em); #emph[Nota\.] Valores fictícios\. Dados da pesquisa\.]
 ]
 })
 
