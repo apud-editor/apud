@@ -9,6 +9,9 @@
 import { useEffect, useMemo, useState } from "react";
 import type { Bloco, Citacao } from "../documento/modelo";
 import type { CitacaoMontada, Pedaco } from "../citacoes/motor";
+import { carregarAPeca, desenhoDoCodigo, pecaPronta } from "../equacoes/peca";
+import { FormulaDesenhada } from "./DesenhoDaFormula";
+import { usePecaDasFormulas } from "./TituloDesenhado";
 
 /**
  * Como uma citação ficaria na norma: na hora, ou quando o worker responder.
@@ -47,7 +50,7 @@ export function usePrevia(calcular: () => CitacaoMontada | null | Promise<Citaca
 
 /** Um pedaço da citação com as marcas: o itálico (et al., apud) e, num estilo importado, o negrito, o sobrescrito e o versalete. */
 function PedacoNaTela({ p }: { p: Pedaco }) {
-  let e: React.ReactNode = p.texto;
+  let e: React.ReactNode = p.formula === undefined ? p.texto : <FormulaDesenhada codigo={p.formula} />;
   if (p.italico) e = <i>{e}</i>;
   if (p.versalete) e = <span style={{ fontVariant: "small-caps" }}>{e}</span>;
   if (p.negrito) e = <b>{e}</b>;
@@ -58,6 +61,7 @@ function PedacoNaTela({ p }: { p: Pedaco }) {
 
 /** Os pedaços de uma citação na tela. */
 export function PedacosDaCitacao({ pedacos }: { pedacos: Pedaco[] }) {
+  usePecaDasFormulas(pedacos.some((p) => p.formula !== undefined));
   return (
     <>
       {pedacos.map((p, i) => (
@@ -67,10 +71,25 @@ export function PedacosDaCitacao({ pedacos }: { pedacos: Pedaco[] }) {
   );
 }
 
+/** Uma fórmula no meio da citação: o desenho e, para o leitor de tela e enquanto a peça que desenha não chega, o texto dela. */
+function formulaNoDom(codigo: string, texto: string): HTMLElement {
+  const dom = document.createElement("span");
+  dom.className = "eq-amostra";
+  const desenhar = () => {
+    // O HTML vem da MathLive, e só do que o nosso leitor entende (peca.ts).
+    const html = desenhoDoCodigo(codigo, "amostra");
+    if (html) dom.innerHTML = html;
+    else dom.textContent = texto;
+  };
+  desenhar();
+  if (!pecaPronta()) void carregarAPeca().then((peca) => peca && desenhar());
+  return dom;
+}
+
 /** Os pedaços de uma citação como elementos do editor (fora do React). */
 export function pedacosNoDom(pedacos: Pedaco[]): (HTMLElement | Text)[] {
   return pedacos.map((p) => {
-    let no: HTMLElement | Text = document.createTextNode(p.texto);
+    let no: HTMLElement | Text = p.formula === undefined ? document.createTextNode(p.texto) : formulaNoDom(p.formula, p.texto);
     const envolver = (etiqueta: string, estilo?: string) => {
       const e = document.createElement(etiqueta);
       if (estilo) e.style.fontVariant = estilo;

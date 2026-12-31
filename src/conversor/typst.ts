@@ -2086,7 +2086,7 @@ function pedacosDaListaParaTypst(pedacos: PedacoDaLista[], escrito: (p: PedacoDa
     pedacos.map((p) => !!enderecoQueAbre(p.endereco)),
     comAspasDoTypst,
   );
-  return pedacos.map((p, k) => escrito(p) ?? `${feitos[k].antes}${pedacoDaListaParaTypst(p, feitos[k].conteudo)}`).join("");
+  return pedacos.map((p, k) => escrito(p) ?? (p.formula !== undefined ? pedacoDaListaParaTypst(p, formulaNaFraseParaTypst({ formula: p.formula })) : undefined) ?? `${feitos[k].antes}${pedacoDaListaParaTypst(p, feitos[k].conteudo)}`).join("");
 }
 
 /** Um pedaço de endereço mais longo que isto vai sem caixa: numa coluna estreita, ele pode não caber numa linha. */
@@ -2229,10 +2229,10 @@ interface NotasDeFim {
 }
 
 /** Os pedaços de uma citação no formato do Typst (num estilo importado, também o negrito, o sobrescrito e o versalete). */
-export function pedacosParaTypst(pedacos: Pedaco[]): string {
+export function pedacosParaTypst(pedacos: Pedaco[], e?: Escrita): string {
   return pedacos
     .map((p, i) => {
-      let c = escaparTexto(p.texto);
+      let c = p.formula === undefined ? escaparTexto(p.texto) : e ? formulaParaTypst({ formula: p.formula }, e) : formulaNaFraseParaTypst({ formula: p.formula });
       if (p.italico) c = `#emph[${c}]`;
       if (p.versalete) c = `#smallcaps[${c}]`;
       if (p.negrito) c = `#strong[${c}]`;
@@ -2477,10 +2477,15 @@ function comOFimEmbaixo(s: string, b: Bloco, m: Medidas): string {
 }
 
 /** A fórmula na frase (R27a-1): desenhada, ou o código dela quando o Apud não a entende. */
-function formulaParaTypst(t: TrechoDeFormula, e: Escrita): string {
+function formulaNaFraseParaTypst(t: TrechoDeFormula): string {
   if (formulaVazia(t.formula)) return "";
   const { formula } = lerFormula(t);
-  if (!e.noTitulo) return formula ? `#${ajudaDaFormulaNaFrase(formula)}(${texto(semCifroes(codigoInteiro(t)))}, $${formulaNaFrase(formula)}$)` : codigoComoTexto(t.formula);
+  return formula ? `#${ajudaDaFormulaNaFrase(formula)}(${texto(semCifroes(codigoInteiro(t)))}, $${formulaNaFrase(formula)}$)` : codigoComoTexto(t.formula);
+}
+
+function formulaParaTypst(t: TrechoDeFormula, e: Escrita): string {
+  if (!e.noTitulo || formulaVazia(t.formula)) return formulaNaFraseParaTypst(t);
+  const { formula } = lerFormula(t);
   // Num título, o que se escreve é o texto legível: os marcadores do PDF só aceitam texto. Uma regra põe a fórmula no lugar dele em
   // todo canto em que o título aparece (o texto, o sumário, o cabeçalho). A letra dela volta ao tamanho do título: a do `raw` é menor.
   const marca = `apud-formula-${e.formulasDosTitulos.length + 1}`;
@@ -3345,7 +3350,7 @@ function trechosParaTypst(trechos: Trecho[], e: Escrita): string {
     .map((t, i) => {
       if (ehCitacao(t)) {
         const c = e.motor.montar(t.citacao, undefined, e.naNota ? "nota" : e.semNota ? "sem nota" : "texto");
-        return (e.naTabela || e.semLista ? "" : c.obras.map(() => MARCA_DA_OBRA).join("")) + pedacosParaTypst(c.pedacos) + (c.nota ? notaDoApudParaTypst(c.nota, e) : "");
+        return (e.naTabela || e.semLista ? "" : c.obras.map(() => MARCA_DA_OBRA).join("")) + pedacosParaTypst(c.pedacos, e) + (c.nota ? notaDoApudParaTypst(c.nota, e) : "");
       }
       // A forma da nota (fonte, filete, linhas seguintes) está no #show footnote.entry. A nota conta
       // no motor (14d: uma numeração só com as do Apud), antes das citações de dentro dela.

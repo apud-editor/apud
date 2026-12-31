@@ -26,6 +26,7 @@ import { AUTORES_DA_CHAMADA, dataNoCsl, nomeNoCsl, PAPEL_NO_CSL, paraCslJson, TE
 import { nomeDaInstituicao } from "./instituicao";
 import { ehInstituicao } from "../documento/modelo";
 import { letraDaAlinea } from "../forma/listas";
+import { comInteiros, comTitulosMarcados, semMarcados } from "./titulo-marcado";
 import { ehEstiloDoApud, type EstiloDoApud } from "./estilo-importado";
 
 export { PARTICULAS } from "./csl-json";
@@ -55,10 +56,13 @@ const PALAVRAS_QUE_VAO_JUNTO = new Set([
 
 /** As palavras que formam a "primeira palavra" do título na ABNT (com o artigo, se houver). */
 export function primeirasPalavras(titulo: string): { inicio: string; resto: string } {
-  const palavras = titulo.trim().split(/\s+/);
-  let n = 1;
-  while (n < palavras.length && PALAVRAS_QUE_VAO_JUNTO.has(palavras[n - 1].toLowerCase())) n++;
-  return { inicio: palavras.slice(0, n).join(" "), resto: palavras.slice(n).join(" ") };
+  // A fórmula, que pode ter espaços, é uma palavra só (R27e-3).
+  return comInteiros(titulo, (texto, devolver) => {
+    const palavras = texto.trim().split(/\s+/);
+    let n = 1;
+    while (n < palavras.length && PALAVRAS_QUE_VAO_JUNTO.has(palavras[n - 1].toLowerCase())) n++;
+    return { inicio: devolver(palavras.slice(0, n).join(" ")), resto: devolver(palavras.slice(n).join(" ")) };
+  });
 }
 
 /**
@@ -66,11 +70,13 @@ export function primeirasPalavras(titulo: string): { inicio: string; resto: stri
  * designação, seguida de [...] (NBR 6023:2025, 7.8.4).
  */
 export function designacaoDosAnais(titulo: string): { designacao: string; cortou: boolean } {
-  const partes = titulo.split(/\s+(?=d[oa]s?\s)/);
-  return { designacao: partes[0], cortou: partes.length > 1 };
+  return comInteiros(titulo, (texto, devolver) => {
+    const partes = texto.split(/\s+(?=d[oa]s?\s)/);
+    return { designacao: devolver(partes[0]), cortou: partes.length > 1 };
+  });
 }
 
-const maiusculas = (s: string) => s.toLocaleUpperCase("pt-BR");
+const maiusculas = (s: string) => comInteiros(s, (texto, devolver) => devolver(texto.toLocaleUpperCase("pt-BR")));
 const primeiraMaiuscula = (texto: string) => texto.charAt(0).toLocaleUpperCase("pt-BR") + texto.slice(1);
 
 /** "[201-?]" vira o ano 2010, só para ordenar a lista. */
@@ -582,12 +588,12 @@ function marcarLetras(referencias: Referencia[], itens: ItemCsl[], regras: Leito
     // A lei e a jurisprudência que a chamada cita pelo título (a APA) contam como sem autor: pelo título.
     const autores = entraPeloTitulo(ref.tipo, regras) ? [] : ref.autores;
     const curto = item["title-short"];
-    const chave = `${chaveDoAutor(autores, typeof curto === "string" ? curto : ref.titulo)}|${ano}`;
+    const chave = `${chaveDoAutor(autores, typeof curto === "string" ? semMarcados(curto) : ref.titulo)}|${ano}`;
     grupos.set(chave, [...(grupos.get(chave) ?? []), item]);
   });
   for (const [chave, grupo] of grupos) {
     if (grupo.length < 2) continue;
-    grupo.sort((a, b) => (pelaData ? dataParaOrdenar(a).localeCompare(dataParaOrdenar(b)) : 0) || comparar(String(a.title).toLowerCase(), String(b.title).toLowerCase()));
+    grupo.sort((a, b) => (pelaData ? dataParaOrdenar(a).localeCompare(dataParaOrdenar(b)) : 0) || comparar(semMarcados(String(a.title)).toLowerCase(), semMarcados(String(b.title)).toLowerCase()));
     grupo.forEach((item, i) => {
       item["call-number"] = `${anoDoItem(item) || `${semData}-`}${letraDaAlinea(i)}`;
       item[GRUPO_DAS_LETRAS] = chave;
@@ -639,9 +645,9 @@ export function letrasDasObras(itens: ItemCsl[]): Record<string, LetraDaObra> {
  */
 export function prepararReferencias(referencias: Referencia[], perfil: PerfilResolvido): Record<string, ItemCsl> {
   const forma = formaDosDados(perfil);
-  if (forma === "csl") return Object.fromEntries(referencias.map((r) => [r.id, comOTextoPronto(paraCslJson(r), r)]));
+  if (forma === "csl") return Object.fromEntries(referencias.map((r) => [r.id, comOTextoPronto(paraCslJson(comTitulosMarcados(r)), r)]));
   const regras = new LeitorDeCitacoes(perfil);
-  const itens = referencias.map((r) => comOTextoPronto(prepararUma(r, regras, forma), r));
+  const itens = referencias.map((r) => comOTextoPronto(prepararUma(comTitulosMarcados(r), regras, forma), r));
   // No sistema numérico (14a), o número já distingue as obras: sem as letras, seja qual for a regra.
   const numerico = regras.e("sistema de chamada", SISTEMAS_DE_CHAMADA.numerico);
   if (!numerico && regras.e("citação, mesmo autor e ano", "letras depois do ano")) {

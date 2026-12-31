@@ -152,6 +152,7 @@ export type ReferenciasDasNotas = (id: string) => PedacoDaLista[] | undefined;
 
 const daLista = (p: Pedaco): PedacoDaLista => ({
   texto: p.texto,
+  ...(p.formula !== undefined ? { formula: p.formula } : {}),
   ...(p.italico ? { italico: true as const } : {}),
   ...(p.negrito ? { negrito: true as const } : {}),
   ...(p.versalete ? { versalete: true as const } : {}),
@@ -161,7 +162,7 @@ const daLista = (p: Pedaco): PedacoDaLista => ({
 
 const semOPontoFinal = (pedacos: PedacoDaLista[]): PedacoDaLista[] => {
   const ultimo = pedacos[pedacos.length - 1];
-  if (!ultimo || !/\.\s*$/.test(ultimo.texto)) return pedacos;
+  if (!ultimo || ultimo.formula !== undefined || !/\.\s*$/.test(ultimo.texto)) return pedacos;
   return [...pedacos.slice(0, -1), { ...ultimo, texto: ultimo.texto.replace(/\.\s*$/, "") }];
 };
 
@@ -198,7 +199,7 @@ export function pedacosDaNota(
     return nota.entreParenteses ? [{ texto: " (" }, ...conteudo, { texto: ")" }] : conteudo;
   }
   const fim = saida[saida.length - 1];
-  if (fim && !/[.?!]\s*$/.test(fim.texto)) saida.push({ texto: "." });
+  if (fim && (fim.formula !== undefined || !/[.?!]\s*$/.test(fim.texto))) saida.push({ texto: "." });
   return saida;
 }
 

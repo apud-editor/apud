@@ -6,11 +6,15 @@ import { carregarAPeca } from "../equacoes/peca";
 import { codigoInteiro } from "../equacoes/ler";
 import { FormulaDesenhada } from "./DesenhoDaFormula";
 
-export function TituloDesenhado({ trechos }: { trechos: readonly TrechoDoTitulo[] }) {
-  const temFormula = trechos.some((t) => !ehTexto(t));
+/** Uma tela com fórmula fora do texto do trabalho pede a peça que as desenha. */
+export function usePecaDasFormulas(temFormula: boolean) {
   useEffect(() => {
     if (temFormula) void carregarAPeca();
   }, [temFormula]);
+}
+
+export function TituloDesenhado({ trechos }: { trechos: readonly TrechoDoTitulo[] }) {
+  usePecaDasFormulas(trechos.some((t) => !ehTexto(t)));
   return trechos.map((t, i) => {
     if (!ehTexto(t)) return <FormulaDesenhada key={i} codigo={codigoInteiro(t)} />;
     let no = <>{t.texto}</>;

@@ -186,6 +186,8 @@ export function documentoParaMarkdown(original: Documento, modeloDoTrabalho: Mod
 
   const deUmPedaco = (p: PedacoDaLista | CitacaoMontada["pedacos"][number], aspas: TrocaDeAspas, idioma?: string): Peca => {
     const e = p as PedacoDaLista;
+    const formula = p.formula === undefined ? undefined : formulaNaFraseEmMarkdown({ formula: p.formula });
+    if (formula) return formula;
     return {
       ...pecaDeTexto(aspas.trocar(p.texto, idioma ?? doc.dados.idioma), {
         ...(p.negrito ? { negrito: true } : {}),
