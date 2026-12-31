@@ -13,7 +13,7 @@
 import { strFromU8 } from "fflate";
 import type { DadosDoTrabalho, EspecieDeEnunciado, Localizador, Referencia } from "../../documento/modelo";
 import type { EquacaoDeFora } from "../../equacoes/de-fora";
-import { formulaEmTexto } from "../../equacoes/texto";
+import { codigoEmTexto } from "../../equacoes/texto";
 
 /** As marcas que o texto de fora pode ter. O sublinhado (R15a) é o que a pessoa pôs: o leitor de cada formato não conta o de um link. */
 export type MarcaDeFora = "negrito" | "italico" | "sublinhado" | "sobrescrito" | "subscrito" | "codigo";
@@ -268,7 +268,7 @@ export function formatoPelosBytes(b: Uint8Array): ImagemDeFora["formato"] | null
 /** O texto corrido de pedaços (sem as notas e com a quebra como espaço), para os avisos e a contagem. */
 export function textoCorrido(pedacos: readonly PedacoDeFora[]): string {
   return pedacos
-    .map((p) => (p.tipo === "texto" ? p.texto : p.tipo === "quebra" ? " " : p.tipo === "citacao" ? p.textoOriginal : p.tipo === "formula" ? formulaEmTexto(p.codigo) : p.tipo === "referencia" ? textoCorrido(p.escrito) : ""))
+    .map((p) => (p.tipo === "texto" ? p.texto : p.tipo === "quebra" ? " " : p.tipo === "citacao" ? p.textoOriginal : p.tipo === "formula" ? codigoEmTexto(p.codigo) : p.tipo === "referencia" ? textoCorrido(p.escrito) : ""))
     .join("")
     .replace(/\s+/g, " ")
     .trim();

@@ -7,13 +7,13 @@ import { CATALOGO } from "./catalogo";
 import { preenchido } from "./exemplos/formulas";
 import { mesmaFormula } from "./ida-e-volta";
 import { doUnicode, escreverFormula } from "./latex";
-import { lerFormula } from "./ler";
+import { lerCodigo } from "./ler";
 
 const PROVA = readFileSync(join(import.meta.dirname, "exemplos", "formulas-de-prova.txt"), "utf8").trim().split("\n");
 const DO_CATALOGO = CATALOGO.map(preenchido);
 
 const deVolta = (x: string): string => {
-  const { formula } = lerFormula(x);
+  const { formula } = lerCodigo(x);
   return formula ? escreverFormula(formula) : x;
 };
 

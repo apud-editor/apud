@@ -14,9 +14,10 @@ import type { Equacao } from "../documento/modelo";
 import { atributosDaEquacao, equacaoDosAtributos, NO_DA_EQUACAO } from "../documento/tiptap";
 import { CampoDaFormula, LUGAR_NENHUM, type LugarNaFormula } from "../equacoes/campo";
 import { comLinhasEmbaixo } from "../equacoes/ida-e-volta";
-import { lerFormula, semCifroes } from "../equacoes/ler";
+import { codigoInteiro, lerFormula, semCifroes } from "../equacoes/ler";
 import { carregarAPeca, pecaPronta, type Peca } from "../equacoes/peca";
 import { avisar } from "../pecas/Aviso";
+import { comValeDaqui } from "./atalhos-no-texto";
 import { marcasDaCaixa } from "./enunciado";
 import { desfazer, desfazerOPasso, refazer } from "./historico-unico";
 
@@ -148,7 +149,7 @@ export class SessaoDaEquacao {
     this.espera?.remove();
     this.espera = null;
     const codigo = this.codigo();
-    const legivel = !codigo.trim() || !lerFormula(codigo).erro;
+    const legivel = !erroDoCodigo(codigo);
     try {
       this.campo = new CampoDaFormula(peca, vista.lugar, {
         codigo: legivel ? codigo : "",
@@ -299,7 +300,7 @@ export class SessaoDaEquacao {
   private guardarABoa() {
     if (this.vista.naFrase) return;
     const agora = equacaoDosAtributos(this.vista.no().attrs);
-    if (!agora.formula.trim() || !lerFormula(agora.formula).erro) this.boa = agora;
+    if (!agora.formula.trim() || !lerFormula(agora).erro) this.boa = agora;
   }
 
   /** Grava o código no nó. `passo`: um Ctrl+Z só para esta mudança; sem ele, as letras seguidas se juntam, como no texto. */
@@ -308,11 +309,13 @@ export class SessaoDaEquacao {
     const { view, naFrase } = this.vista;
     const no = this.vista.no();
     if (pos === undefined || this.codigo() === codigo) return;
-    let attrs: Record<string, unknown> = { ...no.attrs, formula: codigo };
+    const nova = comValeDaqui({ formula: codigo });
+    let attrs: Record<string, unknown> = { ...no.attrs, formula: codigo, vale: nova.vale ?? null };
     if (!naFrase) {
       const agora = equacaoDosAtributos(no.attrs);
-      const base = this.boa && lerFormula(agora.formula).erro ? { ...agora, formula: this.boa.formula, ...(this.boa.linhas ? { linhas: this.boa.linhas } : {}) } : agora;
-      attrs = { ...no.attrs, ...atributosDaEquacao(comAFormula(base, codigo)) };
+      const { boa } = this;
+      const base: Equacao = boa && lerFormula(agora).erro ? { ...agora, formula: boa.formula, vale: boa.vale, ...(boa.linhas ? { linhas: boa.linhas } : {}) } : agora;
+      attrs = { ...no.attrs, ...atributosDaEquacao(comAFormula(base, nova)) };
     }
     let { tr } = view.state;
     tr.setNodeMarkup(pos, null, attrs, no.marks);
@@ -354,7 +357,7 @@ export class SessaoDaEquacao {
   aoAtualizar() {
     const codigo = this.codigo();
     this.guardarABoa();
-    const lida = !codigo.trim() || !lerFormula(codigo).erro;
+    const lida = !erroDoCodigo(codigo);
     if (semCifroes(this.estado.escrito) === codigo && this.estado.soPeloCodigo) return;
     if (semCifroes(this.estado.escrito).replace(/\s+/g, "") !== codigo.replace(/\s+/g, "")) this.mudar({ escrito: comLinhasEmbaixo(codigo), erro: lida ? null : erroDoCodigo(codigo) });
     if (this.campo && !this.estado.soPeloCodigo && codigo === this.campo.codigo()) return;
@@ -465,18 +468,18 @@ export class SessaoDaEquacao {
   /** Tira o número de uma linha, ou o devolve. O `\\notag` que veio no código também sai. */
   numeroNaLinha(linha: number, sim: boolean) {
     this.mudarAEquacao((b) => {
-      const linhas = lerFormula(b.formula).formula?.linhas ?? [];
+      const linhas = lerFormula(b).formula?.linhas ?? [];
       if (!sim || !linhas[linha]?.semNumero) return comONumeroNaLinha(b, linha, sim);
       let faltam = linhas.slice(0, linha).filter((l) => l.semNumero).length;
       const formula = b.formula.replace(/\\(?:notag|nonumber)(?![a-zA-Z])\s*/g, (t) => (faltam-- === 0 ? "" : t));
-      return comONumeroNaLinha({ ...b, formula }, linha, true);
+      return comONumeroNaLinha(comValeDaqui({ ...b, formula }), linha, true);
     });
   }
 
   /** Copia o código, para colar em outro programa. */
   copiar() {
     this.mudar({ menu: null });
-    void navigator.clipboard?.writeText(this.codigo()).then(() => avisar({ texto: "Código LaTeX copiado." }), () => avisar({ texto: "Não deu para copiar o código.", erro: true }));
+    void navigator.clipboard?.writeText(codigoInteiro(comValeDaqui({ formula: this.codigo() }))).then(() => avisar({ texto: "Código LaTeX copiado." }), () => avisar({ texto: "Não deu para copiar o código.", erro: true }));
   }
 
   mostrarOCodigo(sim: boolean) {
@@ -554,7 +557,7 @@ const oQueFalta = (motivo: string): string => {
   return `Falta fechar ${aberto[1]} ${{ "{": "}", "[": "]" }[aberto[2]] ?? aberto[2]}`;
 };
 const erroDoCodigo = (codigo: string): string | null => {
-  const motivo = codigo.trim() ? lerFormula(codigo).erro?.motivo : undefined;
+  const motivo = codigo.trim() ? lerFormula(comValeDaqui({ formula: codigo })).erro?.motivo : undefined;
   return motivo ? oQueFalta(motivo) : null;
 };
 

@@ -12,7 +12,7 @@ import { citacaoDoTrecho, passagensEntreAspas, soAsPalavras, trechoNoTexto, type
 import { ehCitacao, ehFormula, ehTexto, obrasDaCitacao, type Citacao, type NotaDeRodape, type TrechoDeTexto } from "../documento/modelo";
 import { editorDosBlocos, NO_DA_CITACAO, NO_DA_CITACAO_LONGA, NO_DA_FORMULA, NO_DA_NOTA, NOS_DAS_ILUSTRACOES } from "../documento/tiptap";
 import { formulaComoPalavra } from "../equacoes/texto";
-import { codigoDaFormula } from "./equacoes-no-texto";
+import { formulaDoNo } from "./equacoes-no-texto";
 import type { ModeloResolvido } from "../modelos/tipos";
 import { abrirACitacao, citacaoAberta, fecharACitacao } from "./citacao-aberta";
 import { citacaoSelecionada } from "./citar";
@@ -172,11 +172,11 @@ export function transcritoDeCadaObra(doc: NoPM): Map<string, string[]> {
     });
     return achadas;
   };
-  const noLugarDaPeca = (no: NoPM) => (no.type.name === NO_DA_FORMULA ? formulaComoPalavra(codigoDaFormula(no)) : " ");
+  const noLugarDaPeca = (no: NoPM) => (no.type.name === NO_DA_FORMULA ? formulaComoPalavra(formulaDoNo(no)) : " ");
   doc.descendants((no) => {
     if (no.type.name === NO_DA_NOTA && no.attrs.dados) {
       const { trechos } = no.attrs.dados as NotaDeRodape;
-      guardar(trechos.flatMap((t) => (ehCitacao(t) ? [t.citacao] : [])), passagensEntreAspas(trechos.map((t) => (ehTexto(t) ? t.texto : ehFormula(t) ? formulaComoPalavra(t.formula) : " ")).join("")));
+      guardar(trechos.flatMap((t) => (ehCitacao(t) ? [t.citacao] : [])), passagensEntreAspas(trechos.map((t) => (ehTexto(t) ? t.texto : ehFormula(t) ? formulaComoPalavra(t) : " ")).join("")));
       return false;
     }
     if (no.type.name === NO_DA_CITACAO_LONGA) guardar(citacoesDe(no), [no.textBetween(0, no.content.size, "\n", noLugarDaPeca)]);

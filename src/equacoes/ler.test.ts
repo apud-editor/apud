@@ -6,24 +6,24 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { CATALOGO, GRUPOS_DO_CATALOGO } from "./catalogo";
 import { preenchido } from "./exemplos/formulas";
-import { formulaVazia, lerFormula, semCifroes, type No } from "./ler";
-import { formulaComoPalavra, formulaEmTexto } from "./texto";
+import { formulaVazia, lerCodigo, semCifroes, type No } from "./ler";
+import { formulaComoPalavra, codigoEmTexto } from "./texto";
 import { formulaNaFrase } from "./typst";
 
 const PROVA = readFileSync(join(import.meta.dirname, "exemplos", "formulas-de-prova.txt"), "utf8").trim().split("\n");
 const nos = (codigo: string): No[] => {
-  const { formula, erro } = lerFormula(codigo);
+  const { formula, erro } = lerCodigo(codigo);
   if (!formula) throw new Error(`${codigo}: ${erro.motivo}`);
   return formula.linhas[0].celulas.flat();
 };
-const erro = (codigo: string) => lerFormula(codigo).erro?.motivo ?? "";
+const erro = (codigo: string) => lerCodigo(codigo).erro?.motivo ?? "";
 const numeros = (codigo: string) => nos(codigo).flatMap((n) => (n.tipo === "numero" ? [n.numero] : []));
-const typst = (codigo: string) => formulaNaFrase(lerFormula(codigo).formula!);
+const typst = (codigo: string) => formulaNaFrase(lerCodigo(codigo).formula!);
 
 describe("o que o leitor entende", () => {
   it("as 43 fórmulas de prova", () => {
     expect(PROVA).toHaveLength(43);
-    expect(PROVA.filter((f) => lerFormula(f).erro)).toEqual([]);
+    expect(PROVA.filter((f) => lerCodigo(f).erro)).toEqual([]);
   });
 
   it("o catálogo inteiro: cada comando com um nome em português, num grupo, sem repetição, e o leitor o lê", () => {
@@ -76,7 +76,7 @@ describe("o que o leitor não entende volta com o motivo, e nunca derruba nada",
 
   it("um texto qualquer, cortado em qualquer ponto, sempre volta: lido ou com o motivo", () => {
     for (const f of PROVA) for (let i = 0; i < f.length; i += 7) {
-      const { formula, erro: e } = lerFormula(f.slice(0, i));
+      const { formula, erro: e } = lerCodigo(f.slice(0, i));
       expect(formula || e?.motivo, f.slice(0, i)).toBeTruthy();
     }
   });
@@ -134,7 +134,7 @@ describe("nada do que a pessoa escreve chega ao Typst sem proteção", () => {
     expect(codigo).toContain('"\\" #read(\\"arquivo\\") \\""');
     // Fora das aspas, só há comandos nossos.
     for (const f of ['\\text{"+#panic("x")+"}', "\\text{\\textbackslash u\\{41\\}}", "\\text{$a$ \\# \\$ }", "a#b\"c", "\\operatorname{a\"#b}", "\\mathrm{a\"}", "x;y", "a@b", "\\text{</text>*_`~}"]) {
-      const { formula } = lerFormula(f);
+      const { formula } = lerCodigo(f);
       if (!formula) continue;
       const semAspas = formulaNaFrase(formula).replace(/"(?:[^"\\]|\\.)*"/g, "").replace(/\\u\{[0-9a-f]+\}/g, "");
       expect(semAspas.match(/#(?!h\(|apud-formula-|hide\(|box\(|true|false|none|\(|\d)/g), `${f} → ${semAspas}`).toBeNull();
@@ -166,15 +166,15 @@ describe("a fórmula em texto corrido (os marcadores do PDF, a Estrutura, a list
       ["\\frac{1}{x_1}", "1/x₁"],
       ["\\frac{1}{\\mathrm{mol}}", "1/mol"],
     ];
-    expect(pares.map(([c]) => formulaEmTexto(c))).toEqual(pares.map(([, t]) => t));
+    expect(pares.map(([c]) => codigoEmTexto(c))).toEqual(pares.map(([, t]) => t));
   });
 
   it("a que não se entende é o código; e nenhuma de prova sai vazia ou com um comando à vista", () => {
-    expect(formulaEmTexto("\\foo{x")).toBe("\\foo{x");
-    for (const f of PROVA) expect(formulaEmTexto(f), f).toMatch(/^[^\\]+$/);
+    expect(codigoEmTexto("\\foo{x")).toBe("\\foo{x");
+    for (const f of PROVA) expect(codigoEmTexto(f), f).toMatch(/^[^\\]+$/);
   });
 
   it("para contar palavras, é uma só", () => {
-    for (const f of [...PROVA, "\\foo{a b"]) expect(formulaComoPalavra(f).split(/\s+/)).toHaveLength(1);
+    for (const f of [...PROVA, "\\foo{a b"]) expect(formulaComoPalavra({ formula: f }).split(/\s+/)).toHaveLength(1);
   });
 });

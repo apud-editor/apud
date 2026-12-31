@@ -1,6 +1,6 @@
 import { CATALOGO, EFEITOS, type Alfabeto, type Papel } from "./catalogo";
 import { letraMatematica } from "./letras-matematicas";
-import { lerFormula, type FormulaLida, type No, type PedacoDoTexto } from "./ler";
+import { lerCodigo, type FormulaLida, type No, type PedacoDoTexto } from "./ler";
 
 // Da árvore da fórmula de volta para o código em LaTeX (R27b): é assim que entra no trabalho a equação que veio do Word, de uma
 // página ou de um .odt. Só usa comandos do catálogo, e o nosso leitor lê de volta a mesma árvore.
@@ -250,4 +250,4 @@ export function doUnicode(c: string): { letra: string; alfabeto: Alfabeto; mudou
 }
 
 /** O código serve para o Apud: o nosso leitor o entende inteiro. */
-export const entendida = (codigo: string): boolean => !!codigo.trim() && !lerFormula(codigo).erro;
+export const entendida = (codigo: string): boolean => !!codigo.trim() && !lerCodigo(codigo).erro;

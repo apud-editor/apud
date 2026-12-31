@@ -29,6 +29,7 @@ import { CODIGO_DO_ENUNCIADO, CODIGO_DO_ITEM, todosOsItens } from "../documento/
 import { letrasDasPartes, parteDeCadaBloco } from "../documento/partes";
 import { tituloDoComeco, tituloPorExtenso } from "../documento/titulo-do-comeco";
 import { nomeEntreAspas } from "../percurso/aspas";
+import type { FormulaEscrita } from "../equacoes/ler";
 import { formulaEmTexto } from "../equacoes/texto";
 import { formaDaLista, marcadorNoMolde } from "../forma/listas";
 import { idiomaDoModelo, numerarEnunciados, palavraDoEnunciado, type NumeroDoEnunciado } from "./enunciados";
@@ -263,16 +264,16 @@ function alvosDasEquacoes(blocos: Bloco[], modelo: ModeloResolvido, palavra: str
   blocos.forEach((bloco, indice) => {
     if (bloco.tipo !== "equacao") return;
     const n = numeros.get(bloco);
-    const comNumero = (numero: string, titulo: string, id?: string, linha?: number): Alvo => {
+    const comNumero = (numero: string, titulo: FormulaEscrita, id?: string, linha?: number): Alvo => {
       const escrito = forma.parentesesNaReferencia ? numeroNaEquacao(numero, forma) : numero;
       return { bloco, ...comId(id), equacao: linha === undefined ? {} : { linha }, indice, texto: `${palavra} ${escrito}`, numero: escrito, titulo: formulaEmTexto(titulo) };
     };
-    const semNumero = (id: string, linha?: number): Alvo => ({ bloco, id, equacao: { ...(linha === undefined ? {} : { linha }), semNumero: true }, indice, texto: EQUACAO_SEM_NUMERO, titulo: formulaEmTexto(bloco.formula) });
+    const semNumero = (id: string, linha?: number): Alvo => ({ bloco, id, equacao: { ...(linha === undefined ? {} : { linha }), semNumero: true }, indice, texto: EQUACAO_SEM_NUMERO, titulo: formulaEmTexto(bloco) });
 
-    const doConjunto = n?.numero !== undefined ? comNumero(n.numero, bloco.formula, bloco.id) : undefined;
+    const doConjunto = n?.numero !== undefined ? comNumero(n.numero, bloco, bloco.id) : undefined;
     if (doConjunto) saida.push(doConjunto);
-    const codigos = n?.linhas ? linhasDoCodigo(bloco.formula) : [];
-    const dasLinhas = (n?.linhas ?? []).map((l, i) => (l.numero !== undefined ? comNumero(l.numero, codigos[i], bloco.linhas?.[i]?.id, i) : undefined));
+    const codigos = n?.linhas ? linhasDoCodigo(bloco) : [];
+    const dasLinhas = (n?.linhas ?? []).map((l, i) => (l.numero !== undefined ? comNumero(l.numero, { formula: codigos[i] }, bloco.linhas?.[i]?.id, i) : undefined));
     saida.push(...dasLinhas.filter((a) => a !== undefined));
 
     // Os códigos que o arquivo guarda e que ainda não levam a lugar nenhum.
@@ -318,7 +319,7 @@ const marcadorNaReferencia = (escrito: string) => (escrito.startsWith("(") ? esc
 /** O que se lê do enunciado na lista do "#": o nome dele ou, sem nome, o começo do texto. */
 function comoSeAcha(n: NumeroDoEnunciado): string {
   if (n.nome.length) return umaLinha(n.nome);
-  return textosDosBlocos(n.blocos).map(umaLinha).find(Boolean) ?? n.blocos.flatMap((b) => (b.tipo === "equacao" ? [formulaEmTexto(b.formula)] : []))[0] ?? "";
+  return textosDosBlocos(n.blocos).map(umaLinha).find(Boolean) ?? n.blocos.flatMap((b) => (b.tipo === "equacao" ? [formulaEmTexto(b)] : []))[0] ?? "";
 }
 
 /** Os enunciados com número e os itens das listas em sequência deles; e, pelo código, os que perderam o número. */

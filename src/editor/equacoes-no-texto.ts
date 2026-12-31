@@ -13,6 +13,7 @@ import type { Equacao, NumeracaoDaEquacao } from "../documento/modelo";
 import { NUMERACOES_DA_EQUACAO } from "../documento/modelo";
 import { linhasDaEquacaoDoNo, NO_DA_EPIGRAFE, NO_DA_EQUACAO, NO_DA_FORMULA } from "../documento/tiptap";
 import { aoCarregarAPeca, carregarAPeca, desenhoDaFormula, pecaPronta } from "../equacoes/peca";
+import { codigoInteiro, type FormulaEscrita } from "../equacoes/ler";
 import { formulaComoPalavra, formulaEmTexto } from "../equacoes/texto";
 import { zoomDe } from "../pecas/zoom";
 import { atributoNaCopia, idNaCopia } from "./copia-do-apud";
@@ -23,8 +24,11 @@ import { numeroDasMarcas, type NumeroNaTela } from "./numeros-das-equacoes";
 /** O código da fórmula de um nó, da frase ou em linha própria. */
 export const codigoDaFormula = (no: { attrs: Record<string, unknown> }): string => (typeof no.attrs.formula === "string" ? no.attrs.formula : "");
 
+/** A fórmula de um nó com o que ela vale: o que se pede para a ler, a desenhar ou a dizer em texto. */
+export const formulaDoNo = (no: { attrs: Record<string, unknown> }): FormulaEscrita => ({ formula: codigoDaFormula(no), ...(typeof no.attrs.vale === "string" ? { vale: no.attrs.vale } : {}) });
+
 /** O texto de um pedaço do editor, com cada fórmula na frase como uma palavra (para contar palavras). */
-export const textoComAsFormulas = (no: NoPM): string => no.textBetween(0, no.content.size, undefined, (f) => (f.type.name === NO_DA_FORMULA ? formulaComoPalavra(codigoDaFormula(f)) : ""));
+export const textoComAsFormulas = (no: NoPM): string => no.textBetween(0, no.content.size, undefined, (f) => (f.type.name === NO_DA_FORMULA ? formulaComoPalavra(formulaDoNo(f)) : ""));
 
 const atributoDaFormula = (etiqueta: string) => ({
   default: "",
@@ -32,11 +36,18 @@ const atributoDaFormula = (etiqueta: string) => ({
   renderHTML: (a: Record<string, unknown>) => ({ [etiqueta]: String(a.formula ?? "") }),
 });
 
+/** O que os atalhos da fórmula valem aqui (atalhos.ts). Quem o põe é `atalhos-no-texto.ts`; na cópia, ele diz ao outro trabalho o que a fórmula quer dizer. */
+const atributoDoVale = {
+  default: null,
+  parseHTML: (el: HTMLElement) => el.getAttribute("data-vale"),
+  renderHTML: (a: Record<string, unknown>) => (typeof a.vale === "string" ? { "data-vale": a.vale } : {}),
+};
+
 const NA_FRASE = "data-formula";
 const EM_LINHA_PROPRIA = "data-equacao";
 
 /** O que um nó mostra sem o desenho: a fórmula em texto. Um código sem nada legível mostra ele mesmo. */
-const naTela = (no: NoPM) => formulaEmTexto(codigoDaFormula(no)) || codigoDaFormula(no);
+const naTela = (no: NoPM) => formulaEmTexto(formulaDoNo(no)) || codigoDaFormula(no);
 
 const vistas = new WeakMap<globalThis.Node, VistaDoNo>();
 
@@ -125,7 +136,7 @@ class VistaDoNo implements VistaDaFormula, NodeView {
     this.dom.toggleAttribute("data-vazia", !codigo.trim());
     if (!comCampo) {
       // Com o código pela metade, o desenho fica como estava.
-      const html = desenhoDaFormula(codigo, this.naFrase ? "frase" : "linha");
+      const html = desenhoDaFormula(formulaDoNo(this.atual), this.naFrase ? "frase" : "linha");
       if (html !== null && html !== this.desenhado) this.desenho.innerHTML = html;
       else if (html === null && !(aberta && this.desenhado)) this.desenho.textContent = naTela(this.atual);
       if (html !== null || !aberta) this.desenhado = html;
@@ -265,16 +276,16 @@ export const formulaNoEditor = ({ soNaFrase = false } = {}) =>
     atom: true,
     selectable: true,
     addAttributes() {
-      return { formula: atributoDaFormula(NA_FRASE) };
+      return { formula: atributoDaFormula(NA_FRASE), vale: atributoDoVale };
     },
     parseHTML() {
-      const comCodigo = (etiqueta: string) => (el: HTMLElement) => (el.getAttribute(etiqueta)?.trim() ? { formula: el.getAttribute(etiqueta) } : false);
+      const comCodigo = (etiqueta: string) => (el: HTMLElement) => (el.getAttribute(etiqueta)?.trim() ? { formula: el.getAttribute(etiqueta), vale: el.getAttribute("data-vale") } : false);
       return [{ tag: `span[${NA_FRASE}]`, getAttrs: comCodigo(NA_FRASE) }, ...(soNaFrase ? [{ tag: `div[${EM_LINHA_PROPRIA}]`, getAttrs: comCodigo(EM_LINHA_PROPRIA) }] : [])];
     },
     renderHTML({ node, HTMLAttributes }) {
-      return ["span", { ...HTMLAttributes, class: "formula" }, codigoDaFormula(node)];
+      return ["span", { ...HTMLAttributes, class: "formula" }, codigoInteiro(formulaDoNo(node))];
     },
-    renderText: ({ node }) => codigoDaFormula(node),
+    renderText: ({ node }) => codigoInteiro(formulaDoNo(node)),
     addNodeView: vista,
   });
 
@@ -289,6 +300,7 @@ export const EquacaoNoEditor = Node.create({
     return {
       id: idNaCopia,
       formula: atributoDaFormula(EM_LINHA_PROPRIA),
+      vale: atributoDoVale,
       numeracao: atributoNaCopia<NumeracaoDaEquacao | null>("numeracao", null, (v) => NUMERACOES_DA_EQUACAO.find((n) => n === v)),
       linhas: atributoNaCopia<Equacao["linhas"] | null>("linhas", null, (v) => {
         const linhas = linhasDaEquacaoDoNo(v);
@@ -300,9 +312,9 @@ export const EquacaoNoEditor = Node.create({
     return [{ tag: `div[${EM_LINHA_PROPRIA}]` }];
   },
   renderHTML({ node, HTMLAttributes }) {
-    return ["div", { ...HTMLAttributes, class: "equacao" }, codigoDaFormula(node)];
+    return ["div", { ...HTMLAttributes, class: "equacao" }, codigoInteiro(formulaDoNo(node))];
   },
-  renderText: ({ node }) => codigoDaFormula(node),
+  renderText: ({ node }) => codigoInteiro(formulaDoNo(node)),
   addNodeView: vista,
 });
 
@@ -321,7 +333,7 @@ export function comFormulasEmTexto(slice: Slice): Slice {
   const trocar = (pedaco: Fragment): Fragment => {
     const nos: NoPM[] = [];
     pedaco.forEach((no) => {
-      const codigo = no.type.name === NO_DA_FORMULA || no.type.name === NO_DA_EQUACAO ? codigoDaFormula(no) : null;
+      const codigo = no.type.name === NO_DA_FORMULA || no.type.name === NO_DA_EQUACAO ? codigoInteiro(formulaDoNo(no)) : null;
       if (codigo === null) return void nos.push(no.isLeaf ? no : no.copy(trocar(no.content)));
       mudou = true;
       const texto = codigo.trim() ? slice.content.firstChild!.type.schema.text(codigo.replace(/\s+/g, " ")) : null;
@@ -338,5 +350,5 @@ export function comFormulasEmTexto(slice: Slice): Slice {
 export function comEquacoesNaFrase(slice: Slice): Slice {
   if (!slice.content.content.some((no) => no.type.name === NO_DA_EQUACAO)) return slice;
   const { nodes } = slice.content.firstChild!.type.schema;
-  return new Slice(Fragment.from(slice.content.content.map((no) => (no.type.name === NO_DA_EQUACAO ? nodes.paragraph.create(null, codigoDaFormula(no).trim() ? nodes[NO_DA_FORMULA].create({ formula: codigoDaFormula(no) }) : null) : no))), slice.openStart, slice.openEnd);
+  return new Slice(Fragment.from(slice.content.content.map((no) => (no.type.name === NO_DA_EQUACAO ? nodes.paragraph.create(null, codigoDaFormula(no).trim() ? nodes[NO_DA_FORMULA].create(formulaDoNo(no)) : null) : no))), slice.openStart, slice.openEnd);
 }

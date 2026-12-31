@@ -71,6 +71,7 @@ import {
   type TrechoDeTexto,
 } from "./modelo";
 import { encerraOEnunciado, outroNomeValido } from "./enunciados";
+import { codigoInteiro } from "../equacoes/ler";
 import { semLinhasVazias } from "./equacao";
 import { codigoDeFora, linhasCitadasQueValem, nomeDaLinguagem } from "./codigo";
 import { comNiveisCertos } from "../algoritmo/trechos";
@@ -304,7 +305,7 @@ function epigrafeDoNo(no: JSONContent): Epigrafe {
   if (!filhos.length) return { tipo: "epigrafe", paragrafos: paragrafosDaEpigrafe(no.attrs?.paragrafos), autoria: typeof no.attrs?.autoria === "string" ? no.attrs.autoria : "" };
   const autoria = filhos.filter((f) => f.type === NO_DA_AUTORIA_DA_EPIGRAFE).map((f) => (f.content ?? []).map((t) => t.text ?? "").join("")).join(" ");
   // A fórmula que chegou ali por outro caminho (arrastada) fica como o código: a epígrafe não a tem, e ela não pode sumir.
-  const frase = filhos.filter((f) => f.type === "paragraph").map((f) => trechosDe(f).map((t) => (ehFormula(t) ? { texto: t.formula } : t)));
+  const frase = filhos.filter((f) => f.type === "paragraph").map((f) => trechosDe(f).map((t) => (ehFormula(t) ? { texto: codigoInteiro(t) } : t)));
   return { tipo: "epigrafe", paragrafos: paragrafosDaEpigrafe(frase), autoria: autoria.trim() };
 }
 
@@ -354,11 +355,14 @@ export function linhasDaEquacaoDoNo(valor: unknown): LinhaDaEquacao[] {
 export function equacaoDosAtributos(attrs: Record<string, unknown> | undefined): Equacao {
   const linhas = linhasDaEquacaoDoNo(attrs?.linhas);
   const numeracao = NUMERACOES_DA_EQUACAO.find((n) => n === attrs?.numeracao);
-  return { tipo: "equacao", ...idDe({ attrs }), formula: typeof attrs?.formula === "string" ? attrs.formula : "", ...(numeracao ? { numeracao } : {}), ...(linhas.length ? { linhas } : {}) };
+  return { tipo: "equacao", ...idDe({ attrs }), formula: typeof attrs?.formula === "string" ? attrs.formula : "", ...valeDosAtributos(attrs), ...(numeracao ? { numeracao } : {}), ...(linhas.length ? { linhas } : {}) };
 }
 
+/** O que valem os atalhos da fórmula, quando ela tem algum. */
+const valeDosAtributos = (attrs: Record<string, unknown> | undefined) => (typeof attrs?.vale === "string" ? { vale: attrs.vale } : {});
+
 /** Os atributos do nó de uma equação. */
-export const atributosDaEquacao = (b: Equacao) => ({ id: b.id ?? null, formula: b.formula, numeracao: b.numeracao ?? null, linhas: b.linhas ? structuredClone(b.linhas) : null });
+export const atributosDaEquacao = (b: Equacao) => ({ id: b.id ?? null, formula: b.formula, vale: b.vale ?? null, numeracao: b.numeracao ?? null, linhas: b.linhas ? structuredClone(b.linhas) : null });
 
 /** O rótulo de um enunciado (R27c). Um "outro nome" sem nome escrito é um teorema: o editor nunca entrega ao arquivo um tipo que não existe. */
 function enunciadoDoNo(no: JSONContent): Enunciado {
@@ -603,7 +607,7 @@ function trechosDe(no: JSONContent): Trecho[] {
     } else if (n.type === NO_DA_REFERENCIA_CRUZADA && typeof n.attrs?.alvo === "string" && /^[A-Za-z0-9_-]{1,64}$/.test(n.attrs.alvo)) {
       trechos.push({ referenciaCruzada: { alvo: n.attrs.alvo, ...(n.attrs.soNumero ? { soNumero: true as const } : {}) } });
     } else if (n.type === NO_DA_FORMULA && typeof n.attrs?.formula === "string" && n.attrs.formula.trim()) {
-      trechos.push({ formula: n.attrs.formula });
+      trechos.push({ formula: n.attrs.formula, ...valeDosAtributos(n.attrs) });
     }
     n.content?.forEach(visitar);
   };
@@ -807,7 +811,7 @@ function comTexto(no: JSONContent, trechos: Trecho[]): JSONContent {
     } else if (ehReferenciaCruzada(t)) {
       content.push({ type: NO_DA_REFERENCIA_CRUZADA, attrs: { ...t.referenciaCruzada } });
     } else if (ehFormula(t)) {
-      content.push({ type: NO_DA_FORMULA, attrs: { formula: t.formula } });
+      content.push({ type: NO_DA_FORMULA, attrs: { formula: t.formula, ...(t.vale === undefined ? {} : { vale: t.vale }) } });
     } else if (t.texto) {
       const marks = [
         ...(t.marcas ?? []).map((m) => ({ type: MARCA_DO_EDITOR[m] })),

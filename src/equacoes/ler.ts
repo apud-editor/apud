@@ -98,7 +98,18 @@ export type Leitura = { formula: FormulaLida; erro?: undefined } | { formula?: u
 /** Além disto, uma parte dentro da outra derrubaria a montagem do PDF. Nenhuma fórmula de verdade chega perto. */
 const FUNDO_MAXIMO = 24;
 /** Uma fórmula maior que isto não é fórmula: é um texto colado no lugar errado. */
-const TAMANHO_MAXIMO = 20_000;
+export const TAMANHO_MAXIMO = 20_000;
+
+/** Uma fórmula do trabalho: o código, como a pessoa o escreveu, e o que ele vale quando usa atalhos dela (atalhos.ts). */
+export interface FormulaEscrita {
+  formula: string;
+  /** O código com os atalhos por extenso. Não vai para o arquivo; sem atalhos na fórmula, não há. */
+  vale?: string;
+}
+/** O começo do que vale uma fórmula cujos atalhos não têm fim: o resto é o motivo. Um sinal que ninguém digita. */
+export const ATALHO_SEM_FIM = "\ufdd0";
+/** O código que se entende sem conhecer os atalhos da pessoa: o que vai para outro programa. */
+export const codigoInteiro = ({ formula, vale }: FormulaEscrita): string => (vale === undefined || vale.startsWith(ATALHO_SEM_FIM) ? formula : vale);
 
 class Falha extends Error {
   constructor(
@@ -918,13 +929,36 @@ const LETRAS_DO_CORTE = 5;
 /** As leituras já feitas: o editor e o PDF leem a mesma fórmula a cada tecla. */
 const LIDAS = new Map<string, Leitura>();
 
-/** Lê o código de uma fórmula. Nunca lança: o que não entende volta em `erro`. */
-export function lerFormula(codigo: string): Leitura {
+/**
+ * Lê uma fórmula do trabalho, com os atalhos da pessoa. Pede a fórmula, e não o código, para que esquecer os atalhos seja um erro de
+ * tipo; `lerCodigo` é para o código que não tem dono (o catálogo, o que ainda se digita).
+ */
+export function lerFormula(f: FormulaEscrita): Leitura {
+  if (f.vale === undefined) return lerCodigo(f.formula);
+  const leitura = lerCodigo(f.vale);
+  return leitura.erro ? { erro: { motivo: leitura.erro.motivo, onde: noCodigoEscrito(f.formula, f.vale, leitura.erro.onde) } } : leitura;
+}
+
+/** O lugar de um erro do código por extenso, no código que a pessoa escreveu: o que as pontas têm de igual não mudou de lugar. */
+function noCodigoEscrito(formula: string, vale: string, onde: number): number {
+  const escrito = semCifroes(formula);
+  const menor = Math.min(escrito.length, vale.length);
+  let comeco = 0;
+  while (comeco < menor && escrito[comeco] === vale[comeco]) comeco++;
+  if (onde <= comeco) return onde;
+  let fim = 0;
+  while (fim < menor - comeco && escrito[escrito.length - 1 - fim] === vale[vale.length - 1 - fim]) fim++;
+  return onde >= vale.length - fim ? escrito.length - (vale.length - onde) : comeco;
+}
+
+/** Lê um código. Nunca lança: o que não entende volta em `erro`. */
+export function lerCodigo(codigo: string): Leitura {
   const guardada = LIDAS.get(codigo);
   if (guardada) return guardada;
   let leitura: Leitura;
   let cortes: number[] = [];
   try {
+    if (codigo.startsWith(ATALHO_SEM_FIM)) throw new Falha(codigo.slice(ATALHO_SEM_FIM.length), 0);
     const limpo = semCifroes(codigo);
     if (limpo.length > TAMANHO_MAXIMO) throw new Falha("a fórmula é grande demais", 0);
     const partido = partirAsReacoes(limpo);

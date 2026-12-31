@@ -581,6 +581,16 @@ function indice(escrito: string, onde: number, e: Emprestado, cima: boolean): No
   return nos;
 }
 
+/** O código sem as reações: o que elas têm dentro ("=" de uma ligação, "^" de uma carga) não é sinal da matemática. */
+export function semAQuimica(codigo: string): string {
+  let saida = codigo;
+  for (let m = /\\ce\s*(?=\{)/.exec(saida); m; m = /\\ce\s*(?=\{)/.exec(saida)) {
+    const fim = fimDaChave(saida, m.index + m[0].length);
+    saida = `${saida.slice(0, m.index)} ${fim < 0 ? "" : saida.slice(fim + 1)}`;
+  }
+  return saida;
+}
+
 /**
  * O "&" de uma conta alinhada, escrito dentro da reação (`\ce{A &-> B}`), separa as colunas: a reação vira uma em cada célula
  * (`\ce{A}&\ce{-> B}`). O mesmo com o `\\`. Devolve também onde cada corte entrou, para o lugar de um erro não sair do lugar.

@@ -1,7 +1,7 @@
 import { mhchemParser } from "mhchemparser";
 import { describe, expect, it } from "vitest";
-import { lerFormula, type No } from "./ler";
-import { formulaEmTexto } from "./texto";
+import { lerCodigo, type No } from "./ler";
+import { codigoEmTexto } from "./texto";
 
 // A leitura da química (R27e-1), comparada com a do mhchem, o pacote do LaTeX que faz isto (a mhchemparser é dele, e só serve aqui
 // nos testes): as mesmas letras, retas ou em itálico, no mesmo lugar (na linha, em cima, embaixo).
@@ -131,7 +131,7 @@ function daArvore(nos: readonly No[], lugar = ""): Sinal[] {
 }
 
 const nos = (codigo: string): No[] => {
-  const { formula, erro } = lerFormula(codigo);
+  const { formula, erro } = lerCodigo(codigo);
   if (!formula) throw new Error(`${codigo}: ${erro.motivo}`);
   return formula.linhas.flatMap((l) => l.celulas.flat());
 };
@@ -159,5 +159,5 @@ describe("a química em texto", () => {
     ["\\ce{SO4^2-}", "SO₄²⁻"],
     ["\\ce{Ag+ + Cl- -> AgCl v}", "Ag⁺ + Cl⁻ → AgCl ↓"],
     ["\\ce{CH2=CH2}", "CH₂=CH₂"],
-  ])("%s", (codigo, texto) => expect(formulaEmTexto(codigo)).toBe(texto));
+  ])("%s", (codigo, texto) => expect(codigoEmTexto(codigo)).toBe(texto));
 });

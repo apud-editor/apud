@@ -1016,7 +1016,7 @@
       </w:pPr>
       <w:hyperlink w:history="1" w:anchor="_Toc4">
         <w:r>
-          <w:t xml:space="preserve">Algoritmo 0.1 –</w:t>
+          <w:t xml:space="preserve">Algorithm 0.1 –</w:t>
           <w:tab/>
         </w:r>
         <w:r>
@@ -3725,7 +3725,7 @@
       </w:r>
       <w:fldSimple w:instr="REF _apud_ilustracao_2 \h">
         <w:r>
-          <w:t xml:space="preserve">Algoritmo 0.1</w:t>
+          <w:t xml:space="preserve">Algorithm 0.1</w:t>
         </w:r>
       </w:fldSimple>
       <w:r>
@@ -3810,7 +3810,7 @@
       <w:bookmarkStart w:name="_Toc4" w:id="8"/>
       <w:bookmarkStart w:name="_apud_ilustracao_2" w:id="9"/>
       <w:r>
-        <w:t xml:space="preserve">Algoritmo </w:t>
+        <w:t xml:space="preserve">Algorithm </w:t>
       </w:r>
       <w:r>
         <w:t xml:space="preserve">0</w:t>
@@ -3818,7 +3818,7 @@
       <w:r>
         <w:t xml:space="preserve">.</w:t>
       </w:r>
-      <w:fldSimple w:instr="SEQ Algoritmo \* ARABIC \r 1">
+      <w:fldSimple w:instr="SEQ Algorithm \* ARABIC \r 1">
         <w:r>
           <w:t xml:space="preserve">1</w:t>
         </w:r>

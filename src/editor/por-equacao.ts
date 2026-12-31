@@ -5,7 +5,7 @@ import type { Node as NoPM } from "@tiptap/pm/model";
 import { NodeSelection, TextSelection, type EditorState, type Transaction } from "@tiptap/pm/state";
 import type { EditorView } from "@tiptap/pm/view";
 import { atributosDaEquacao, equacaoDosAtributos, NO_DA_EQUACAO, NO_DA_FORMULA, trechosDoNo } from "../documento/tiptap";
-import { formulaVazia, lerFormula } from "../equacoes/ler";
+import { formulaVazia, lerCodigo } from "../equacoes/ler";
 import { continuaAFrase } from "../documento/equacao";
 import { equacaoNova, modeloSemRecuo, semRecuoDepoisDaEquacao } from "../modelos/equacoes";
 import type { ModeloResolvido } from "../modelos/tipos";
@@ -28,7 +28,7 @@ export function equacaoNoCursor(estado: EditorState, modelo: ModeloResolvido | n
   if (naFrase) {
     // O que está selecionado vira a fórmula, se é uma ("x^2" e Alt+=, como no Word).
     const escolhido = selection.empty ? "" : doc.textBetween(selection.from, selection.to, "\n", "\n");
-    const codigo = escolhido.trim() && !escolhido.includes("\n") && !lerFormula(escolhido).erro ? escolhido.trim() : "";
+    const codigo = escolhido.trim() && !escolhido.includes("\n") && !lerCodigo(escolhido).erro ? escolhido.trim() : "";
     const [de, ate] = codigo ? [selection.from, selection.to] : [selection.to, selection.to];
     const paragrafoInteiro = $from.depth === 1 && $from.parent.type.name === "paragraph" && (!$from.parent.content.size || (!!codigo && de === $from.start() && ate === $from.end()));
     if (paragrafoInteiro && equacao) {

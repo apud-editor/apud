@@ -36,8 +36,11 @@ const SINAIS: Readonly<Record<string, string>> = { Omega: "Ω", mu: "µ", circ: 
 /** A unidade que encosta no número: 30°, 12′. */
 const ENCOSTADAS = new Set(["°", "′", "″"]);
 
-/** Os nomes que só valem dentro de uma unidade, para a tela completar e conferir. */
-export const ehNomeDeUnidade = (nome: string): boolean => nome in PREFIXOS || nome in UNIDADES || nome in ABREVIADAS || ["per", "squared", "cubed", "square", "cubic", "tothe", "raiseto"].includes(nome);
+const tem = (lista: Readonly<Record<string, string>>, nome: string): boolean => Object.prototype.hasOwnProperty.call(lista, nome);
+/** Um nome que vale dentro de uma unidade: ali, ele manda num atalho da pessoa com o mesmo nome (`\N` é o newton). */
+export const ehNomeDeUnidade = (nome: string): boolean => temNomeDeUnidade(nome) || tem(ABREVIADAS, nome);
+/** Os nomes por extenso (`\kilo`, `\metre`, `\per`), que nenhum atalho pode ter. As abreviaturas (`\N`, `\m`) pode. */
+export const temNomeDeUnidade = (nome: string): boolean => tem(PREFIXOS, nome) || tem(UNIDADES, nome) || ["per", "squared", "cubed", "square", "cubic", "tothe", "raiseto"].includes(nome);
 
 const letra = (l: string): No => ({ tipo: "letra", letra: l, alfabeto: "reto" });
 const marca = (l: string): No => ({ tipo: "letra", letra: l, alfabeto: "reto", sinal: true });
@@ -198,11 +201,11 @@ function lerUnidade(codigo: string, onde: number, e: Emprestado, sozinha: boolea
       }
       i += m[0].length;
       const nome = m[1];
-      const unidade = UNIDADES[nome] ?? ABREVIADAS[nome];
+      const unidade = tem(UNIDADES, nome) ? UNIDADES[nome] : tem(ABREVIADAS, nome) ? ABREVIADAS[nome] : undefined;
       if (nome === "per") {
         fechar();
         embaixo = true;
-      } else if (nome in PREFIXOS) prefixo += PREFIXOS[nome];
+      } else if (tem(PREFIXOS, nome)) prefixo += PREFIXOS[nome];
       else if (nome === "square" || nome === "cubic") potencia = [numero(nome === "square" ? "2" : "3")];
       else if (nome === "raiseto") {
         const a = argumento("\\raiseto");

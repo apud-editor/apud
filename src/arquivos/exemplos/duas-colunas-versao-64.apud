@@ -3462,6 +3462,16 @@
           "valor": "List of listings",
           "origem": "Em branco",
           "de": "Em branco"
+        },
+        "Algoritmo": {
+          "valor": "Algorithm",
+          "origem": "Em branco",
+          "de": "Em branco"
+        },
+        "Lista de algoritmos": {
+          "valor": "List of algorithms",
+          "origem": "Em branco",
+          "de": "Em branco"
         }
       },
       "idiomas.espanhol": {
@@ -4072,6 +4082,16 @@
         },
         "Lista de códigos": {
           "valor": "Lista de códigos",
+          "origem": "Em branco",
+          "de": "Em branco"
+        },
+        "Algoritmo": {
+          "valor": "Algoritmo",
+          "origem": "Em branco",
+          "de": "Em branco"
+        },
+        "Lista de algoritmos": {
+          "valor": "Lista de algoritmos",
           "origem": "Em branco",
           "de": "Em branco"
         }
@@ -4686,6 +4706,16 @@
           "valor": "Liste des codes",
           "origem": "Em branco",
           "de": "Em branco"
+        },
+        "Algoritmo": {
+          "valor": "Algorithme",
+          "origem": "Em branco",
+          "de": "Em branco"
+        },
+        "Lista de algoritmos": {
+          "valor": "Liste des algorithmes",
+          "origem": "Em branco",
+          "de": "Em branco"
         }
       },
       "idiomas.italiano": {
@@ -5296,6 +5326,16 @@
         },
         "Lista de códigos": {
           "valor": "Elenco dei codici",
+          "origem": "Em branco",
+          "de": "Em branco"
+        },
+        "Algoritmo": {
+          "valor": "Algoritmo",
+          "origem": "Em branco",
+          "de": "Em branco"
+        },
+        "Lista de algoritmos": {
+          "valor": "Elenco degli algoritmi",
           "origem": "Em branco",
           "de": "Em branco"
         }
@@ -5910,6 +5950,16 @@
           "valor": "Listing-Verzeichnis",
           "origem": "Em branco",
           "de": "Em branco"
+        },
+        "Algoritmo": {
+          "valor": "Algorithmus",
+          "origem": "Em branco",
+          "de": "Em branco"
+        },
+        "Lista de algoritmos": {
+          "valor": "Algorithmenverzeichnis",
+          "origem": "Em branco",
+          "de": "Em branco"
         }
       },
       "titulos.nivel2": {
@@ -6086,6 +6136,21 @@
         },
         "destaque do código": {
           "valor": "negrito e itálico",
+          "origem": "Em branco",
+          "situacao": "ajustável",
+          "de": "Em branco"
+        }
+      },
+      "ilustracoes.algoritmo": {
+        "rótulo": {
+          "valor": "Algoritmo",
+          "origem": "Em branco",
+          "situacao": "ajustável",
+          "de": "Em branco",
+          "nota": "R27d-2: o algoritmo em pseudocódigo. Nenhuma das duas normas trata dele: conta à parte, com o rótulo dele, em toda norma."
+        },
+        "fim dos blocos": {
+          "valor": "só o traço",
           "origem": "Em branco",
           "situacao": "ajustável",
           "de": "Em branco"

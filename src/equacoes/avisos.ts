@@ -1,14 +1,14 @@
 import { pecasDe, textoDe } from "../documento/lista";
 import { ehFormula, ehNota, textoSimples, textosDosBlocos, type Bloco, type BlocoDaAbertura, type Documento, type Trecho } from "../documento/modelo";
-import { lerFormula, type No } from "./ler";
+import { codigoInteiro, lerFormula, type FormulaEscrita, type No } from "./ler";
 import { equacaoDoWord } from "./omml";
-import { formulaEmTexto } from "./texto";
+import { codigoEmTexto, formulaEmTexto } from "./texto";
 
 // Os avisos das equações (R27a-1): a fórmula que o programa não entende, que sai como o código; a caixa que ficou vazia (R27a-2);
 // a equação larga demais, que sai menor; e a que sai diferente no Word (R27b). Nenhum impede o arquivo.
 
 interface FormulaNoLugar {
-  codigo: string;
+  f: FormulaEscrita;
   /** "na seção “Método”", "no resumo", "no começo do texto". */
   lugar: string;
 }
@@ -22,7 +22,7 @@ const curto = (s: string, letras = 40): string => {
 };
 
 /** As fórmulas de um texto, também as de dentro das notas de rodapé. */
-const formulasDe = (trechos: readonly Trecho[]): string[] => trechos.flatMap((t) => (ehFormula(t) ? [t.formula] : ehNota(t) ? formulasDe(t.nota.trechos) : []));
+const formulasDe = (trechos: readonly Trecho[]): FormulaEscrita[] => trechos.flatMap((t) => (ehFormula(t) ? [t] : ehNota(t) ? formulasDe(t.nota.trechos) : []));
 
 /** As fórmulas do texto, na ordem, cada uma com o lugar. */
 function doTexto(blocos: readonly Bloco[]): FormulaNoLugar[] {
@@ -33,13 +33,13 @@ function doTexto(blocos: readonly Bloco[]): FormulaNoLugar[] {
       const nome = b.tipo === "titulo" ? "na seção" : b.tipo === "apendice" ? "no apêndice" : "no anexo";
       if (titulo.trim()) lugar = `${nome} “${curto(titulo)}”`;
     }
-    return (b.tipo === "equacao" ? [b.formula] : textosDosBlocos([b]).flatMap(formulasDe)).map((codigo) => ({ codigo, lugar }));
+    return (b.tipo === "equacao" ? [b] : textosDosBlocos([b]).flatMap(formulasDe)).map((f) => ({ f, lugar }));
   });
 }
 
 /** As do trabalho inteiro, com as dos resumos. */
 const doTrabalho = (doc: Documento): FormulaNoLugar[] => [
-  ...pecasDe(doc).flatMap((p) => (p.tipo === "resumo" ? formulasDe(p.trechos).map((codigo) => ({ codigo, lugar: "no resumo" })) : [])),
+  ...pecasDe(doc).flatMap((p) => (p.tipo === "resumo" ? formulasDe(p.trechos).map((f) => ({ f, lugar: "no resumo" })) : [])),
   ...doTexto(textoDe(doc)),
 ];
 
@@ -49,9 +49,9 @@ const asPrimeiras = (todas: string[]): string => {
 };
 
 function dasQueNaoSeEntendem(formulas: FormulaNoLugar[]): string[] {
-  const erros = formulas.flatMap((f) => {
-    const { erro } = lerFormula(f.codigo);
-    return erro ? [`“${curto(f.codigo)}”, ${f.lugar} (${erro.motivo})`] : [];
+  const erros = formulas.flatMap(({ f, lugar }) => {
+    const { erro } = lerFormula(f);
+    return erro ? [`“${curto(f.formula)}”, ${lugar} (${erro.motivo})`] : [];
   });
   if (!erros.length) return [];
   if (erros.length === 1) return [`Não entendi a fórmula ${erros[0]}. Ela sai como o código, do jeito que foi escrita.`];
@@ -95,13 +95,13 @@ function listas(v: unknown): No[][] {
 }
 
 /** A fórmula tem uma caixa que ficou por preencher. */
-export const comCaixaVazia = (codigo: string): boolean => !!lerFormula(codigo).formula?.linhas.some((l) => l.celulas.some(temCaixaVazia));
+export const comCaixaVazia = (f: FormulaEscrita): boolean => !!lerFormula(f).formula?.linhas.some((l) => l.celulas.some(temCaixaVazia));
 
 /** A caixa vazia aparece no aviso: “A = □/2”. */
 const comACaixaAVista = (codigo: string): string => codigo.replace(/\{\s*\}/g, "{\\square}");
 
 function dasCaixasVazias(formulas: FormulaNoLugar[]): string[] {
-  const vazias = formulas.filter((f) => comCaixaVazia(f.codigo)).map((f) => `“${curto(formulaEmTexto(comACaixaAVista(f.codigo))) || curto(f.codigo)}”, ${f.lugar}`);
+  const vazias = formulas.filter(({ f }) => comCaixaVazia(f)).map(({ f, lugar }) => `“${curto(codigoEmTexto(comACaixaAVista(codigoInteiro(f)))) || curto(f.formula)}”, ${lugar}`);
   if (!vazias.length) return [];
   if (vazias.length === 1) return [`Ficou uma caixa vazia na fórmula ${vazias[0]}. Ela não sai no arquivo: preencha ou apague.`];
   return [`Ficaram caixas vazias em ${vazias.length} fórmulas: ${asPrimeiras(vazias)}. Elas não saem no arquivo: preencha ou apague.`];
@@ -118,10 +118,10 @@ export const avisosDasFormulas = (doc: Documento): string[] => avisosDas(doTraba
 /** As que saem diferentes no Word, por motivo: o que ele não sabe desenhar. */
 export function avisosDasFormulasNoWord(doc: Documento): string[] {
   const porMotivo = new Map<string, string[]>();
-  for (const { codigo, lugar } of doTrabalho(doc)) {
-    const { formula } = lerFormula(codigo);
+  for (const { f, lugar } of doTrabalho(doc)) {
+    const { formula } = lerFormula(f);
     if (!formula) continue;
-    for (const motivo of equacaoDoWord(formula).mudou) porMotivo.set(motivo, [...(porMotivo.get(motivo) ?? []), `“${curto(formulaEmTexto(codigo))}”, ${lugar}`]);
+    for (const motivo of equacaoDoWord(formula).mudou) porMotivo.set(motivo, [...(porMotivo.get(motivo) ?? []), `“${curto(formulaEmTexto(f))}”, ${lugar}`]);
   }
   return [...porMotivo].map(([motivo, quais]) =>
     quais.length === 1 ? `No Word, a equação ${quais[0]}, sai ${motivo}.` : `No Word, ${quais.length} equações saem ${motivo}: ${asPrimeiras(quais)}.`,
@@ -131,8 +131,8 @@ export function avisosDasFormulasNoWord(doc: Documento): string[] {
 /** Todas as fórmulas do trabalho, na ordem: dos resumos e do texto. */
 export const formulasDoTrabalho = (abertura: readonly BlocoDaAbertura[], texto: readonly Bloco[]): string[] => [
   ...abertura.flatMap((p) => (p.tipo === "resumo" ? formulasDe(p.trechos) : [])),
-  ...texto.flatMap((b) => (b.tipo === "equacao" ? [b.formula] : textosDosBlocos([b]).flatMap(formulasDe))),
-];
+  ...texto.flatMap((b) => (b.tipo === "equacao" ? [b] : textosDosBlocos([b]).flatMap(formulasDe))),
+].map((f) => f.formula);
 
 /** O trabalho tem alguma fórmula (no texto, numa nota ou num resumo). */
 export const temFormula = (doc: Documento): boolean =>
@@ -144,7 +144,7 @@ export function avisoDasLargas(doc: Documento, blocos: readonly number[]): strin
   const texto = textoDe(doc);
   const nomes = [...new Set(blocos)].flatMap((i) => {
     const b = texto[i];
-    return b?.tipo === "equacao" ? [`“${curto(formulaEmTexto(b.formula))}”`] : [];
+    return b?.tipo === "equacao" ? [`“${curto(formulaEmTexto(b))}”`] : [];
   });
   if (!nomes.length) return null;
   if (nomes.length === 1) return `A equação ${nomes[0]} é mais larga que a linha e saiu menor, para caber. Para ela voltar ao tamanho normal, divida-a em duas linhas.`;

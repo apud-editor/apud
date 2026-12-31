@@ -79,7 +79,7 @@ import type { ParagrafoDoWord } from "./secoes";
 
 /** O texto de uma célula, sem as marcas (as citações já montadas), para a largura estimada. */
 function textoSimples(trechos: Trecho[], e: Escrita): string {
-  return trechos.map((t) => (ehCitacao(t) ? e.citacoes.montada(t.citacao).pedacos.map((p) => p.texto).join("") : ehTexto(t) ? t.texto : ehFormula(t) ? formulaEmTexto(t.formula) : "")).join("");
+  return trechos.map((t) => (ehCitacao(t) ? e.citacoes.montada(t.citacao).pedacos.map((p) => p.texto).join("") : ehTexto(t) ? t.texto : ehFormula(t) ? formulaEmTexto(t) : "")).join("");
 }
 
 /** O que a ilustração vira no Word: parágrafos e, na tabela, a tabela do Word. */

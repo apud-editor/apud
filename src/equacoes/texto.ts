@@ -1,4 +1,4 @@
-import { formulaVazia, lerFormula, semCifroes, type No, type PedacoDoTexto } from "./ler";
+import { formulaVazia, lerCodigo, semCifroes, type FormulaEscrita, type No, type PedacoDoTexto } from "./ler";
 import { nosDaFormula } from "./typst";
 
 // A fórmula em texto corrido (R27a-1): "E = mc²", "(a + b)/2", "√x". É o que aparece onde só cabe texto: os marcadores do
@@ -143,11 +143,14 @@ const lista = (nos: readonly No[]): string =>
     .trim();
 
 /** A fórmula em texto legível. A que não se entende sai como o código. */
-export function formulaEmTexto(codigo: string): string {
+export const formulaEmTexto = (f: FormulaEscrita): string => codigoEmTexto(f.vale !== undefined && !lerCodigo(f.vale).erro ? f.vale : f.formula);
+
+/** O mesmo, de um código que não usa os atalhos da pessoa. */
+export function codigoEmTexto(codigo: string): string {
   if (formulaVazia(codigo)) return "";
-  const { formula } = lerFormula(codigo);
+  const { formula } = lerCodigo(codigo);
   return (formula ? lista(nosDaFormula(formula)) : "") || semCifroes(codigo).replace(/\s+/g, " ");
 }
 
 /** A fórmula como uma palavra só, sem espaços: na contagem de palavras e no tamanho de um trecho citado, ela vale uma. */
-export const formulaComoPalavra = (codigo: string): string => formulaEmTexto(codigo).replace(/[\s"“”]+/g, "");
+export const formulaComoPalavra = (f: FormulaEscrita): string => formulaEmTexto(f).replace(/[\s"“”]+/g, "");

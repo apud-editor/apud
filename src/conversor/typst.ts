@@ -154,7 +154,7 @@ import { alvosDoTrabalho, semOAlvo, type BlocoApontado } from "../modelos/alvos"
 import { fechoDoRotulo, nomePedeParenteses, type NumeroDoEnunciado } from "../modelos/enunciados";
 import { prepararEnunciados, ultimoTextoDaLista, ultimoTextoDoBloco, type PapelNoEnunciado } from "../percurso/enunciados";
 import { formaDasEquacoes, numerarEquacoes, numeroNaEquacao, semRecuoDepoisDaEquacao, type FormaDasEquacoes, type NumeroDaEquacao } from "../modelos/equacoes";
-import { formulaVazia, lerFormula, semCifroes } from "../equacoes/ler";
+import { codigoInteiro, formulaVazia, lerFormula, semCifroes } from "../equacoes/ler";
 import { formulaEmTexto } from "../equacoes/texto";
 import { ajudaDaEquacao, ajudasDaFormula, celulaDaEquacao, codigoComoTexto, codigoNoTitulo, ajudaDaFormulaNaFrase, formulaNaFrase } from "../equacoes/typst";
 import { arranjoDasPartes, proporcao, type ArranjoDasPartes } from "../forma/figura-com-partes";
@@ -2461,14 +2461,14 @@ function comOFimEmbaixo(s: string, b: Bloco, m: Medidas): string {
 /** A fórmula na frase (R27a-1): desenhada, ou o código dela quando o Apud não a entende. */
 function formulaParaTypst(t: TrechoDeFormula, e: Escrita): string {
   if (formulaVazia(t.formula)) return "";
-  const { formula } = lerFormula(t.formula);
-  if (!e.noTitulo) return formula ? `#${ajudaDaFormulaNaFrase(formula)}(${texto(semCifroes(t.formula))}, $${formulaNaFrase(formula)}$)` : codigoComoTexto(t.formula);
+  const { formula } = lerFormula(t);
+  if (!e.noTitulo) return formula ? `#${ajudaDaFormulaNaFrase(formula)}(${texto(semCifroes(codigoInteiro(t)))}, $${formulaNaFrase(formula)}$)` : codigoComoTexto(t.formula);
   // Num título, o que se escreve é o texto legível: os marcadores do PDF só aceitam texto. Uma regra põe a fórmula no lugar dele em
   // todo canto em que o título aparece (o texto, o sumário, o cabeçalho). A letra dela volta ao tamanho do título: a do `raw` é menor.
   const marca = `apud-formula-${e.formulasDosTitulos.length + 1}`;
-  const desenho = formula ? `${ajudaDaFormulaNaFrase(formula)}(${texto(semCifroes(t.formula))}, $${formulaNaFrase(formula, true)}$)` : codigoNoTitulo(t.formula);
+  const desenho = formula ? `${ajudaDaFormulaNaFrase(formula)}(${texto(semCifroes(codigoInteiro(t)))}, $${formulaNaFrase(formula, true)}$)` : codigoNoTitulo(t.formula);
   e.formulasDosTitulos.push(`#show <${marca}>: it => text(size: 1.25em, ${desenho})`);
-  return `#[#raw(${texto(formulaEmTexto(t.formula))}) <${marca}>]`;
+  return `#[#raw(${texto(formulaEmTexto(t))}) <${marca}>]`;
 }
 
 // ---------------------------------------------------------------------------

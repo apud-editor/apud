@@ -325,7 +325,7 @@ function MenusDaEquacao({ vista, sessao, menu, linha, comBarra, vez, codigoAVist
 function MenuDoNumero({ vista, sessao, linha, ...comum }: { vista: VistaDaFormula; sessao: SessaoDaEquacao; linha: number | null; ancora: AncoraNoTexto; aoFechar: () => void; devolverFoco: RefObject<HTMLElement | null> }) {
   const b = equacaoDosAtributos(vista.no().attrs);
   const pos = vista.pos() ?? 0;
-  const varias = (lerFormula(b.formula).formula?.linhas.length ?? 1) > 1;
+  const varias = (lerFormula(b).formula?.linhas.length ?? 1) > 1;
   const agora = b.numeracao;
   const escolha = (rotulo: string, numeracao: NumeracaoDaEquacao | undefined): ItemDoMenu => ({
     tipo: "item",

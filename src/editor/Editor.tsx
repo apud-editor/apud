@@ -93,7 +93,7 @@ import type { NomeDeIcone } from "../pecas/funcoes";
 import { referenciaDoNo } from "./alvos-no-editor";
 import { EquacaoNumaLinha, TextoComFormulas } from "./DesenhoDaFormula";
 import { useAvisoDasFormulas } from "./aviso-das-formulas";
-import { codigoDaFormula } from "./equacoes-no-texto";
+import { formulaDoNo } from "./equacoes-no-texto";
 import { porEquacao } from "./por-equacao";
 import { abrirReferenciaNoCursor, alvoComIdentificador, ControleDaReferenciaCruzada, grupoDoAlvo, SINAL_DA_REFERENCIA, type AlvoDaReferencia, type AlvosDeFora, type ItemDaReferencia } from "./referencia-cruzada";
 import { ReferenciasCruzadasNoTexto } from "./partes";
@@ -1932,7 +1932,7 @@ export function palavrasDaSelecao(estado: EditorState, citacoes: CitacoesNoTexto
   if (empty) return null;
   const doNo = (no: NoDoPM) => {
     if (no.type.name === NO_DA_REFERENCIA_CRUZADA) return referencias?.textoDe(referenciaDoNo(no)).texto ?? "";
-    if (no.type.name === NO_DA_FORMULA) return formulaComoPalavra(codigoDaFormula(no));
+    if (no.type.name === NO_DA_FORMULA) return formulaComoPalavra(formulaDoNo(no));
     if (no.type.name !== NO_DA_CITACAO) return "";
     const m = citacoes.textoDe(no);
     return m ? textoDaMontada(m).corpo : "";

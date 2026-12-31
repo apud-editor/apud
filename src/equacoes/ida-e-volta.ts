@@ -1,5 +1,5 @@
 import { EFEITOS } from "./catalogo";
-import { grupoSemEfeito, lerFormula, semCifroes, type FormulaLida, type No } from "./ler";
+import { grupoSemEfeito, lerCodigo, semCifroes, type FormulaLida, type No } from "./ler";
 
 // A ida e a volta do código entre o trabalho e a peça de fórmula (R27a-2). A peça (a MathLive) mostra e edita a fórmula, mas,
 // depois de qualquer mudança, reescreve o código inteiro do jeito dela: troca comandos, e alguns ela nem conhece. Aqui o código
@@ -570,8 +570,8 @@ const comparavel = (f: FormulaLida): string =>
 
 /** As duas fórmulas se leem do mesmo jeito: a árvore do nosso leitor só difere no que não muda o desenho. */
 export function mesmaFormula(a: string, b: string): boolean {
-  const la = lerFormula(a);
-  const lb = lerFormula(b);
+  const la = lerCodigo(a);
+  const lb = lerCodigo(b);
   if (!la.formula || !lb.formula) return !la.formula && !lb.formula && a.replace(/\s+/g, "") === b.replace(/\s+/g, "");
   return comparavel(la.formula) === comparavel(lb.formula);
 }

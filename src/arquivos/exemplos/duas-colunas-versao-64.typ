@@ -322,7 +322,7 @@ Aos colegas de estágio e à equipe do serviço\, que abriram as portas para est
 #align(center, heading(level: 1, numbering: none, outlined: false)[LIST OF ILLUSTRATIONS])
 #{
   set par(first-line-indent: 0pt, justify: false, leading: 0.575em, spacing: 0.575em)
-  let prefixos = ([Listing 0\.1 – ], [Algoritmo 0\.1 – ], [Listing 0\.2 – ], [Photograph 3\.1 – ], [Photograph 3\.2 – ], [Box 3\.1 – ], [Box 3\.2 – ], [Graph 4\.1 – ])
+  let prefixos = ([Listing 0\.1 – ], [Algorithm 0\.1 – ], [Listing 0\.2 – ], [Photograph 3\.1 – ], [Photograph 3\.2 – ], [Box 3\.1 – ], [Box 3\.2 – ], [Graph 4\.1 – ])
   context {
   let largura = calc.max(0pt, ..prefixos.map(x => measure(x).width))
   let linha(etiqueta, prefixo, titulo) = context {
@@ -449,14 +449,14 @@ O #context link(query(<apud-ilustracao-1>).first().location())[Listing 0\.1] cal
 ]
 
 #block(above: 0.575em, below: 0.575em + 6pt)[
-A conta está na linha #context link(query(<apud-linha-2-2>).first().location())[line 1 of Algoritmo 0\.1] do algoritmo\, com #apud-formula("x^2 + \\mathbb{R}", $attach(\u{1d465}, t: "2")class("binary", \u{2b})\u{211d}$)\.
+A conta está na linha #context link(query(<apud-linha-2-2>).first().location())[line 1 of Algorithm 0\.1] do algoritmo\, com #apud-formula("x^2 + \\mathbb{R}", $attach(\u{1d465}, t: "2")class("binary", \u{2b})\u{211d}$)\.
 ]
 
 #layout(espaco => { let corpo = [
 #set align(left)
 #set par(first-line-indent: 0pt, hanging-indent: 0pt, justify: false)
 #block(width: 100%, above: 0pt, below: 0.5em, sticky: true, line(length: 100%, stroke: 0.5pt))
-#block(above: 0pt, below: 0.575em, sticky: true)[#metadata(none) <apud-ilustracao-2>Algoritmo 0\.1 – Soma dos inversos dos quadrados]
+#block(above: 0pt, below: 0.575em, sticky: true)[#metadata(none) <apud-ilustracao-2>Algorithm 0\.1 – Soma dos inversos dos quadrados]
 #block(width: 100%, above: 0.3em, below: 0.3em, sticky: true, line(length: 100%, stroke: 0.5pt))
 #[
 #set par(leading: 0pt, spacing: 0pt)

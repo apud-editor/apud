@@ -66,7 +66,7 @@ describe("copiar e colar", () => {
   it("onde só cabe uma linha, a equação em linha própria vira a fórmula na frase", () => {
     const e = novo([DE_LINHAS]);
     const fatia = comEquacoesNaFrase(e.state.doc.slice(0, e.state.doc.content.size));
-    expect(fatia.content.toJSON()).toEqual([{ type: "paragraph", content: [{ type: NO_DA_FORMULA, attrs: { formula: DE_LINHAS.formula } }] }].map((x) => expect.objectContaining({ type: x.type, content: x.content })));
+    expect(fatia.content.toJSON()).toEqual([{ type: "paragraph", content: [{ type: NO_DA_FORMULA, attrs: { formula: DE_LINHAS.formula, vale: null } }] }].map((x) => expect.objectContaining({ type: x.type, content: x.content })));
   });
 });
 

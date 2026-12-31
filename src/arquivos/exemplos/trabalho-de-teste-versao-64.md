@@ -92,9 +92,9 @@ def media(valores):
 
 Source: Prepared by the author
 
-A conta está na linha line 1 of Algoritmo 0.1 do algoritmo, com $x^2 + \mathbb{R}$.
+A conta está na linha line 1 of Algorithm 0.1 do algoritmo, com $x^2 + \mathbb{R}$.
 
-Algoritmo 0.1 – Soma dos inversos dos quadrados
+Algorithm 0.1 – Soma dos inversos dos quadrados
 
 **Entrada:** um número $n$
 

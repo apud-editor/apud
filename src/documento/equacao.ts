@@ -2,7 +2,7 @@
 // código de quem é apontada e "sem número") e como isso acompanha a linha quando a pessoa muda a fórmula. O número é outra conta,
 // em modelos/equacoes.ts.
 
-import { lerFormula } from "../equacoes/ler";
+import { lerFormula, type FormulaEscrita } from "../equacoes/ler";
 import { ehFormula, ehTexto, type Equacao, type LinhaDaEquacao, type Trecho } from "./modelo";
 
 /** O começo do código das equações e das linhas delas: por ele, a referência cruzada sabe dizer o que foi apagado. */
@@ -30,10 +30,10 @@ export function semLinhasVazias(linhas: readonly LinhaDaEquacao[]): LinhaDaEquac
   return linhas.slice(0, fim);
 }
 
-/** O código de cada linha da fórmula. A que o Apud não entende é uma linha só. */
-export function linhasDoCodigo(formula: string): string[] {
-  const { formula: lida } = lerFormula(formula);
-  return lida ? lida.linhas.map((l) => l.codigo) : [formula.trim()];
+/** O código de cada linha da fórmula, com os atalhos por extenso. A que o Apud não entende é uma linha só. */
+export function linhasDoCodigo(f: FormulaEscrita): string[] {
+  const { formula: lida } = lerFormula(f);
+  return lida ? lida.linhas.map((l) => l.codigo) : [f.formula.trim()];
 }
 
 /** De cada linha de agora, qual era ela antes (ou -1): a maior sequência de linhas iguais, na ordem. */
@@ -56,12 +56,14 @@ function mesmasLinhas(antes: readonly string[], agora: readonly string[]): numbe
  * entra antes. As linhas iguais se acham pelo código; entre duas iguais, a linha que a pessoa mudou é a da mesma ordem, contada
  * do começo do pedaço. Uma linha apagada leva com ela o que guardava, e a referência avisa.
  */
-export function comAFormula(b: Equacao, formula: string): Equacao {
-  const { linhas: guardadas, ...resto } = b;
-  if (!guardadas?.length) return { ...resto, formula };
+export function comAFormula(b: Equacao, nova: FormulaEscrita): Equacao {
+  const { linhas: guardadas, vale: _, ...antiga } = b;
+  const formula: FormulaEscrita = { formula: nova.formula, ...(nova.vale === undefined ? {} : { vale: nova.vale }) };
+  const resto = { ...antiga, ...formula };
+  if (!guardadas?.length) return resto;
   // Um código que não se lê (a pessoa no meio da mudança) não diz quais são as linhas: fica tudo guardado como estava.
-  if (lerFormula(formula).erro || lerFormula(b.formula).erro) return { ...b, formula };
-  const antes = linhasDoCodigo(b.formula);
+  if (lerFormula(formula).erro || lerFormula(b).erro) return { ...resto, linhas: guardadas };
+  const antes = linhasDoCodigo(b);
   const agora = linhasDoCodigo(formula);
   const veioDe = mesmasLinhas(antes, agora);
   for (let j = 0; j < agora.length; ) {
@@ -80,7 +82,7 @@ export function comAFormula(b: Equacao, formula: string): Equacao {
     j = fim;
   }
   const linhas = semLinhasVazias(veioDe.map((k) => (k >= 0 && guardadas[k]) || {}));
-  return { ...resto, formula, ...(linhas.length ? { linhas } : {}) };
+  return { ...resto, ...(linhas.length ? { linhas } : {}) };
 }
 
 /** Quantas letras iguais há no começo e no fim das duas linhas: o quanto uma parece a outra mudada. */

@@ -24,6 +24,7 @@ import { NodeSelection, Plugin, PluginKey, Selection, type EditorState, type Tra
 import type { EditorView } from "@tiptap/pm/view";
 import { atributosDaEquacao, equacaoDosAtributos, NO_DA_EQUACAO, NO_DO_ENUNCIADO, NO_DA_FIGURA, NO_DA_PARTE, NO_DA_PARTE_DA_FIGURA, NO_DA_REFERENCIA_CRUZADA, NO_DA_TABELA, NO_DO_ALGORITMO, NO_DO_CODIGO } from "../documento/tiptap";
 import { comOCodigo, linhasDoCodigo } from "../documento/equacao";
+import { codigoInteiro } from "../equacoes/ler";
 import { alvoSeOferece } from "../modelos/alvos";
 import { ehFormula, type LinhaCitada, type ReferenciaCruzada, type Trecho } from "../documento/modelo";
 import { alvosDoEditor, referenciaDoNo } from "./alvos-no-editor";
@@ -77,7 +78,7 @@ export function alvosDaReferencia(doc: NoPM, titulos: TitulosDoTrabalho): AlvoDa
       ...(numero ? { numero } : {}),
       titulo,
       ...(bloco.tipo === "titulo" ? { nivel: bloco.nivel } : {}),
-      ...(bloco.tipo === "equacao" ? { formula: equacao?.linha === undefined ? bloco.formula : linhasDoCodigo(bloco.formula)[equacao.linha] } : {}),
+      ...(bloco.tipo === "equacao" ? { formula: equacao?.linha === undefined ? codigoInteiro(bloco) : linhasDoCodigo(bloco)[equacao.linha] } : {}),
       ...((bloco.tipo === "titulo" || bloco.tipo === "apendice" || bloco.tipo === "anexo") && bloco.trechos.some(ehFormula) ? { trechos: bloco.trechos } : {}),
     }))
     .sort((a, b) => GRUPO[a.tipo] - GRUPO[b.tipo]);

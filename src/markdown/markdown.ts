@@ -297,7 +297,7 @@ export function documentoParaMarkdown(original: Documento, modeloDoTrabalho: Mod
       } else if (ehReferenciaCruzada(t)) {
         pecas.push(pecaDeTexto(alvos.daReferencia(t.referenciaCruzada).texto));
       } else if (ehFormula(t)) {
-        const formula = formulaNaFraseEmMarkdown(t.formula);
+        const formula = formulaNaFraseEmMarkdown(t);
         if (formula) pecas.push(formula);
       } else if (ehTexto(t)) {
         const m = t.marcas ?? [];

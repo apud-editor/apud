@@ -2,7 +2,7 @@
 
 import { describe, expect, it } from "vitest";
 import { palavraCompleta, PALAVRAS, SINAIS_COMPOSTOS, semTeclaMorta, SINAL_DA_TECLA, sinalCompleto } from "./escrever";
-import { lerFormula } from "./ler";
+import { lerCodigo } from "./ler";
 
 describe("as palavras", () => {
   it("as do dia a dia viram o que dizem, com acento ou sem", () => {
@@ -17,7 +17,7 @@ describe("as palavras", () => {
   });
 
   it("tudo o que elas escrevem o nosso leitor entende", () => {
-    for (const [de, vira] of Object.entries({ ...PALAVRAS, ...SINAIS_COMPOSTOS, ...SINAL_DA_TECLA })) expect(lerFormula(`x ${vira.replace(/#\?/g, "a")}`).erro, de).toBeUndefined();
+    for (const [de, vira] of Object.entries({ ...PALAVRAS, ...SINAIS_COMPOSTOS, ...SINAL_DA_TECLA })) expect(lerCodigo(`x ${vira.replace(/#\?/g, "a")}`).erro, de).toBeUndefined();
   });
 });
 

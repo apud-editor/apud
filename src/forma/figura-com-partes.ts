@@ -60,7 +60,7 @@ function linhasDe(texto: string, fonte: string, tamanho: number, larguraCm: numb
 
 /** O texto de uns trechos, só para medir: uma citação e uma referência contam como uma de tamanho comum. */
 const paraMedir = (trechos: Trecho[] | undefined): string =>
-  (trechos ?? []).map((t) => (ehTexto(t) ? t.texto : ehCitacao(t) ? "(Sobrenome; Sobrenome, 2020, p. 10)" : ehReferenciaCruzada(t) ? "Figura 10.10a" : ehFormula(t) ? formulaEmTexto(t.formula) : "")).join("");
+  (trechos ?? []).map((t) => (ehTexto(t) ? t.texto : ehCitacao(t) ? "(Sobrenome; Sobrenome, 2020, p. 10)" : ehReferenciaCruzada(t) ? "Figura 10.10a" : ehFormula(t) ? formulaEmTexto(t) : "")).join("");
 
 /** `imagens`: a imagem de cada parte, na ordem (sem ela, a que falta no arquivo). */
 export function arranjoDasPartes(b: FiguraComPartes, imagens: ReadonlyArray<Pick<Imagem, "largura" | "altura"> | undefined>, forma: Pick<FormaResolvida, "ilustracoes" | "pagina" | "texto">): ArranjoDasPartes {

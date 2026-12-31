@@ -2,12 +2,12 @@
 
 import { describe, expect, it } from "vitest";
 import { mesmaFormula } from "./ida-e-volta";
-import { lerFormula, type No } from "./ler";
-import { formulaEmTexto } from "./texto";
+import { lerCodigo, type No } from "./ler";
+import { codigoEmTexto } from "./texto";
 import { formulaNaFrase } from "./typst";
 
-const nos = (codigo: string): No[] => lerFormula(codigo).formula!.linhas[0].celulas.flat();
-const erro = (codigo: string) => lerFormula(codigo).erro;
+const nos = (codigo: string): No[] => lerCodigo(codigo).formula!.linhas[0].celulas.flat();
+const erro = (codigo: string) => lerCodigo(codigo).erro;
 const FINO = "\u202f";
 
 describe("as unidades", () => {
@@ -39,13 +39,13 @@ describe("as unidades", () => {
     ["\\qty[per-mode=symbol]{5}{\\metre}", "5 m"],
   ])("%s", (codigo, texto) => {
     expect(erro(codigo)).toBeUndefined();
-    expect(formulaEmTexto(codigo).replaceAll(FINO, " ").replaceAll("\u00a0", " ")).toBe(texto);
+    expect(codigoEmTexto(codigo).replaceAll(FINO, " ").replaceAll("\u00a0", " ")).toBe(texto);
   });
 
   it("a vírgula e o ponto ficam como a pessoa escreveu, e nada separa os milhares", () => {
-    expect(formulaEmTexto("\\num{9.81}")).toBe("9.81");
-    expect(formulaEmTexto("\\num{9,81}")).toBe("9,81");
-    expect(formulaEmTexto("\\num{12345,678}")).toBe("12345,678");
+    expect(codigoEmTexto("\\num{9.81}")).toBe("9.81");
+    expect(codigoEmTexto("\\num{9,81}")).toBe("9,81");
+    expect(codigoEmTexto("\\num{12345,678}")).toBe("12345,678");
   });
 
   it("os nomes das unidades só valem dentro de uma: fora, a barra é a barra e o resto é desconhecido", () => {
@@ -68,8 +68,8 @@ describe("as unidades", () => {
   });
 
   it("na frase, a medida que teria onde se partir vai numa caixa; a curta, não precisa", () => {
-    expect(formulaNaFrase(lerFormula("\\hbar=\\qty{6,58e-16}{eV s}").formula!)).toContain("#box(");
-    expect(formulaNaFrase(lerFormula("\\qty{5}{m}").formula!)).not.toContain("#box(");
+    expect(formulaNaFrase(lerCodigo("\\hbar=\\qty{6,58e-16}{eV s}").formula!)).toContain("#box(");
+    expect(formulaNaFrase(lerCodigo("\\qty{5}{m}").formula!)).not.toContain("#box(");
   });
 
   it("para a peça de fórmula, a medida e as letras soltas não são a mesma fórmula", () => {

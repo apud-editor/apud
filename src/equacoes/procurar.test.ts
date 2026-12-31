@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { CATALOGO } from "./catalogo";
-import { lerFormula } from "./ler";
+import { lerCodigo } from "./ler";
 import { comandoCompleto, gruposDaBusca, procurar, usados } from "./procurar";
 
 const comandos = (q: string, n = 5) => procurar(q).slice(0, n).map((a) => a.comando);
@@ -66,7 +66,7 @@ describe("a busca das fórmulas", () => {
   });
 
   it("todo desenho da busca é uma fórmula que o leitor entende", () => {
-    const ruins = [...gruposDaBusca().flatMap((g) => g.itens), ...CATALOGO.flatMap((i) => procurar(i.comando, 500))].filter((a) => a.amostra && lerFormula(a.amostra).erro).map((a) => a.amostra);
+    const ruins = [...gruposDaBusca().flatMap((g) => g.itens), ...CATALOGO.flatMap((i) => procurar(i.comando, 500))].filter((a) => a.amostra && lerCodigo(a.amostra).erro).map((a) => a.amostra);
     expect([...new Set(ruins)]).toEqual([]);
   });
 

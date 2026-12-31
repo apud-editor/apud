@@ -3,7 +3,7 @@
 
 import { linhasDoCodigo } from "../documento/equacao";
 import { semONumeroDoCodigo, semPontas } from "../equacoes/de-fora";
-import { lerFormula, semCifroes } from "../equacoes/ler";
+import { codigoInteiro, lerFormula, semCifroes, type FormulaEscrita } from "../equacoes/ler";
 import { formulaEmTexto } from "../equacoes/texto";
 import { fimDaChave } from "../equacoes/unidades";
 import type { NumeroDaEquacao } from "../modelos/equacoes";
@@ -26,11 +26,11 @@ const quebraria = (codigo: string): boolean => {
 };
 
 /** A fórmula na frase. */
-export function formulaNaFraseEmMarkdown(formula: string): Peca | undefined {
+export function formulaNaFraseEmMarkdown(f: FormulaEscrita): Peca | undefined {
   // O `$` não fecha depois de um espaço, nem do que é da fórmula: um grupo vazio fica entre os dois.
-  const codigo = semPontas(paraLatex(formula).replace(/\s+/g, " ")).replace(/ $/, " {}");
+  const codigo = semPontas(paraLatex(codigoInteiro(f)).replace(/\s+/g, " ")).replace(/ $/, " {}");
   if (!codigo) return undefined;
-  return { texto: quebraria(codigo) ? entreCrases(codigo) : `$${codigo}$`, bruto: true, formula: formulaEmTexto(formula) };
+  return { texto: quebraria(codigo) ? entreCrases(codigo) : `$${codigo}$`, bruto: true, formula: formulaEmTexto(f) };
 }
 
 /** O que se lê ao pé da letra dentro da fórmula, e onde um comando não vale: as colunas de `array` e o texto (`\text{a|b}`). */
@@ -56,15 +56,15 @@ export function formulaNaCelula(p: Peca): Peca {
 const numeroEscrito = (numero: string | undefined, colchetes: boolean): string => (numero === undefined ? "" : colchetes ? ` \\tag*{[${numero}]}` : ` \\tag{${numero}}`);
 /** A equação em linha própria. */
 export function equacaoEmMarkdown(n: NumeroDaEquacao, colchetes: boolean): string {
-  const { formula } = n.bloco;
-  const lida = lerFormula(formula).formula;
+  const formula = codigoInteiro(n.bloco);
+  const lida = lerFormula(n.bloco).formula;
   const inteira = semONumeroDoCodigo(paraLatex(formula)).replace(/\n\s*\n/g, "\n");
   // O que não se entende vai como está; se ele fecharia o `$$` antes da hora, num quadro de código.
   if (quebraria(inteira)) return `\`\`\`latex\n${inteira.replace(/`{3,}/g, "``")}\n\`\`\``;
   const umaSo = lida?.linhas.length === 1 && lida.linhas[0].celulas.length === 1 ? lida.linhas[0] : null;
   // De uma linha só, vai o que está dentro do ambiente (`equation`), que não vale entre cifrões.
   if (!lida || umaSo) return `$$\n${umaSo ? semONumeroDoCodigo(paraLatex(umaSo.codigo)).replace(/\n\s*\n/g, "\n") : inteira}${numeroEscrito(n.numero ?? n.linhas?.[0]?.numero, colchetes)}\n$$`;
-  const linhas = linhasDoCodigo(formula).map((l) => semONumeroDoCodigo(paraLatex(l)).replace(/\s*\n\s*/g, " "));
+  const linhas = linhasDoCodigo(n.bloco).map((l) => semONumeroDoCodigo(paraLatex(l)).replace(/\s*\n\s*/g, " "));
   // Com um número por linha, `align*`, que aceita um `\tag` em cada uma; com um para o conjunto, um bloco só com ele do lado.
   const ambiente = n.linhas ? (lida.alinhada ? "align*" : "gather*") : lida.alinhada ? "aligned" : "gathered";
   const corpo = linhas.map((l, i) => `${l}${n.linhas ? numeroEscrito(n.linhas[i]?.numero, colchetes) : ""}`).join(" \\\\\n");

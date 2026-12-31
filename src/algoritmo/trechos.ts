@@ -1,12 +1,13 @@
 // A linha do algoritmo como o documento a guarda (R27d-2): de trechos para as contas de palavras.ts e linhas.ts, e o comentário em itálico.
 
 import { ehFormula, ehTexto, type Algoritmo, type LinhaDoAlgoritmo, type Trecho } from "../documento/modelo";
+import { codigoInteiro } from "../equacoes/ler";
 import { comecoDoComentario, papelDaLinha, textoDasPecas, type Peca } from "./palavras";
 import { linhasQueSaem, niveisQueValem, type LinhaQueSai } from "./linhas";
 
 export const pecasDaLinha = (trechos: readonly Trecho[]): Peca[] =>
   trechos.map((t) =>
-    ehTexto(t) ? { texto: t.texto, tamanho: t.texto.length, negrito: !!t.marcas?.includes("negrito"), codigo: !!t.marcas?.includes("codigo") } : ehFormula(t) ? { tamanho: 1, formula: t.formula } : { tamanho: 1 },
+    ehTexto(t) ? { texto: t.texto, tamanho: t.texto.length, negrito: !!t.marcas?.includes("negrito"), codigo: !!t.marcas?.includes("codigo") } : ehFormula(t) ? { tamanho: 1, formula: codigoInteiro(t) } : { tamanho: 1 },
   );
 
 /** A linha não tem nada que apareça. */

@@ -53,6 +53,13 @@ describe("as palavras-chave, só no lugar delas", () => {
     expect(marcada("para i de 1 até n faça")).toBe("*para* i de 1 *até* n *faça*");
     expect(marcada("para-raios ← 1")).toBe("para-raios ← 1");
   });
+  it("a atribuição de um atalho da pessoa conta, e o '=' de uma ligação química, não (R27e-1)", () => {
+    const linha = (f: { formula: string; vale?: string }) => palavrasDaLinha(pecasDaLinha([{ texto: "para " }, f, { texto: " some" }]), "pt-BR").length;
+    expect(linha({ formula: "i \\recebe 1", vale: "i \\leftarrow 1" })).toBe(1);
+    expect(linha({ formula: "i \\recebe 1" })).toBe(0);
+    expect(linha({ formula: "\\ce{CH2=CH2}" })).toBe(0);
+    expect(linha({ formula: "\\ce{CH2=CH2} = 1" })).toBe(1);
+  });
   it("numa linha só, o 'retorne' depois do 'então' e o 'senão' do meio", () => {
     expect(marcada("se y < 0 então retorne 0")).toBe("*se* y < 0 *então* *retorne* 0");
     expect(marcada("se a então pare senão continue")).toBe("*se* a *então* *pare* *senão* *continue*");

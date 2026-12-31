@@ -50,7 +50,7 @@ function textoAteAQuebra(trechos: Trecho[], de: number, passo: 1 | -1): string {
   for (let i = de; i >= 0 && i < trechos.length; i += passo) {
     const t = trechos[i];
     if (!ehTexto(t) && !ehFormula(t)) break;
-    const escrito = ehTexto(t) ? t.texto : formulaComoPalavra(t.formula);
+    const escrito = ehTexto(t) ? t.texto : formulaComoPalavra(t);
     texto = passo === 1 ? texto + escrito : escrito + texto;
   }
   return texto;

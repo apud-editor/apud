@@ -183,7 +183,7 @@ export function pecasDosTrechos(trechos: Trecho[], e: Escrita): Peca[] {
     } else if (ehReferenciaCruzada(t)) {
       pecas.push({ tipo: "referencia", ...e.referencia(t.referenciaCruzada) });
     } else if (ehFormula(t)) {
-      const { formula } = lerFormula(t.formula);
+      const { formula } = lerFormula(t);
       if (!formula) pecas.push({ tipo: "codigo", codigo: codigoDaFormulaNoWord(t.formula) });
       else if (!formulaVazia(t.formula)) pecas.push({ tipo: "formula", formula });
     } else if (ehTexto(t)) {

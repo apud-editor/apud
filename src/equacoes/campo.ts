@@ -8,9 +8,9 @@ import { EFEITOS } from "./catalogo";
 import { palavraCompleta, semTeclaMorta, SINAL_DA_TECLA, sinalCompleto } from "./escrever";
 import { daPeca, emConta, mesmaFormula, paraAPeca, semConta } from "./ida-e-volta";
 import { CURSOR, LatexDigitado } from "./latex-digitado";
-import { lerFormula, semCifroes } from "./ler";
+import { lerCodigo, semCifroes } from "./ler";
 import { macrosDaPeca, type CampoDaPeca, type Peca } from "./peca";
-import { formulaEmTexto } from "./texto";
+import { codigoEmTexto } from "./texto";
 
 /** Um pedaço da fórmula, por dentro da MathLive. Só o que usamos. */
 interface Atomo {
@@ -399,7 +399,7 @@ export class CampoDaFormula {
   // ---- O nome para o leitor de tela ----
 
   private nomear() {
-    const texto = this.entregue.trim() ? formulaEmTexto(this.entregue) || this.entregue : "";
+    const texto = this.entregue.trim() ? codigoEmTexto(this.entregue) || this.entregue : "";
     this.fosso?.setAttribute("aria-label", texto ? `Fórmula: ${texto}` : "Fórmula vazia. Digite a fórmula.");
   }
 
@@ -412,7 +412,7 @@ export class CampoDaFormula {
       const { ranges } = this.campo.selection;
       const [de, ate] = ranges[0];
       const trecho = de === ate ? [Math.max(0, de - 1), de] : [de, ate];
-      const texto = trecho[0] === trecho[1] ? "" : formulaEmTexto(daPeca(this.campo.getValue(trecho[0], trecho[1], "latex")));
+      const texto = trecho[0] === trecho[1] ? "" : codigoEmTexto(daPeca(this.campo.getValue(trecho[0], trecho[1], "latex")));
       this.aoVivo.textContent = texto || (this.aqui.type === "placeholder" ? "caixa vazia" : "começo");
     } catch {
       this.aoVivo.textContent = "";
@@ -604,7 +604,7 @@ export class CampoDaFormula {
   colar(texto: string) {
     this.sairDoLatex();
     const codigo = semCifroes(texto);
-    const leitura = lerFormula(codigo);
+    const leitura = lerCodigo(codigo);
     if (leitura.erro) return this.o.aoRecusar(leitura.erro.motivo);
     if (!this.entregue.trim()) {
       this.cursorDeAntes = 0;

@@ -16,7 +16,8 @@ import { desenhoDosAlgoritmos } from "./algoritmo-desenho";
 import { faltamNaLinha, palavrasDoAlgoritmo, PRONTO, TERMINOU, type AsQueFaltam } from "./algoritmo-palavras";
 import { atributoNaCopia, idNaCopia, simNaoNaCopia } from "./copia-do-apud";
 import { marcasDaCaixa } from "./enunciado";
-import { codigoDaFormula } from "./equacoes-no-texto";
+import { codigoInteiro } from "../equacoes/ler";
+import { formulaDoNo } from "./equacoes-no-texto";
 import { sairParaOProximo } from "./fluidez";
 import { andouNoHistorico } from "./historico-unico";
 import { MARCA_DE_CODIGO } from "./marca-de-codigo";
@@ -69,7 +70,7 @@ export function pecasDoNo(linha: NoPM): Peca[] {
     f.isText
       ? { texto: f.text!, tamanho: f.nodeSize, negrito: f.marks.some((m) => m.type.name === "bold"), codigo: f.marks.some((m) => m.type.name === MARCA_DE_CODIGO) }
       : f.type.name === NO_DA_FORMULA
-        ? { tamanho: f.nodeSize, formula: codigoDaFormula(f) }
+        ? { tamanho: f.nodeSize, formula: codigoInteiro(formulaDoNo(f)) }
         : f.type.name === "hardBreak"
           ? { texto: " ", tamanho: 1 }
           : { tamanho: f.nodeSize },

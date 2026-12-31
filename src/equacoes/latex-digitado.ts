@@ -1,5 +1,5 @@
 import { SINAL_DA_TECLA } from "./escrever";
-import { lerFormula } from "./ler";
+import { lerCodigo } from "./ler";
 
 // Quem escreve em LaTeX sem parar (R27a-2): `\frac{1}{2}`, letra por letra. A partir do primeiro `{` (ou de um `\left`, de um
 // `\begin`…), o que se digita é código, e quem o entende é o nosso leitor, e não uma imitação dele com o cursor da peça. Aqui fica
@@ -73,7 +73,7 @@ function quantasFaltam(antes: string): number | null {
   let quantas: number | null = null;
   for (let n = 0; n <= 3 && quantas === null; n++) {
     const codigo = antes + "{}".repeat(n) + fecho;
-    if (!codigo.trim() || lerFormula(codigo).formula) quantas = n;
+    if (!codigo.trim() || lerCodigo(codigo).formula) quantas = n;
   }
   if (faltas.size > 500) faltas.clear();
   faltas.set(antes, quantas);
@@ -241,7 +241,7 @@ export class LatexDigitado {
 
   /** O que falta para ele se ler, quando está pela metade. */
   erro(): string | null {
-    return this.vista() ? null : (lerFormula(this.antes + this.depois).erro?.motivo ?? null);
+    return this.vista() ? null : (lerCodigo(this.antes + this.depois).erro?.motivo ?? null);
   }
 
   /** O código como ele está, com as caixas que faltam vazias. Null: pela metade, ele não se lê. */
@@ -260,6 +260,6 @@ export class LatexDigitado {
   }
 
   private lida(codigo: string, comCursor: string) {
-    return !codigo.trim() || lerFormula(codigo).formula ? { codigo: codigo.trim(), comCursor } : null;
+    return !codigo.trim() || lerCodigo(codigo).formula ? { codigo: codigo.trim(), comCursor } : null;
   }
 }

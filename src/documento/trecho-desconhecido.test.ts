@@ -19,8 +19,8 @@ import { documentoVazio, type Bloco, type Documento, type Trecho } from "./model
 import { blocosDoEditor, editorDosBlocos } from "./tiptap";
 
 type Chaves<T> = T extends unknown ? keyof T : never;
-/** O que diz de que tipo é um trecho: "texto", "citacao", "nota"... As marcas do texto não são tipos. */
-type TipoDoTrecho = Exclude<Chaves<Trecho>, "marcas" | "indice" | "idioma">;
+/** O que diz de que tipo é um trecho: "texto", "citacao", "nota"... As marcas do texto e o que vale um atalho não são tipos. */
+type TipoDoTrecho = Exclude<Chaves<Trecho>, "marcas" | "indice" | "idioma" | "vale">;
 
 /** Um trecho de cada tipo e o que ele deixa em cada saída. */
 const UM_DE_CADA: { [T in TipoDoTrecho]: { trecho: Trecho; pdf: string; word: string; markdown: string; palavras: number } } = {

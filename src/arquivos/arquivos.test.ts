@@ -3826,3 +3826,85 @@ describe("os exemplos da versão 63 (R27d-2): os trabalhos de antes do algoritmo
     for (const mal of [{ linhas: [] }, { linhas: undefined }, { linhas: "a" }, { linhas: [{ trechos: [] }] }, { linhas: [{ nivel: -1, trechos: [] }] }, { linhas: [{ nivel: 1.5, trechos: [] }] }, { linhas: [{ nivel: 0 }] }, { linhas: [entrada, se, se] }, { semNumeros: "sim" }, { titulo: "A conta" }, { id: "" }]) expect(com(64, [{ ...algoritmo, ...mal }]).ok, JSON.stringify(mal)).toBe(false);
   });
 });
+
+describe("os exemplos da versão 64 (R27e-1): os trabalhos de antes dos atalhos abrem como estão, com o mesmo PDF, Word e Markdown", () => {
+  // Gravados pelo Apud da R27d-2 (main em 7947665, 31/12/2026): os três da 63, regravados, com um algoritmo, um passo citado e uma equação em uso.
+  const pasta = join(import.meta.dirname, "exemplos");
+  const nomes = ["trabalho-de-teste-versao-64", "titulo-capitulos-apa-versao-64", "duas-colunas-versao-64"];
+  const abrir = (nome: string) => {
+    const texto = readFileSync(join(pasta, `${nome}.apud`), "utf8");
+    const r = lerArquivo(texto);
+    if (!r.ok) throw new Error(r.erro);
+    const t = r.trabalho;
+    const n = normaDoTrabalho(t.modelo, estilosEmbutidos(), t.ajustes[t.modelo.identificacao.nome] ?? {}, t.documento.dados.idioma);
+    return { texto, r, t, n, opcoes: { titulo: t.nome, csl: n.csl } };
+  };
+  const deAntes = (nome: string, extensao: string) => readFileSync(join(pasta, `${nome}.${extensao}`), "utf8");
+
+  for (const nome of nomes) {
+    it(`${nome}: as três saídas`, async () => {
+      const { r, t, n, opcoes } = abrir(nome);
+      expect(r.versaoDoArquivo).toBe(64);
+      expect(documentoParaTypstComLista(t.documento, n.modelo, opcoes)).toBe(deAntes(nome, "typ"));
+      expect(await gabaritoDo({ doc: t.documento, modelo: n.modelo, opcoes })).toBe(deAntes(nome, "word.xml"));
+      expect(documentoParaMarkdownComLista(t.documento, n.modelo, { csl: n.csl }).texto).toBe(deAntes(nome, "md"));
+    }, 60_000);
+
+    it(`${nome}: regravado abre igual, e nada muda na cópia do modelo nem no documento`, () => {
+      const { texto, r, t } = abrir(nome);
+      const regravado = escreverArquivo(t);
+      expect(JSON.parse(regravado).versao).toBe(VERSAO_DO_ARQUIVO);
+      expect(lerArquivo(regravado)).toEqual({ ...r, versaoDoArquivo: VERSAO_DO_ARQUIVO });
+      const depois = JSON.parse(regravado);
+      const antes = JSON.parse(texto);
+      expect(depois.modelo).toEqual(antes.modelo);
+      expect({ ...depois.documento, versao: 64 }).toEqual(antes.documento);
+    });
+  }
+
+  it("abrir não pergunta nada", () => {
+    for (const [nome, modelo] of [["trabalho-de-teste-versao-64", "abnt.txt"], ["titulo-capitulos-apa-versao-64", "apa.txt"]]) expect(oQueMudou(abrir(nome).t.modelo, carregarModelo(modelo))?.perguntar ?? [], nome).toEqual([]);
+  });
+
+  /** O arquivo da 64 com estes atalhos e estes blocos no fim, dito da versão que se quer. */
+  const com = (versao: number, atalhos: unknown, blocos: unknown[] = []) => {
+    const j = JSON.parse(readFileSync(join(pasta, "trabalho-de-teste-versao-64.apud"), "utf8"));
+    j.versao = versao;
+    j.documento.versao = versao;
+    j.documento.atalhos = atalhos;
+    j.documento.blocos = [...j.documento.blocos.filter((b: { tipo: string }) => b.tipo !== "indice"), ...blocos];
+    return lerArquivo(JSON.stringify(j));
+  };
+  const ATALHOS = [{ nome: "R", valor: "\\mathbb{R}" }, { nome: "norma", valor: "\\left\\lVert #1\\right\\rVert", caixas: 1 }];
+
+  it("os atalhos se guardam na ordem; ao abrir, cada fórmula ganha o que eles valem, e o arquivo nunca o guarda", () => {
+    const blocos = [
+      { tipo: "paragrafo", trechos: [{ texto: "Em " }, { formula: "\\R" }, { nota: { trechos: [{ formula: "\\norma{x}" }] } }] },
+      { tipo: "equacao", formula: "\\norma{\\R}" },
+      { tipo: "algoritmo", linhas: [{ nivel: 0, trechos: [{ formula: "x \\in \\R" }] }], titulo: [{ formula: "\\R" }], fonte: [] },
+      { tipo: "paragrafo", trechos: [{ formula: "x^2" }] },
+    ];
+    const r = com(65, ATALHOS, blocos);
+    if (!r.ok) throw new Error(r.erro);
+    const { documento } = r.trabalho;
+    expect(documento.atalhos).toEqual(ATALHOS);
+    expect(documento.blocos.slice(-4)).toEqual([
+      { tipo: "paragrafo", trechos: [{ texto: "Em " }, { formula: "\\R", vale: "\\mathbb{R}" }, { nota: { trechos: [{ formula: "\\norma{x}", vale: "\\left\\lVert x\\right\\rVert" }] } }] },
+      { tipo: "equacao", formula: "\\norma{\\R}", vale: "\\left\\lVert \\mathbb{R}\\right\\rVert" },
+      { tipo: "algoritmo", linhas: [{ nivel: 0, trechos: [{ formula: "x \\in \\R", vale: "x \\in \\mathbb{R}" }] }], titulo: [{ formula: "\\R", vale: "\\mathbb{R}" }], fonte: [] },
+      { tipo: "paragrafo", trechos: [{ formula: "x^2" }] },
+    ]);
+    const texto = escreverArquivo(r.trabalho);
+    expect(texto).not.toContain('"vale"');
+    expect(JSON.parse(texto).documento.blocos.slice(-4)).toEqual(blocos);
+    expect(lerArquivo(texto)).toEqual({ ...r, versaoDoArquivo: VERSAO_DO_ARQUIVO });
+  });
+
+  it("dito da 64, ou com um atalho torto, o arquivo está estragado; um atalho sem fim abre", () => {
+    expect(com(64, ATALHOS).ok).toBe(false);
+    for (const torto of [{}, [{ nome: "a b", valor: "x" }], [{ nome: "R" }], [ATALHOS[0], ATALHOS[0]], [{ nome: "a", valor: "x", caixas: 7 }]]) expect(com(65, torto).ok).toBe(false);
+    expect(com(65, [{ nome: "a", valor: "\\a\\a" }], [{ tipo: "equacao", formula: "\\a" }]).ok).toBe(true);
+    const semNenhum = com(65, []);
+    expect(semNenhum.ok && "atalhos" in semNenhum.trabalho.documento).toBe(false);
+  });
+});
