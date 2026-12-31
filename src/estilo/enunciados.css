@@ -131,6 +131,13 @@
   content: attr(data-marcador);
   font-style: normal;
 }
+/* A bolinha fica a do navegador, maior e mais longe do texto que a letra "•"; nos subitens também, como na página. */
+.texto li[data-marcador="• "] {
+  list-style-type: disc;
+}
+.texto li[data-marcador="• "]::marker {
+  content: normal;
+}
 
 /* O □ na margem direita da última linha. O vão que ele deixa no fim do texto passa para a linha de baixo quando a última está
    cheia, e ele vai junto. */
