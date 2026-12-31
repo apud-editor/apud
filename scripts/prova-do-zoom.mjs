@@ -102,10 +102,21 @@ const clicarEm = async (elemento) => {
 const noTouchpad = async (dados) => {
   if (!COM_TOUCHPAD) return;
   await pagina(`(() => { if (window.rodas) return; window.rodas = []; document.addEventListener("wheel", (e) => rodas.push([Math.round(e.deltaY * 10) / 10, e.ctrlKey]), { capture: true, passive: true }); })()`);
-  const recusa = await pedir("touchpad", { passos: 30, descer: 0, ...dados });
-  if (recusa) conferir("este Windows aceita um touchpad de mentira", false, recusa);
-  await espera(400);
-  const chegou = await pagina(`rodas.splice(0)`);
+  const gesto = async () => {
+    const recusa = await pedir("touchpad", { passos: 30, descer: 0, ...dados });
+    if (recusa) conferir("este Windows aceita um touchpad de mentira", false, recusa);
+    await espera(400);
+    return pagina(`rodas.splice(0)`);
+  };
+  let chegou = await gesto();
+  // Uma janela do Windows (o terminal do WSL) que abre no meio do gesto fica com ele inteiro: só então, sai e o gesto se repete (R27e-3).
+  if (!chegou.length) {
+    const porCima = await pedir("livrar");
+    if (porCima) {
+      console.log(`   o gesto no touchpad foi para outra janela, e se repete: ${porCima}`);
+      chegou = await gesto();
+    }
+  }
   // A pinça chega como a roda com o Ctrl, em pedaços pequenos; os dois dedos juntos, como a roda sozinha.
   const dela = chegou.filter(([deltaY, ctrl]) => Math.abs(deltaY) < 50 && ctrl === (dados.de !== dados.ate));
   conferir("o gesto no touchpad chegou à página", dela.length > 5, `${dela.length} pedaços: ${JSON.stringify(dela.slice(0, 4))}`);
