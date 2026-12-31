@@ -5,6 +5,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { CATALOGO } from "./catalogo";
+import { Disfarces } from "./disfarces";
 import { preenchido } from "./exemplos/formulas";
 import { comandosDoCodigo, comLinhasEmbaixo, daPeca, emConta, mesmaFormula, paraAPeca, semConta } from "./ida-e-volta";
 import { lerCodigo } from "./ler";
@@ -14,7 +15,10 @@ const DO_CATALOGO = CATALOGO.map(preenchido);
 
 describe("ir e voltar", () => {
   it("as fórmulas de prova e o catálogo voltam iguais", () => {
-    for (const x of [...PROVA, ...DO_CATALOGO]) expect(mesmaFormula(x, daPeca(paraAPeca(x), x)), x).toBe(true);
+    for (const x of [...PROVA, ...DO_CATALOGO]) {
+      const d = new Disfarces(() => []);
+      expect(mesmaFormula(x, daPeca(paraAPeca(x, d), x, d)), x).toBe(true);
+    }
   });
 
   it("o que a peça escreve do jeito dela volta para o que o nosso leitor entende", () => {

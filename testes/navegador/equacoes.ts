@@ -1,9 +1,10 @@
 // A página do teste das equações (equacoes.test.ts): o campo da fórmula, sozinho.
 import * as campo from "../../src/equacoes/campo";
+import type { Atalho } from "../../src/equacoes/atalhos";
 import * as catalogo from "../../src/equacoes/catalogo";
 import * as idaEVolta from "../../src/equacoes/ida-e-volta";
 import * as ler from "../../src/equacoes/ler";
-import { carregarAPeca, desenhoDaFormula } from "../../src/equacoes/peca";
+import { carregarAPeca, desenhoDoCodigo as desenhoDaFormula } from "../../src/equacoes/peca";
 import { comandoCompleto, gruposDaBusca } from "../../src/equacoes/procurar";
 
 const w = window as unknown as Record<string, unknown>;
@@ -13,6 +14,11 @@ let K: campo.CampoDaFormula | undefined;
 const lugar = document.getElementById("a") as HTMLElement;
 
 w.A = A;
+/** Os atalhos da pessoa: o teste os troca em `w.atalhos`. */
+const NENHUM: Atalho[] = [];
+w.atalhos = NENHUM;
+const atalhos = () => w.atalhos as Atalho[];
+w.mesma = (a: string, b: string) => A.mesmaFormula(a, b, atalhos());
 w.abrir = (codigo: string, naFrase = false) => {
   K?.destruir();
   lugar.innerHTML = "";
@@ -31,6 +37,8 @@ w.abrir = (codigo: string, naFrase = false) => {
     },
     aoMover: (l) => (w.onde = onde = l),
     aoRecusar: () => void saiu.push("recusa"),
+    atalhos,
+    aoAbrirAFechada: (f) => void saiu.push(`abrir ${f.antes}[${f.peca}]${f.depois}`),
   });
   void onde;
   w.K = K;
@@ -71,6 +79,7 @@ w.doCatalogo = A.CATALOGO.map((i) => {
   let n = 0;
   const m = (i.modelo ?? i.comando).replace(/#\?/g, () => "xyzwuv"[n++ % 6]);
   const { faz } = i.efeito;
+  if (i.efeito.faz === "medida" && i.efeito.qual !== "unidade") return m.replace("{x}", "{5}");
   if (faz === "tamanhoDoSinal") return `${m}(`;
   if (faz === "limites") return `\\sum${m}_a^b`;
   if (faz === "alfabetoAteOFim" || faz === "tamanho" || faz === "espaco" || faz === "negar") return `a${m} =b`;
@@ -118,7 +127,7 @@ w.idaEVolta = (codigo: string): string[] => {
     const com = k.codigo();
     fosso.dispatchEvent(new KeyboardEvent("keydown", { key: "Backspace", code: "Backspace", bubbles: true, composed: true, cancelable: true }));
     if (com === codigo) ruins.push(`em ${i} a letra não entrou`);
-    if (!A.mesmaFormula(codigo, k.codigo())) {
+    if (!A.mesmaFormula(codigo, k.codigo(), atalhos())) {
       ruins.push(`em ${i}, com a letra: ${com} | depois: ${k.codigo()}`);
       break;
     }

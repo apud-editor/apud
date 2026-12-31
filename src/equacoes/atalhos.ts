@@ -201,7 +201,7 @@ class Expansao {
   }
 
   /** O valor de um atalho, já com os outros atalhos de dentro dele por extenso e as caixas ainda em `#1`. */
-  private corpo(a: Atalho): string {
+  corpo(a: Atalho): string {
     const pronto = this.corpos.get(a.nome);
     if (pronto !== undefined) return pronto;
     if (this.pilha.includes(a.nome)) throw new SemFim(`o atalho \\${a.nome} chama a si mesmo`);
@@ -248,6 +248,16 @@ class Expansao {
   }
 }
 
+/** O que o atalho vale, com os outros atalhos por extenso e as caixas dele em `#1`. Null: ele não tem fim. */
+export function corpoDoAtalho(a: Atalho, atalhos: readonly Atalho[]): string | null {
+  try {
+    return new Expansao(porNome(atalhos)).corpo(a);
+  } catch (e) {
+    if (e instanceof SemFim || e instanceof RangeError) return null;
+    throw e;
+  }
+}
+
 const usaAlgum = (codigo: string, nomes: ReadonlyMap<string, Atalho>): boolean => {
   for (const m of codigo.matchAll(/\\(?:([a-zA-Z]+)|[^])/gu)) if (m[1] && nomes.has(m[1])) return true;
   return false;
@@ -287,17 +297,17 @@ export function comVale<T extends FormulaEscrita>(f: T, atalhos: readonly Atalho
 }
 
 /** Troca no código cada uso dos atalhos pelo que `fazer` diz (`null` deixa como está), também dentro das caixas. */
-export function trocarUsos(codigo: string, atalhos: readonly Atalho[], fazer: (uso: UsoDeAtalho, onde: Contexto, trocar: (s: string) => string) => string | null): string {
+export function trocarUsos(codigo: string, atalhos: readonly Atalho[], fazer: (uso: UsoDeAtalho, onde: Contexto, trocar: (s: string) => string, faltam: number) => string | null): string {
   const nomes = porNome(atalhos);
   if (!usaAlgum(codigo, nomes)) return codigo;
   let fundo = 0;
   const andar = (s: string, contexto: Contexto): string => {
     if (++fundo > 60) return s;
-    const saida = percorrer(s, contexto, (i, onde) => {
+    const saida = percorrer(s, contexto, (i, onde, faltam) => {
       if (s[i] !== "\\") return null;
       const uso = usoEm(s, i, nomes);
       if (!uso) return null;
-      const texto = fazer(uso, onde, (x) => andar(x, "formula"));
+      const texto = fazer(uso, onde, (x) => andar(x, "formula"), faltam);
       return texto === null ? null : { texto, fim: uso.ate };
     });
     fundo--;
