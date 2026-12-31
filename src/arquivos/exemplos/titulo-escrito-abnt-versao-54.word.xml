@@ -394,6 +394,7 @@
       <w:pPr>
         <w:pStyle w:val="Heading1"/>
         <w:spacing w:before="0"/>
+        <w:ind w:left="180" w:hanging="180"/>
       </w:pPr>
       <w:bookmarkStart w:name="_Toc1" w:id="1"/>
       <w:r>
@@ -1552,6 +1553,10 @@
   <w:defaultTabStop w:val="720"/>
   <w:autoHyphenation w:val="false"/>
   <w:evenAndOddHeaders w:val="false"/>
+  <w:footnotePr>
+    <w:footnote w:id="-1"/>
+    <w:footnote w:id="0"/>
+  </w:footnotePr>
   <w:compat>
     <w:compatSetting w:val="15" w:name="compatibilityMode" w:uri="http://schemas.microsoft.com/office/word"/>
   </w:compat>

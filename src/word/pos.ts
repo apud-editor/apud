@@ -87,12 +87,18 @@ function comOsSeparadores(xml: string, elemento: "footnote" | "endnote", paragra
   return xml.replace(new RegExp(`(<w:${elemento} w:type="(?:separator|continuationSeparator)"[^>]*>)[\\s\\S]*?(</w:${elemento}>)`, "g"), `$1${paragrafo}$2`);
 }
 
-/** As notas de fim no fim de cada seção e em algarismos, nas configurações (antes de `w:compat`, onde o esquema as quer). */
-function comAsNotasDeFim(xml: string): string {
-  const notas = `<w:endnotePr><w:pos w:val="sectEnd"/><w:numFmt w:val="decimal"/></w:endnotePr>`;
-  if (xml.includes("<w:endnotePr")) return xml.replace(/<w:endnotePr>[\s\S]*?<\/w:endnotePr>|<w:endnotePr\/>/, notas);
-  if (xml.includes("<w:compat")) return xml.replace("<w:compat", `${notas}<w:compat`);
-  return xml.replace("</w:settings>", `${notas}</w:settings>`);
+/**
+ * As notas nas configurações (antes de `w:compat`, onde o esquema as quer). R27i: o Word só usa os separadores do arquivo se as
+ * configurações apontam para eles (os números são os que a biblioteca dá); sem isso, põe o traço padrão dele, com o recuo do
+ * parágrafo do texto. As notas de fim ficam no fim de cada seção e em algarismos.
+ */
+function comAsNotas(xml: string, deFim: boolean): string {
+  const separadores = (elemento: "footnote" | "endnote") => `<w:${elemento} w:id="-1"/><w:${elemento} w:id="0"/>`;
+  const notas =
+    `<w:footnotePr>${separadores("footnote")}</w:footnotePr>` +
+    (deFim ? `<w:endnotePr><w:pos w:val="sectEnd"/><w:numFmt w:val="decimal"/>${separadores("endnote")}</w:endnotePr>` : "");
+  const limpo = xml.replace(/<w:(footnotePr|endnotePr)>[\s\S]*?<\/w:\1>|<w:(?:footnotePr|endnotePr)\/>/g, "");
+  return limpo.includes("<w:compat") ? limpo.replace("<w:compat", `${notas}<w:compat`) : limpo.replace("</w:settings>", `${notas}</w:settings>`);
 }
 
 /** As margens espelhadas, nas configurações (logo depois de `w:displayBackgroundShape`, ou no começo, onde o esquema as quer). */
@@ -197,7 +203,7 @@ export function depoisDeMontar(bytes: Uint8Array, forma: FormaResolvida, extras:
   const temPaginaDeitada = /<w:pgSz\b[^>]*w:orient="landscape"/.test(strFromU8(arquivos["word/document.xml"]));
   trocar("word/footnotes.xml", (xml) => comOsSeparadores(xml, "footnote", temPaginaDeitada ? paragrafoDoFileteEmQualquerPagina(forma) : paragrafoDoFilete(forma)));
   trocar("word/endnotes.xml", (xml) => comOsSeparadores(xml, "endnote", PARAGRAFO_VAZIO));
-  if (forma.notas.lugar !== "pe") trocar("word/settings.xml", comAsNotasDeFim);
+  trocar("word/settings.xml", (xml) => comAsNotas(xml, forma.notas.lugar !== "pe"));
   if (forma.pagina.impressa.invertidasNoVerso) trocar("word/settings.xml", comAsMargensEspelhadas);
   trocar("word/numbering.xml", comOsTitulosSemRecomecar);
   trocar("word/fontTable.xml", (xml) => comAsLetrasDoApud(xml, forma));

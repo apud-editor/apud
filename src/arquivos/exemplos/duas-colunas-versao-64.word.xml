@@ -5711,6 +5711,7 @@
       <w:pPr>
         <w:pStyle w:val="Heading1"/>
         <w:spacing w:before="0"/>
+        <w:ind w:left="195" w:hanging="195"/>
       </w:pPr>
       <w:bookmarkStart w:name="_Toc9" w:id="35"/>
       <w:r>
@@ -5721,6 +5722,7 @@
     <w:p>
       <w:pPr>
         <w:pStyle w:val="Heading2"/>
+        <w:ind w:left="360" w:hanging="360"/>
       </w:pPr>
       <w:bookmarkStart w:name="_Toc10" w:id="36"/>
       <w:r>
@@ -12186,6 +12188,7 @@
       <w:pPr>
         <w:pStyle w:val="Heading1"/>
         <w:spacing w:before="0"/>
+        <w:ind w:left="195" w:hanging="195"/>
       </w:pPr>
       <w:bookmarkStart w:name="_Toc21" w:id="54"/>
       <w:r>
@@ -12520,6 +12523,7 @@
       <w:pPr>
         <w:pStyle w:val="Heading1"/>
         <w:spacing w:before="0"/>
+        <w:ind w:left="195" w:hanging="195"/>
       </w:pPr>
       <w:bookmarkStart w:name="_Toc25" w:id="59"/>
       <w:r>
@@ -12557,6 +12561,7 @@
       <w:pPr>
         <w:pStyle w:val="Heading1"/>
         <w:spacing w:before="0"/>
+        <w:ind w:left="195" w:hanging="195"/>
       </w:pPr>
       <w:bookmarkStart w:name="_Toc26" w:id="60"/>
       <w:r>
@@ -13947,6 +13952,7 @@
           <w:ilvl w:val="0"/>
           <w:numId w:val="0"/>
         </w:numPr>
+        <w:ind w:left="180" w:hanging="180"/>
         <w:outlineLvl w:val="9"/>
       </w:pPr>
       <w:bookmarkStart w:name="_Toc32" w:id="67"/>
@@ -17986,6 +17992,10 @@
   <w:defaultTabStop w:val="720"/>
   <w:autoHyphenation w:val="false"/>
   <w:evenAndOddHeaders/>
+  <w:footnotePr>
+    <w:footnote w:id="-1"/>
+    <w:footnote w:id="0"/>
+  </w:footnotePr>
   <w:compat>
     <w:compatSetting w:val="15" w:name="compatibilityMode" w:uri="http://schemas.microsoft.com/office/word"/>
   </w:compat>

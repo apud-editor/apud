@@ -106,3 +106,33 @@ describe("a numeração dos títulos no Word não recomeça (R0d-5)", () => {
     for (const id of ids) expect(numDe(numeracao, id)).toContain('<w:startOverride w:val="1"/>');
   });
 });
+
+describe("R27i: o título numerado que passa de uma linha", () => {
+  const COMPRIDO = "Um subtítulo comprido de teste, que passa de uma linha e continua na linha de baixo, sob a primeira letra dele";
+  /** O recuo escrito em cada título do texto, pela ordem. */
+  async function recuos(arquivo: string, blocos: Bloco[]) {
+    const norma = carregarNorma(arquivo);
+    const doc: Documento = { ...comoNaNorma(documentoDeProva().documento, norma.modelo), blocos, referencias: [] };
+    const { documento } = await partes(doc, norma);
+    return [...documento.matchAll(/<w:p>(?:(?!<\/w:p>)[\s\S])*?<w:pStyle w:val="Heading\d"\/>((?:(?!<\/w:pPr>)[\s\S])*)<\/w:pPr>/g)].map((m) => m[1].match(/<w:ind [^>]*>/)?.[0]);
+  }
+
+  it("ABNT: as linhas seguintes ficam sob a primeira letra, pela largura do número; o título curto fica como está", async () => {
+    const dez = Array.from({ length: 9 }, (_, k) => t(1, `Capítulo ${k + 2}`));
+    const r = await recuos("abnt.txt", [t(1, "Introdução"), t(2, COMPRIDO), t(2, "Curto"), ...dez, t(2, COMPRIDO)]);
+    // "1.1" e um espaço, na letra 12: 1,5 letra (18 pt); "10.1", meia letra a mais.
+    expect(r[1]).toBe('<w:ind w:left="360" w:hanging="360"/>');
+    expect(r[2]).toBeUndefined();
+    expect(r.at(-1)).toBe('<w:ind w:left="480" w:hanging="480"/>');
+  });
+
+  it("com uma citação no título, que se escreve depois, o recuo vai sempre", async () => {
+    const citacao = JSON.parse(JSON.stringify(documentoDeProva().documento.blocos)).flatMap((b: { trechos?: Trecho[] }) => b.trechos ?? []).find((x: object) => "citacao" in x) as Trecho;
+    expect(citacao).toBeDefined();
+    expect(await recuos("abnt.txt", [{ tipo: "titulo", nivel: 1, trechos: [...tx("Curto "), citacao] }])).toEqual(['<w:ind w:left="180" w:hanging="180"/>']);
+  });
+
+  it("sem número (APA), nada muda", async () => {
+    expect((await recuos("apa.txt", [t(1, "Introdução"), t(2, COMPRIDO)])).filter(Boolean)).toEqual([]);
+  });
+});

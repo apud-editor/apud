@@ -279,6 +279,7 @@ A etapa 7 não mudou código: entregou a lista dos problemas, com a prioridade. 
   - a figura e a tabela nas duas colunas são blocos flutuantes: o Typst as põe no alto ou no pé da página onde couberem, que pode ser a seguinte. Uma tabela nas duas colunas precisa caber numa página (um bloco flutuante não se parte);
   - numa coluna estreita, a citação longa (recuo de 4 cm na ABNT) fica com pouco espaço; a pessoa pode ajustar o recuo no modelo;
   - no Word, com um parágrafo entre o título do trabalho e o primeiro capítulo, a primeira página do texto continua só com o título curto, mesmo quando o capítulo começa nela (R27h). O mesmo quando o texto segue a Abertura na mesma página, ou quando o título do trabalho e o capítulo estão na mesma folha deitada;
+  - no Word, a segunda linha de um título numerado (R27i): em Calibri e Georgia, fica até 1,6 mm fora da primeira letra, porque a largura do número é medida pela Arial e pela Times New Roman; no nível 4 ou 5 da APA com o número escrito à mão e sem parágrafo embaixo, volta à margem;
   - com o título curto e o título da seção ligados, um título de capítulo comprido pode passar da linha do cabeçalho.
 - **Da 5g-3:**
   - o número só acha os tipos da tabela de src/citacoes/pelo-numero.ts (lei, lei complementar, decreto, decreto-lei, medida provisória, emenda constitucional, súmula, súmula vinculante, RE, REsp, HC, MS, ADI, ADPF e NBR), e a Constituição pela palavra. Uma portaria ou uma resolução escrita antes da chamada não desempata;
@@ -767,4 +768,3 @@ O que só dá para testar no instalador. **Se você já conferiu algum, diga, e 
 100. **A fórmula no título e nas referências (R27e-3)** (`documentos/estado/R27e-3.md`). O Claude faz no seu computador, junto com os outros, quando você pedir, com os .docx de prova:
     1. No Word, a capa mostra a fórmula no título, sem negrito e no tamanho certo?
     2. Na lista de referências, a fórmula e o subscrito estão no lugar?
-102. **O título da seção na primeira página do texto (R27h)** (`documentos/estado/R27h.md`). O Claude faz no seu computador, na revisão que já está em andamento, com o .docx de prova 20: na página do título do trabalho, o cabeçalho mostra "DESENVOLVIMENTO" depois do título curto, também depois do F9?
