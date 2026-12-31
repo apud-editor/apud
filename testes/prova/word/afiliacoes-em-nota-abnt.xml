@@ -65,15 +65,21 @@
         <w:t xml:space="preserve">Carlos Eduardo Lima</w:t>
       </w:r>
       <w:r>
+        <w:rPr>
+          <w:vertAlign w:val="superscript"/>
+        </w:rPr>
         <w:fldChar w:fldCharType="begin"/>
       </w:r>
       <w:r>
         <w:rPr>
           <w:vertAlign w:val="superscript"/>
         </w:rPr>
-        <w:instrText xml:space="preserve">NOTEREF _apud_afiliacao_paginaDeTitulo_1 \f \h \* CHARFORMAT</w:instrText>
+        <w:instrText xml:space="preserve"> NOTEREF _apud_afiliacao_paginaDeTitulo_1 \f \h </w:instrText>
       </w:r>
       <w:r>
+        <w:rPr>
+          <w:vertAlign w:val="superscript"/>
+        </w:rPr>
         <w:fldChar w:fldCharType="separate"/>
       </w:r>
       <w:r>
@@ -83,6 +89,9 @@
         <w:t xml:space="preserve">*</w:t>
       </w:r>
       <w:r>
+        <w:rPr>
+          <w:vertAlign w:val="superscript"/>
+        </w:rPr>
         <w:fldChar w:fldCharType="end"/>
       </w:r>
       <w:bookmarkStart w:name="_apud_afiliacao_paginaDeTitulo_2" w:id="2"/>
@@ -101,15 +110,21 @@
         <w:t xml:space="preserve">Joana Prado</w:t>
       </w:r>
       <w:r>
+        <w:rPr>
+          <w:vertAlign w:val="superscript"/>
+        </w:rPr>
         <w:fldChar w:fldCharType="begin"/>
       </w:r>
       <w:r>
         <w:rPr>
           <w:vertAlign w:val="superscript"/>
         </w:rPr>
-        <w:instrText xml:space="preserve">NOTEREF _apud_afiliacao_paginaDeTitulo_2 \f \h \* CHARFORMAT</w:instrText>
+        <w:instrText xml:space="preserve"> NOTEREF _apud_afiliacao_paginaDeTitulo_2 \f \h </w:instrText>
       </w:r>
       <w:r>
+        <w:rPr>
+          <w:vertAlign w:val="superscript"/>
+        </w:rPr>
         <w:fldChar w:fldCharType="separate"/>
       </w:r>
       <w:r>
@@ -119,6 +134,9 @@
         <w:t xml:space="preserve">†</w:t>
       </w:r>
       <w:r>
+        <w:rPr>
+          <w:vertAlign w:val="superscript"/>
+        </w:rPr>
         <w:fldChar w:fldCharType="end"/>
       </w:r>
     </w:p>

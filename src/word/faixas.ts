@@ -35,7 +35,7 @@ import { tituloESubtitulo, type FolhaArrumada, type PecaVisivel, type TrechoDaFo
 import type { PedacoDaPeca } from "../forma/pecas";
 import { larguraDoTextoNaPagina } from "../forma/tabelas";
 import type { Imagem } from "../documento/modelo";
-import { campoQueGuardaAForma } from "./cabecalho";
+import { campoDoWord } from "./enunciados";
 import { tituloNoWord, type Escrita } from "./corrido";
 import { ESTILOS, espacoEmTwips, marcasDoDestaque } from "./estilos";
 import { imagemNoWord } from "./imagens";
@@ -105,11 +105,12 @@ export function folhaEmFaixasNoWord(folha: FolhaEmFaixas, arrumada: FolhaArrumad
       if ("trecho" in pd) return tituloNoWord([pd.trecho], c.escrita, run, aspas);
       if ("texto" in pd) return pd.texto ? [new TextRun({ ...run, text: aspas.trocar(pd.texto, c.idioma) })] : [];
       if (afiliacoes?.forma !== "nota de rodapé") return [new TextRun({ ...run, text: pd.marcas.join(","), superScript: true })];
-      // A nota da afiliação, com a marca dela; o segundo autor da mesma afiliação repete a chamada (NOTEREF).
+      // A nota da afiliação, com a marca dela; o segundo autor da mesma afiliação repete a chamada (NOTEREF). O `\f` já dá
+      // ao resultado o estilo das chamadas; com CHARFORMAT ou MERGEFORMAT, o Word tira o sobrescrito ao atualizar (R27j).
       return pd.afiliacoes.flatMap((n): ParagraphChild[] => {
         const a = afiliacoes.afiliacoes[n];
         const marcador = marcadorDaAfiliacao(folha, n);
-        if (chamadas.has(n)) return campoQueGuardaAForma(`NOTEREF ${marcador} \\f \\h`, a.marca, { ...run, superScript: true });
+        if (chamadas.has(n)) return campoDoWord(`NOTEREF ${marcador} \\f \\h`, a.marca, { ...run, superScript: true });
         chamadas.add(n);
         c.notas.registrarSemNumero();
         c.marcas.push(a.marca);

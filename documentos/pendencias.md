@@ -286,6 +286,7 @@ A etapa 7 não mudou código: entregou a lista dos problemas, com a prioridade. 
   - numa coluna estreita, a citação longa (recuo de 4 cm na ABNT) fica com pouco espaço; a pessoa pode ajustar o recuo no modelo;
   - no Word, com um parágrafo entre o título do trabalho e o primeiro capítulo, a primeira página do texto continua só com o título curto, mesmo quando o capítulo começa nela (R27h). O mesmo quando o texto segue a Abertura na mesma página, ou quando o título do trabalho e o capítulo estão na mesma folha deitada;
   - no Word, a segunda linha de um título numerado (R27i): em Calibri e Georgia, fica até 1,6 mm fora da primeira letra, porque a largura do número é medida pela Arial e pela Times New Roman; no nível 4 ou 5 da APA com o número escrito à mão e sem parágrafo embaixo, volta à margem;
+  - no Word, com as notas no fim de cada capítulo, o número de página gravado no sumário pode vir uma página atrás nos últimos títulos (R27j); é uma estimativa, e o F9 a acerta;
   - com o título curto e o título da seção ligados, um título de capítulo comprido pode passar da linha do cabeçalho.
 - **Da 5g-3:**
   - o número só acha os tipos da tabela de src/citacoes/pelo-numero.ts (lei, lei complementar, decreto, decreto-lei, medida provisória, emenda constitucional, súmula, súmula vinculante, RE, REsp, HC, MS, ADI, ADPF e NBR), e a Constituição pela palavra. Uma portaria ou uma resolução escrita antes da chamada não desempata;
@@ -774,3 +775,4 @@ O que só dá para testar no instalador. **Se você já conferiu algum, diga, e 
 100. **A fórmula no título e nas referências (R27e-3)** (`documentos/estado/R27e-3.md`). O Claude faz no seu computador, junto com os outros, quando você pedir, com os .docx de prova:
     1. No Word, a capa mostra a fórmula no título, sem negrito e no tamanho certo?
     2. Na lista de referências, a fórmula e o subscrito estão no lugar?
+104. **A marca dos autores no Word (R27j)** (`documentos/estado/R27j.md`). O Claude faz no computador do Francisco, na revisão que já está em andamento, com os .docx de prova 29 e 30: gerar o PDF, e de novo depois do F9; a marca * do segundo autor continua, em sobrescrito?

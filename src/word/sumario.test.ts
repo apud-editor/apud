@@ -5,7 +5,7 @@
 
 import { strFromU8, unzipSync } from "fflate";
 import { describe, expect, it } from "vitest";
-import { comOSumario, comTituloNoApendice, pedidoDaProva, pedidoDoCaso, type Pedido } from "../../scripts/word-lib";
+import { comOSumario, comAsListas, comTituloNoApendice, pedidoDaProva, pedidoDoCaso, type Pedido } from "../../scripts/word-lib";
 import { textoDe } from "../documento/lista";
 import { formaResolvida } from "../forma";
 import { carregarNorma } from "../../scripts/prova-lib";
@@ -17,12 +17,15 @@ async function montar(p: Pedido) {
   return { documento: strFromU8(arquivos["word/document.xml"]), estilos: strFromU8(arquivos["word/styles.xml"]), configuracoes: strFromU8(arquivos["word/settings.xml"]) };
 }
 
-/** O campo do sumário (o w:sdt da galeria "Table of Contents"). */
-const sumarioDe = (xml: string) => {
-  const i = xml.indexOf(`<w:docPartGallery w:val="Table of Contents"/>`);
+/** Onde o campo do sumário começa e acaba: do parágrafo que o abre ao parágrafo só com o fim dele. */
+const lugarDoSumario = (xml: string): [number, number] => {
+  const i = xml.search(/<w:instrText[^>]*>TOC \\h \\o /);
   expect(i).toBeGreaterThan(0);
-  return xml.slice(xml.lastIndexOf("<w:sdt>", i), xml.indexOf("</w:sdt>", i));
+  const FIM = `<w:p><w:r><w:fldChar w:fldCharType="end"/></w:r></w:p>`;
+  return [xml.lastIndexOf("<w:p>", i), xml.indexOf(FIM, i) + FIM.length];
 };
+const sumarioDe = (xml: string) => xml.slice(...lugarDoSumario(xml));
+const depoisDoSumario = (xml: string) => xml.slice(lugarDoSumario(xml)[1]);
 
 /** As entradas do sumário: o estilo, o texto (com "→" no lugar de cada tab) e o número da página. */
 function entradas(sumario: string) {
@@ -36,6 +39,13 @@ function entradas(sumario: string) {
 }
 
 describe("o sumário no Word", () => {
+  it("nenhum controle (w:sdt) no documento: com um em volta do sumário, o Word fecha sozinho ao gerar o PDF pela segunda vez (R27j)", async () => {
+    for (const pedido of [pedidoDoCaso("prova-abnt"), comAsListas(pedidoDaProva("abnt.txt", {})), pedidoDoCaso("indice-remissivo-abnt")]) expect((await montar(pedido)).documento).not.toContain("<w:sdt>");
+    // O campo continua, inteiro.
+    const { documento } = await montar(pedidoDoCaso("prova-abnt"));
+    expect(sumarioDe(documento)).toMatch(/^<w:p>[^]*?fldCharType="begin"[^]*fldCharType="end"\/><\/w:r><\/w:p>$/);
+  });
+
   it("o código no meio de um título fica fora das maiúsculas da entrada: o comando em maiúsculas é outro (R27d-1)", async () => {
     const pedido = pedidoDoCaso("prova-abnt");
     const titulo = textoDe(pedido.doc).find((b) => b.tipo === "titulo")!;
@@ -124,7 +134,7 @@ describe("o sumário no Word", () => {
     expect(lista.find((e) => e.texto.startsWith("Primeiros contatos"))!.texto).toBe("Primeiros contatos→");
     // A APA não numera os títulos: nenhuma coluna.
     expect(sumarioDe(documento)).not.toContain(`w:hanging`);
-    const corpo = documento.slice(documento.indexOf("</w:sdt>"));
+    const corpo = depoisDoSumario(documento);
     expect(corpo).toMatch(/Escuta inicial<\/w:t>[\s\S]{0,300}<w:t xml:space="preserve">\.<\/w:t>/);
   });
 
@@ -153,13 +163,13 @@ describe("o sumário no Word", () => {
     const doNivel2 = lista.find((e) => e.estilo === "TOC2")!;
     expect(doNivel2.xml).not.toContain("<w:i/>");
     // No texto, o título continua com o destaque dele.
-    expect(documento.slice(documento.indexOf("</w:sdt>"))).toMatch(/<w:pStyle w:val="Heading2"\/>(?:(?!<\/w:p>)[^])*?<w:i\/>/);
+    expect(depoisDoSumario(documento)).toMatch(/<w:pStyle w:val="Heading2"\/>(?:(?!<\/w:p>)[^])*?<w:i\/>/);
   });
 
   it("o título de dentro de um apêndice sai no texto e não no sumário", async () => {
     const { documento } = await montar(comTituloNoApendice(pedidoDaProva("abnt.txt", {})));
     expect(entradas(sumarioDe(documento)).some((e) => e.texto.includes("Perguntas iniciais"))).toBe(false);
-    expect(documento.slice(documento.indexOf("</w:sdt>"))).toContain("Perguntas iniciais");
+    expect(depoisDoSumario(documento)).toContain("Perguntas iniciais");
   });
 });
 
@@ -188,7 +198,7 @@ describe("o arranjo do sumário (sumario.ts)", () => {
 
   it("sem nenhuma entrada que fique, o campo abre e fecha no último parágrafo", () => {
     const xml = comOSumarioArrumado(documento(entrada(1, "A.1", "Dentro do apêndice", true)), forma);
-    expect(xml).toContain(`<w:sdtContent><w:p>${campo}<w:r><w:fldChar w:fldCharType="end"/></w:r></w:p></w:sdtContent>`);
+    expect(xml).toContain(`<w:body><w:p>${campo}<w:r><w:fldChar w:fldCharType="end"/></w:r></w:p><w:p>`);
   });
 
   it("a largura do número: os algarismos, os pontos e as letras dos romanos, na fonte com serifa ou sem", () => {
