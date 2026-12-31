@@ -434,6 +434,7 @@ function textoDeUmBloco(b: Bloco): string {
   if (b.tipo === "tabela") return b.linhas.flat().map(textoSimples).join(" ");
   if (b.tipo === "figura") return "Figura";
   if (b.tipo === "codigo") return "Código";
+  if (b.tipo === "algoritmo") return "Algoritmo";
   return "";
 }
 
@@ -673,7 +674,8 @@ function legendas(pecas: readonly Peca[], usados: Set<number>): SugestaoDaConfer
   };
   pecas.forEach((p, alvo) => {
     const b = p.bloco;
-    if (!ehIlustracao(b)) return;
+    // O algoritmo só vem do .docx do programa, com o título e a fonte já no lugar.
+    if (!ehIlustracao(b) || b.tipo === "algoritmo") return;
     const ilustracao = b.tipo;
     const LEGENDA_DELE = ilustracao === "codigo" ? LEGENDA_DO_CODIGO : LEGENDA;
     // A legenda: em cima (a ABNT e a APA) ou embaixo (o padrão do Word para a figura).

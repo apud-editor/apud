@@ -77,8 +77,8 @@ export function linhasDoAlgoritmoNoWord({ k, linhas, corpos, semNumeros, forma, 
   const tamanho = emPontos(forma.texto.tamanho);
   // Sem nada escrito, uma linha em branco mostra o lugar dele.
   const passos: readonly LinhaPronta[] = linhas.length ? linhas : [{ nivel: 0, trechos: [] }];
-  const maior = Math.max(0, ...passos.map((l) => l.numero ?? 0));
-  const numerar = !semNumeros && maior > 0;
+  const maior = Math.max(1, ...passos.map((l) => l.numero ?? 0));
+  const numerar = !semNumeros;
   const doNumero = numerar ? twipsDePontos((String(maior).length * 0.5 * 0.8 + VAO_DO_NUMERO) * tamanho) : 0;
   const total = twipsDePontos(largura);
   const fundo = Math.max(0, ...passos.map((l) => l.nivel));

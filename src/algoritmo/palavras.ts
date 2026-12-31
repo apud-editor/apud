@@ -153,11 +153,14 @@ export const PALAVRAS_DO_ALGORITMO: Record<string, Palavras> = {
   },
 };
 
+/** Os idiomas em que há palavras-chave. */
+export const IDIOMAS_DO_ALGORITMO: readonly string[] = Object.keys(PALAVRAS_DO_ALGORITMO);
 const PADRAO = "pt-BR";
 const palavrasDo = (idioma: string): Palavras => PALAVRAS_DO_ALGORITMO[idioma] ?? PALAVRAS_DO_ALGORITMO[PADRAO];
 
 /** O que o programa escreve no fim de um bloco, com a opção "Fim dos blocos: escrito". */
 export const fimDoBloco = (idioma: string): string => palavrasDo(idioma).fim;
+export const ehPalavraDoFim = (texto: string): boolean => Object.values(PALAVRAS_DO_ALGORITMO).some((p) => p.fim === texto.trim());
 
 /**
  * Um pedaço da linha, na ordem: o texto (com as marcas que importam aqui) ou o que não é texto (uma fórmula, uma citação). O tamanho
@@ -399,7 +402,7 @@ export function estaEmNegrito(pecas: readonly Peca[], { de, ate }: Pick<PalavraN
 }
 
 /** Os idiomas na ordem em que se procura: o do trabalho primeiro. */
-const naOrdem = (idioma: string) => [idioma, ...Object.keys(PALAVRAS_DO_ALGORITMO).filter((i) => i !== idioma)];
+const naOrdem = (idioma: string) => [idioma, ...IDIOMAS_DO_ALGORITMO.filter((i) => i !== idioma)];
 
 /** O que uma linha guardada é: a palavra-chave do começo dela, em qualquer idioma. Undefined numa linha comum. */
 export interface PapelDaLinha {

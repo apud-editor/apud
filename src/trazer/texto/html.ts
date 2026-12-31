@@ -959,6 +959,8 @@ function textoDeBlocoDeFora(b: BlocoDeFora): string {
       return b.titulo ? textoCorrido(b.titulo) : "";
     case "codigo":
       return b.codigo;
+    case "algoritmo":
+      return b.linhas.map((l) => textoCorrido(l.conteudo)).join(" ");
     case "listaDeReferencias":
     case "enunciado":
       return "";

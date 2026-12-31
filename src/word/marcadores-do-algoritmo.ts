@@ -2,6 +2,7 @@
 // só deles, como os do código.
 
 export const ESTILO_DO_ALGORITMO = "Algoritmo";
+/** Também o nome do estilo na lista do Word. */
 export const NOME_DO_ALGORITMO = "Algoritmo";
 
 /** O marcador do algoritmo `k` (a partir de 1, na ordem do texto), na primeira linha dele. */

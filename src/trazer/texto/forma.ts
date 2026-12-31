@@ -168,6 +168,7 @@ export type BlocoDeFora = (
       caminho?: string;
     }
   | CodigoDeFora
+  | AlgoritmoDeFora
 ) &
   NoEnunciado;
 
@@ -183,6 +184,16 @@ export interface CodigoDeFora {
   fonte?: PedacoDeFora[];
   /** Os marcadores do Word das linhas que alguém aponta, com a linha de cada um (a primeira é a 0). */
   marcadores?: { linha: number; marcador: string }[];
+}
+
+/** Um algoritmo (R27d-2). Só o .docx do programa o traz, sem o "fim" que o programa escreve. */
+export interface AlgoritmoDeFora {
+  tipo: "algoritmo";
+  linhas: { nivel: number; conteudo: PedacoDeFora[]; /** O marcador da linha que alguém aponta. */ marcador?: string }[];
+  semNumeros?: true;
+  /** A legenda e a fonte que o arquivo liga a ele, como na tabela. */
+  titulo?: PedacoDeFora[];
+  fonte?: PedacoDeFora[];
 }
 
 /** Só o .docx do programa o traz: um "Teorema 1." escrito à mão é texto. */

@@ -27,6 +27,20 @@ export function comOComentario(trechos: readonly Trecho[]): Trecho[] {
   });
 }
 
+/** O contrário, para a linha que volta de um arquivo: no comentário, o itálico não se guarda. */
+export function semOItalicoDoComentario(trechos: readonly Trecho[]): Trecho[] {
+  const comeco = comecoDoComentario(textoDasPecas(pecasDaLinha(trechos)));
+  let pos = 0;
+  return trechos.map((t): Trecho => {
+    const de = pos;
+    pos += ehTexto(t) ? t.texto.length : 1;
+    if (comeco === undefined || !ehTexto(t) || de < comeco || !t.marcas?.includes("italico")) return t;
+    const { marcas: _tiradas, ...resto } = t;
+    const marcas = t.marcas.filter((m) => m !== "italico");
+    return marcas.length ? { ...resto, marcas } : resto;
+  });
+}
+
 /** Uma linha do algoritmo pronta para sair: a da pessoa, com o comentário em itálico, ou o "fim" do programa (sem `linha`). */
 export interface LinhaPronta extends LinhaQueSai {
   linha?: LinhaDoAlgoritmo;
