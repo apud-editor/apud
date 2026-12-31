@@ -4,7 +4,7 @@
 // - Na frase, ela corre na linha. Em linha própria e sem número, é o parágrafo de equação do Word.
 // - Com número, uma tabela de uma linha e sem fios: uma célula vazia, a equação e o número. As duas pontas têm a mesma
 //   largura, e a equação fica no centro da linha, como no PDF. Se ela não cabe assim, a ponta vazia some; se nem assim, o
-//   número desce para baixo dela, na mesma célula; e a que nem sozinha cabe na linha sai com a letra menor. O Word só quebra
+//   número desce para baixo dela, numa linha da tabela só dele; e a que nem sozinha cabe na linha sai com a letra menor. O Word só quebra
 //   uma equação de uma linha, e só nos sinais de fora dos parênteses: o que passa da célula, ele esconde.
 // - Uma conta de até quatro linhas com um número só é uma equação só. Com um número em cada linha (ou letras), ou mais comprida,
 //   cada linha é uma linha da tabela: o que vem antes do "=" encosta à direita, e o resto, à esquerda. Assim ela se divide entre
@@ -20,7 +20,7 @@
 import { AlignmentType, Bookmark, BorderStyle, ImportedXmlComponent, LineRuleType, Paragraph, Table, TableCell, TableLayoutType, TableRow, TabStopType, Tab, TextRun, VerticalAlign, WidthType, type IRunOptions, type ParagraphChild } from "docx";
 import { formulaVazia, type FormulaLida, type No } from "../equacoes/ler";
 import { linhaDoWord, medidaDaConta, medidaDaFormula, type Medida } from "../equacoes/medida";
-import { celulaDoWord, equacaoDoWord, NADA } from "../equacoes/omml";
+import { celulaDoWord, equacaoDoWord, NADA, pecasDoWord } from "../equacoes/omml";
 import { LINHAS_INTEIRAS, nosDaFormula } from "../equacoes/typst";
 import type { FormaResolvida } from "../forma";
 import { emPontos } from "../forma/medidas";
@@ -143,9 +143,10 @@ const comFolga = (largura: number, tamanho: number): number => twipsDePontos((la
 function maiorPedaco(formula: FormulaLida): number {
   if (formula.linhas.length > 1) return medidaDaFormula(formula, true).largura;
   const pedacos: No[][] = [[]];
-  for (const no of nosDaFormula(formula)) {
+  for (const nos of pecasDoWord(nosDaFormula(formula))) {
+    const [no] = nos;
     if (no.tipo === "sinal" && (no.papel === "conta" || no.papel === "relacao")) pedacos.push([]);
-    pedacos[pedacos.length - 1].push(no);
+    pedacos[pedacos.length - 1].push(...nos);
   }
   return Math.max(...pedacos.map((nos) => medidaDaFormula({ linhas: [{ celulas: [nos], codigo: "" }], alinhada: false }, true).largura));
 }
@@ -221,8 +222,8 @@ function tabelaDaEquacao(linhas: LinhaDaTabela[], colunas: number[], espaco: { a
   const { numeroNaEsquerda, aEsquerda } = c.daEquacao;
   const largura = twipsDePontos(c.largura);
   const temNumero = linhas.some((l) => l.escrito);
-  let meio = colunas.map((x) => comFolga(x, tamanho));
-  let total = meio.reduce((s, x) => s + x, 0);
+  const meio = colunas.map((x) => comFolga(x, tamanho));
+  const total = meio.reduce((s, x) => s + x, 0);
   const doNumero = temNumero ? twipsDePontos(Math.max(...linhas.map((l) => larguraDoTexto(l.escrito ?? "", c.forma.texto.fonte, tamanho))) + tamanho * 0.8) : 0;
   // R27c: o sinal do fim da demonstração tem a coluna dele, na margem direita; os números recuam a largura dela.
   const doFim = c.fim ? twipsDePontos(larguraDoTexto(c.fim.sinal, c.forma.texto.fonte, tamanho) + tamanho * 0.8) : 0;
@@ -232,14 +233,7 @@ function tabelaDaEquacao(linhas: LinhaDaTabela[], colunas: number[], espaco: { a
   if (total > largura - doNumero - doFim - vazia) vazia = 0;
   // Nem assim os dois cabem: o número e o sinal descem para baixo da equação, e ela fica com a largura toda.
   const desce = doNumero + doFim > 0 && total > largura - doNumero - doFim;
-  let letra: number | undefined;
-  if (desce) {
-    // A célula em que o número desce precisa caber nele.
-    const ponta = numeroNaEsquerda ? 0 : meio.length - 1;
-    meio = meio.map((x, i) => (i === ponta ? Math.max(x, doNumero + doFim) : x));
-    total = meio.reduce((s, x) => s + x, 0);
-  }
-  if (desce || !(doNumero + doFim)) letra = letraQueCabe(inteira === undefined ? total : comFolga(inteira, tamanho), largura, tamanho);
+  const letra = desce || !(doNumero + doFim) ? letraQueCabe(inteira === undefined ? total : comFolga(inteira, tamanho), largura, tamanho) : undefined;
   const area = desce ? largura : largura - doNumero - doFim - vazia;
   const sobra = area - total;
   const larguras = [...meio];
@@ -250,33 +244,39 @@ function tabelaDaEquacao(linhas: LinhaDaTabela[], colunas: number[], espaco: { a
     larguras[larguras.length - 1] += sobra - antes;
   } else larguras.forEach((x, i) => (larguras[i] = Math.floor((x * area) / total)));
 
-  /** A equação e, embaixo dela, o número e o sinal do fim da demonstração. */
-  const celulaComONumero = (size: number, equacao: ParagraphChild[], numero: ParagraphChild[], sinal: SinalDoFim | undefined, spacing: { before: number; after: number }, presa: boolean) => {
+  /** A linha da tabela com o número que desceu e o sinal do fim da demonstração, de margem a margem. */
+  const linhaDoNumero = (numero: ParagraphChild[], sinal: SinalDoFim | undefined, after: number, presa: boolean) => {
     const naEsquerda = numeroNaEsquerda && numero.length > 0;
     const doSinal = !sinal ? [] : [sinalNoWord(sinal, naEsquerda ? { children: [new Tab(), sinal.sinal] } : { text: numero.length ? `  ${sinal.sinal}` : sinal.sinal })];
-    const comum = { ...DA_EQUACAO, ...(presa ? { keepNext: true } : {}) };
-    return new TableCell({
-      width: { size, type: WidthType.DXA },
-      borders: SEM_BORDAS,
-      margins: { left: 0, right: 0, top: 0, bottom: 0 },
-      verticalAlign: VerticalAlign.CENTER,
+    return new TableRow({
+      cantSplit: true,
       children: [
-        new Paragraph({ ...comum, spacing: { ...LINHA_SIMPLES, before: spacing.before, after: 0 }, children: equacao }),
-        new Paragraph({
-          ...comum,
-          alignment: naEsquerda ? AlignmentType.LEFT : AlignmentType.RIGHT,
-          ...(naEsquerda && sinal ? { tabStops: [{ type: TabStopType.RIGHT, position: size }] } : {}),
-          spacing: { ...LINHA_SIMPLES, before: twipsDePontos(0.4 * tamanho), after: spacing.after },
-          children: [...numero, ...doSinal],
+        new TableCell({
+          ...(larguras.length > 1 ? { columnSpan: larguras.length } : {}),
+          width: { size: largura, type: WidthType.DXA },
+          borders: SEM_BORDAS,
+          margins: { left: 0, right: 0, top: 0, bottom: 0 },
+          children: [
+            new Paragraph({
+              ...DA_EQUACAO,
+              alignment: naEsquerda ? AlignmentType.LEFT : AlignmentType.RIGHT,
+              ...(naEsquerda && sinal ? { tabStops: [{ type: TabStopType.RIGHT, position: largura }] } : {}),
+              spacing: { ...LINHA_SIMPLES, before: twipsDePontos(0.2 * tamanho), after },
+              ...(presa ? { keepNext: true } : {}),
+              children: [...numero, ...doSinal],
+            }),
+          ],
         }),
       ],
     });
   };
 
-  const rows = linhas.map((l, i) => {
+  const rows = linhas.flatMap((l, i) => {
     const primeira = i === 0;
     const ultima = i === linhas.length - 1;
-    const spacing = { ...LINHA_SIMPLES, before: primeira ? espaco.antes : twipsDePontos(0.2 * tamanho), after: ultima ? espaco.depois : twipsDePontos(0.2 * tamanho) };
+    const doSinal = ultima && c.fim ? c.fim : undefined;
+    const comNumeroEmbaixo = desce && !!(l.escrito || doSinal);
+    const spacing = { ...LINHA_SIMPLES, before: primeira ? espaco.antes : twipsDePontos(0.2 * tamanho), after: ultima && !comNumeroEmbaixo ? espaco.depois : twipsDePontos(0.2 * tamanho) };
     // As contas pequenas ficam inteiras na página; nas maiores, duas linhas de cada lado, como no PDF.
     const presa = !ultima && (linhas.length <= LINHAS_INTEIRAS || primeira || i === linhas.length - 2);
     const celula = (size: number, children: ParagraphChild[], alignment: (typeof AlignmentType)[keyof typeof AlignmentType] = AlignmentType.LEFT, embaixo = false) =>
@@ -285,18 +285,13 @@ function tabelaDaEquacao(linhas: LinhaDaTabela[], colunas: number[], espaco: { a
         borders: SEM_BORDAS,
         margins: { left: 0, right: 0, top: 0, bottom: 0 },
         verticalAlign: embaixo ? VerticalAlign.BOTTOM : VerticalAlign.CENTER,
-        children: [new Paragraph({ ...DA_EQUACAO, alignment, spacing, ...(presa ? { keepNext: true } : {}), children })],
+        children: [new Paragraph({ ...DA_EQUACAO, alignment, spacing, ...(presa || comNumeroEmbaixo ? { keepNext: true } : {}), children })],
       });
     const aEquacao = ({ xml, medida, lado }: LinhaDaTabela["celulas"][number]) => (xml ? [c.equacoes.caixa(paragrafoDeEquacao(xml(letra), lado), medida, letra && letra / 2)] : []);
-    const doSinal = ultima && c.fim ? c.fim : undefined;
     // Sem número escrito, o que a linha leva é o marcador da conta, que fica na primeira célula.
     const marcador = l.escrito ? [] : (l.numero ?? []);
-    const onde = desce && (l.escrito || doSinal) ? (numeroNaEsquerda ? 0 : l.celulas.length - 1) : -1;
-    const doMeio = l.celulas.map((x, j) => {
-      const daCelula = [...(j ? [] : marcador), ...aEquacao(x)];
-      return j === onde ? celulaComONumero(larguras[j], daCelula, l.escrito ? (l.numero ?? []) : [], doSinal, spacing, presa) : celula(larguras[j], daCelula);
-    });
-    if (desce) return new TableRow({ cantSplit: true, children: doMeio });
+    const doMeio = l.celulas.map((x, j) => celula(larguras[j], [...(j ? [] : marcador), ...aEquacao(x)]));
+    if (desce) return [new TableRow({ cantSplit: true, children: doMeio }), ...(comNumeroEmbaixo ? [linhaDoNumero(l.escrito ? (l.numero ?? []) : [], doSinal, ultima ? espaco.depois : twipsDePontos(0.2 * tamanho), presa)] : [])];
     const numero = doNumero ? [celula(doNumero, l.escrito ? (l.numero ?? []) : [], numeroNaEsquerda ? AlignmentType.LEFT : AlignmentType.RIGHT)] : [];
     const ponta = vazia ? [celula(vazia, [])] : [];
     // Numa conta de várias linhas numa célula só, o número fica no meio, e o sinal, na última linha.

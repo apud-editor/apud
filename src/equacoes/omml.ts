@@ -158,6 +158,22 @@ function fimDoOperando(nos: readonly No[], k: number, barras: ReadonlyMap<No, "a
   return k + 1;
 }
 
+/**
+ * Os nós de uma lista, com os que o Word guarda numa peça só juntos: a soma, a integral ou a função com o que vem depois dela, e o
+ * que está entre dois `\big`. O Word não quebra a linha dentro de uma peça.
+ */
+export function pecasDoWord(nos: readonly No[]): No[][] {
+  const barras = papeisDasBarras(nos);
+  const saida: No[][] = [];
+  for (let i = 0; i < nos.length; ) {
+    const no = nos[i];
+    const fim = ehOperador(no) ? fimDoOperando(nos, i + 1, barras) : no.tipo === "delimitador" && abreGrupo(no) ? ondeFecha(nos, i) + 1 : 0;
+    saida.push(nos.slice(i, Math.max(fim, i + 1)));
+    i = Math.max(fim, i + 1);
+  }
+  return saida;
+}
+
 /** Os parênteses do Word em volta de um conteúdo. `cresce` falso: do tamanho da letra, como os que se escrevem sem `\left`. */
 const cerca = (abre: string, fecha: string, partes: readonly (readonly Item[])[], j: Jeito, { meio = "", cresce = true } = {}): Item => ({
   x: `<m:d>${pr("d", val("begChr", abre) + val("sepChr", meio) + val("endChr", fecha) + (cresce ? "" : val("grow", 0)), j)}${partes.map((p) => lugar("e", p, j)).join("")}</m:d>`,

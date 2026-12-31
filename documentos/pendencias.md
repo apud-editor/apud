@@ -766,3 +766,9 @@ O que só dá para testar no instalador. **Se você já conferiu algum, diga, e 
 100. **A fórmula no título e nas referências (R27e-3)** (`documentos/estado/R27e-3.md`). O Claude faz no seu computador, junto com os outros, quando você pedir, com os .docx de prova:
     1. No Word, a capa mostra a fórmula no título, sem negrito e no tamanho certo?
     2. Na lista de referências, a fórmula e o subscrito estão no lugar?
+101. **Os números no Word (R27g)** (`documentos/estado/R27g.md`). O Claude faz no seu computador, na revisão que já está em andamento, com os .docx de prova:
+    1. Ctrl+A e F9 nos trabalhos com teoremas: o número continua no lugar, sem erro e sem negrito? E o título da seção no cabeçalho da APA?
+    2. A equação larga aparece inteira, com o número embaixo, e a maior que a página, com a letra menor?
+    3. O número da linha do algoritmo está na altura do texto, ao lado da soma?
+    4. A conta longa se divide entre as páginas, com o número na última linha?
+    5. O Word quebra uma equação comprida dentro de parênteses comuns? Se não quebrar, a letra dela também precisa diminuir.

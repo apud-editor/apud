@@ -4,6 +4,7 @@
 import { strFromU8, unzipSync } from "fflate";
 import { describe, expect, it } from "vitest";
 import { carregarNorma, comoNaNorma, documentoDeProva, modeloDaPessoaCom, normaDoModeloDaPessoa } from "../../scripts/prova-lib";
+import { enunciado } from "../../scripts/prova-de-teoremas";
 import { normaDaProvaDeFisica, provaDeFisicaNoWord, trabalhoDeFisica } from "../../scripts/prova-de-fisica";
 import type { Bloco, Documento, Equacao, Trecho } from "../documento/modelo";
 import { textoDe } from "../documento/lista";
@@ -235,12 +236,24 @@ describe("a que não cabe ao lado do número (revisão no Word, 31/12/2026)", ()
 
   it("a de uma linha só o Word quebra sozinho: a letra só diminui por um pedaço que ele não quebra", async () => {
     expect(letras((await montar([p("a"), eq(soma(80))])).documento)).toEqual([]);
-    expect(letras((await montar([p("a"), eq(`\\left(${soma(80)}\\right)`)])).documento)).toHaveLength(1);
+    for (const inteira of [`\\left(${soma(80)}\\right)`, `\\bigl(${soma(80)}\\bigr)`, `\\log(${soma(80)})`, `\\sum_i(${soma(80)})`]) expect(letras((await montar([p("a"), eq(inteira)])).documento), inteira.slice(0, 8)).toHaveLength(1);
   });
 
   it("com um número em cada linha, todos descem", async () => {
     const ls = linhas(tabelas((await montar([eq(LARGA, { numeracao: "linhas" })])).documento)[0]);
-    expect(ls.map((l) => celulas(l).map(texto))).toEqual([["∑", "∑(1)"], ["", "∑(2)"]]);
+    expect(ls.map((l) => celulas(l).map(texto))).toEqual([["∑", "∑"], ["(1)"], ["", "∑"], ["(2)"]]);
+    // O número vai de margem a margem, e nunca se separa da linha dele.
+    expect(ls[1]).toContain('<w:gridSpan w:val="2"/>');
+    expect(ls.map((l) => l.includes("<w:keepNext/>"))).toEqual([true, true, true, false]);
+  });
+
+  it("com o número à esquerda, o sinal do fim da demonstração continua na margem direita", async () => {
+    for (const numeracao of ["linhas", undefined] as const) {
+      const { documento } = await montar([...enunciado("demonstracao", {}, p("Temos:"), eq(LARGA, numeracao ? { numeracao } : {}))], { "Equações › lado do número": "esquerdo" });
+      const ultima = linhas(tabelas(documento)[0]).at(-1)!;
+      expect(celulas(ultima).map(texto)).toEqual([numeracao ? "(2)□" : "(1)□"]);
+      expect(ultima).toContain('<w:tab w:val="right" w:pos="9071"/>');
+    }
   });
 
   it("no trabalho de Física, só a equação larga muda", async () => {
@@ -324,7 +337,7 @@ it("o trabalho de Física: os mesmos números do PDF, e toda referência com o m
   expect(noSumario.map(texto).filter((x) => /^(1\.1|2\.1|APÊNDICE A)/.test(x))).toEqual([expect.stringMatching(/A energia e a taxa ∑/), expect.stringMatching(/Os operadores ∑ e ∑/), expect.stringMatching(/A integral ∑/)]);
   const norma = normaDaProvaDeFisica();
   const esperados = numerarEquacoes(textoDe(trabalhoDeFisica(norma)), norma.modelo).flatMap((n) => (n.linhas ? n.linhas.map((l) => l.numero) : [n.numero])).filter((x) => x !== undefined);
-  const escritos = tabelas(documento).filter((x) => x.includes("_apud_equacao_")).flatMap((x) => linhas(x).map((l) => texto(celulas(l).at(-1)!).replace("∑", "")).filter(Boolean));
+  const escritos = tabelas(documento).filter((x) => x.includes("_apud_equacao_")).flatMap((x) => linhas(x).map((l) => texto(celulas(l).at(-1)!)).filter((x) => x && x !== "∑"));
   expect(escritos).toEqual(esperados.map((x) => `(${x})`));
   const apontados = [...documento.matchAll(/REF (_apud_equacao_\w+)/g)].map((m) => m[1]);
   expect(apontados.length).toBeGreaterThan(5);

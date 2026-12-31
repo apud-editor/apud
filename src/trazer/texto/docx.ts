@@ -937,7 +937,8 @@ class LeitorDoDocx {
         return lugar?.getElementsByTagName("m:oMath").length ? [b.getAttribute("w:name") ?? ""] : [];
       }),
     );
-    return this.apontadas.has(marcador);
+    // Na equação do programa, o número pode estar na linha de baixo (word/equacoes.ts).
+    return this.apontadas.has(marcador) || /^_apud_equacao_\d/.test(marcador);
   }
 
   private marcas(rPr: Element | null): MarcasDoRun {
@@ -1384,18 +1385,30 @@ class LeitorDoDocx {
    * As colunas de antes do "=" encostam à direita, e as de depois, à esquerda.
    */
   private contaDoApud(tbl: Element): FormulaDeFora | null {
-    const trs = linhasDa(tbl);
-    const marcas = trs.map((tr) => marcadoresDe(tr));
-    if (!marcas.flat().some((m) => /^_apud_(?:equacao|conta)_\d/.test(m))) return null;
-    const celulas = trs.map((tr) => celulasDa(tr).map((tc) => ({ mat: primeiroDescendente(tc, "m:oMathPara"), texto: textoDosT(tc).trim() })));
-    // O número que desceu, por não caber ao lado, está na coluna de uma equação, também na linha em que a célula dela é vazia.
-    const daEquacao = (coluna: number) => celulas.some((l) => l[coluna]?.mat);
-    const deBaixo = celulas.map((l) => {
-      const c = l.find((x, i) => daEquacao(i) && numeroDoLado(x.texto));
-      const numero = c && numeroDoLado(c.texto);
-      if (c) c.texto = "";
-      return numero;
-    });
+    const todas = linhasDa(tbl).map((tr) => ({
+      marcas: marcadoresDe(tr),
+      numero: undefined as string | undefined,
+      celulas: celulasDa(tr).map((tc) => ({ mat: primeiroDescendente(tc, "m:oMathPara"), texto: textoDosT(tc).trim(), quantas: tc.getElementsByTagName("m:oMath").length })),
+    }));
+    if (!todas.some((l) => l.marcas.some((m) => /^_apud_(?:equacao|conta)_\d/.test(m)))) return null;
+    // O número que desceu, por não caber ao lado da equação, e o sinal do fim da demonstração estão numa linha só deles, embaixo dela.
+    const daTabela: typeof todas = [];
+    for (const l of todas) {
+      const [so, ...outras] = l.celulas;
+      const acima = daTabela[daTabela.length - 1];
+      const numero = so && !so.quantas ? numeroDoLado(so.texto) : undefined;
+      if (acima && so && !outras.length && !so.quantas && (numero || (!so.texto && l.marcas.some((m) => /^_apud_enunciado_\d+_fim$/.test(m))))) {
+        acima.marcas.push(...l.marcas);
+        acima.numero = numero;
+      } else daTabela.push(l);
+    }
+    // A equação que a pessoa pôs numa célula, no Word, não se perde: aí ela entra como tabela.
+    const naConta = (mat: Element | null) => (mat ? filhos(mat).filter((f) => f.nodeName === "m:oMath").length : 0);
+    if (daTabela.some((l) => l.celulas.some((c) => c.quantas !== naConta(c.mat) || (daTabela.length > 1 && c.quantas > 1)))) return null;
+    const trs = daTabela;
+    const marcas = daTabela.map((l) => l.marcas);
+    const celulas = daTabela.map((l) => l.celulas);
+    const deBaixo = daTabela.map((l) => l.numero);
     // A equação com o número ao lado é uma linha só, e quem a lê é `equacoesDaTabela`.
     if (trs.length < 2 && !deBaixo[0] && !marcas.flat().some((m) => m.startsWith("_apud_conta_"))) return null;
     // R27c: a coluna do sinal do fim da demonstração, já sem ele.

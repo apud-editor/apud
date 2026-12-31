@@ -77,6 +77,10 @@ describe("o algoritmo no Word", () => {
     expect([antes, soma, fracao, depois].map(noMeio)).toEqual([false, true, false, false]);
     expect(espaco(fracao)).toBeGreaterThan(espaco(depois) + 60);
     expect(espaco(soma)).toBe(espaco(depois));
+    // A chamada de uma nota quase não ocupa lugar.
+    const comNota = algoritmo(`${"palavra ".repeat(8)}$\\displaystyle\\sum_{i=1}^{n}i$`, "Nota");
+    comNota.linhas[0].trechos.splice(1, 0, { nota: { trechos: [{ texto: "n" }] } });
+    expect(noMeio(linhas((await word([comNota])).xml)[0])).toBe(true);
   });
 
   it("um fio em cima do título, e o da tabela em cima e embaixo", async () => {

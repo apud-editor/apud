@@ -3,6 +3,7 @@
 // pelo Apud em Word e em Markdown e abertas de novo pela porta de entrada. E o trabalho de Física, com os números, as contas em
 // linhas e as referências.
 
+import { strFromU8, strToU8, unzipSync, zipSync } from "fflate";
 import { describe, expect, it } from "vitest";
 import { carregarNorma, comoNaNorma, documentoDeProva } from "../../../scripts/prova-lib";
 import { normaDaProvaDeFisica, provaDeFisicaNoWord, trabalhoDeFisica } from "../../../scripts/prova-de-fisica";
@@ -99,6 +100,24 @@ describe("pelo Word, o que não pode mudar na volta", () => {
       expect(blocos.filter((b) => b.tipo === "tabela")).toEqual([]);
       expect(lidas.map((e, i) => mesmaFormula(casos[i].formula, e.formula))).toEqual(casos.map(() => true));
       expect(lidas.map((e) => e.numeracao)).toEqual(casos.map((e) => e.numeracao));
+    }
+  });
+
+  it("a equação que a pessoa acrescentou, no Word, na tabela de outra não some", async () => {
+    const soma = Array.from({ length: 14 }, (_, i) => `a_{${i}}`).join("+");
+    const q = "<m:oMath><m:r><m:t>q</m:t></m:r></m:oMath>";
+    for (const formula of [`x&=${soma}\\\\\n&=b`, "x&=1\\\\\n&=2\\\\\n&=3\\\\\n&=4\\\\\n&=5"]) {
+      const doc = comEstes([{ tipo: "paragrafo", trechos: [{ texto: "a" }] }, { tipo: "equacao", formula }]);
+      const arquivos = unzipSync(await documentoParaWordComLista(doc, abnt.modelo, { csl: abnt.csl }));
+      const xml = strFromU8(arquivos["word/document.xml"]);
+      for (const [de, para] of [
+        ["</m:oMathPara></w:p>", `</m:oMathPara></w:p><w:p><m:oMathPara>${q}</m:oMathPara></w:p>`],
+        [/<w:t [^>]*>\(<\/w:t><\/w:r>/.exec(xml)![0], `<w:t>(</w:t></w:r>${q}`],
+      ]) {
+        expect(xml).toContain(de);
+        const r = await abrir("t.docx", zipSync({ ...arquivos, "word/document.xml": strToU8(xml.replace(de, () => para)) }));
+        expect(JSON.stringify(r.trazido.blocos)).toMatch(/"formula":"q"/);
+      }
     }
   });
 

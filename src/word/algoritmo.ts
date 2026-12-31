@@ -89,7 +89,7 @@ export function lugarDoNumero(l: LinhaPronta, cabe: number, fonte: string, taman
       const { formula } = lerFormula(t);
       const m = formula && linhaDoWord(medidaDaFormula(formula, false));
       if (m) por(m.largura * tamanho, m.sobe, m.desce);
-    } else por(LARGURA_DE_OUTRA_PECA * tamanho, 0, 0);
+    } else por(("nota" in t ? 0.5 : LARGURA_DE_OUTRA_PECA) * tamanho, 0, 0);
   }
   // Perto do fim da linha, a estimativa não diz se ela quebra: descido, o número fica certo nos dois casos.
   const noMeio = alta && x <= cabe * 0.9;
