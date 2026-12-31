@@ -158,6 +158,7 @@ describe("a barra da figura e da tabela", () => {
     // duas colunas.
     expect(Array.from(janelinha.querySelectorAll(".ap-interruptor")).map((l) => l.textContent?.trim())).toEqual([
       "Primeira linha é o cabeçalho",
+      "Números pela vírgula",
       "Borda inferior",
       "Elaborado pelo próprio autor",
     ]);
@@ -230,6 +231,14 @@ describe("a barra da figura e da tabela", () => {
     ]);
     expect(opcao("Centro").getAttribute("aria-checked")).toBe("true");
     await act(async () => opcao("Modelo").click());
+    expect(tabelaDoEditor().alinhamentos ?? []).toEqual([]);
+    expect(opcao("Modelo").getAttribute("aria-checked")).toBe("true");
+    // Os números pela vírgula (R27e-2): o cabeçalho fica como estava, e nenhuma das quatro fica escolhida.
+    await virar("Números pela vírgula");
+    expect(tabelaDoEditor().alinhamentos).toEqual([{ linha: 1, coluna: 0, alinhamento: "pela vírgula" }]);
+    expect(interruptor("Números pela vírgula")?.checked).toBe(true);
+    expect(janelinha.querySelectorAll('[role="radio"][aria-checked="true"]')).toHaveLength(0);
+    await virar("Números pela vírgula");
     expect(tabelaDoEditor().alinhamentos ?? []).toEqual([]);
     expect(opcao("Modelo").getAttribute("aria-checked")).toBe("true");
   });

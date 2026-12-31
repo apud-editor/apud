@@ -147,7 +147,7 @@ describe("o que sai simplificado", () => {
     expect(avisos.join(" ")).not.toContain("lista");
   });
 
-  it("o Word (6b-1b) avisa da logo num formato que ele não aceita", () => {
+  it("o Word (6b-1b) não avisa da logo em formato nenhum: a que ele não aceita sai desenhada (o SVG, desde a R27e-2)", () => {
     const doc = structuredClone(trabalhoDeTeste().documento);
     const capa = pecasDe(doc).find((b) => b.tipo === "capa");
     if (capa?.tipo !== "capa" || !capa.linhas) throw new Error("falta a capa");
@@ -157,15 +157,14 @@ describe("o que sai simplificado", () => {
     const svg: Imagem = { ...imagemEmPdf("Logo.svg"), id: "logo-em-svg", formato: "svg" };
     doc.imagens.push(svg);
     peca.imagem = svg.id;
-    expect(avisosDoFormato("docx", doc, abnt.modelo)).toContain("A logo em SVG ainda não sai no Word.");
     // 6b-1c: a logo em PDF ou em WEBP sai (desenhada ou passada para PNG).
-    for (const formato of ["pdf", "webp"] as const) {
+    for (const formato of ["svg", "pdf", "webp"] as const) {
       svg.formato = formato;
       expect(avisosDoFormato("docx", doc, abnt.modelo).some((a) => a.includes("logo"))).toBe(false);
     }
   });
 
-  it("o Word (6b-2a) avisa da figura em SVG, que deixa uma linha no lugar da imagem; a figura em PDF ou WEBP sai", () => {
+  it("o Word (6b-2a) não avisa da figura em formato nenhum: em SVG (R27e-2), PDF ou WEBP, ela sai desenhada", () => {
     const doc = structuredClone(naLista(documentoDeProva().documento, abnt.modelo));
     const figura = doc.blocos.find((b) => b.tipo === "figura");
     if (figura?.tipo !== "figura") throw new Error("falta a figura");
@@ -173,11 +172,29 @@ describe("o que sai simplificado", () => {
     const svg: Imagem = { ...imagemEmPdf("Fluxo.svg"), id: "fluxo-em-svg", formato: "svg" };
     doc.imagens.push(svg);
     figura.imagem = svg.id;
-    expect(avisosDoFormato("docx", doc, abnt.modelo)).toContain("A figura em SVG ainda não sai no Word.");
-    for (const formato of ["pdf", "webp"] as const) {
+    for (const formato of ["svg", "pdf", "webp"] as const) {
       svg.formato = formato;
       expect(avisosDoFormato("docx", doc, abnt.modelo).some((a) => a.includes("SVG"))).toBe(false);
     }
+  });
+
+  it("o PDF/A diz, numa linha, que a figura em PDF sai como imagem, e só quando há uma, também numa parte (R27e-2)", () => {
+    const LINHA = "As figuras em PDF saem como imagem, em alta resolução.";
+    const doc = structuredClone(naLista(documentoDeProva().documento, abnt.modelo));
+    expect(avisosDoFormato("pdfa", doc, abnt.modelo)).not.toContain(LINHA);
+    const pdf: Imagem = { ...imagemEmPdf("grafico.pdf"), id: "grafico-em-pdf" };
+    doc.imagens.push(pdf);
+    // Guardada no trabalho, mas em figura nenhuma: não há o que dizer.
+    expect(avisosDoFormato("pdfa", doc, abnt.modelo)).not.toContain(LINHA);
+    const figura = doc.blocos.find((b) => b.tipo === "figura");
+    if (figura?.tipo !== "figura") throw new Error("falta a figura");
+    const antes = figura.imagem;
+    figura.imagem = pdf.id;
+    expect(avisosDoFormato("pdfa", doc, abnt.modelo)).toContain(LINHA);
+    expect(avisosDoFormato("pdf", doc, abnt.modelo)).not.toContain(LINHA);
+    figura.imagem = "";
+    figura.partes = [{ imagem: antes ?? "" }, { imagem: pdf.id }];
+    expect(avisosDoFormato("pdfa", doc, abnt.modelo)).toContain(LINHA);
   });
 
   it("o Word (6b-2a) avisa do “(continua)” só quando o modelo repete o título da tabela em cada página (ABNT, IBGE) e a tabela tem corpo", () => {
@@ -197,17 +214,14 @@ describe("o que sai simplificado", () => {
     expect(avisosDoFormato("pdf", doc, direito)).toEqual([]);
   });
 
-  it("o Word avisa da imagem de fundo em SVG, que ainda não sai, e não da imagem em PNG nem da em PDF (6b-1c: sai desenhada)", () => {
+  it("o Word não avisa da imagem de fundo: em PDF (6b-1c) e em SVG (R27e-2), ela sai desenhada", () => {
     const doc = { ...naLista(documentoDeProva().documento, abnt.modelo), blocos: [] };
     const png = normaDoModeloDaPessoa(modeloComImagemDeFundo(), { "Página › imagem de fundo": "todas as páginas" }).modelo;
     expect(avisosDoFormato("docx", doc, png)).toEqual([]);
     const imagem = png.dadosDaInstituicao!.imagemDeFundo!;
     const noFormato = (m: typeof png, formato: "pdf" | "svg") => ({ ...m, dadosDaInstituicao: { ...m.dadosDaInstituicao, imagemDeFundo: { ...imagem, formato } } });
     expect(avisosDoFormato("docx", doc, noFormato(png, "pdf"))).toEqual([]);
-    expect(avisosDoFormato("docx", doc, noFormato(png, "svg"))).toEqual(["A imagem de fundo em SVG ainda não sai no Word."]);
-    // Só na capa, num trabalho sem capa: a imagem não aparece, e não há o que avisar.
-    const soNaCapa = normaDoModeloDaPessoa(modeloComImagemDeFundo(), { "Página › imagem de fundo": "só a capa" }).modelo;
-    expect(avisosDoFormato("docx", doc, noFormato(soNaCapa, "svg"))).toEqual([]);
+    expect(avisosDoFormato("docx", doc, noFormato(png, "svg"))).toEqual([]);
   });
 
   it("um bloco que o conversor não conhece (um tipo novo) é avisado no PDF e no PDF/A, e some nos dois", () => {

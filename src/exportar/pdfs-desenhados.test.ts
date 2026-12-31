@@ -3,10 +3,13 @@
 
 import { describe, expect, it } from "vitest";
 import { carregarNorma, comoNaNorma, documentoDeProva } from "../../scripts/prova-lib";
-import { pedidoDoCaso } from "../../scripts/word-lib";
+import { figuraDeProva, trabalhoDeTabelas } from "../../scripts/prova-de-tabelas";
+import { documentoParaWordNoNode, pedidoDoCaso } from "../../scripts/word-lib";
+import { strFromU8, unzipSync } from "fflate";
 import { deBase64, paraBase64 } from "../conversor/elementos";
+import { documentoParaTypstComLista } from "../conversor/com-lista";
 import { aberturaDe, comAbertura } from "../documento/lista";
-import type { Documento, Imagem } from "../documento/modelo";
+import type { Bloco, Documento, Figura, Imagem } from "../documento/modelo";
 import type { Desenhista } from "../pdf/desenho";
 import { desenharNoNode, desenhistaDoNode } from "../pdf/desenho-no-node";
 import { pdfDeProva } from "../pdf/pdf-de-prova";
@@ -72,5 +75,65 @@ describe("as imagens em PDF desenhadas (6b-1c)", () => {
     const branco = await trabalhoDesenhadoParaPdfa(comAFicha(ficha(QUEBRADO)), abnt.modelo, desenharNoNode);
     expect(branco.imagensEmPdf).toEqual(["Ficha.pdf"]);
     expect(branco.doc.imagens.find((i) => i.id === "ficha")!.dados).not.toBe(QUEBRADO);
+  });
+});
+
+describe("a figura em PDF e em SVG (R27e-2)", () => {
+  const figura = (mais: Partial<Figura>): Bloco => ({ tipo: "figura", imagem: "", titulo: [{ texto: "Gráfico" }], fonte: [], fontePropria: true, ...mais }) as Bloco;
+  const trabalho = (blocos: Bloco[], imagens: Imagem[]): Documento => ({ ...trabalhoDeTabelas(abnt, "beiradas", blocos), imagens });
+  const energia = () => figuraDeProva("energia", "energia.pdf", 245, 173);
+  /** O que o desenhista recebeu, e o desenho de verdade. */
+  const anotando = (pedidos: unknown[]): Desenhista => ({ pdf: async (b, o) => (pedidos.push(o), desenharNoNode(b, o)), svg: async (b, largura) => (pedidos.push(largura), desenhistaDoNode.svg(b, largura)) });
+
+  it("se desenha na largura em que sai no papel, a 300 pontos por polegada; em dois tamanhos, vale o maior; a pequena tem um mínimo", async () => {
+    const pedidos: unknown[] = [];
+    // 16 cm de texto: a figura na largura toda pede 1890 pixels, e não os 1020 da página dela.
+    await comOsPdfsDesenhados(trabalho([figura({ imagem: "energia", largura: 50 }), figura({ imagem: "energia", largura: 100 })], [energia()]), abnt.modelo, anotando(pedidos));
+    expect(pedidos).toEqual([{ largura: 1890 }]);
+    pedidos.length = 0;
+    await comOsPdfsDesenhados(trabalho([figura({ imagem: "energia", largura: 20 })], [energia()]), abnt.modelo, anotando(pedidos));
+    expect(pedidos).toEqual([{ largura: 1200 }]);
+  });
+
+  it("a página escolhida é a que se desenha, virada e recortada como ela se mostra", async () => {
+    const quatro = (pagina: number, largura: number, altura: number) => figuraDeProva(`p${pagina}`, "quatro-paginas.pdf", largura, altura, pagina);
+    const { doc } = await comOsPdfsDesenhados(trabalho([figura({ partes: [{ imagem: "p2" }, { imagem: "p3" }] })], [quatro(2, 173, 245), quatro(3, 161, 115)]), abnt.modelo, desenhistaDoNode);
+    for (const [im, proporcao] of [[doc.imagens[0], 172.8 / 244.8], [doc.imagens[1], 161.28 / 115.2]] as const) {
+      expect(im.formato).toBe("png");
+      expect(im).not.toHaveProperty("pagina");
+      const png = Buffer.from(im.dados, "base64");
+      expect(png.readUInt32BE(16) / png.readUInt32BE(20)).toBeCloseTo(proporcao, 2);
+    }
+  });
+
+  it("no PDF, no PDF/A e no Word, a figura sem largura escolhida tem o mesmo tamanho: o da página, 8,6 cm", async () => {
+    const doc = trabalho([figura({ imagem: "energia" })], [energia()]);
+    const larguraNoTypst = (d: Documento) => /image\([^)]*width: ([\d.]+)(%|cm)/.exec(documentoParaTypstComLista(d, abnt.modelo, { titulo: "t", csl: abnt.csl }))?.slice(1).join("");
+    const desenhado = await trabalhoDesenhadoParaPdfa(doc, abnt.modelo, desenharNoNode);
+    expect(desenhado.doc.imagens[0].formato).toBe("png");
+    expect(larguraNoTypst(doc)).toBeTruthy();
+    expect(larguraNoTypst(desenhado.doc)).toBe(larguraNoTypst(doc));
+    const xml = strFromU8(unzipSync(await documentoParaWordNoNode(doc, abnt, "t"))["word/document.xml"]);
+    const cm = Number(/<wp:extent cx="(\d+)"/.exec(xml)![1]) / 360_000;
+    expect(cm).toBeGreaterThan(8.5);
+    expect(cm).toBeLessThan(8.8);
+  });
+
+  it("o SVG sai no Word desenhado, e no PDF/A continua em desenho; o trabalho da pessoa não muda", async () => {
+    const svg = figuraDeProva("teia", "teia.svg", 307, 307);
+    const doc = trabalho([figura({ imagem: "teia" })], [svg]);
+    const antes = structuredClone(doc);
+    const arquivos = unzipSync(await documentoParaWordNoNode(doc, abnt, "t"));
+    expect(Object.keys(arquivos).filter((n) => n.startsWith("word/media/")).map((n) => n.split(".").pop())).toEqual(["png"]);
+    expect((await trabalhoDesenhadoParaPdfa(doc, abnt.modelo, desenharNoNode)).doc.imagens[0].formato).toBe("svg");
+    expect(doc).toEqual(antes);
+  });
+
+  it("a que não se desenha deixa uma frase no lugar, no Word e no PDF/A", async () => {
+    const doc = trabalho([figura({ imagem: "x" })], [{ id: "x", formato: "pdf", dados: QUEBRADO, largura: 245, altura: 173, nome: "grafico.pdf" }]);
+    const xml = strFromU8(unzipSync(await documentoParaWordNoNode(doc, abnt, "t"))["word/document.xml"]);
+    expect(xml).toContain("Não foi possível desenhar este PDF");
+    const { doc: noPdfa } = await trabalhoDesenhadoParaPdfa(doc, abnt.modelo, desenharNoNode);
+    expect(documentoParaTypstComLista(noPdfa, abnt.modelo, { titulo: "t", csl: abnt.csl })).toContain("Não foi possível desenhar este PDF");
   });
 });

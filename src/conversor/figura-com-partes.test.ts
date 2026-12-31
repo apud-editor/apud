@@ -279,13 +279,14 @@ describe("ninguém mais conhece só `b.imagem`", () => {
     "conversor/typst.ts",
     "word/ilustracoes.ts",
     "markdown/markdown.ts",
+    "exportar/pdfs-desenhados.ts",
     "editor/copia-do-apud.ts",
     "editor/nos.ts",
     "editor/parte-da-figura-na-tela.ts",
     "editor/partes-da-figura.ts",
   ];
   /** A imagem de outra coisa: a ficha catalográfica, a logo, a imagem de fundo, o ícone da imagem. */
-  const DE_OUTRA_COISA = ["exportar/erro.ts", "exportar/formatos.ts", "forma/folha-em-faixas.ts", "modelos/da-pessoa.ts", "telas/abertura.ts", "telas/AberturaEmBlocos.tsx", "telas/FolhaEmFaixas.tsx", "telas/pecas.ts", "telas/troca-de-norma.ts", "trazer/texto/tradutor.ts", "word/abertura.ts", "word/estilos.ts", "word/faixas.ts"];
+  const DE_OUTRA_COISA = ["exportar/erro.ts", "forma/folha-em-faixas.ts", "modelos/da-pessoa.ts", "telas/abertura.ts", "telas/AberturaEmBlocos.tsx", "telas/FolhaEmFaixas.tsx", "telas/pecas.ts", "telas/troca-de-norma.ts", "trazer/texto/tradutor.ts", "word/abertura.ts", "word/estilos.ts", "word/faixas.ts"];
   const pasta = join(raiz, "src");
   const fontes = readdirSync(pasta, { recursive: true, encoding: "utf8" })
     .map((f) => f.replaceAll("\\", "/"))

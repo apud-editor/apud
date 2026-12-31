@@ -9,7 +9,7 @@ import { ehArquivoPdf, ImagemRecusada, LIMITE_DA_FICHA_EM_PDF, lerFichaDoArquivo
 const A4 = "%PDF-1.4\n1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] >>\nendobj\ntrailer\n<< /Root 1 0 R >>\n%%EOF\n";
 
 describe("os tipos de arquivo aceitos", () => {
-  it("o PDF tem o tipo certo e só a ficha o aceita", () => {
+  it("o PDF tem o tipo certo; a ficha o aceita, e a logo, não", () => {
     expect(tipoDoFormato("pdf")).toBe("application/pdf");
     expect(TIPOS_ACEITOS).not.toContain("pdf");
     expect(TIPOS_ACEITOS).not.toContain("image/pdf");

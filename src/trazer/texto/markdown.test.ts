@@ -2,8 +2,12 @@
 // O leitor do Markdown (16c): a estrutura, as notas, as tabelas, as imagens, o que não tem lugar, os dados do alto,
 // a Abertura, as citações do Pandoc e o que o Obsidian acrescenta.
 
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { figuraDeProva, trabalhoDeTabelas } from "../../../scripts/prova-de-tabelas";
+import { carregarNorma } from "../../../scripts/prova-lib";
 import { textoSimples, type Bloco, type Imagem, type Trecho } from "../../documento/modelo";
+import { documentoParaMarkdownComLista } from "../../markdown/com-lista";
 import type { ArquivoDeApoio } from "./apoio";
 import { abrirArquivo, comAsSugestoes, type ArquivoAberto } from "./abrir";
 import { AVISO_DO_SUMARIO_ESCRITO } from "./reconhecer";
@@ -178,6 +182,28 @@ describe("as imagens do Markdown", () => {
     const r = await ler("Texto.\n\n![](a.bmp)\n", [apoioDe("a.bmp", Uint8Array.from([0x42, 0x4d, 0, 0]))]);
     expect(r.trazido.imagens).toHaveLength(0);
     expect(r.trazido.conferencia.naoVeio[0].ocorrencias[0].detalhe).toBe("a.bmp (formato que o programa não abre)");
+  });
+
+  it("a figura em PDF entra (R27e-2), na página que o Pandoc ou o endereço dizem, ou na primeira", async () => {
+    const pdf = new Uint8Array(readFileSync("testes/figuras/quatro-paginas.pdf"));
+    const r = await ler("![Um](g.pdf)\n\n![Dois](g.pdf){page=2}\n\n![Três](g.pdf#page=3)\n\n![Quatro](g.pdf){width=50% page=4} e segue.\n", [apoioDe("g.pdf", pdf)]);
+    const figuras = r.trazido.blocos.flatMap((b) => (b.tipo === "figura" ? [r.trazido.imagens.find((i) => i.id === b.imagem)!] : []));
+    expect(figuras.map((i) => [i.formato, i.pagina])).toEqual([["pdf", undefined], ["pdf", 2], ["pdf", 3], ["pdf", 4]]);
+    expect(new Set(figuras.map((i) => i.id)).size).toBe(4);
+    expect(resumoDosBlocos(r.trazido.blocos).filter((b) => b.startsWith("p:"))).toEqual(["p: e segue."]);
+    expect(r.trazido.conferencia.naoVeio).toEqual([]);
+  });
+
+  it("o que o “Para o Pandoc” do programa escreve volta na mesma página; no texto pronto, o arquivo vai inteiro, sem dizer qual", async () => {
+    const norma = carregarNorma("abnt.txt");
+    const doc = trabalhoDeTabelas(norma, "beiradas", [{ tipo: "figura", imagem: "p2", titulo: [{ texto: "A energia" }], fonte: [], fontePropria: true }]);
+    doc.imagens = [figuraDeProva("p2", "quatro-paginas.pdf", 173, 245, 2)];
+    const levar = (citacoesComo: "pandoc" | "pronto") => documentoParaMarkdownComLista(doc, norma.modelo, { csl: norma.csl, citacoesComo });
+    expect(levar("pronto").texto).not.toContain("page=");
+    const levado = levar("pandoc");
+    expect(levado.imagens.map((i) => i.caminho)).toEqual([expect.stringMatching(/figura-1\.pdf$/)]);
+    const r = await ler(levado.texto, levado.imagens.map((i) => apoioDe(i.caminho, i.dados)));
+    expect(r.trazido.imagens).toMatchObject([{ formato: "pdf", pagina: 2 }]);
   });
 
   it("a imagem no meio do texto sai do parágrafo para ser uma figura; dentro de uma tabela, não vem", async () => {
