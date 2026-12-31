@@ -104,7 +104,8 @@ export function linhasQueSaem(linhas: readonly LinhaParaContar[], comFim: boolea
     while (abertos.length && abertos[abertos.length - 1].nivel >= ate) {
       const b = abertos.pop()!;
       if (b.nivel === ate && continua(b.papel, quemVem)) return b;
-      const semFim = !b.temDentro || naEntrada !== undefined;
+      // O que está dentro da Entrada não conta; o bloco em que ela está, sim.
+      const semFim = !b.temDentro || (naEntrada !== undefined && b.nivel >= naEntrada);
       if (comFim && !semFim) saida.push({ nivel: b.nivel, numero: ++numero });
     }
     return undefined;

@@ -7,7 +7,7 @@
 import { Extension, Node } from "@tiptap/core";
 import type { Node as NoPM } from "@tiptap/pm/model";
 import { Fragment } from "@tiptap/pm/model";
-import { Plugin, PluginKey, TextSelection, type EditorState, type Selection, type Transaction } from "@tiptap/pm/state";
+import { NodeSelection, Plugin, PluginKey, TextSelection, type EditorState, type Selection, type Transaction } from "@tiptap/pm/state";
 import { andarComALinha, comALinhaNoNivel, comOTab, fimDoQueEstaDentro, linhaQueElaContinua, niveisQueValem, NIVEL_MAXIMO } from "../algoritmo/linhas";
 import { abreBloco, estaEmNegrito, palavrasDaLinha, papelDaLinha, type PapelDaLinha, type Peca } from "../algoritmo/palavras";
 import { NO_DA_FONTE_DA_ILUSTRACAO, NO_DA_FORMULA, NO_DA_LINHA_DO_ALGORITMO, NO_DA_NOTA_DA_ILUSTRACAO, NO_DO_ALGORITMO, NO_DO_TITULO_DA_ILUSTRACAO } from "../documento/tiptap";
@@ -105,10 +105,10 @@ export interface AlgoritmoDoCursor {
   ate: number;
 }
 
-/** O algoritmo em que a seleção está, com as duas pontas nas linhas dele, ou null. */
-export function algoritmoDoCursor({ selection }: { selection: Selection }): AlgoritmoDoCursor | null {
+/** O algoritmo em que a seleção está, com as duas pontas nas linhas dele, ou null. `comPeca`: vale também uma peça da linha (uma fórmula) selecionada. */
+export function algoritmoDoCursor({ selection }: { selection: Selection }, comPeca = false): AlgoritmoDoCursor | null {
   const { $from, $to } = selection;
-  if (!(selection instanceof TextSelection) || !ehLinhaDoAlgoritmo($from.parent) || !ehLinhaDoAlgoritmo($to.parent)) return null;
+  if (!(selection instanceof TextSelection || (comPeca && selection instanceof NodeSelection)) || !ehLinhaDoAlgoritmo($from.parent) || !ehLinhaDoAlgoritmo($to.parent)) return null;
   const d = $from.depth - 1;
   if ($to.depth !== $from.depth || $from.before(d) !== $to.before(d)) return null;
   const no = $from.node(d);
@@ -156,7 +156,7 @@ const cursorEm = (tr: Transaction, pos: number) => tr.setSelection(TextSelection
 
 /**
  * O Enter: a linha seguinte, no mesmo nível, ou um nível para dentro depois da que abre um bloco. Num passo vazio, sai um nível; no nível
- * de fora, na última linha, sai do algoritmo. `faltam` são as palavras que só agora acabaram ("senão" e Enter): contam para o nível.
+ * de fora, sai do algoritmo. `faltam` são as palavras que só agora acabaram ("senão" e Enter): contam para o nível.
  */
 export function enterNoAlgoritmo(estado: EditorState, idioma: string): Transaction | null {
   const antes = algoritmoDoCursor(estado);
@@ -171,8 +171,7 @@ export function enterNoAlgoritmo(estado: EditorState, idioma: string): Transacti
   const nova = (nivel: number) => no.type.create({ nivel: Math.min(nivel, NIVEL_MAXIMO) });
   if (semNadaEscrito(no) && estado.selection.empty) {
     if (niveis[i] > 0) return porNiveis(tr, linhas, comALinhaNoNivel(niveis, i, niveis[i] - 1)).scrollIntoView();
-    if (i < linhas.length - 1) return cursorEm(tr.insert(pos + no.nodeSize, nova(0)), pos + no.nodeSize + 1);
-    // O passo vazio do fim fica para trás, a não ser que o algoritmo só tenha ele.
+    // O passo vazio some, a não ser que o algoritmo só tenha ele.
     const saida = sairParaOProximo(estado);
     if (!saida || linhas.length === 1) return saida?.scrollIntoView() ?? tr;
     return saida.delete(pos, pos + no.nodeSize).scrollIntoView();
@@ -198,7 +197,7 @@ function abre(linha: NoPM, idioma: string, faltam: AsQueFaltam | null): boolean 
 
 /** O Tab e o Shift+Tab: o nível das linhas da seleção, com o que há dentro delas. Sem lugar para onde ir, nada muda, mas a tecla é dele. */
 export function tabNoAlgoritmo(estado: EditorState, passo: 1 | -1): Transaction | null {
-  const a = algoritmoDoCursor(estado);
+  const a = algoritmoDoCursor(estado, true);
   if (!a) return null;
   // A seleção que acaba no começo de uma linha não a toca.
   const ate = a.j > a.i && a.ate === 0 ? a.j - 1 : a.j;
@@ -239,7 +238,7 @@ export function deleteNoAlgoritmo(estado: EditorState): Transaction | null {
 
 /** Alt+↑ e Alt+↓: a linha anda uma casa, com o que há dentro dela. Nas pontas, fica onde está. */
 export function moverALinha(estado: EditorState, paraCima: boolean, idioma: string): Transaction | null {
-  const a = algoritmoDoCursor(estado);
+  const a = algoritmoDoCursor(estado, true);
   if (!a) return null;
   const niveis = niveisDas(a.linhas);
   const mudanca = andarComALinha(niveis, papeisDas(a.linhas, idioma), a.i, paraCima);
@@ -256,7 +255,8 @@ export function moverALinha(estado: EditorState, paraCima: boolean, idioma: stri
   const antesDela = para < de ? 0 : novas.slice(primeira, novas.indexOf(andam[0])).reduce((s, n) => s + n.nodeSize, 0);
   const anda = inicio + antesDela - a.linhas[de].pos;
   const { anchor, head } = estado.selection;
-  return tr.setSelection(TextSelection.create(tr.doc, anchor + anda, head + anda)).scrollIntoView();
+  const naPeca = estado.selection instanceof NodeSelection;
+  return tr.setSelection(naPeca ? NodeSelection.create(tr.doc, estado.selection.from + anda) : TextSelection.create(tr.doc, anchor + anda, head + anda)).scrollIntoView();
 }
 
 /** O Tab no título de um algoritmo vai para a primeira linha. */
@@ -288,6 +288,8 @@ export function irAoAlgoritmo(estado: EditorState, pos: number): Transaction | n
 export interface LinhaQueChega {
   nivel: number;
   conteudo: Fragment;
+  /** O código por que uma referência a acha: a linha recortada daqui continua citada onde for colada. (Dois iguais: `identificadoresUnicos`.) */
+  id?: string | null;
 }
 
 /**
@@ -303,10 +305,20 @@ export function porLinhas(tr: Transaction, chegam: readonly LinhaQueChega[], idi
   const [antes, depois] = [no.content.cut(0, a.de), no.content.cut(a.de)];
   const niveis = niveisQueValem(chegam.map((l) => l.nivel));
   const ultima = chegam.length - 1;
+  // As palavras-chave da linha em que se cola: a que deixar de ser uma, com o que chegou em volta dela, perde o negrito.
+  const pecas = pecasDoNo(no);
+  const eram = palavrasDaLinha(pecas, idioma).filter((p) => estaEmNegrito(pecas, p));
   const novas = chegam.map((l, k) => {
     let conteudo = k === 0 ? antes.append(l.conteudo) : l.conteudo;
+    const emenda = conteudo.size - a.de;
     if (k === ultima) conteudo = conteudo.append(depois);
-    return comNegrito(no.type.create({ nivel: Math.min((no.attrs.nivel as number) + niveis[k], NIVEL_MAXIMO), id: k === 0 ? no.attrs.id : null }, conteudo), idioma);
+    const faixas = [
+      ...(k === 0 ? eram.map((p) => ({ de: p.de, ate: Math.min(p.ate, a.de) })) : []),
+      ...(k === ultima ? eram.map((p) => ({ de: Math.max(p.de, a.de) + emenda, ate: p.ate + emenda })) : []),
+    ].filter((f) => f.ate > f.de);
+    const id = k ? l.id : a.de || depois.size ? (no.attrs.id ?? l.id) : (l.id ?? no.attrs.id);
+    const linha = no.type.create({ nivel: Math.min((no.attrs.nivel as number) + niveis[k], NIVEL_MAXIMO), id: id ?? null }, conteudo);
+    return comNegrito(semNegrito(linha, faixas), idioma);
   });
   tr.replaceWith(pos, pos + no.nodeSize, novas);
   const fim = pos + novas.reduce((s, n) => s + n.nodeSize, 0) - 1 - depois.size;
@@ -314,12 +326,19 @@ export function porLinhas(tr: Transaction, chegam: readonly LinhaQueChega[], idi
 }
 
 /** A linha com as palavras-chave dela em negrito. */
-function comNegrito(linha: NoPM, idioma: string): NoPM {
+const comNegrito = (linha: NoPM, idioma: string): NoPM => marcar(linha, palavrasDaLinha(pecasDoNo(linha), idioma), true);
+const semNegrito = (linha: NoPM, faixas: readonly Faixa[]): NoPM => marcar(linha, faixas, false);
+
+interface Faixa {
+  de: number;
+  ate: number;
+}
+function marcar(linha: NoPM, faixas: readonly Faixa[], por: boolean): NoPM {
   const negrito = linha.type.schema.marks.bold.create();
   let { content } = linha;
-  for (const { de, ate } of palavrasDaLinha(pecasDoNo(linha), idioma)) {
+  for (const { de, ate } of faixas) {
     const meio: NoPM[] = [];
-    content.cut(de, ate).forEach((f) => void meio.push(f.isText ? f.mark(negrito.addToSet(f.marks)) : f));
+    content.cut(de, ate).forEach((f) => void meio.push(f.isText ? f.mark(por ? negrito.addToSet(f.marks) : negrito.removeFromSet(f.marks)) : f));
     content = content.cut(0, de).append(Fragment.from(meio)).append(content.cut(ate));
   }
   return linha.copy(content);
@@ -338,15 +357,20 @@ export function linhasDoTexto(texto: string, estado: EditorState): LinhaQueChega
 
 /**
  * As linhas de um pedaço do documento: as de um algoritmo com os níveis delas, os itens de uma lista com o recuo, e os parágrafos. Null se
- * há nele algo que não é texto (uma tabela, uma figura, uma equação em linha própria): ele não cabe.
+ * há nele algo que não é texto (uma tabela, uma figura, uma equação em linha própria), ou um algoritmo com título, fonte ou nota, que
+ * sumiriam: ele não cabe.
  */
 export function linhasDoPedaco(pedaco: Fragment): LinhaQueChega[] | null {
   const saida: LinhaQueChega[] = [];
   let cabe = true;
   const ler = (no: NoPM, nivel: number): void => {
     const { name } = no.type;
-    if (name === NO_DA_LINHA_DO_ALGORITMO) return void saida.push({ nivel: no.attrs.nivel, conteudo: no.content });
-    if (name === NO_DO_ALGORITMO) return no.forEach((f) => void (ehLinhaDoAlgoritmo(f) && ler(f, 0)));
+    if (name === NO_DA_LINHA_DO_ALGORITMO) return void saida.push({ nivel: no.attrs.nivel, conteudo: no.content, id: no.attrs.id });
+    if (name === NO_DO_ALGORITMO)
+      return no.forEach((f) => {
+        if (f.type.name === NO_DA_LINHA_DO_ALGORITMO) ler(f, 0);
+        else if (f.content.size) cabe = false;
+      });
     if (no.isTextblock && !no.type.spec.code) return void (no.content.size && saida.push({ nivel, conteudo: no.content }));
     if (!["bulletList", "orderedList", "listItem", "blockquote", "citacaoLonga"].includes(name)) return void (cabe = false);
     no.forEach((f) => ler(f, nivel + (name === "listItem" && f.type.name !== "paragraph" ? 1 : 0)));
@@ -390,7 +414,7 @@ const TeclasDoAlgoritmo = (idioma: () => string) =>
         return true;
       };
       const entrar = fazer((e) => enterNoAlgoritmo(e, idioma()));
-      const sair = fazer((e) => (algoritmoDoCursor(e) ? sairParaOProximo(e)?.scrollIntoView() ?? null : null));
+      const sair = fazer((e) => (algoritmoDoCursor(e, true) ? sairParaOProximo(e)?.scrollIntoView() ?? null : null));
       const apagar = fazer(backspaceNoAlgoritmo);
       const adiante = fazer(deleteNoAlgoritmo);
       return {

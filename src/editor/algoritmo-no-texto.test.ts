@@ -123,6 +123,17 @@ const desenho = () => {
   return saida;
 };
 
+const soltar = (dados: Record<string, string>, pos: number, daqui: boolean) => {
+  const la = editor.view.posAtCoords;
+  editor.view.posAtCoords = () => ({ pos, inside: -1 });
+  const solto = daqui ? editor.state.selection.content() : (editor.view.someProp("clipboardTextParser") as never);
+  const ev = new Event("drop", { cancelable: true });
+  Object.defineProperty(ev, "dataTransfer", { value: transferencia(dados) });
+  const tratou = !!editor.view.someProp("handleDrop", (f) => f(editor.view, ev as DragEvent, solto, daqui));
+  editor.view.posAtCoords = la;
+  return tratou;
+};
+
 describe("pôr um algoritmo", () => {
   it("entra no lugar do parágrafo vazio, com o cursor no primeiro passo e o convite nele; um Ctrl+Z tira", () => {
     novo();
@@ -190,6 +201,31 @@ describe("escrever", () => {
     expect(algoritmoDoCursor(editor.state)).toBeNull();
     digitar("depois");
     expect(blocos()[1]).toMatchObject({ tipo: "paragrafo", trechos: [{ texto: "depois" }] });
+  });
+
+  it("também num passo vazio do meio, no nível de fora, o Enter sai do algoritmo", () => {
+    abrir([alg("a\nb"), par("depois")]);
+    irPara(0);
+    tecla("Enter");
+    tecla("Enter");
+    expect(linhas()).toEqual(["a", "b"]);
+    expect(algoritmoDoCursor(editor.state)).toBeNull();
+    expect(editor.state.selection.$from.parent.type.name).toBe("paragraph");
+  });
+
+  it("com uma fórmula da linha selecionada, as teclas continuam as do algoritmo", () => {
+    abrir([par("antes"), alg("a\nsome $x$\nb"), par("depois")]);
+    const formula = asLinhas()[1].pos + 1 + 5;
+    editor.view.dispatch(editor.state.tr.setSelection(NodeSelection.create(editor.state.doc, formula)));
+    tecla("ArrowUp", { altKey: true });
+    expect(tipos()).toEqual(["paragrafo", "algoritmo", "paragrafo"]);
+    expect(linhas()).toEqual(["some $x$", "a", "b"]);
+    expect(editor.state.selection).toBeInstanceOf(NodeSelection);
+    tecla("ArrowDown", { altKey: true });
+    expect(tecla("Tab")).toBe(true);
+    expect(linhas()).toEqual(["a", "  some $x$", "b"]);
+    tecla("Enter", { ctrlKey: true });
+    expect(algoritmoDoCursor(editor.state)).toBeNull();
   });
 
   it("só abre um bloco a linha que é isso mesmo", () => {
@@ -366,6 +402,25 @@ describe("as palavras em negrito", () => {
     expect(linhas()[0]).toMatch(/^sem x/);
   });
 
+  it("e também quando a linha se junta com outra, se parte no meio da palavra ou perde um pedaço dela", () => {
+    const depoisDe = (escrito: string, faz: () => void) => {
+      abrir([alg(escrito)]);
+      faz();
+      const fica = linhas();
+      editor.destroy();
+      return fica;
+    };
+    expect(depoisDe("aa\nretorne x", () => (irPara(0), tecla("Delete")))).toEqual(["aaretorne x"]);
+    expect(depoisDe("aa\nse x então", () => (irPara(1, 0), tecla("Backspace")))).toEqual(["aase x então"]);
+    expect(depoisDe("se x então\n  mais", () => (irPara(0, 7, [1, 0]), editor.commands.deleteSelection(), digitar("zz")))).toEqual(["*se* x enzzmais"]);
+    expect(depoisDe("se x então", () => (irPara(0, 1), tecla("Enter")))).toEqual(["s", "e x então"]);
+    // A palavra que continua no lugar dela fica como está.
+    expect(depoisDe("retorne x\naa", () => (irPara(0), tecla("Delete")))).toEqual(["*retorne* xaa"]);
+    expect(depoisDe("aa\nretorne x", () => (irPara(0, 0, [0, 2]), colarDeVerdade({ "text/plain": "um\ndois" }), irPara(1), tecla("Delete")))).toEqual(["um", "doisretorne x"]);
+    expect(depoisDe("retorne x", () => (irPara(0, 0), colarDeVerdade({ "text/plain": "um\ndois" })))).toEqual(["um", "doisretorne x"]);
+    expect(depoisDe("retorne x", () => (irPara(0, 3), colarDeVerdade({ "text/plain": "um\ndois" })))).toEqual(["retum", "doisorne x"]);
+  });
+
   it("no idioma do trabalho; mudar o idioma não mexe no que está escrito", () => {
     novo(modeloNoIdioma(modelo, "en-US"));
     escrever("if x then", "return 0", "else", "se x");
@@ -485,6 +540,30 @@ describe("colar e arrastar", () => {
     expect((blocos()[1] as Algoritmo).linhas.map((l) => "  ".repeat(l.nivel) + escrito(l.trechos))).toEqual(["x", "*se* b *então*", "  c // nota"]);
   });
 
+  it("um algoritmo com título, fonte ou nota não se desfaz dentro de outro: entra depois dele, e nada se perde", () => {
+    const comTudo = alg("a\nb", { titulo: [{ texto: "TÍTULO" }], fonte: [{ texto: "FONTE" }], nota: [{ texto: "NOTA" }] });
+    abrir([comTudo, alg("x\ny", { id: "il-2" }), par("fim")]);
+    editor.view.dispatch(editor.state.tr.setSelection(NodeSelection.create(editor.state.doc, 0)));
+    const dados = copiar();
+    editor.commands.deleteSelection();
+    irPara(0);
+    colarDeVerdade(dados);
+    expect(tipos()).toEqual(["algoritmo", "algoritmo", "paragrafo"]);
+    expect(linhas()).toEqual(["x", "y"]);
+    expect(blocos()[1]).toMatchObject({ titulo: [{ texto: "TÍTULO" }], fonte: [{ texto: "FONTE" }], nota: [{ texto: "NOTA" }] });
+    // Arrastado com o texto em volta, nada sai do lugar.
+    abrir([par("um"), comTudo, par("dois"), alg("x", { id: "il-2" })]);
+    const onde = (texto: string) => {
+      let achado = -1;
+      editor.state.doc.descendants((no, pos) => void (no.text === texto && (achado = pos)));
+      return achado;
+    };
+    editor.view.dispatch(editor.state.tr.setSelection(TextSelection.create(editor.state.doc, 1, onde("dois") + 4)));
+    const antes = editor.getJSON();
+    expect(soltar({ "text/plain": "um\ndois" }, onde("x") + 1, true)).toBe(true);
+    expect(editor.getJSON()).toEqual(antes);
+  });
+
   it("uma tabela copiada do trabalho entra depois do algoritmo, e nada se perde", () => {
     const tabela: Bloco = { tipo: "tabela", linhas: [[[{ texto: "a" }]], [[{ texto: "b" }]]], cabecalho: 1, titulo: [], fonte: [] };
     abrir([alg("um\ndois"), tabela, par()]);
@@ -495,17 +574,6 @@ describe("colar e arrastar", () => {
     expect(tipos()).toEqual(["algoritmo", "tabela", "tabela", "paragrafo"]);
     expect(linhas()).toEqual(["um", "dois"]);
   });
-
-  const soltar = (dados: Record<string, string>, pos: number, daqui: boolean) => {
-    const la = editor.view.posAtCoords;
-    editor.view.posAtCoords = () => ({ pos, inside: -1 });
-    const solto = daqui ? editor.state.selection.content() : (editor.view.someProp("clipboardTextParser") as never);
-    const ev = new Event("drop", { cancelable: true });
-    Object.defineProperty(ev, "dataTransfer", { value: transferencia(dados) });
-    const tratou = !!editor.view.someProp("handleDrop", (f) => f(editor.view, ev as DragEvent, solto, daqui));
-    editor.view.posAtCoords = la;
-    return tratou;
-  };
 
   it("arrastar parágrafos do texto põe um passo para cada um; com uma tabela no meio, nada sai de onde está", () => {
     abrir([alg("a"), par("um"), par("dois"), { tipo: "tabela", linhas: [[[{ texto: "a" }]]], cabecalho: 0, titulo: [], fonte: [] }, par("três")]);
@@ -580,6 +648,30 @@ describe("as referências", () => {
     irPara(2, 0);
     tecla("Backspace");
     expect(oAlgoritmo().linhas[1].id).toBeTruthy();
+  });
+
+  it("as linhas citadas que se recortam e colam mais abaixo, ou se arrastam, continuam citadas", () => {
+    const citado = () => oAlgoritmo().linhas.filter((l) => l.id === "lin-b").map((l) => escrito(l.trechos));
+    const TEXTO = "aa\nbb{lin-b}\ncc\ndd";
+    const ver: Bloco = { tipo: "paragrafo", trechos: [{ referenciaCruzada: { alvo: "lin-b" } }] };
+    // Do começo de uma linha ao começo da outra; e do começo ao fim, que deixa para trás uma linha vazia com o código.
+    for (const ate of [[2, 0], [2, 2]] as [number, number][]) {
+      abrir([ver, alg(TEXTO)]);
+      irPara(1, 0, ate);
+      const dados = copiar();
+      editor.commands.deleteSelection();
+      irPara(asLinhas().length - 1);
+      tecla("Enter");
+      colarDeVerdade(dados);
+      expect(citado(), `até ${ate}`).toEqual(["bb"]);
+      editor.destroy();
+    }
+    abrir([ver, alg(TEXTO)]);
+    irPara(1, 0, [2, 2]);
+    expect(soltar({ "text/plain": "bb\ncc" }, asLinhas()[3].pos + 3, true)).toBe(true);
+    expect(citado()).toHaveLength(1);
+    expect(linhas().filter(Boolean)).toEqual(["aa", "ddbb", "cc"]);
+    expect(citado()).toEqual(["ddbb"]);
   });
 
   it("num passo, o “#” não acha a própria linha", () => {

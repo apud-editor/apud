@@ -10,6 +10,7 @@ import { closeHistory } from "@tiptap/pm/history";
 import { Plugin, PluginKey, type EditorState, type Transaction } from "@tiptap/pm/state";
 import { comALinhaNoNivel } from "../algoritmo/linhas";
 import { estaEmNegrito, IDIOMAS_DO_ALGORITMO, palavrasDaLinha, textoDasPecas, type PalavraNaLinha } from "../algoritmo/palavras";
+import { NO_DO_ALGORITMO } from "../documento/tiptap";
 import { algoritmoDoCursor, ehLinhaDoAlgoritmo, linhasDoBloco, nivelDeQuemContinua, niveisDas, pecasDoNo, porNiveis, type AlgoritmoDoCursor } from "./algoritmo-no-texto";
 import { andouNoHistorico } from "./historico-unico";
 
@@ -49,21 +50,47 @@ const oEscrito = (pecas: ReturnType<typeof pecasDoNo>) => JSON.stringify([textoD
 
 const naLinha = ($pos: ResolvedPos) => (ehLinhaDoAlgoritmo($pos.parent) ? $pos.before() : null);
 
+/**
+ * A palavra-chave que deixou de ser uma perde o negrito, em qualquer linha que a mudança tocou: a do cursor, a que se juntou com a de
+ * cima, a que se partiu no meio da palavra. Põe em `tr`, que nasce de `depois`.
+ */
+function tirarDeQuemDeixou(tr: Transaction, trs: readonly Transaction[], antes: EditorState, depois: EditorState, idioma: string): void {
+  const mapear = (pos: number, lado: 1 | -1) => trs.reduce((p, t) => t.mapping.map(p, lado), pos);
+  const negrito = depois.schema.marks.bold;
+  antes.doc.forEach((no, pos) => {
+    if (no.type.name !== NO_DO_ALGORITMO || depois.doc.nodeAt(Math.min(mapear(pos, 1), depois.doc.content.size)) === no) return;
+    for (const linha of linhasDoBloco(no, pos)) {
+      const pecas = pecasDoNo(linha.no);
+      for (const p of palavrasDaLinha(pecas, idioma)) {
+        if (!estaEmNegrito(pecas, p)) continue;
+        const [de, ate] = [mapear(linha.pos + 1 + p.de, 1), mapear(linha.pos + 1 + p.ate, -1)];
+        if (ate <= de) continue;
+        const { parent, parentOffset } = depois.doc.resolve(de);
+        if (ehLinhaDoAlgoritmo(parent) && palavrasDaLinha(pecasDoNo(parent), idioma).some((q) => q.de === parentOffset && q.ate === parentOffset + ate - de)) continue;
+        tr.removeMark(de, ate, negrito);
+      }
+    }
+  });
+}
+
 export function reconhecerPalavras(trs: readonly Transaction[], antes: EditorState, depois: EditorState, idioma: string): Transaction | null {
   if (trs.some((t) => andouNoHistorico(t) || t.getMeta(PRONTO))) return null;
-  const onde = naLinha(antes.selection.$head);
-  if (onde === null) return null;
   const mudou = trs.some((t) => t.docChanged);
+  const tr = depois.tr;
+  if (mudou) tirarDeQuemDeixou(tr, trs, antes, depois, idioma);
+  const soTirou = () => (tr.docChanged ? tr : null);
+  const onde = naLinha(antes.selection.$head);
+  if (onde === null) return soTirou();
   const terminou = trs.some((t) => t.getMeta(TERMINOU));
   if (!mudou && ESCREVENDO.getState(antes) !== onde) return null;
   const mapear = (pos: number, lado: 1 | -1) => trs.reduce((p, t) => t.mapping.map(p, lado), pos);
   const pos = mapear(onde, 1);
   const linha = pos < depois.doc.content.size ? depois.doc.nodeAt(pos) : null;
-  if (!ehLinhaDoAlgoritmo(linha)) return null;
+  if (!ehLinhaDoAlgoritmo(linha)) return soTirou();
   const velha = antes.doc.nodeAt(onde)!;
   const [pecasDeAntes, pecas] = [pecasDoNo(velha), pecasDoNo(linha)];
   // Pôr ou tirar um negrito, ou mudar de nível, não é escrever. Mudar uma fórmula é: "para i = 1" só vira um "para" com a atribuição.
-  if (mudou && !terminou && oEscrito(pecasDeAntes) === oEscrito(pecas)) return null;
+  if (mudou && !terminou && oEscrito(pecasDeAntes) === oEscrito(pecas)) return soTirou();
   const cursorDe = (estado: EditorState, inicio: number) => (estado.selection.empty && naLinha(estado.selection.$head) === inicio ? estado.selection.$head.parentOffset : undefined);
   const colou = trs.some((t) => t.getMeta("paste") || t.getMeta("uiEvent") === "drop");
   const eram = palavrasProntas(pecasDeAntes, idioma, cursorDe(antes, onde));
@@ -73,14 +100,7 @@ export function reconhecerPalavras(trs: readonly Transaction[], antes: EditorSta
   const deAntes = eram.map(noNovo);
   const novas = sao.filter((p) => !deAntes.some((q) => mesma(p, q)));
 
-  const tr = depois.tr;
   const negrito = depois.schema.marks.bold;
-  const ainda = palavrasDaLinha(pecas, idioma);
-  for (const p of palavrasDaLinha(pecasDeAntes, idioma)) {
-    const agora = noNovo(p);
-    if (!estaEmNegrito(pecasDeAntes, p) || agora.ate <= agora.de || agora.ate > linha.content.size || ainda.some((q) => mesma(agora, q))) continue;
-    tr.removeMark(pos + 1 + agora.de, pos + 1 + agora.ate, negrito);
-  }
   for (const p of novas) if (!estaEmNegrito(pecas, p)) tr.addMark(pos + 1 + p.de, pos + 1 + p.ate, negrito.create());
   const primeira = novas.find((p) => p === sao[0]);
   if (primeira) {
@@ -90,6 +110,7 @@ export function reconhecerPalavras(trs: readonly Transaction[], antes: EditorSta
     const nivel = nivelDeQuemContinua(linhas, i, primeira.papel, idioma);
     if (nivel !== undefined) porNiveis(tr, linhas, comALinhaNoNivel(niveisDas(linhas), i, nivel));
   }
+  if (!novas.some((p) => !estaEmNegrito(pecas, p)) && !primeira) return soTirou();
   if (!tr.docChanged) return null;
   // Um passo só dele no Ctrl+Z, e o que se escreve depois começa outro.
   return closeHistory(tr).setTime(0);

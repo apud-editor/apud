@@ -180,6 +180,10 @@ describe("os números das linhas", () => {
     expect(saem("função f\n  x", "fim").slice(-1)).toEqual(["3 fim"]);
     expect(saem("se a então retorne 0\ny", "fim")).toHaveLength(2);
   });
+  it("um bloco que acaba numa 'Saída:' tem o 'fim' dele, e o que está dentro da Entrada não tem", () => {
+    expect(saem("enquanto a faça\n  x\n  Saída: z\ny", "fim")).toEqual(["1 enquanto a faça", "2   x", "-   Saída: z", "3 fim", "4 y"]);
+    expect(saem("Entrada: x\n  enquanto a faça\n    b\ny", "fim")).toEqual(["- Entrada: x", "-   enquanto a faça", "-     b", "1 y"]);
+  });
   it("a linha vazia não sai nem conta, e quem digita 'fim' tem uma linha comum", () => {
     expect(saem("a\n.\nb")).toEqual(["1 a", "2 b"]);
     expect(saem("se a então\n  x\nfim se", "fim")).toEqual(["1 se a então", "2   x", "3 fim", "4 fim se"]);
