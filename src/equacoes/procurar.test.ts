@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { CATALOGO } from "./catalogo";
-import { lerFormula } from "./ler";
-import { comandoCompleto, gruposDaBusca, procurar, usados } from "./procurar";
+import { lerCodigo } from "./ler";
+import { achadosDosAtalhos, comandoCompleto, gruposDaBusca, procurar, usados } from "./procurar";
 
 const comandos = (q: string, n = 5) => procurar(q).slice(0, n).map((a) => a.comando);
 
@@ -15,6 +15,14 @@ describe("a busca das fórmulas", () => {
     ["soma", "\\sum"],
     ["alfa", "\\alpha"],
     ["media", "\\bar"],
+    ["medida", "\\qty"],
+    ["unidade", "\\qty"],
+    ["metro", "\\qty"],
+    ["quilo", "\\qty"],
+    ["química", "\\ce"],
+    ["reação", "\\ce"],
+    ["íon", "\\ce"],
+    ["molécula", "\\ce"],
     ["\\al", "\\alpha"],
     ["\\in", "\\in"],
     ["\\inf", "\\inf"],
@@ -38,6 +46,36 @@ describe("a busca das fórmulas", () => {
     expect(contas.filter((a) => a.nome === contas[0].nome)).toHaveLength(1);
   });
 
+  it("com a palavra pela metade, a barra em cima também vem antes do ângulo que abre", () => {
+    for (const q of ["méd", "médi", "média"]) expect(comandos(q, 60).indexOf("\\bar"), q).toBeLessThan(comandos(q, 60).indexOf("\\langle"));
+  });
+
+  it("a palavra pela metade já acha o que ela começa", () => {
+    for (const q of ["méd", "médi", "quími", "vet"]) expect(comandos(q, 1), q).toEqual([q.startsWith("m") ? "\\bar" : q === "vet" ? "\\vec" : "\\ce"]);
+  });
+
+  it("os atalhos da pessoa vêm primeiro, pelo nome ou pela barra, e têm grupo próprio", () => {
+    const dela = [
+      { nome: "norma", valor: "\\|#1\\|", caixas: 1 },
+      { nome: "R", valor: "\\mathbb{R}" },
+    ];
+    for (const q of ["norma", "nor", "\\nor", "\\"]) expect(procurar(q, 60, dela)[0], q).toMatchObject({ comando: "\\norma", modelo: "\\norma{#?}" });
+    expect(procurar("\\R", 60, dela)[0].comando).toBe("\\R");
+    expect(procurar("raiz", 60, dela)[0].comando).toBe("\\sqrt");
+    expect(achadosDosAtalhos(dela).map((a) => a.comando)).toEqual(["\\norma", "\\R"]);
+    expect(comandoCompleto("\\norma{", dela)).toEqual({ faz: "comando", comando: "\\norma", modelo: "\\norma{#?}", depois: "{" });
+    expect(comandoCompleto("\\norma", dela)).toBeNull();
+    expect(comandoCompleto("\\norma{", [])).toBeNull();
+  });
+
+  it("na caixa da unidade, o nome dela entra em sinais; fora, não", () => {
+    expect(comandoCompleto("\\kilo ", [], true)).toEqual({ faz: "unidade", sinais: "k" });
+    expect(comandoCompleto("\\per ", [], true)).toEqual({ faz: "unidade", sinais: "/" });
+    expect(comandoCompleto("\\squared ", [], true)).toEqual({ faz: "unidade", sinais: "^2" });
+    expect(comandoCompleto("\\kilo ")).toBeNull();
+    expect(comandoCompleto("\\alpha ", [], true)).toMatchObject({ faz: "comando" });
+  });
+
   it("não acha o que não existe", () => {
     expect(procurar("zzzz")).toEqual([]);
     expect(procurar("   ")).toEqual([]);
@@ -45,7 +83,7 @@ describe("a busca das fórmulas", () => {
 
   it("mostra os grupos na ordem combinada, sem espaços nem ajustes", () => {
     const grupos = gruposDaBusca();
-    expect(grupos.map((g) => g.nome)).toEqual(["Estruturas", "Funções", "Grego", "Acentos e letras", "Sinais", "Setas", "Conjuntos"]);
+    expect(grupos.map((g) => g.nome)).toEqual(["Estruturas", "Química e unidades", "Funções", "Grego", "Acentos e letras", "Sinais", "Setas", "Conjuntos"]);
     const todos = grupos.flatMap((g) => g.itens.map((i) => i.comando));
     expect(todos).not.toContain("\\quad");
     expect(todos).not.toContain("\\hline");
@@ -54,7 +92,7 @@ describe("a busca das fórmulas", () => {
   });
 
   it("todo desenho da busca é uma fórmula que o leitor entende", () => {
-    const ruins = [...gruposDaBusca().flatMap((g) => g.itens), ...CATALOGO.flatMap((i) => procurar(i.comando, 500))].filter((a) => a.amostra && lerFormula(a.amostra).erro).map((a) => a.amostra);
+    const ruins = [...gruposDaBusca().flatMap((g) => g.itens), ...CATALOGO.flatMap((i) => procurar(i.comando, 500))].filter((a) => a.amostra && lerCodigo(a.amostra).erro).map((a) => a.amostra);
     expect([...new Set(ruins)]).toEqual([]);
   });
 

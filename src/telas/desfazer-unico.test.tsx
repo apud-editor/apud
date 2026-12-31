@@ -57,7 +57,7 @@ afterEach(() => {
 function abrirTrabalho(inicio: Partial<EstadoDaConfiguracao> = {}, blocos: Bloco[] = [paragrafo("")]) {
   editor = new Editor({ element: document.body.appendChild(document.createElement("div")), extensions: extensoesDoApud(new ControleDaBarra()), content: editorDosBlocos(blocos) });
   const ed = editor;
-  let estado: EstadoDaConfiguracao = { tipo: "trabalho", modelo: abnt, ajustes: {}, pergunta: undefined, decisoes: {}, origem: null, ...inicio };
+  let estado: EstadoDaConfiguracao = { tipo: "trabalho", modelo: abnt, ajustes: {}, pergunta: undefined, decisoes: {}, origem: null, atalhos: [], ...inicio };
   const ouvintes = new Set<() => void>();
   const configuracao = new ConfiguracaoDoTrabalho({
     ler: () => estado,

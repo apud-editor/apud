@@ -56,7 +56,7 @@ export function tituloEmTrechos(trechos: Trecho[]): string {
   return trechos
     .flatMap((t): (TrechoDeTexto | string)[] => {
       if (!ehFormula(t)) return ehTexto(t) && t.texto ? [t] : [];
-      const { formula } = lerFormula(t.formula);
+      const { formula } = lerFormula(t);
       return formula ? [equacaoDoWord(formula).xml] : [{ texto: codigoDaFormulaNoWord(t.formula) }];
     })
     .map((t) => {

@@ -5,7 +5,7 @@
 
 import type { MathfieldElement as Campo } from "mathlive";
 import { COMANDOS_DA_PECA, paraAPeca } from "./ida-e-volta";
-import { lerFormula } from "./ler";
+import { lerCodigo, type FormulaEscrita } from "./ler";
 
 export type Peca = typeof import("mathlive");
 export type CampoDaPeca = Campo;
@@ -77,13 +77,18 @@ const desenhos = new Map<string, string | null>();
  * entende se desenha, e por isso nenhum HTML de fora entra na tela por aqui. Na "amostra" (um botão, uma linha de lista), os limites
  * ficam ao lado, como na frase, e a fração tem o tamanho inteiro.
  */
-export function desenhoDaFormula(codigo: string, como: "linha" | "frase" | "amostra" = "linha"): string | null {
+export function desenhoDaFormula(f: FormulaEscrita, como: "linha" | "frase" | "amostra" = "linha"): string | null {
+  return desenhoDoCodigo(f.vale ?? f.formula, como);
+}
+
+/** O mesmo, de um código que não usa os atalhos da pessoa: a amostra de um símbolo. */
+export function desenhoDoCodigo(codigo: string, como: "linha" | "frase" | "amostra" = "linha"): string | null {
   if (!peca) return null;
   const chave = `${como} ${codigo}`;
   const guardado = desenhos.get(chave);
   if (guardado !== undefined) return guardado;
   let html: string | null = null;
-  if (codigo.trim() && lerFormula(codigo).formula) {
+  if (codigo.trim() && lerCodigo(codigo).formula) {
     try {
       // Na frase a fórmula é a baixa, como no PDF e no campo aberto. A peça só usa o `inline-math` para ler o código e desenha
       // sempre como em linha própria: o `\textstyle` diz o tamanho no próprio código.

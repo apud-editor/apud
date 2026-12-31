@@ -1,6 +1,6 @@
 import { NEGADOS, SINAIS_SOLTOS, type Alfabeto } from "./catalogo";
 import { doUnicode, ehNomeDeFuncao, escreverFormula, umaLinha } from "./latex";
-import { lerFormula, type No, type PedacoDoTexto } from "./ler";
+import { lerCodigo, type No, type PedacoDoTexto } from "./ler";
 import { linhasDoCodigo } from "../documento/equacao";
 import type { Equacao } from "../documento/modelo";
 
@@ -371,7 +371,7 @@ export function emCodigo(nos: No[], leitura: Leitura, numero?: string): EquacaoD
   const [so] = nos;
   const formula = nos.length === 1 && so.tipo === "contas" ? { alinhada: so.alinhada, linhas: so.linhas.map((celulas) => ({ celulas, codigo: "" })) } : umaLinha(nos);
   const codigo = escreverFormula(formula);
-  if (!codigo.trim() || lerFormula(codigo).erro) return null;
+  if (!codigo.trim() || lerCodigo(codigo).erro) return null;
   return { codigo, ...(numero ? { numero } : {}), ...(leitura.mudou ? { mudou: true } : {}) };
 }
 
@@ -399,20 +399,20 @@ export function doTex(tex: string, { daPagina = false } = {}): EquacaoDeFora | n
     if (sem === undefined) break;
     codigo = semPontas(sem);
   }
-  const { formula } = lerFormula(codigo);
+  const { formula } = lerCodigo(codigo);
   if (!formula) return null;
-  const linhas = linhasDoCodigo(codigo);
+  const linhas = linhasDoCodigo({ formula: codigo });
   if (linhas.length > 1 && formula.linhas.length === linhas.length) {
     const daLinhas = linhas.map((l) => numeroEscrito(TAG.exec(l)?.[1] ?? ""));
     const fora = numeroEscrito(TAG.exec(codigo.slice(codigo.lastIndexOf("\\end{") + 1))?.[1] ?? "");
     const ambiente = formula.alinhada ? "aligned" : "gathered";
     const inteira = `\\begin{${ambiente}}\n${linhas.map(semONumeroDoCodigo).join(" \\\\\n")}\n\\end{${ambiente}}`;
-    if (!lerFormula(inteira).formula) return null;
+    if (!lerCodigo(inteira).formula) return null;
     return { codigo: inteira, ...(fora ? { numero: fora } : daLinhas.some(Boolean) ? { numeros: daLinhas } : {}) };
   }
   const numero = numeroEscrito(TAG.exec(codigo)?.[1] ?? "");
   const limpo = semONumeroDoCodigo(/^\\begin\s*\{(?:equation|align|gather|displaymath|math|eqnarray|multline)\*?\}/.test(codigo) && linhas.length === 1 && formula.linhas[0].celulas.length === 1 ? linhas[0] : codigo);
-  if (!limpo || !lerFormula(limpo).formula) return null;
+  if (!limpo || !lerCodigo(limpo).formula) return null;
   return { codigo: limpo, ...(numero ? { numero } : {}) };
 }
 
@@ -421,7 +421,7 @@ export function comPontuacao(codigo: string, sinal: string): string {
   if (!sinal) return codigo;
   const fim = /\s*\\end\{(?:aligned|gathered)\}$/.exec(codigo)?.index ?? codigo.length;
   const novo = codigo.slice(0, fim) + sinal + codigo.slice(fim);
-  return lerFormula(novo).formula ? novo : codigo;
+  return lerCodigo(novo).formula ? novo : codigo;
 }
 
 /** Como a equação de fora se numera no trabalho: só ganha número a que tinha um. O número em si, quem conta é o Apud. */

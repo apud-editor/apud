@@ -78,6 +78,8 @@ import ListaDaJanela from "./ListaDaJanela";
 import type { LugarNaAbertura } from "./alvo-da-abertura";
 import FolhaEmFaixas, { type Arrumar } from "./FolhaEmFaixas";
 import { comFaixas, copiaDasFaixas, ehFolhaEmFaixas, folhaArrumada, folhasComLogo, logoDoTrabalho, trocarImagemDaLogo } from "./pecas";
+import { comAMudanca } from "../documento/atalhos";
+import { atalhosDaqui, ouvirOsAtalhos } from "../editor/atalhos-no-texto";
 import { HistoricoDaAbertura, teclaDoHistorico } from "./historico-da-abertura";
 import type { ImagensNoEditor } from "../editor/imagens";
 import { IDIOMAS_DO_RESUMO, palavrasChaveDoTexto, palavrasChaveParaTexto } from "./trabalho";
@@ -172,6 +174,7 @@ export default function AberturaEmBlocos({ abertura, dados, nomeDaNorma, modelo,
   // O Ctrl+Z e o Ctrl+Y da Abertura inteira (correção de 02/12/2026): cada mudança guarda
   // como a Abertura e os dados estavam antes; a digitação seguida num campo é um passo só.
   const historico = useRef(new HistoricoDaAbertura());
+  useEffect(() => ouvirOsAtalhos((reescrever) => historico.current.mapear((a) => comAMudanca(a, reescrever, atalhosDaqui()))), []);
   const dadosAtuais = useRef(dados);
   dadosAtuais.current = dados;
   // A Abertura de agora (o texto digitado muda sem redesenhar, e a propriedade fica para trás).

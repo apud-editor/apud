@@ -5,15 +5,20 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { CATALOGO } from "./catalogo";
+import { Disfarces } from "./disfarces";
+import { preenchido } from "./exemplos/formulas";
 import { comandosDoCodigo, comLinhasEmbaixo, daPeca, emConta, mesmaFormula, paraAPeca, semConta } from "./ida-e-volta";
-import { lerFormula } from "./ler";
+import { lerCodigo } from "./ler";
 
 const PROVA = readFileSync(join(import.meta.dirname, "exemplos", "formulas-de-prova.txt"), "utf8").trim().split("\n");
-const DO_CATALOGO = CATALOGO.map((i) => (i.modelo ?? i.comando).replace(/#\?/g, "x"));
+const DO_CATALOGO = CATALOGO.map(preenchido);
 
 describe("ir e voltar", () => {
   it("as fórmulas de prova e o catálogo voltam iguais", () => {
-    for (const x of [...PROVA, ...DO_CATALOGO]) expect(mesmaFormula(x, daPeca(paraAPeca(x), x)), x).toBe(true);
+    for (const x of [...PROVA, ...DO_CATALOGO]) {
+      const d = new Disfarces(() => []);
+      expect(mesmaFormula(x, daPeca(paraAPeca(x, d), x, d)), x).toBe(true);
+    }
   });
 
   it("o que a peça escreve do jeito dela volta para o que o nosso leitor entende", () => {
@@ -21,7 +26,7 @@ describe("ir e voltar", () => {
     expect(daPeca("x^{\\prime}", "x'")).toBe("x'");
     expect(daPeca("\\frac12")).toBe("\\frac{1}{2}");
     expect(daPeca("\\mleft(x\\mright)")).toBe("\\left(x\\right)");
-    for (const x of ["f^{\\doubleprime}", "\\textmd{\\textup{a b}}"]) expect(lerFormula(daPeca(x)).erro, x).toBeUndefined();
+    for (const x of ["f^{\\doubleprime}", "\\textmd{\\textup{a b}}"]) expect(lerCodigo(daPeca(x)).erro, x).toBeUndefined();
   });
 
   it("a caixa vazia vira {}, nunca \\placeholder", () => {
@@ -40,7 +45,7 @@ describe("ir e voltar", () => {
     for (const nome of ["align", "align*", "flalign", "eqnarray*", "split"]) {
       const l = paraAPeca(`\\begin{${nome}} a &= b \\\\ c &= d \\end{${nome}}`);
       expect(l, nome).toMatch(/^\\begin\{aligned\}/);
-      expect(lerFormula(l).formula?.linhas, nome).toHaveLength(2);
+      expect(lerCodigo(l).formula?.linhas, nome).toHaveLength(2);
     }
     expect(paraAPeca("a &= b \\\\ c &= d")).toMatch(/^\\begin\{aligned\}/);
     expect(paraAPeca("$x^2$")).toBe("x^2");

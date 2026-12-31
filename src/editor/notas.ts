@@ -185,7 +185,7 @@ export function textoDaNota(
         if (m.nota && m.nota.numero === undefined) texto += pedacosDaNota(m.nota).map(textoDoPedacoNoAviso).join("");
       }
     } else if (ehReferenciaCruzada(t)) texto += referencia(t.referenciaCruzada);
-    else if (ehFormula(t)) texto += formulaEmTexto(t.formula);
+    else if (ehFormula(t)) texto += formulaEmTexto(t);
     else texto += t.texto;
   }
   return texto;

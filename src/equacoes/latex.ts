@@ -1,6 +1,6 @@
 import { CATALOGO, EFEITOS, type Alfabeto, type Papel } from "./catalogo";
 import { letraMatematica } from "./letras-matematicas";
-import { lerFormula, type FormulaLida, type No, type PedacoDoTexto } from "./ler";
+import { lerCodigo, type FormulaLida, type No, type PedacoDoTexto } from "./ler";
 
 // Da árvore da fórmula de volta para o código em LaTeX (R27b): é assim que entra no trabalho a equação que veio do Word, de uma
 // página ou de um .odt. Só usa comandos do catálogo, e o nosso leitor lê de volta a mesma árvore.
@@ -133,7 +133,7 @@ function texto(pedacos: readonly PedacoDoTexto[]): string {
 function base(no: No | undefined): string {
   if (!no) return "{}";
   const s = no.tipo === "grupo" ? chaves(no.nos) : peca(no);
-  return no.tipo === "grupo" || no.tipo === "indices" || (no.tipo === "numero" && no.numero.length > 1 && no.numero.includes(",")) ? (s.startsWith("{") && no.tipo === "grupo" ? s : `{${s}}`) : s;
+  return no.tipo === "grupo" || no.tipo === "indices" || no.tipo === "junto" || (no.tipo === "numero" && no.numero.length > 1 && no.numero.includes(",")) ? (s.startsWith("{") && no.tipo === "grupo" ? s : `{${s}}`) : s;
 }
 
 const doLimite = (no: { forcado?: true; semLimites?: true }): string => (no.forcado ? "\\limits" : no.semLimites ? "\\nolimits" : "");
@@ -171,6 +171,12 @@ function peca(no: No): string {
       return `${comando((e) => e.faz === "chave" && e.sinal === no.sinal)}${chaves(no.dentro)}`;
     case "seta":
       return `${comando((e) => e.faz === "seta" && e.sinal === no.sinal)}${no.baixo.length ? colchetes(no.baixo) : ""}${chaves(no.cima)}`;
+    case "esquerda":
+      return `{}${no.desce ? `_${chaves(no.desce)}` : ""}${no.sobe ? `^${chaves(no.sobe)}` : ""}${peca(no.base)}`;
+    case "ligacao":
+      return `{${sinalEmLatex(no.sinal)}}`;
+    case "junto":
+      return lista(no.dentro);
     case "empilhar":
       return `${no.onde === "cima" ? "\\overset" : "\\underset"}${chaves(no.nota)}${chaves(no.base)}`;
     case "linhasDoLimite":
@@ -244,4 +250,4 @@ export function doUnicode(c: string): { letra: string; alfabeto: Alfabeto; mudou
 }
 
 /** O código serve para o Apud: o nosso leitor o entende inteiro. */
-export const entendida = (codigo: string): boolean => !!codigo.trim() && !lerFormula(codigo).erro;
+export const entendida = (codigo: string): boolean => !!codigo.trim() && !lerCodigo(codigo).erro;

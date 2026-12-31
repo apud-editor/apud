@@ -257,5 +257,217 @@ describe.skipIf(!CHROME && !process.env.CI)("a equação no texto, num Chrome de
     expect(((await blocos())[0] as { linhas?: unknown }).linhas).toBeUndefined();
   });
 
+  // ---- A química, as medidas e os atalhos da pessoa (R27e-1) ----
+
+  const foco = () => p.rodar<string | null>("(() => document.activeElement.getAttribute('aria-label'))()");
+  const linha = () => p.rodar<string | null>("(() => document.querySelector('.eq-linha-de-texto input')?.value ?? null)()");
+  const formulas = async () => ((await blocos()) as Array<{ formula?: string }>).flatMap((b) => (b.formula === undefined ? [] : [b.formula]));
+  const desenho = () => p.rodar<string>("sessao().campo.codigo()");
+
+  it("um clique na reação abre a linha dela, o desenho muda a cada letra, e o Enter volta à fórmula", async () => {
+    await por(eq("\\ce{2H2 + O2 -> 2H2O}"), par("Fim."));
+    await p.clicar(".equacao .eq-desenho");
+    await folego();
+    await folego();
+    expect([await foco(), await linha()]).toEqual(["Reação química", "2H2 + O2 -> 2H2O"]);
+    await p.digitar(" ^");
+    await folego();
+    expect(await desenho()).toBe("\\ce{2H2 + O2 -> 2H2O ^}");
+    await p.tecla("Enter");
+    await folego();
+    expect(await linha()).toBe(null);
+    expect(await aberta()).toBe(true);
+    await p.digitar("=x");
+    await p.tecla("Escape");
+    expect(await formulas()).toEqual(["\\ce{2H2 + O2 -> 2H2O ^}=x"]);
+  });
+
+  it("a reação pela metade guarda o que se escreveu, sem apagar o desenho nem comer o resto da fórmula", async () => {
+    await por(eq("\\ce{A} + y"), par("Fim."));
+    await abrir(".equacao");
+    await p.rodar("void sessao().mudarAReacao()");
+    await folego();
+    await folego();
+    expect(await linha()).toBe("A");
+    await p.digitar(" ->[\\ce{I-");
+    await folego();
+    expect(await p.rodar("sessao().ler().reacao.erro")).toBe("Falta fechar uma chave }");
+    expect(await desenho()).toContain("\\ce{A ->");
+    expect(await formulas()).toEqual(["\\ce{A ->[\\ce{I-}}+y"]);
+    await p.digitar("}] B");
+    await folego();
+    expect(await p.rodar("sessao().ler().reacao.erro")).toBe(null);
+    await p.tecla("Escape");
+    expect(await formulas()).toEqual(["\\ce{A ->[\\ce{I-}] B}+y"]);
+  });
+
+  it("o Ctrl+Z na linha da química desfaz o que se escreveu nela, e a linha acompanha", async () => {
+    await por(eq("\\ce{H2}"), par("Fim."));
+    await p.clicar(".equacao .eq-desenho");
+    await folego();
+    await folego();
+    await p.digitar("SO4");
+    await folego();
+    expect(await linha()).toBe("H2SO4");
+    await p.tecla("Control+z");
+    await folego();
+    expect(await linha()).toBe("H2");
+    expect(await formulas()).toEqual(["\\ce{H2}"]);
+    await p.tecla("Control+y");
+    await folego();
+    expect(await linha()).toBe("H2SO4");
+  });
+
+  it("o Ctrl+Z que junta duas reações numa fecha a linha, em vez de passar a outra", async () => {
+    const conta = "\\begin{aligned}\\ce{A &-> B}\\\\\\ce{C &-> D}\\end{aligned}";
+    await por(eq(conta), par("Fim."));
+    await abrir(".equacao");
+    await p.tecla("Control+Home");
+    await p.rodar("void sessao().mudarAReacao()");
+    await folego();
+    await folego();
+    await p.digitar("2");
+    await folego();
+    await p.tecla("Control+z");
+    await folego();
+    expect(["A", "-> B", "A &-> B", null]).toContain(await linha());
+    await p.tecla("Escape");
+    expect(await formulas()).toEqual([conta]);
+  });
+
+  it("a reação em que nada se escreveu não fica na fórmula", async () => {
+    for (const sair of [() => p.tecla("Escape"), () => p.clicar("#fora"), () => p.tecla("Enter", "Escape")]) {
+      await por(eq("a"), par("Fim."));
+      await abrir(".equacao");
+      await p.rodar(`void sessao().campo.inserir("\\\\ce{#?}")`);
+      await folego();
+      await folego();
+      expect(await foco()).toBe("Reação química");
+      await sair();
+      expect(await formulas()).toEqual(["a"]);
+    }
+  });
+
+  it("um pedaço escolhido vira atalho, e a fórmula passa a dizer o nome dele", async () => {
+    await p.rodar("void atalhos([])");
+    await por(eq("x+y"), par("Fim."));
+    await abrir(".equacao");
+    await p.tecla("Shift+ArrowLeft", "Shift+ArrowLeft", "Shift+ArrowLeft");
+    await folego();
+    await p.rodar("void sessao().comecarOAtalho()");
+    await folego();
+    await folego();
+    expect(await foco()).toBe("Nome do atalho");
+    await p.digitar("alpha");
+    await p.tecla("Enter");
+    await folego();
+    expect(await p.rodar("sessao().ler().atalhoNovo.erro")).toBe("Esse nome já é de outro sinal.");
+    expect(await p.rodar("atalhos()")).toEqual([]);
+    await p.tecla("Control+a");
+    await p.digitar("\\soma");
+    await p.tecla("Enter");
+    await folego();
+    expect(await p.rodar("atalhos()")).toEqual([{ nome: "soma", valor: "x+y" }]);
+    await p.digitar("=1");
+    await p.tecla("Escape");
+    expect(await formulas()).toEqual(["\\soma=1"]);
+  });
+
+  it("um atalho que muda redesenha a fórmula aberta, com o mesmo código", async () => {
+    await p.rodar(`void atalhos([{ nome: "R", valor: "\\\\mathbb{R}" }])`);
+    await por(eq("x\\in\\R"), par("Fim."));
+    await abrir(".equacao");
+    const antes = await p.rodar("document.querySelector('.apud-campo-da-formula').shadowRoot.textContent");
+    await p.rodar(`void atalhos([{ nome: "R", valor: "Q+Q" }])`);
+    await folego();
+    expect(await p.rodar("document.querySelector('.apud-campo-da-formula').shadowRoot.textContent")).not.toBe(antes);
+    await p.tecla("Escape");
+    expect(await formulas()).toEqual(["x\\in\\R"]);
+    await p.rodar("void atalhos([])");
+  });
+
+  it("um \\newcommand colado na fórmula vira atalho, e a fórmula não muda", async () => {
+    await p.rodar("void atalhos([])");
+    await por(eq("a"), par("Fim."));
+    await abrir(".equacao");
+    await p.rodar(String.raw`void sessao().campo.colar("\\newcommand{\\R}{\\mathbb{R}}\n\\newcommand{\\norma}[1]{\\|#1\\|}")`);
+    await folego();
+    expect(await p.rodar("atalhos()")).toEqual([
+      { nome: "R", valor: "\\mathbb{R}" },
+      { nome: "norma", valor: "\\|#1\\|", caixas: 1 },
+    ]);
+    await p.tecla("Escape");
+    expect(await formulas()).toEqual(["a"]);
+    await p.rodar("void atalhos([])");
+  });
+
+  it("a peça que não tem caixas para clicar abre o código, com o cursor dentro dela", async () => {
+    await p.rodar(`void atalhos([{ nome: "dobro", valor: "#1+#1", caixas: 1 }])`);
+    await por(eq("\\dobro{x}"), par("Fim."));
+    await p.clicar(".equacao .eq-desenho");
+    await folego();
+    await folego();
+    expect(await foco()).toBe("Código LaTeX");
+    await p.digitar("y");
+    await p.tecla("Escape");
+    expect(await formulas()).toEqual(["\\dobro{yx}"]);
+    await p.rodar("void atalhos([])");
+  });
+
+  it("o número que não se entende só avisa quando a pessoa sai da caixa dele", async () => {
+    await por(eq("a"), par("Fim."));
+    await abrir(".equacao");
+    await p.rodar(`void sessao().campo.inserir("\\\\qty{#?}{#?}")`);
+    await folego();
+    await p.digitar("2k3");
+    await folego();
+    expect(await p.rodar("sessao().ler().aviso")).toBe(null);
+    await p.tecla("Tab");
+    await p.digitar("m");
+    await p.tecla("Tab");
+    await folego();
+    expect(await p.rodar<string | null>("sessao().ler().aviso")).toMatch(/2k3/);
+    await p.tecla("Escape");
+    expect(await formulas()).toEqual(["a\\qty{2k3}{m}"]);
+  });
+
+  it("a busca mostra os atalhos da pessoa primeiro, e o nome da unidade entra na caixa dela", async () => {
+    await p.rodar(`void atalhos([{ nome: "R", valor: "\\\\mathbb{R}" }])`);
+    await por(eq("a"), par("Fim."));
+    await abrir(".equacao");
+    await p.digitar("\\");
+    await folego();
+    await p.digitar("R");
+    await folego();
+    await folego();
+    expect(await p.rodar("(() => document.querySelector('.busca-de-formulas [role=option], [role=listbox] [role=option]')?.textContent ?? null)()")).toContain("R");
+    await p.digitar(" ");
+    await folego();
+    await p.rodar(`void sessao().campo.inserir("\\\\qty{#?}{#?}")`);
+    await folego();
+    await p.digitar("5");
+    await p.tecla("Tab");
+    await p.digitar("\\kilo\\metre\\per\\second ");
+    await folego();
+    await p.tecla("Escape", "Escape");
+    expect(await formulas()).toEqual(["a\\R\\qty{5}{km/s}"]);
+    await p.rodar("void atalhos([])");
+  });
+
+  it("as ferramentas acompanham a fórmula da frase que passa para a linha de baixo", async () => {
+    await por(par("Uma frase comprida, para a fórmula começar já perto do fim dela e não caber: ", f("a"), "."), par("Fim."));
+    await p.rodar("void (document.getElementById('a').style.width = '640px')");
+    await abrir(".formula");
+    const lugares = () => p.rodar<number[]>("(() => { const r = document.querySelector('.formula math-field').getBoundingClientRect(), c = document.querySelector('.eq-cartao').getBoundingClientRect(); return [r.bottom, c.top - r.bottom]; })()");
+    const [antes, folga] = await lugares();
+    await p.digitar("+b+c+d+e+f+g+h+i");
+    await folego();
+    await folego();
+    const [depois, folgaDepois] = await lugares();
+    expect(depois).toBeGreaterThan(antes + 10);
+    expect(Math.abs(folgaDepois - folga)).toBeLessThan(2);
+    await p.rodar("void (document.getElementById('a').style.width = '')");
+  });
+
   it("nenhum erro na página", () => expect(p.erros).toEqual([]));
 });

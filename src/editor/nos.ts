@@ -8,6 +8,7 @@
 //
 // A conversão com o modelo do Apud fica em documento/tiptap.ts.
 
+import { notaComAsFormulasDaqui } from "./atalhos-no-texto";
 import { Node } from "@tiptap/core";
 import { Table, TableCell, TableHeader, TableRow } from "@tiptap/extension-table";
 import type { Node as NoPM } from "@tiptap/pm/model";
@@ -80,7 +81,7 @@ const CitacaoLonga = Node.create({
  */
 const notaNoTexto = (controles: ControlesDosNos, textos: TextosDasNotas) => {
   const referencia = (r: ReferenciaCruzada) => textos.referencias?.textoDe(r).texto ?? "";
-  const colada = (el: HTMLElement) => notaColada(el.getAttribute("data-nota"), el.getAttribute("data-nota-textos"), textos.citacoes?.obrasDoTrabalho(), notaDoNo);
+  const colada = (el: HTMLElement) => notaColada(notaComAsFormulasDaqui(el.getAttribute("data-nota")), el.getAttribute("data-nota-textos"), textos.citacoes?.obrasDoTrabalho(), notaDoNo);
   return Node.create({
     name: NO_DA_NOTA,
     group: "inline",

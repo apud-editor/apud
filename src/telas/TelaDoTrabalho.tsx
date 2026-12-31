@@ -6,6 +6,10 @@ import { tituloPorExtenso } from "../documento/titulo-do-comeco";
 import { modeloComAjustes } from "../modelos/ajustes";
 import { formulasDoTrabalho } from "../equacoes/avisos";
 import { ligarAsFormulasDoTrabalho } from "../editor/equacao-aberta";
+import { avisarOsAtalhos, ligarOsAtalhosDoTrabalho } from "../editor/atalhos-no-texto";
+import { comAMudanca } from "../documento/atalhos";
+import type { Atalho } from "../equacoes/atalhos";
+import { vezesQueSeUsa, type MudancaDosAtalhos, type Reescrita } from "../equacoes/lista-de-atalhos";
 import { mudarIdiomaDoTexto } from "../editor/idioma-do-texto";
 import Editor from "../editor/Editor";
 import type { PalavrasEscolhidas } from "../editor/Editor";
@@ -271,8 +275,17 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAb
     travadasEm.current = v;
     setObrasTravadasEmNaTela(v);
   };
-  /** As marcas das obras no trabalho, como vão para o documento. */
-  const marcasDoTrabalho = (): Pick<Documento, "obrasSemCitacao" | "foraDaLista" | "obrasTravadasEm"> => ({
+  // Os atalhos da pessoa nas fórmulas (R27e-1). O editor, a busca e a fórmula aberta leem daqui a lista de agora; ela já vale antes
+  // de o editor se montar.
+  const atalhos = useRef<readonly Atalho[]>(trabalho.documento.atalhos ?? []);
+  const mudarAtalhos = useRef<((m: MudancaDosAtalhos) => void) | null>(null);
+  const ligarOsAtalhos = () => ligarOsAtalhosDoTrabalho(() => atalhos.current, edicao ? null : (m) => mudarAtalhos.current?.(m));
+  useState(ligarOsAtalhos);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(ligarOsAtalhos, []);
+  /** As marcas do trabalho, como vão para o documento: as das obras e os atalhos das fórmulas. */
+  const marcasDoTrabalho = (): Pick<Documento, "obrasSemCitacao" | "foraDaLista" | "obrasTravadasEm" | "atalhos"> => ({
+    ...(atalhos.current.length ? { atalhos: [...atalhos.current] } : {}),
     ...(obrasSemCitacao.current ? { obrasSemCitacao: obrasSemCitacao.current } : {}),
     ...(foraDaLista.current?.length ? { foraDaLista: foraDaLista.current } : {}),
     ...(travadasEm.current ? { obrasTravadasEm: travadasEm.current } : {}),
@@ -505,7 +518,8 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAb
   useEffect(() => restaurarExibicao, []);
 
   // Os símbolos usados neste trabalho, na busca das equações (R27a-2).
-  useEffect(() => ligarAsFormulasDoTrabalho(() => formulasDoTrabalho(abertura.current.blocos, lerTexto.current ? lerTexto.current() : ultimoTexto.current)), []);
+  const formulasDaqui = () => formulasDoTrabalho(abertura.current.blocos, lerTexto.current ? lerTexto.current() : ultimoTexto.current);
+  useEffect(() => ligarAsFormulasDoTrabalho(formulasDaqui), []); // eslint-disable-line react-hooks/exhaustive-deps
 
   // A contagem de palavras (17c): o número da barra de status e a janela por parte. Refeita 300 ms depois de uma mudança
   // no texto, na Abertura, nas citações ou nas listas montadas.
@@ -1115,7 +1129,15 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAb
     pergunta: perguntaAgora.current,
     decisoes: decisoesAgora.current,
     origem: origemDoModelo.current,
+    atalhos: atalhos.current,
   });
+  /** A lista de atalhos mudou: as fórmulas da Abertura, que não são do histórico do texto, e tudo o que está à vista acompanham. */
+  const porOsAtalhos = (novos: readonly Atalho[], reescrever?: Reescrita) => {
+    atalhos.current = novos;
+    abertura.current = comAMudanca(abertura.current, reescrever, novos);
+    avisarOsAtalhos(reescrever ?? null);
+    setVersaoDaAbertura((v) => v + 1);
+  };
   /**
    * Põe a configuração do trabalho na tela: a mudança da pessoa e a que o Ctrl+Z devolve passam por aqui. A norma, a barra,
    * o ⚙, a Prévia, "Diferente da norma" e o salvamento acompanham na hora.
@@ -1127,6 +1149,7 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAb
     origemDoModelo.current = e.origem;
     perguntaAgora.current = e.pergunta;
     decisoesAgora.current = e.decisoes;
+    if (e.atalhos !== atalhos.current || e.reescrita) porOsAtalhos(e.atalhos, e.reescrita);
     setModeloMudou(e.pergunta);
     setDecisoesDoModelo(e.decisoes);
     if (!e.pergunta) setMudouAberta(false);
@@ -1145,6 +1168,7 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAb
     () => new ConfiguracaoDoTrabalho({ ler: () => lerConfiguracaoRef.current(), por: (e) => porConfiguracaoRef.current(e), historico: () => historicoDoEditorRef.current(), estilos: estilosEmbutidos }),
     [],
   );
+  mudarAtalhos.current = (m) => void configuracao.mudarOsAtalhos(m);
   const lerConfiguracaoRef = useRef(lerConfiguracao);
   lerConfiguracaoRef.current = lerConfiguracao;
   const porConfiguracaoRef = useRef(porConfiguracao);
@@ -2328,6 +2352,15 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAb
           aoTirarExcecaoDoBloco={tirarExcecaoDoBloco}
           tiposNoTexto={textoDe(lerDocumento.current()).map((b) => b.tipo)}
           aoEditarNaAbertura={editarNaAbertura}
+          {...(edicao
+            ? {}
+            : {
+                atalhos: {
+                  lista: atalhos.current,
+                  contarUsos: (nome: string) => vezesQueSeUsa(nome, formulasDaqui(), atalhos.current),
+                  aoMudar: (m: MudancaDosAtalhos) => void configuracao.mudarOsAtalhos(m),
+                },
+              })}
           aoFechar={fecharConfiguracoes}
         />
       )}

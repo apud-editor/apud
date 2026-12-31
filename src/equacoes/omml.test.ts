@@ -6,11 +6,11 @@ import { describe, expect, it } from "vitest";
 import { doWord } from "./do-word";
 import { COMO_VOLTA, FORMULAS, noWord } from "./exemplos/formulas";
 import { mesmaFormula } from "./ida-e-volta";
-import { lerFormula } from "./ler";
+import { lerCodigo } from "./ler";
 import { equacaoDoWord } from "./omml";
 
 const ida = (codigo: string, propria: boolean) => {
-  const { formula } = lerFormula(codigo);
+  const { formula } = lerCodigo(codigo);
   if (!formula) throw new Error(codigo);
   return equacaoDoWord(formula, { propria });
 };

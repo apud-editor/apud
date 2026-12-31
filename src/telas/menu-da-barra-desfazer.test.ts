@@ -48,7 +48,7 @@ function abrir(escolhas: Record<string, string> = {}) {
   const prova = comoNaNorma(documentoDeProva().documento, abnt);
   const abertura = prova.blocos.slice(0, fimDaAbertura(prova.blocos));
   const documento = (): Documento => ({ ...prova, blocos: [...abertura, ...blocosDoEditor(ed.getJSON())] });
-  let estado: EstadoDaConfiguracao = { tipo: "trabalho", modelo: abnt, ajustes: Object.keys(escolhas).length ? { [abnt.identificacao.nome]: escolhas } : {}, pergunta: undefined, decisoes: {}, origem: null };
+  let estado: EstadoDaConfiguracao = { tipo: "trabalho", modelo: abnt, ajustes: Object.keys(escolhas).length ? { [abnt.identificacao.nome]: escolhas } : {}, pergunta: undefined, decisoes: {}, origem: null, atalhos: [] };
   const configuracao = new ConfiguracaoDoTrabalho({
     ler: () => estado,
     por: (e) => void (estado = e),

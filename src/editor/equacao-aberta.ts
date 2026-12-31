@@ -12,11 +12,15 @@ import type { EditorView } from "@tiptap/pm/view";
 import { comAFormula, comONumeroNaLinha } from "../documento/equacao";
 import type { Equacao } from "../documento/modelo";
 import { atributosDaEquacao, equacaoDosAtributos, NO_DA_EQUACAO } from "../documento/tiptap";
-import { CampoDaFormula, LUGAR_NENHUM, type LugarNaFormula } from "../equacoes/campo";
+import { lerDefinicoes, problemaDoAtalho } from "../equacoes/atalhos";
+import { CampoDaFormula, LUGAR_NENHUM, type LugarNaFormula, type PecaFechada } from "../equacoes/campo";
 import { comLinhasEmbaixo } from "../equacoes/ida-e-volta";
-import { lerFormula, semCifroes } from "../equacoes/ler";
+import { comNovos } from "../equacoes/lista-de-atalhos";
+import { codigoInteiro, lerFormula, semCifroes } from "../equacoes/ler";
 import { carregarAPeca, pecaPronta, type Peca } from "../equacoes/peca";
+import { comAsChavesEmOrdem, reacoes } from "../equacoes/quimica";
 import { avisar } from "../pecas/Aviso";
+import { atalhosDaqui, comValeDaqui, mudarOsAtalhosDaqui } from "./atalhos-no-texto";
 import { marcasDaCaixa } from "./enunciado";
 import { desfazer, desfazerOPasso, refazer } from "./historico-unico";
 
@@ -57,6 +61,10 @@ export interface EstadoDaEquacao {
   pronta: boolean;
   /** A fórmula se muda pelo código: a peça não a devolveria igual. */
   soPeloCodigo: boolean;
+  /** A linha da química: qual das reações da fórmula ela muda, e o que está escrito nela. */
+  reacao: { qual: number; quantas: number; escrito: string; erro: string | null } | null;
+  /** O atalho que se está criando com o pedaço escolhido. */
+  atalhoNovo: { nome: string; valor: string; de: number; ate: number; erro: string | null } | null;
 }
 
 export type OndeAbrir = "comeco" | "fim" | { x: number; y: number };
@@ -104,7 +112,7 @@ export class SessaoDaEquacao {
     private readonly nasceu: number | null = null,
   ) {
     const codigo = this.codigo();
-    this.estado = { lugar: LUGAR_NENHUM, menu: null, buscaComBarra: false, vezDaBusca: 0, codigoAVista: false, escrito: comLinhasEmbaixo(codigo), erro: null, aviso: null, pronta: false, soPeloCodigo: false };
+    this.estado = { lugar: LUGAR_NENHUM, menu: null, buscaComBarra: false, vezDaBusca: 0, codigoAVista: false, escrito: comLinhasEmbaixo(codigo), erro: null, aviso: null, pronta: false, soPeloCodigo: false, reacao: null, atalhoNovo: null };
     this.guardarABoa();
     vista.dom.classList.add("aberta");
     this.selecionarNoTexto();
@@ -148,7 +156,7 @@ export class SessaoDaEquacao {
     this.espera?.remove();
     this.espera = null;
     const codigo = this.codigo();
-    const legivel = !codigo.trim() || !lerFormula(codigo).erro;
+    const legivel = !erroDoCodigo(codigo);
     try {
       this.campo = new CampoDaFormula(peca, vista.lugar, {
         codigo: legivel ? codigo : "",
@@ -157,7 +165,7 @@ export class SessaoDaEquacao {
           this.gravar(novo, passo);
           // O que se colou, ou se digitou em LaTeX, e a peça não sabe devolver igual: daqui em diante, pelo código.
           if (this.campo && !this.campo.fiel) this.mudar({ soPeloCodigo: true, menu: null, aviso: null, ...this.verOCodigo(novo) });
-          else this.mudar({ escrito: comLinhasEmbaixo(novo), erro: null, aviso: null });
+          else this.mudar({ escrito: comLinhasEmbaixo(novo), erro: erroDoCodigo(novo), aviso: null, atalhoNovo: null });
         },
         aoSair: (para) => this.sair(para),
         aoPassarPeloTab: (passo) => this.andarPeloTab(passo),
@@ -166,6 +174,9 @@ export class SessaoDaEquacao {
         aoPedirABusca: () => (this.darLugarAoMenu(), this.mudar({ menu: "busca", buscaComBarra: true, vezDaBusca: this.estado.vezDaBusca + 1, aviso: null })),
         aoMover: (lugar) => this.moveu(lugar),
         aoRecusar: (motivo) => this.mudar({ aviso: oQueFalta(motivo) }),
+        atalhos: atalhosDaqui,
+        aoAbrirAFechada: (f) => this.abrirAFechada(f),
+        aoDefinir: (texto) => this.definirAtalhos(texto),
       });
     } catch {
       // Sem a peça, a fórmula se muda pelo código.
@@ -217,7 +228,7 @@ export class SessaoDaEquacao {
   /** O que se alcança com o Tab, na ordem: a fórmula, o número, as ferramentas (as setas andam dentro delas) e o código. */
   private paradas(): HTMLElement[] {
     const formula = this.estado.soPeloCodigo ? null : this.campo?.alvoDoFoco;
-    const dentro = [this.vista.dom, ...document.querySelectorAll(`[${DA_EQUACAO}]`)].flatMap((e) => [...e.querySelectorAll<HTMLElement>(".eq-numero, .eq-ferramentas [tabindex='0'], .eq-codigo textarea")]);
+    const dentro = [this.vista.dom, ...document.querySelectorAll(`[${DA_EQUACAO}]`)].flatMap((e) => [...e.querySelectorAll<HTMLElement>(".eq-numero, .eq-ferramentas [tabindex='0'], .eq-linha-de-texto input, .eq-codigo textarea")]);
     return [...(formula ? [formula] : []), ...dentro];
   }
 
@@ -230,7 +241,7 @@ export class SessaoDaEquacao {
     else proxima.focus({ preventScroll: true });
   }
 
-  private caixaDoCodigo = () => document.querySelector<HTMLElement>(`[${DA_EQUACAO}] .eq-codigo textarea, .equacao.aberta .eq-codigo textarea`);
+  private caixaDoCodigo = () => document.querySelector<HTMLTextAreaElement>(`[${DA_EQUACAO}] .eq-codigo textarea, .equacao.aberta .eq-codigo textarea`);
 
   /** O que se digitou no texto com a equação escolhida: vai para dentro dela. */
   digitar(texto: string) {
@@ -266,6 +277,9 @@ export class SessaoDaEquacao {
   private moveu(lugar: LugarNaFormula) {
     const a = this.estado.lugar;
     if ((Object.keys(lugar) as (keyof LugarNaFormula)[]).some((k) => a[k] !== lugar[k])) this.mudar({ lugar });
+    // O número que não se entende: o aviso espera a pessoa sair da caixa dele.
+    const { erro, codigoAVista, aviso, soPeloCodigo } = this.estado;
+    if (erro && !lugar.medida && !codigoAVista && !soPeloCodigo && aviso !== erro) this.mudar({ aviso: erro });
     this.cursorAVista();
   }
 
@@ -299,7 +313,7 @@ export class SessaoDaEquacao {
   private guardarABoa() {
     if (this.vista.naFrase) return;
     const agora = equacaoDosAtributos(this.vista.no().attrs);
-    if (!agora.formula.trim() || !lerFormula(agora.formula).erro) this.boa = agora;
+    if (!agora.formula.trim() || !lerFormula(agora).erro) this.boa = agora;
   }
 
   /** Grava o código no nó. `passo`: um Ctrl+Z só para esta mudança; sem ele, as letras seguidas se juntam, como no texto. */
@@ -308,11 +322,13 @@ export class SessaoDaEquacao {
     const { view, naFrase } = this.vista;
     const no = this.vista.no();
     if (pos === undefined || this.codigo() === codigo) return;
-    let attrs: Record<string, unknown> = { ...no.attrs, formula: codigo };
+    const nova = comValeDaqui({ formula: codigo });
+    let attrs: Record<string, unknown> = { ...no.attrs, formula: codigo, vale: nova.vale ?? null };
     if (!naFrase) {
       const agora = equacaoDosAtributos(no.attrs);
-      const base = this.boa && lerFormula(agora.formula).erro ? { ...agora, formula: this.boa.formula, ...(this.boa.linhas ? { linhas: this.boa.linhas } : {}) } : agora;
-      attrs = { ...no.attrs, ...atributosDaEquacao(comAFormula(base, codigo)) };
+      const { boa } = this;
+      const base: Equacao = boa && lerFormula(agora).erro ? { ...agora, formula: boa.formula, vale: boa.vale, ...(boa.linhas ? { linhas: boa.linhas } : {}) } : agora;
+      attrs = { ...no.attrs, ...atributosDaEquacao(comAFormula(base, nova)) };
     }
     let { tr } = view.state;
     tr.setNodeMarkup(pos, null, attrs, no.marks);
@@ -331,6 +347,138 @@ export class SessaoDaEquacao {
     this.gravar(codigo, false);
     this.mudar({ escrito, erro });
     if (!erro) this.campoComOCodigo(codigo);
+  }
+
+  // ---- A química e as peças que se mudam por fora do desenho ----
+
+  /** A pessoa clicou numa reação, ou acabou de pôr uma: a linha dela se abre. As outras peças fechadas se mudam pelo código. */
+  private abrirAFechada({ peca, antes, depois }: PecaFechada) {
+    if (/^\\ce(?![a-zA-Z])/.test(peca)) {
+      const qual = reacoes(antes).length;
+      const codigo = antes + peca + depois;
+      const onde = reacoes(codigo)[qual];
+      if (!onde) return;
+      // Uma reação com "&" se abre em duas células, e é uma delas que se muda: o código passa a dizer isso.
+      this.partida = codigo === this.codigo() ? null : codigo;
+      this.mudar({ menu: null, aviso: null, atalhoNovo: null, reacao: { qual, quantas: reacoes(codigo).length, escrito: codigo.slice(onde.de, onde.ate), erro: null } });
+      return void setTimeout(() => {
+        const linha = this.linhaDeTexto();
+        linha?.focus({ preventScroll: true });
+        linha?.setSelectionRange(linha.value.length, linha.value.length);
+      });
+    }
+    this.mostrarOCodigo(true);
+    setTimeout(() => {
+      const caixa = this.caixaDoCodigo();
+      // A mesma peça pode estar mais de uma vez na fórmula.
+      const vez = antes.split(peca).length;
+      const i = caixa ? caixa.value.split(peca).slice(0, vez).join(peca).length : -1;
+      if (caixa && caixa.value.startsWith(peca, i)) caixa.setSelectionRange(i + peca.indexOf("{") + 1, i + peca.indexOf("{") + 1);
+    });
+  }
+  private partida: string | null = null;
+  private linhaDeTexto = () => document.querySelector<HTMLInputElement>(`[${DA_EQUACAO}] .eq-linha-de-texto input, .equacao.aberta .eq-linha-de-texto input`);
+
+  /** A linha da química mudou. Pela metade, o desenho fica no último que deu certo; o que se escreveu está guardado. */
+  escreverAReacao(escrito: string) {
+    const { reacao } = this.estado;
+    const base = this.partida ?? this.codigo();
+    const onde = reacao && reacoes(base)[reacao.qual];
+    if (!reacao || !onde) return;
+    this.partida = null;
+    const { codigo: dentro, falta } = comAsChavesEmOrdem(escrito.replace(/\n/g, " "));
+    const codigo = base.slice(0, onde.de) + dentro + base.slice(onde.ate);
+    const erro = falta ? oQueFalta("uma chave { não fecha") : erroDoCodigo(`\\ce{${dentro}}`);
+    this.mudar({ reacao: { ...reacao, escrito, erro }, escrito: comLinhasEmbaixo(codigo), erro: erroDoCodigo(codigo), aviso: null });
+    this.gravar(codigo, false);
+    if (!erro) this.campoComOCodigo(codigo);
+  }
+
+  /** O desfazer mudou a reação: a linha acompanha. */
+  private acertarAReacao(codigo: string) {
+    const { reacao } = this.estado;
+    if (!reacao || this.partida) return;
+    const todas = reacoes(codigo);
+    const onde = todas[reacao.qual];
+    // Voltou a ser outra conta de reações (o "&" juntou duas numa): já não se sabe qual é a desta linha.
+    if (!onde || todas.length !== reacao.quantas) return this.mudar({ reacao: null });
+    const agora = codigo.slice(onde.de, onde.ate);
+    if (agora !== comAsChavesEmOrdem(reacao.escrito).codigo) this.mudar({ reacao: { ...reacao, escrito: agora, erro: erroDoCodigo(`\\ce{${agora}}`) } });
+  }
+
+  /** A linha fecha. A reação em que nada se escreveu sai da fórmula. */
+  fecharAReacao(voltar: boolean) {
+    const { reacao } = this.estado;
+    if (!reacao) return;
+    this.partida = null;
+    this.tirarAReacaoVazia();
+    const codigo = this.codigo();
+    this.mudar({ reacao: null });
+    // O que ficou pela metade se vê como se guardou.
+    if (reacao.erro && !erroDoCodigo(codigo)) this.campoComOCodigo(codigo);
+    else if (reacao.erro) this.mudar({ soPeloCodigo: true, ...this.verOCodigo(codigo) });
+    if (voltar) this.focar(this.estado.soPeloCodigo ? undefined : "fim");
+  }
+  private tirarAReacaoVazia() {
+    const { reacao } = this.estado;
+    if (!reacao || reacao.escrito.trim()) return;
+    const codigo = this.codigo();
+    const onde = reacoes(codigo)[reacao.qual];
+    if (!onde || codigo.slice(onde.de, onde.ate).trim()) return;
+    const novo = codigo.slice(0, onde.de).replace(/\\ce\s*\{$/, "") + codigo.slice(onde.ate + 1);
+    this.gravar(novo, false);
+    this.campoComOCodigo(novo);
+  }
+
+  /** "Mudar a reação", no "⋯": a que está mais perto do cursor. */
+  temReacao = (): boolean => !this.estado.soPeloCodigo && reacoes(this.codigo()).length > 0;
+  mudarAReacao() {
+    const f = this.campo?.fechadaDoCursor((peca) => /^\\ce(?![a-zA-Z])/.test(peca));
+    this.mudar({ menu: null });
+    if (f) this.abrirAFechada(f);
+    else this.mostrarOCodigo(true);
+  }
+
+  // ---- Os atalhos da pessoa ----
+
+  /** Colaram-se `\newcommand` numa fórmula: eles viram atalhos do trabalho. */
+  private definirAtalhos(texto: string) {
+    const { atalhos, recusados } = lerDefinicoes(texto, atalhosDaqui());
+    if (atalhos.length && mudarOsAtalhosDaqui(comNovos(atalhosDaqui(), atalhos))) avisar({ texto: `${atalhos.length > 1 ? "Atalhos criados" : "Atalho criado"}: ${atalhos.map((a) => `\\${a.nome}`).join(", ")}.` });
+    const [r] = recusados;
+    this.mudar({ aviso: r ? `\\${r.nome}: ${r.motivo}` : null });
+  }
+
+  /** O pedaço escolhido, para "Criar um atalho…". */
+  escolhido = () => (this.estado.soPeloCodigo ? null : (this.campo?.escolhido() ?? null));
+  comecarOAtalho() {
+    const escolhido = this.escolhido();
+    if (!escolhido) return;
+    this.mudar({ menu: null, aviso: null, reacao: null, atalhoNovo: { nome: "", valor: escolhido.codigo, de: escolhido.de, ate: escolhido.ate, erro: null } });
+    setTimeout(() => this.linhaDeTexto()?.focus({ preventScroll: true }));
+  }
+  escreverONomeDoAtalho(nome: string) {
+    const { atalhoNovo } = this.estado;
+    if (atalhoNovo) this.mudar({ atalhoNovo: { ...atalhoNovo, nome: nome.replace(/^\\+/, ""), erro: null } });
+  }
+  /** O atalho entra na lista do trabalho, e o pedaço escolhido passa a ser ele. */
+  criarOAtalho() {
+    const { atalhoNovo } = this.estado;
+    if (!atalhoNovo) return;
+    const { nome, valor, de, ate } = atalhoNovo;
+    const novo = { nome: nome.trim(), valor };
+    const erro = problemaDoAtalho(novo, atalhosDaqui());
+    if (erro) return this.mudar({ atalhoNovo: { ...atalhoNovo, erro } });
+    this.mudar({ atalhoNovo: null });
+    if (!mudarOsAtalhosDaqui(comNovos(atalhosDaqui(), [novo]))) return this.focar();
+    this.novoPassoNoProximo = true;
+    this.fazer((campo) => campo.trocar(de, ate, `\\${novo.nome}`));
+  }
+  desistirDoAtalho(voltar: boolean) {
+    const { atalhoNovo } = this.estado;
+    if (!atalhoNovo) return;
+    this.mudar({ atalhoNovo: null });
+    if (voltar) this.focar();
   }
 
   private campoComOCodigo(codigo: string) {
@@ -354,10 +502,12 @@ export class SessaoDaEquacao {
   aoAtualizar() {
     const codigo = this.codigo();
     this.guardarABoa();
-    const lida = !codigo.trim() || !lerFormula(codigo).erro;
+    const lida = !erroDoCodigo(codigo);
     if (semCifroes(this.estado.escrito) === codigo && this.estado.soPeloCodigo) return;
     if (semCifroes(this.estado.escrito).replace(/\s+/g, "") !== codigo.replace(/\s+/g, "")) this.mudar({ escrito: comLinhasEmbaixo(codigo), erro: lida ? null : erroDoCodigo(codigo) });
-    if (this.campo && !this.estado.soPeloCodigo && codigo === this.campo.codigo()) return;
+    this.acertarAReacao(codigo);
+    if (this.estado.reacao?.erro) return;
+    if (this.campo && !this.estado.soPeloCodigo && this.campo.estaComo(codigo)) return;
     if (lida) this.campoComOCodigo(codigo);
   }
 
@@ -442,6 +592,7 @@ export class SessaoDaEquacao {
 
   /** O que ainda não tinha entrado no texto: o LaTeX pela metade, e o que se digitou antes de a peça chegar. */
   private guardarOQueFalta() {
+    this.tirarAReacaoVazia();
     this.campo?.terminar();
     const digitado = this.espera?.value.replace(/\n+/g, " ").trim();
     if (digitado) this.gravar(`${this.codigo()}${digitado}`, true);
@@ -465,18 +616,18 @@ export class SessaoDaEquacao {
   /** Tira o número de uma linha, ou o devolve. O `\\notag` que veio no código também sai. */
   numeroNaLinha(linha: number, sim: boolean) {
     this.mudarAEquacao((b) => {
-      const linhas = lerFormula(b.formula).formula?.linhas ?? [];
+      const linhas = lerFormula(b).formula?.linhas ?? [];
       if (!sim || !linhas[linha]?.semNumero) return comONumeroNaLinha(b, linha, sim);
       let faltam = linhas.slice(0, linha).filter((l) => l.semNumero).length;
       const formula = b.formula.replace(/\\(?:notag|nonumber)(?![a-zA-Z])\s*/g, (t) => (faltam-- === 0 ? "" : t));
-      return comONumeroNaLinha({ ...b, formula }, linha, true);
+      return comONumeroNaLinha(comValeDaqui({ ...b, formula }), linha, true);
     });
   }
 
   /** Copia o código, para colar em outro programa. */
   copiar() {
     this.mudar({ menu: null });
-    void navigator.clipboard?.writeText(this.codigo()).then(() => avisar({ texto: "Código LaTeX copiado." }), () => avisar({ texto: "Não deu para copiar o código.", erro: true }));
+    void navigator.clipboard?.writeText(codigoInteiro(comValeDaqui({ formula: this.codigo() }))).then(() => avisar({ texto: "Código LaTeX copiado." }), () => avisar({ texto: "Não deu para copiar o código.", erro: true }));
   }
 
   mostrarOCodigo(sim: boolean) {
@@ -539,7 +690,7 @@ export class SessaoDaEquacao {
     if (ev.key === "Escape") {
       ev.preventDefault();
       ev.stopPropagation();
-      return this.sair("depois");
+      return this.estado.atalhoNovo ? this.desistirDoAtalho(true) : this.sair("depois");
     }
     if (!ev.altKey || ev.ctrlKey || ev.metaKey || !(DO_TEXTO.has(ev.code) || ev.key === "=")) return;
     ev.preventDefault();
@@ -554,7 +705,7 @@ const oQueFalta = (motivo: string): string => {
   return `Falta fechar ${aberto[1]} ${{ "{": "}", "[": "]" }[aberto[2]] ?? aberto[2]}`;
 };
 const erroDoCodigo = (codigo: string): string | null => {
-  const motivo = codigo.trim() ? lerFormula(codigo).erro?.motivo : undefined;
+  const motivo = codigo.trim() ? lerFormula(comValeDaqui({ formula: codigo })).erro?.motivo : undefined;
   return motivo ? oQueFalta(motivo) : null;
 };
 

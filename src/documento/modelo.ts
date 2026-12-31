@@ -217,14 +217,19 @@
 //  64. Parte R27d-2. O algoritmo em pseudocódigo: o bloco "algoritmo", com uma
 //      linha por passo e o nível dela. Sem conversão do documento. Detalhes em
 //      src/arquivos/formato.ts.
+//  65. Parte R27e-1. Os atalhos das fórmulas (`atalhos`, no documento): o nome,
+//      o que ele escreve e quantas caixas tem. Sem conversão. Detalhes em
+//      src/arquivos/formato.ts.
 
+import type { Atalho } from "../equacoes/atalhos";
+import type { FormulaEscrita } from "../equacoes/ler";
 import { formulaEmTexto } from "../equacoes/texto";
 import type { Citacao, Data, Referencia } from "./referencias";
 
 export * from "./referencias";
 
 /** Versão do formato. Sobe quando o formato mudar, para os arquivos antigos serem convertidos. */
-export const VERSAO_DO_FORMATO = 64;
+export const VERSAO_DO_FORMATO = 65;
 
 /** A versão mais antiga do documento que este Apud lê (a primeira da versão 2). */
 export const PRIMEIRA_VERSAO_DO_FORMATO = 5;
@@ -305,7 +310,7 @@ export interface ReferenciaCruzada {
  * não entende também fica guardado: ele sai como está, com aviso. Não tem marcas: o negrito do título e o itálico da legenda
  * mudariam o sentido dela.
  */
-export interface TrechoDeFormula {
+export interface TrechoDeFormula extends FormulaEscrita {
   formula: string;
 }
 
@@ -871,7 +876,7 @@ export interface Enunciado {
 }
 
 /** A equação em linha própria (R27a-1, versão 60). O número é do Apud, na ordem do texto (modelos/equacoes.ts). */
-export interface Equacao {
+export interface Equacao extends FormulaEscrita {
   tipo: "equacao";
   /** O código que uma referência cruzada aponta; só existe quando alguém aponta para a equação. */
   id?: string;
@@ -1533,6 +1538,8 @@ export interface Documento {
    * editável, e o modelo continua com a marca dele.
    */
   obrasTravadasEm?: string;
+  /** Os atalhos que a pessoa criou para as fórmulas deste trabalho (R27e-1, versão 65), na ordem da lista: `\R`, `\norma{x}`. */
+  atalhos?: Atalho[];
 }
 
 export const ORDEM_DAS_MARCAS: readonly Marca[] = ["negrito", "italico", "sublinhado", "sobrescrito", "subscrito", "codigo"];
@@ -1542,7 +1549,7 @@ export const ORDEM_DAS_MARCAS: readonly Marca[] = ["negrito", "italico", "sublin
  * em texto legível ("E = mc²"): é o que a Estrutura, a lista do "#" e os outros lugares que só aceitam texto mostram.
  */
 export function textoSimples(trechos: readonly Trecho[]): string {
-  return trechos.map((t) => (ehTexto(t) ? t.texto : ehFormula(t) ? formulaEmTexto(t.formula) : "")).join("");
+  return trechos.map((t) => (ehTexto(t) ? t.texto : ehFormula(t) ? formulaEmTexto(t) : "")).join("");
 }
 
 export function dadosVazios(): DadosDoTrabalho {

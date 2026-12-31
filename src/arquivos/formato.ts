@@ -677,6 +677,19 @@
 // (copiaDaVersao63), sem pergunta, e as saídas são as mesmas (os exemplos da 63
 // em src/arquivos/exemplos/).
 //
+// Versão 65 (parte R27e-1): as unidades, a química e os atalhos das fórmulas. O
+// documento ganha a lista dos atalhos, que só vai quando há algum:
+//     "atalhos": [{ "nome": "R", "valor": "\\mathbb{R}" },
+//                 { "nome": "norma", "valor": "\\left\\lVert #1\\right\\rVert", "caixas": 1 }]
+// "nome" só tem letras sem acento e não se repete; "valor" é o que ele escreve,
+// com "#1" a "#4" no lugar das caixas; "caixas" diz quantas são, de 1 a 4. A
+// "formula" de um trecho ou de uma equação guarda o atalho, como a pessoa o
+// escreveu, e nunca o que ele vale: isso se refaz ao abrir. Num arquivo até a
+// 64, a lista estraga o arquivo. Não há conversão, nem do documento nem da cópia
+// do modelo: um arquivo de antes não tem atalhos, e as saídas são as mesmas (os
+// exemplos da 64 em src/arquivos/exemplos/). Um Apud de antes recusa o arquivo
+// novo, com o aviso de sempre, em vez de mostrar os atalhos como código.
+//
 // Os arquivos das versões 1 a 4 são da versão de testes do Apud (a versão 1 do
 // programa) e não abrem mais (decisão do Francisco, 23/11/2026): são recusados
 // com uma mensagem clara e ficam como estão no disco. Arquivo de uma versão
@@ -803,6 +816,8 @@ import {
   modeloParaArquivo,
   referenciaDaCopia,
 } from "../modelos/arquivo";
+import { comOsAtalhos } from "../documento/atalhos";
+import { atalhosDoArquivo, type Atalho } from "../equacoes/atalhos";
 import { modeloEmbutidoSeHouver } from "../modelos/embutidos";
 import { ehEstiloDoApud, ESTILOS_PRONTOS, estiloParaMontar } from "../citacoes/estilo-importado";
 import { aMaoSemONumero } from "../citacoes/lista-a-mao";
@@ -818,7 +833,7 @@ import { fimDaAbertura } from "../documento/lista";
 import type { ModeloResolvido } from "../modelos/tipos";
 import { IDIOMAS_DO_APUD } from "../modelos/palavras-dos-idiomas";
 
-export const VERSAO_DO_ARQUIVO = 64;
+export const VERSAO_DO_ARQUIVO = 65;
 
 /** A primeira versão do arquivo na versão 2 do Apud. As anteriores são da versão de testes. */
 export const PRIMEIRA_VERSAO_DA_V2 = 5;
@@ -864,12 +879,14 @@ function montarArquivo(t: Trabalho, imagemNoTexto: (i: Imagem, recuo: string) =>
     modificadoEm: t.modificadoEm,
     documento,
   });
-  const inteiro = () => JSON.stringify(arquivo(t.documento), null, 2) + "\n";
+  // O que os atalhos de uma fórmula valem se refaz ao abrir: o arquivo guarda só o que a pessoa escreveu.
+  const semVale = t.documento.atalhos?.length ? function (this: unknown, k: string, v: unknown) { return k === "vale" && typeof (this as { formula?: unknown }).formula === "string" ? undefined : v; } : undefined;
+  const inteiro = () => JSON.stringify(arquivo(t.documento), semVale, 2) + "\n";
   if (!imagens.length) return inteiro();
   // Cada imagem entra como um marcador (que nenhum texto do trabalho tem: um número sorteado a cada vez) e,
   // depois, o marcador é trocado pelo texto pronto da imagem.
   const marca = `apud-imagem-${Math.random().toString(36).slice(2)}${Date.now().toString(36)}`;
-  const esqueleto = JSON.stringify(arquivo({ ...t.documento, imagens: imagens.map((_, n) => `${marca}-${n}`) }), null, 2) + "\n";
+  const esqueleto = JSON.stringify(arquivo({ ...t.documento, imagens: imagens.map((_, n) => `${marca}-${n}`) }), semVale, 2) + "\n";
   const partes = esqueleto.split(new RegExp(`"${marca}-(\\d+)"`));
   if (partes.length !== 2 * imagens.length + 1) return inteiro();
   let texto = partes[0];
@@ -1222,6 +1239,13 @@ function conferirDocumento(v: unknown, modelo: ModeloResolvido): Documento | str
   }
   // Versão 50 (R3g-2): as obras do trabalho travadas, com a data.
   if (v.obrasTravadasEm !== undefined && (v.versao < 50 || !texto(v.obrasTravadasEm) || !v.obrasTravadasEm)) return "a trava das obras do trabalho está estragada";
+  // Versão 65 (R27e-1): os atalhos das fórmulas.
+  let atalhos: Atalho[] | undefined;
+  if (v.atalhos !== undefined) {
+    const lidos = v.versao < 65 ? null : atalhosDoArquivo(v.atalhos);
+    if (!lidos) return "os atalhos das fórmulas estão estragados";
+    atalhos = lidos;
+  }
   // Figura com imagem que não está no arquivo não estraga o trabalho: o Apud avisa na figura.
   const documento: Documento = {
     versao: VERSAO_DO_FORMATO,
@@ -1235,8 +1259,9 @@ function conferirDocumento(v: unknown, modelo: ModeloResolvido): Documento | str
     ...(obrasSemCitacao && Object.keys(obrasSemCitacao).length ? { obrasSemCitacao } : {}),
     ...(foraDaLista?.length ? { foraDaLista } : {}),
     ...(typeof v.obrasTravadasEm === "string" ? { obrasTravadasEm: v.obrasTravadasEm } : {}),
+    ...(atalhos?.length ? { atalhos } : {}),
   };
-  return v.versao < 55 ? comOTituloQueSaia(documento, modelo, doRepetido) : documento;
+  return comOsAtalhos(v.versao < 55 ? comOTituloQueSaia(documento, modelo, doRepetido) : documento);
 }
 
 const MARCAS_DA_REFERENCIA = ["italico", "negrito", "sublinhado", "versalete", "sobrescrito", "subscrito"] as const;

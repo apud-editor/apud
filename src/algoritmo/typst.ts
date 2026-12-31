@@ -8,6 +8,8 @@
 
 import type { LinhaPronta } from "./trechos";
 import { ehFormula, ehTexto } from "../documento/modelo";
+import { codigoInteiro } from "../equacoes/ler";
+import { semAQuimica } from "../equacoes/quimica";
 
 /** O recuo de cada nível, o que vem antes do traço e o vão entre o número e o texto, em vezes o tamanho da letra. */
 const PASSO = 1.5;
@@ -79,10 +81,11 @@ function passoDoNivel(a: Pick<AlgoritmoNaPagina, "linhas" | "largura" | "tamanho
   return fundo ? Math.min(PASSO, (a.largura / a.tamanho - coluna) / 2 / fundo) : PASSO;
 }
 
+const FORMULA_ALTA = /\\(?:d?frac|sum|prod|int|begin|binom|bigcup|bigcap|lim|sqrt|over|under)/;
 /** Uma fórmula mais alta que a linha: uma fração, um somatório. */
-const temFormulaAlta = (l: LinhaPronta) => l.trechos.some((t) => ehFormula(t) && /\\(?:d?frac|sum|prod|int|begin|binom|bigcup|bigcap|lim|sqrt|over|under)/.test(t.formula));
+const temFormulaAlta = (l: LinhaPronta) => l.trechos.some((t) => ehFormula(t) && FORMULA_ALTA.test(semAQuimica(codigoInteiro(t))));
 const linhasDeTexto = (l: LinhaPronta, larguraEmLetras: number): number => {
-  const letras = l.trechos.reduce((s, t) => s + (ehTexto(t) ? t.texto.length : ehFormula(t) ? t.formula.length : 25), 0);
+  const letras = l.trechos.reduce((s, t) => s + (ehTexto(t) ? t.texto.length : ehFormula(t) ? codigoInteiro(t).length : 25), 0);
   return Math.ceil((letras * 0.55) / Math.max(6, larguraEmLetras - l.nivel * PASSO - 2));
 };
 

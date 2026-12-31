@@ -27,7 +27,7 @@ import { normalizar } from "../../documento/tiptap";
 import { semControles } from "../../documento/texto-limpo";
 import { imagemDosBytes } from "../../editor/imagens";
 import { numeracaoDeFora } from "../../equacoes/de-fora";
-import { formulaEmTexto } from "../../equacoes/texto";
+import { codigoEmTexto, formulaEmTexto } from "../../equacoes/texto";
 import { LIGACOES_DA_LINHA, LIGACOES_DO_ITEM, PALAVRAS_DA_LINHA, noMeioDaFrase, PALAVRAS_DO_ITEM } from "../../modelos/alvos";
 import { COM_MAIUSCULA_NA_FRASE, SEM_NUMERO_NO_INICIO } from "../../modelos/enunciados";
 import { separarEquacoes, type EquacaoAchada } from "./equacoes";
@@ -299,7 +299,7 @@ class Traducao {
   private soTexto(conteudo: PedacoDeFora[]): TrechoDeTexto[] {
     return this.comFormulas(conteudo).map((t) => {
       if (!ehFormula(t)) return t;
-      const texto = formulaEmTexto(t.formula);
+      const texto = formulaEmTexto(t);
       this.avisar({ grupo: "simples", rotulo: "Fórmula num texto da Abertura (ficou como texto)", detalhe: texto });
       return { texto };
     });
@@ -460,7 +460,7 @@ class Traducao {
 
   private contarEquacao(de: FormulaDeFora) {
     this.contagem.equacoes = (this.contagem.equacoes ?? 0) + 1;
-    if (de.mudou) this.avisar({ grupo: "simples", rotulo: "Equação com um desenho de letra que não tem aqui (a letra veio, com outro desenho)", detalhe: formulaEmTexto(de.codigo) });
+    if (de.mudou) this.avisar({ grupo: "simples", rotulo: "Equação com um desenho de letra que não tem aqui (a letra veio, com outro desenho)", detalhe: codigoEmTexto(de.codigo) });
   }
 
   /** O código de uma equação (ou de uma linha dela) que alguém aponta. */
@@ -807,7 +807,7 @@ const comoEstavaEscrita = new WeakMap<Citacao, string>();
 
 /** O texto com as marcas, sem citação nem nota (a Abertura não as aceita): elas ficam como texto, no lugar (R17c). As fórmulas também. */
 export const soOTexto = (trechos: readonly Trecho[], aoTirarCitacao?: (escrita: string) => void): TrechoDeTexto[] =>
-  normalizar(textoComFormulas(trechos, aoTirarCitacao).map((t) => (ehFormula(t) ? { texto: formulaEmTexto(t.formula) } : t))) as TrechoDeTexto[];
+  normalizar(textoComFormulas(trechos, aoTirarCitacao).map((t) => (ehFormula(t) ? { texto: formulaEmTexto(t) } : t))) as TrechoDeTexto[];
 
 /** O mesmo, com as fórmulas: o resumo as aceita. */
 export function textoComFormulas(trechos: readonly Trecho[], aoTirarCitacao?: (escrita: string) => void): TrechoDoResumo[] {

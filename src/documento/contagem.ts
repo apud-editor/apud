@@ -119,7 +119,7 @@ function lerTrechos(trechos: Trecho[], e: EntradaDaContagem): { corpo: string; n
   const umTrecho = (t: Trecho): string => {
     if (ehTexto(t)) return t.texto;
     if (ehReferenciaCruzada(t)) return e.referenciaCruzada(t.referenciaCruzada);
-    if (ehFormula(t)) return formulaComoPalavra(t.formula);
+    if (ehFormula(t)) return formulaComoPalavra(t);
     if (ehCitacao(t)) {
       const c = e.citacao(t.citacao);
       if (c.nota) notas.push(c.nota);
@@ -155,7 +155,7 @@ export function contarTrabalho(e: EntradaDaContagem): Contagem {
   const resumos = e.abertura.blocos.flatMap((b) => (b.tipo === "resumo" ? [b] : []));
   const linhasDosResumos = resumos.map((r, i): LinhaDaContagem => {
     const s = new Soma();
-    s.add(r.trechos.map((t) => (ehFormula(t) ? formulaComoPalavra(t.formula) : t.texto)).join(""));
+    s.add(r.trechos.map((t) => (ehFormula(t) ? formulaComoPalavra(t) : t.texto)).join(""));
     return { id: `resumo-${i}`, rotulo: rotuloLegivel(e.rotuloDoResumo(r)), ...s.medida() };
   });
 

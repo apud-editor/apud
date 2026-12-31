@@ -1,8 +1,10 @@
 // O que cada linha de uma equação guarda, e como isso acompanha a linha quando a fórmula muda (R27a-1).
 
 import { describe, expect, it } from "vitest";
-import { comAFormula, comOCodigo, comONumeroNaLinha, continuaAFrase, linhasDoCodigo } from "./equacao";
+import { comAFormula as comAFormulaNova, comOCodigo, comONumeroNaLinha, continuaAFrase, linhasDoCodigo } from "./equacao";
 import type { Equacao } from "./modelo";
+
+const comAFormula = (b: Equacao, formula: string) => comAFormulaNova(b, { formula });
 
 const TRES = "a &= 1 \\\\ b &= 2 \\\\ c &= 3";
 const equacao = (mais: Partial<Equacao> = {}): Equacao => ({ tipo: "equacao", formula: TRES, numeracao: "linhas", ...mais });
@@ -43,8 +45,8 @@ it("o código de quem é apontada entra na equação ou na linha, sem mexer no r
 });
 
 it("as quebras de dentro de uma matriz ou de um sistema não são linhas da equação", () => {
-  expect(linhasDoCodigo("A = \\begin{pmatrix}1&2\\\\3&4\\end{pmatrix} \\\\ B = 2")).toHaveLength(2);
-  expect(linhasDoCodigo("\\frac{a")).toEqual(["\\frac{a"]);
+  expect(linhasDoCodigo({ formula: "A = \\begin{pmatrix}1&2\\\\3&4\\end{pmatrix} \\\\ B = 2" })).toHaveLength(2);
+  expect(linhasDoCodigo({ formula: "\\frac{a" })).toEqual(["\\frac{a"]);
 });
 
 it("tirar e devolver o número de uma linha não mexe nas outras nem na referência dela (R27a-2)", () => {

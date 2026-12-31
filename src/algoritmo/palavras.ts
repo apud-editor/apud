@@ -8,6 +8,8 @@
 // Uma palavra guardada é palavra-chave quando está em negrito e no lugar dela, em qualquer dos seis idiomas (`papelDaLinha`). É por
 // isso que "Entrada:" continua sem número num trabalho que mudou de português para inglês.
 
+import { semAQuimica } from "../equacoes/quimica";
+
 /** O que a palavra faz na linha. */
 export type Papel =
   | "entrada"
@@ -371,7 +373,7 @@ function atribuiLogoDepois(pecas: readonly Peca[], pos: number, comentario: numb
     aqui += p.tamanho;
     if (aqui <= pos || (comentario !== undefined && de >= comentario)) continue;
     if (p.formula !== undefined) {
-      if (!resto.trim() && ATRIBUI_NA_FORMULA.test(p.formula)) return true;
+      if (!resto.trim() && ATRIBUI_NA_FORMULA.test(semAQuimica(p.formula))) return true;
       resto += FORA;
     } else resto += p.texto === undefined ? FORA : p.texto.slice(Math.max(0, pos - de));
   }

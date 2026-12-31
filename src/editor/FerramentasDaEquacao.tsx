@@ -3,15 +3,16 @@ import { createRoot } from "react-dom/client";
 import type { NumeracaoDaEquacao } from "../documento/modelo";
 import { equacaoDosAtributos } from "../documento/tiptap";
 import type { CampoDaFormula } from "../equacoes/campo";
-import { lerFormula } from "../equacoes/ler";
+import { codigoInteiro, lerFormula } from "../equacoes/ler";
 import { MODELOS, type OQueFazer } from "../equacoes/procurar";
-import { BotaoDeIcone } from "../pecas/Botao";
+import { Botao, BotaoDeIcone } from "../pecas/Botao";
 import type { NomeDeIcone } from "../pecas/funcoes";
 import Icone from "../pecas/Icone";
 import { Menu, type ItemDoMenu } from "../pecas/Menu";
 import type { Retangulo } from "../pecas/posicao";
 import { beiraDeCima, useFlutuar, type AncoraNoTexto } from "../pecas/useFlutuar";
 import { BuscaDeFormulas } from "./BuscaDeFormulas";
+import { comValeDaqui, daParaMudarOsAtalhos } from "./atalhos-no-texto";
 import { DesenhoDaFormula } from "./DesenhoDaFormula";
 import { ALTURA_DE_UM_MENU, formulasDaqui, type MenuDaEquacao, type SessaoDaEquacao, type VistaDaFormula } from "./equacao-aberta";
 import { comoFicaria } from "./numeros-das-equacoes";
@@ -64,7 +65,8 @@ function Ferramentas({ vista, sessao }: { vista: VistaDaFormula; sessao: SessaoD
   const grupo = e.soPeloCodigo ? null : letras ? "letras" : onde;
   const parado = !e.pronta || e.soPeloCodigo;
 
-  const aFormula = useMemo(() => () => vista.dom, [vista]);
+  // A fórmula na frase é parte da linha do texto, e o navegador não avisa quando ela cresce: quem tem tamanho é o campo, dentro dela.
+  const aFormula = useMemo(() => () => vista.dom.querySelector("math-field") ?? vista.dom, [vista, e.pronta]);
   const ancoraDoCartao = useMemo<AncoraNoTexto>(() => ({ medir: () => vista.dom.getBoundingClientRect(), dentroDe: () => vista.dom }), [vista]);
   useFlutuar({ aberta: naFrase, ancora: ancoraDoCartao, caixa, folga: 6, parada: !naFrase, seguir: aFormula, abaixoDe: ".md-cabecalho, .md-barra", acimaDe: ".md-estado" });
   useEsconderComAFormula(naFrase, caixa, vista);
@@ -141,6 +143,8 @@ function Ferramentas({ vista, sessao }: { vista: VistaDaFormula; sessao: SessaoD
           {e.aviso}
         </div>
       ) : null}
+      {e.reacao ? <LinhaDaReacao key={e.reacao.qual} vista={vista} sessao={sessao} {...e.reacao} /> : null}
+      {e.atalhoNovo ? <LinhaDoAtalho sessao={sessao} {...e.atalhoNovo} /> : null}
       {e.codigoAVista ? <Codigo sessao={sessao} escrito={e.escrito} erro={e.erro} semAPeca={e.soPeloCodigo && !e.erro} /> : null}
       <MenusDaEquacao vista={vista} sessao={sessao} menu={e.menu} linha={linha} comBarra={e.buscaComBarra} vez={e.vezDaBusca} codigoAVista={e.codigoAVista} soPeloCodigo={e.soPeloCodigo} ambiente={ambiente} />
     </div>
@@ -214,6 +218,95 @@ function Ferramenta({ nome, digite, amostra, icone, sinais, texto, desativado, s
   );
 }
 
+/** O Ctrl+Z numa caixa de texto da equação é o do trabalho: ele muda a fórmula, e a caixa acompanha. */
+function desfazerNaCaixa(ev: KeyboardEvent, sessao: SessaoDaEquacao): boolean {
+  if (!(ev.ctrlKey || ev.metaKey) || ev.altKey) return false;
+  const para = ev.code === "KeyZ" && !ev.shiftKey ? "desfazer" : ev.code === "KeyY" || (ev.code === "KeyZ" && ev.shiftKey) ? "refazer" : null;
+  if (!para) return false;
+  ev.preventDefault();
+  ev.stopPropagation();
+  sessao.andar(para);
+  return true;
+}
+
+/** A reação química, embaixo das ferramentas: só o de dentro do `\\ce{…}`. O desenho muda enquanto se escreve. */
+function LinhaDaReacao({ vista, sessao, escrito, erro }: { vista: VistaDaFormula; sessao: SessaoDaEquacao; escrito: string; erro: string | null }) {
+  return (
+    <div className="eq-linha-de-texto">
+      <input
+        type="text"
+        aria-label="Reação química"
+        aria-invalid={!!erro}
+        value={escrito}
+        placeholder="2H2 + O2 -> 2H2O"
+        spellCheck={false}
+        autoComplete="off"
+        autoCorrect="off"
+        autoCapitalize="off"
+        onChange={(ev) => sessao.escreverAReacao(ev.target.value)}
+        onBlur={(ev) => {
+          // O cursor voltou para a fórmula: a linha é só da reação.
+          if (ev.relatedTarget instanceof Node && vista.lugar.contains(ev.relatedTarget)) sessao.fecharAReacao(false);
+        }}
+        onKeyDown={(ev) => {
+          if (desfazerNaCaixa(ev, sessao) || ev.key !== "Enter" || ev.nativeEvent.isComposing) return;
+          ev.preventDefault();
+          ev.stopPropagation();
+          sessao.fecharAReacao(true);
+        }}
+      />
+      {erro ? (
+        <div className="eq-aviso" role="status">
+          {erro}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+/** "Criar um atalho…": o nome que o pedaço escolhido passa a ter. */
+function LinhaDoAtalho({ sessao, nome, valor, erro }: { sessao: SessaoDaEquacao; nome: string; valor: string; erro: string | null }) {
+  return (
+    <div className="eq-linha-de-texto">
+      <div className="eq-atalho-novo">
+        <span className="eq-atalho-novo__barra" aria-hidden="true">
+          \
+        </span>
+        <input
+          type="text"
+          aria-label="Nome do atalho"
+          aria-invalid={!!erro}
+          value={nome}
+          placeholder="nome do atalho"
+          spellCheck={false}
+          autoComplete="off"
+          autoCorrect="off"
+          autoCapitalize="off"
+          onChange={(ev) => sessao.escreverONomeDoAtalho(ev.target.value)}
+          onKeyDown={(ev) => {
+            if (ev.key !== "Enter" || ev.nativeEvent.isComposing) return;
+            ev.preventDefault();
+            ev.stopPropagation();
+            sessao.criarOAtalho();
+          }}
+        />
+        <DesenhoDaFormula codigo={codigoInteiro(comValeDaqui({ formula: valor }))} />
+        <Botao altura={28} onClick={() => sessao.desistirDoAtalho(true)}>
+          Cancelar
+        </Botao>
+        <Botao altura={28} variante="principal" onClick={() => sessao.criarOAtalho()}>
+          Criar
+        </Botao>
+      </div>
+      {erro ? (
+        <div className="eq-aviso" role="status">
+          {erro}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
 /** O código LaTeX, embaixo das ferramentas: ele muda a fórmula, e a fórmula o muda. */
 function Codigo({ sessao, escrito, erro, semAPeca }: { sessao: SessaoDaEquacao; escrito: string; erro: string | null; semAPeca: boolean }) {
   return (
@@ -228,14 +321,7 @@ function Codigo({ sessao, escrito, erro, semAPeca }: { sessao: SessaoDaEquacao; 
         autoCapitalize="off"
         placeholder="\frac{a}{b}"
         onChange={(ev) => sessao.escreverOCodigo(ev.target.value)}
-        onKeyDown={(ev) => {
-          if (!(ev.ctrlKey || ev.metaKey) || ev.altKey) return;
-          const para = ev.code === "KeyZ" && !ev.shiftKey ? "desfazer" : ev.code === "KeyY" || (ev.code === "KeyZ" && ev.shiftKey) ? "refazer" : null;
-          if (!para) return;
-          ev.preventDefault();
-          ev.stopPropagation();
-          sessao.andar(para);
-        }}
+        onKeyDown={(ev) => void desfazerNaCaixa(ev, sessao)}
       />
       {erro || semAPeca ? (
         <div className="eq-aviso" role="status">
@@ -261,11 +347,12 @@ function MenusDaEquacao({ vista, sessao, menu, linha, comBarra, vez, codigoAVist
         if (o.faz === "comando") campo.comando(o.comando, o.modelo, o.depois);
         else if (o.faz === "inserir") campo.inserir(o.modelo);
         else if (o.faz === "colar") campo.colar(o.codigo);
+        else if (o.faz === "unidade") campo.digitar(o.sinais);
         else if (o.faz === "abrir") campo.abrirNoLatex(o.abre, o.fecha, o.depois);
         else if (o.faz === "fechar") campo.fecharNoLatex(o.texto, o.depois);
         else campo.linhaNoLatex();
       });
-    return <BuscaDeFormulas key={vez} {...comum} comBarra={comBarra} formulas={() => formulasDaqui(view)} aoFazer={fazer} />;
+    return <BuscaDeFormulas key={vez} {...comum} comBarra={comBarra} formulas={() => formulasDaqui(view)} naUnidade={sessao.ler().lugar.medida} aoFazer={fazer} />;
   }
   const item = (id: string, rotulo: string, fazer: (campo: CampoDaFormula) => void, resto: Partial<Extract<ItemDoMenu, { tipo: "item" }>> = {}): ItemDoMenu => ({ tipo: "item", id, rotulo, aoEscolher: () => sessao.fazer(fazer), ...resto });
   const par = (id: string, rotulo: string, abre: string, fecha: string, digite: string) => item(id, rotulo, (c) => c.inserir(`\\left${abre} #?\\right${fecha}`), { atalho: digite });
@@ -308,6 +395,8 @@ function MenusDaEquacao({ vista, sessao, menu, linha, comBarra, vez, codigoAVist
         rotulo="Mais"
         itens={[
           { tipo: "item", id: "codigo", icone: "codigo-latex", rotulo: codigoAVista ? "Esconder o código" : "Ver o código LaTeX", desativado: codigoAVista && soPeloCodigo, aoEscolher: () => sessao.mostrarOCodigo(!codigoAVista) },
+          ...(sessao.temReacao() ? [{ tipo: "item", id: "reacao", icone: "renomear", rotulo: "Mudar a reação química", aoEscolher: () => sessao.mudarAReacao() } as const] : []),
+          ...(daParaMudarOsAtalhos() && sessao.escolhido() ? [{ tipo: "item", id: "atalho", icone: "novo", rotulo: "Criar um atalho…", aoEscolher: () => sessao.comecarOAtalho() } as const] : []),
           { tipo: "item", id: "copiar", icone: "copiar", rotulo: "Copiar em LaTeX", desativado: !sessao.codigo().trim(), aoEscolher: () => sessao.copiar() },
           vista.naFrase
             ? { tipo: "item", id: "linha", icone: "por-em-linha-propria", rotulo: "Pôr em linha própria", desativado: !cabe, dica: cabe ? undefined : "Só no texto corrido", aoEscolher: () => pos !== undefined && trocarDeLugar(view, pos, false) }
@@ -325,7 +414,7 @@ function MenusDaEquacao({ vista, sessao, menu, linha, comBarra, vez, codigoAVist
 function MenuDoNumero({ vista, sessao, linha, ...comum }: { vista: VistaDaFormula; sessao: SessaoDaEquacao; linha: number | null; ancora: AncoraNoTexto; aoFechar: () => void; devolverFoco: RefObject<HTMLElement | null> }) {
   const b = equacaoDosAtributos(vista.no().attrs);
   const pos = vista.pos() ?? 0;
-  const varias = (lerFormula(b.formula).formula?.linhas.length ?? 1) > 1;
+  const varias = (lerFormula(b).formula?.linhas.length ?? 1) > 1;
   const agora = b.numeracao;
   const escolha = (rotulo: string, numeracao: NumeracaoDaEquacao | undefined): ItemDoMenu => ({
     tipo: "item",

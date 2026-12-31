@@ -83,7 +83,7 @@ export function numerarEquacoes(blocos: readonly Bloco[], modelo: ModeloResolvid
   blocos.forEach((bloco, indice) => {
     contagem.passar(bloco);
     if (bloco.tipo !== "equacao" || formulaVazia(bloco.formula)) return;
-    const leitura = lerFormula(bloco.formula);
+    const leitura = lerFormula(bloco);
     const daVez: NumeroDaEquacao = { bloco, indice, leitura };
     saida.push(daVez);
     if (bloco.numeracao === "nenhuma") return;

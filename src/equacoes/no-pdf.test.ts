@@ -11,7 +11,7 @@ import { documentoParaTypstComLista } from "../conversor/com-lista";
 import { documentoVazio, type Bloco, type Documento, type Trecho, type TrechoDaNota } from "../documento/modelo";
 import type { ModeloResolvido } from "../modelos/tipos";
 import { CATALOGO } from "./catalogo";
-import { lerFormula } from "./ler";
+import { lerCodigo } from "./ler";
 
 const PROVA = readFileSync(join(import.meta.dirname, "exemplos", "formulas-de-prova.txt"), "utf8").trim().split("\n");
 const ABNT = carregarNorma("abnt.txt").modelo;
@@ -112,7 +112,7 @@ describe("as fórmulas hostis", () => {
     let semente = 20261230;
     const sorte = (n: number) => ((semente = (semente * 1103515245 + 12345) % 2147483648) >>> 8) % n;
     const pecas = [...CATALOGO.map((i) => (i.modelo ?? i.comando).replace(/#\?/g, () => ["x", "a+b", "{}", "\\frac{1}{2}", "-1"][sorte(5)])), "x", "1,5", "|", "^2", "_i", "'", "&", "\\\\", "(", ")", "{", "}", "=", "+", "-", ",", "!", "\\text{a #b \"c\"}"];
-    const formulas = Array.from({ length: 700 }, () => Array.from({ length: 1 + sorte(6) }, () => pecas[sorte(pecas.length)]).join(" ")).filter((x) => lerFormula(x).formula);
+    const formulas = Array.from({ length: 700 }, () => Array.from({ length: 1 + sorte(6) }, () => pecas[sorte(pecas.length)]).join(" ")).filter((x) => lerCodigo(x).formula);
     expect(formulas.length).toBeGreaterThan(300);
     const codigo = (lista: string[]) => typst(lista.flatMap((x) => [h(2, "T ", f(x)), p("a ", f(x), " b"), eq(x, { numeracao: "linhas" })]));
     for (let i = 0; i < formulas.length; i += 100) {
@@ -316,7 +316,7 @@ describe("o que a revisão de fora achou no PDF", () => {
     const maiores = partes.map(([abre, fecha]) => {
       const com = (n: number) => `${abre.repeat(n)} x${fecha.repeat(n)}`;
       let n = 1;
-      while (n < 60 && !lerFormula(com(n + 1)).erro) n++;
+      while (n < 60 && !lerCodigo(com(n + 1)).erro) n++;
       expect(n, abre).toBeLessThan(60);
       return com(n);
     });

@@ -1,5 +1,11 @@
+import { porExtenso, trocarUsos, type Atalho } from "./atalhos";
 import { EFEITOS } from "./catalogo";
-import { grupoSemEfeito, lerFormula, semCifroes, type FormulaLida, type No } from "./ler";
+import { LETRAS_DAS_CAIXAS, textoDaCaixa, type Disfarces, type Moldura } from "./disfarces";
+import { escreverFormula } from "./latex";
+import { grupoSemEfeito, lerCodigo, semCifroes, type FormulaLida, type No } from "./ler";
+import { argumento, ehEspaco, ehSinal, escrever, grupo, letras, LINHAS_DO_LIMITE, partir, semPontas, sinal, vazia, type Pedaco } from "./pedacos";
+import { partirAsReacoes } from "./quimica";
+import { fimDaChave } from "./unidades";
 
 // A ida e a volta do código entre o trabalho e a peça de fórmula (R27a-2). A peça (a MathLive) mostra e edita a fórmula, mas,
 // depois de qualquer mudança, reescreve o código inteiro do jeito dela: troca comandos, e alguns ela nem conhece. Aqui o código
@@ -33,10 +39,7 @@ export const COMANDOS_DA_PECA: Readonly<Record<string, { def: string; args?: num
 /** Os disfarces do negrito inclinado: a peça trocaria os dois comandos pelo negrito reto. O nome vira a classe do estilo. */
 const NEGRITOS = { "\\boldsymbol": "apud-negrito-inclinado", "\\bm": "apud-negrito-inclinado-bm" } as const;
 const COMANDO_DO_NEGRITO: Readonly<Record<string, string>> = { [NEGRITOS["\\boldsymbol"]]: "\\boldsymbol", [NEGRITOS["\\bm"]]: "\\bm" };
-/** O disfarce do `\substack`: um ambiente que a peça conhece e o nosso leitor não, e que por isso nunca veio da pessoa. */
-const LINHAS_DO_LIMITE = "smallmatrix*";
 
-const TEXTOS = new Set(["\\text", "\\textrm", "\\textnormal", "\\mbox", "\\textit", "\\textbf", "\\textsf", "\\texttt", "\\textmd", "\\textup"]);
 const FORMAS_ANTIGAS: Readonly<Record<string, string>> = { "\\rm": "\\mathrm", "\\bf": "\\mathbf", "\\it": "\\mathit", "\\cal": "\\mathcal" };
 const ALINHADOS = new Set(["aligned", "align", "align*", "split", "eqnarray", "eqnarray*", "alignat", "alignat*", "alignedat", "flalign", "flalign*"]);
 const CENTRADOS = new Set(["gathered", "gather", "gather*", "equation", "equation*", "displaymath", "multline", "multline*"]);
@@ -46,159 +49,6 @@ const levaArgumento = (comando: string): boolean => {
   const faz = EFEITOS.get(comando)?.faz;
   return !!faz && !["sinal", "funcao", "espaco", "tamanho", "alfabetoAteOFim", "limites", "semNumero", "filete"].includes(faz);
 };
-
-/** Um pedaço do código: um sinal ou comando, um grupo entre chaves, um texto (que não se mexe) ou um ambiente. */
-type Pedaco =
-  | { tipo: "sinal"; s: string }
-  | { tipo: "grupo"; dentro: Pedaco[] }
-  | { tipo: "cru"; s: string }
-  | { tipo: "ambiente"; nome: string; argumento: string; linhas: Pedaco[][][] };
-
-class Partidor {
-  i = 0;
-  constructor(readonly s: string) {}
-
-  private cru(): string {
-    let fundo = 0;
-    const inicio = this.i;
-    for (; this.i < this.s.length; this.i++) {
-      if (this.s[this.i] === "\\") this.i++;
-      else if (this.s[this.i] === "{") fundo++;
-      else if (this.s[this.i] === "}" && --fundo === 0) return this.s.slice(inicio, ++this.i);
-    }
-    return this.s.slice(inicio);
-  }
-
-  private pularEspacos() {
-    while (/\s/.test(this.s[this.i] ?? "")) this.i++;
-  }
-
-  /** Os pedaços até a chave que fecha ou, com `ambiente`, até o `&`, o `\\` ou o `\end` (que ficam para quem chamou). */
-  lista(ambiente: boolean): Pedaco[] {
-    const saida: Pedaco[] = [];
-    while (this.i < this.s.length) {
-      const c = this.s[this.i];
-      if (c === "}") return saida;
-      if (c === "{") {
-        this.i++;
-        saida.push({ tipo: "grupo", dentro: this.lista(false) });
-        this.i++;
-        continue;
-      }
-      if (c === "&" && ambiente) return saida;
-      if (c !== "\\") {
-        const letra = String.fromCodePoint(this.s.codePointAt(this.i) as number);
-        this.i += letra.length;
-        saida.push({ tipo: "sinal", s: letra });
-        continue;
-      }
-      const comando = (/^\\(?:[a-zA-Z]+|[^])?/u.exec(this.s.slice(this.i, this.i + 60)) as RegExpExecArray)[0];
-      if (ambiente && (comando === "\\\\" || comando === "\\end")) return saida;
-      this.i += comando.length;
-      if (comando === "\\begin") saida.push(this.ambiente());
-      else {
-        saida.push({ tipo: "sinal", s: comando });
-        if (TEXTOS.has(comando)) {
-          this.pularEspacos();
-          if (this.s[this.i] === "{") saida.push({ tipo: "cru", s: this.cru() });
-        }
-      }
-    }
-    return saida;
-  }
-
-  private ambiente(): Pedaco {
-    this.pularEspacos();
-    const nome = this.cru().slice(1, -1).trim();
-    const posicao = /^\s*\[[tbc]\]/.exec(this.s.slice(this.i, this.i + 20));
-    if (posicao) this.i += posicao[0].length;
-    let argumento = "";
-    if (nome === "array" || /^align(ed)?at\*?$/.test(nome)) {
-      this.pularEspacos();
-      argumento = this.cru();
-    } else if (nome === LINHAS_DO_LIMITE && this.s[this.i] === "[") {
-      this.i = this.s.indexOf("]", this.i) + 1;
-    }
-    const linhas: Pedaco[][][] = [];
-    for (;;) {
-      const celulas: Pedaco[][] = [];
-      for (;;) {
-        celulas.push(this.lista(true));
-        // Uma chave a mais: o código não se lê, e aqui só não se pode parar para sempre.
-        if (this.s[this.i] === "}") this.i++;
-        if (this.s[this.i] !== "&") break;
-        this.i++;
-      }
-      linhas.push(celulas);
-      if (this.s.startsWith("\\\\", this.i)) {
-        this.i += 2;
-        if (this.s[this.i] === "*") this.i++;
-        const extra = /^\[\s*-?\d*(?:[.,]\d+)?\s*[a-z]{2}\s*\]/.exec(this.s.slice(this.i, this.i + 30));
-        if (extra) this.i += extra[0].length;
-        continue;
-      }
-      if (this.s.startsWith("\\end", this.i)) {
-        this.i += 4;
-        this.pularEspacos();
-        this.cru();
-      }
-      return { tipo: "ambiente", nome, argumento, linhas };
-    }
-  }
-}
-
-function partir(codigo: string): Pedaco[] {
-  const p = new Partidor(codigo);
-  const saida: Pedaco[] = [];
-  while (p.i < codigo.length) {
-    saida.push(...p.lista(false));
-    if (p.i < codigo.length) {
-      saida.push({ tipo: "sinal", s: "}" });
-      p.i++;
-    }
-  }
-  return saida;
-}
-
-const sinal = (s: string): Pedaco => ({ tipo: "sinal", s });
-const grupo = (dentro: Pedaco[]): Pedaco => ({ tipo: "grupo", dentro });
-const letras = (s: string): Pedaco => grupo([...s].map(sinal));
-const ehSinal = (p: Pedaco | undefined, s?: string): p is { tipo: "sinal"; s: string } => p?.tipo === "sinal" && (s === undefined || p.s === s);
-const ehEspaco = (p: Pedaco | undefined): boolean => p?.tipo === "sinal" && /^\s$/.test(p.s);
-const vazia = (l: readonly Pedaco[]): boolean => l.every(ehEspaco);
-const semPontas = (l: readonly Pedaco[]): Pedaco[] => {
-  let de = 0;
-  let ate = l.length;
-  while (de < ate && ehEspaco(l[de])) de++;
-  while (ate > de && ehEspaco(l[ate - 1])) ate--;
-  return l.slice(de, ate);
-};
-
-function escrever(l: readonly Pedaco[]): string {
-  let s = "";
-  for (const p of l) {
-    const parte =
-      p.tipo === "sinal" || p.tipo === "cru"
-        ? p.s
-        : p.tipo === "grupo"
-          ? `{${escrever(p.dentro)}}`
-          : `\\begin{${p.nome}}${p.argumento}${p.linhas.map((celulas) => celulas.map((c) => escrever(c)).join("&")).join("\\\\")}\\end{${p.nome}}`;
-    // Um comando de letras e a letra seguinte se juntariam noutro comando; dois espaços seguidos não dizem nada.
-    if (/\\[a-zA-Z]+$/.test(s) && /^[a-zA-Z]/.test(parte) && !/\\\\[a-zA-Z]*$/.test(s)) s += " ";
-    s += parte;
-  }
-  return s;
-}
-
-/** O argumento que começa em `i` (um grupo, ou só a peça seguinte), e onde ele acaba. */
-function argumento(l: readonly Pedaco[], i: number): { dentro: Pedaco[]; fim: number } | null {
-  while (ehEspaco(l[i])) i++;
-  const p = l[i];
-  if (!p) return null;
-  return { dentro: p.tipo === "grupo" ? p.dentro : [p], fim: i + 1 };
-}
-
-const PLACEHOLDER: readonly Pedaco[] = [sinal("\\placeholder"), grupo([])];
 
 /** As linhas de um grupo com `\\` dentro (o `\substack`). */
 function linhasDoGrupo(l: readonly Pedaco[]): Pedaco[][] {
@@ -210,17 +60,98 @@ function linhasDoGrupo(l: readonly Pedaco[]): Pedaco[][] {
   return linhas;
 }
 
-function entrar(l: readonly Pedaco[]): Pedaco[] {
+/** O código com os atalhos por extenso; o que não tem fim fica como está. */
+const extenso = (codigo: string, atalhos: readonly Atalho[] = []): string => {
+  const r = porExtenso(codigo, atalhos);
+  return "codigo" in r ? r.codigo : codigo;
+};
+
+/** Os atalhos da pessoa no jeito da peça: com caixas em que se escreve ou, quando não dá, numa peça fechada. */
+function comOsAtalhos(codigo: string, d: Disfarces): string {
+  if (!d.atalhos.length) return codigo;
+  // Os textos ficam de fora, também na parte que é fórmula (`\\text{em $\\R$}`): quem se fecha é o texto inteiro.
+  const textos: string[] = [];
+  let semTextos = "";
+  let i = 0;
+  for (const m of codigo.matchAll(/\\(?:text(?:rm|normal|it|bf|sf|tt|md|up)?|mbox)(?![a-zA-Z])\s*(?=\{)/g)) {
+    if (m.index < i) continue;
+    const fim = fimDaChave(codigo, m.index + m[0].length);
+    if (fim < 0) break;
+    textos.push(codigo.slice(m.index, fim + 1));
+    semTextos += codigo.slice(i, m.index) + UM_TEXTO;
+    i = fim + 1;
+  }
+  const pronto = trocarUsos(semTextos + codigo.slice(i), d.atalhos, ({ atalho, caixas }, onde, trocar, faltam) => {
+    // Num texto, numa medida e numa reação, quem se fecha é a peça inteira.
+    if (onde !== "formula") return null;
+    const m = d.moldura(atalho);
+    const escrito = `\\${atalho.nome}${caixas.map((c) => `{${c}}`).join("")}`;
+    const pronto = m ? d.comCaixas(m, caixas.map((c, k) => trocar(c, k))) : fechada(escrito, d);
+    return faltam ? `{${pronto}}` : m ? pronto : `${pronto} `;
+  });
+  return pronto.split(UM_TEXTO).reduce((tudo, p, k) => tudo + textos[k - 1] + p);
+}
+/** Guarda o lugar de um texto. Uma letra que ninguém digita. */
+const UM_TEXTO = "\ue005";
+
+/** Uma peça em que não se escreve: ela se desenha como o nosso leitor a entende, e volta como foi escrita. */
+const fechada = (codigo: string, d: Disfarces): string => d.fechar(codigo, escrever(desenhar(partirAsReacoes(extenso(codigo, d.atalhos)).codigo, "\\square")));
+
+/** O desenho de um código, para o que a peça não conhece. `vazia`: o que se vê numa caixa por preencher. */
+function desenhar(codigo: string, vazia: string): Pedaco[] {
+  return entrar(partir(codigo), undefined, vazia);
+}
+
+/** Uma medida ou uma reação, desenhada pela árvore do nosso leitor. */
+function desenhoDaArvore(comando: string, partes: readonly string[], vazia: string): Pedaco[] {
+  const uma = (codigo: string): Pedaco[] => {
+    const { formula } = lerCodigo(codigo);
+    return partir(formula ? escreverFormula(formula) : vazia);
+  };
+  const cheias = partes.map((p) => p.replace(/\\placeholder\s*\{\}/g, "").trim());
+  if (cheias.length && cheias.every(Boolean)) return uma(`${comando}${cheias.map((p) => `{${p}}`).join("")}`);
+  if (cheias.length < 2) return partir(vazia);
+  return [...(cheias[0] ? uma(`\\num{${cheias[0]}}`) : partir(vazia)), sinal("\\,"), ...(cheias[1] ? uma(`\\unit{${cheias[1]}}`) : partir(vazia))];
+}
+
+const DE_DENTRO = /\\(?:ce|qty|SI|num|unit|si|ang)(?![a-zA-Z])/;
+/** O texto de um `\text{…}`: o que está entre cifrões é fórmula, e se desenha como as outras. */
+const textoDesenhado = (s: string, vazia: string): string => (DE_DENTRO.test(s) ? s.replace(/((?:^|[^\\])(?:\\\\)*)\$((?:\\[^]|[^\\$])*)\$/g, (_, antes: string, dentro: string) => `${antes}$${escrever(desenhar(dentro, vazia))}$`) : s);
+
+function entrar(l: readonly Pedaco[], d?: Disfarces, caixa = "\\placeholder{}"): Pedaco[] {
   const saida: Pedaco[] = [];
   for (let i = 0; i < l.length; i++) {
     const p = l[i];
+    const cruas: string[] = [];
+    if (ehSinal(p)) while (l[i + 1 + cruas.length]?.tipo === "cru") cruas.push((l[i + 1 + cruas.length] as { s: string }).s);
+    const comando = ehSinal(p) ? p.s : "";
+    const faz = EFEITOS.get(comando)?.faz;
+    if (cruas.length || faz === "medida" || faz === "quimica") {
+      const inteiro = comando + cruas.join("");
+      if (faz === "medida" || faz === "quimica") {
+        const opcoes = cruas[0]?.startsWith("[") ? cruas[0] : "";
+        const partes = cruas.slice(opcoes ? 1 : 0).map((c) => c.slice(1, -1));
+        const aberta = d && faz === "medida" && extenso(inteiro, d.atalhos) === inteiro ? d.abrirMedida(comando, opcoes, partes) : null;
+        if (aberta) saida.push(...partir(aberta));
+        else if (d) saida.push(sinal(fechada(inteiro, d)));
+        else saida.push(...desenhoDaArvore(comando, partes, caixa));
+        i += cruas.length;
+        continue;
+      }
+      // Um texto com um atalho, uma medida ou uma reação dentro: a peça não os conhece, e ele se fecha inteiro.
+      if (d && (DE_DENTRO.test(inteiro) || extenso(inteiro, d.atalhos) !== inteiro)) {
+        saida.push(sinal(fechada(inteiro, d)));
+        i += cruas.length;
+        continue;
+      }
+    }
     if (p.tipo === "cru") {
       // Para a peça, o "%" começa um comentário; o nosso leitor o lê como porcentagem.
-      saida.push({ ...p, s: p.s.replace(/(^|[^\\])([%#])/g, "$1\\$2") });
+      saida.push({ ...p, s: textoDesenhado(p.s, caixa).replace(/(^|[^\\])([%#])/g, "$1\\$2") });
       continue;
     }
     if (p.tipo === "ambiente") {
-      saida.push(entrarNoAmbiente(p));
+      saida.push(entrarNoAmbiente(p, d, caixa));
       continue;
     }
     if (p.tipo === "grupo") {
@@ -228,8 +159,8 @@ function entrar(l: readonly Pedaco[]): Pedaco[] {
       const depois = l.slice(i + 1).find((x) => !ehEspaco(x));
       // `{}^{14}C`: o vazio que segura o índice do elemento não é uma caixa por preencher.
       const base = (ehSinal(depois, "^") || ehSinal(depois, "_")) && !(ehSinal(antes) && (/^[\^_]$/.test(antes.s) || levaArgumento(antes.s)));
-      if (!p.dentro.length && !base) saida.push(grupo([...PLACEHOLDER]));
-      else saida.push(grupo(entrar(p.dentro)));
+      if (!p.dentro.length && !base) saida.push(grupo(partir(caixa)));
+      else saida.push(grupo(entrar(p.dentro, d, caixa)));
       continue;
     }
     if (p.s === "%" || p.s === "#") {
@@ -243,7 +174,7 @@ function entrar(l: readonly Pedaco[]): Pedaco[] {
     if (p.s === "\\boldsymbol" || p.s === "\\bm") {
       const a = argumento(l, i + 1);
       if (a) {
-        saida.push(sinal("\\class"), letras(NEGRITOS[p.s]), grupo(vazia(a.dentro) ? [...PLACEHOLDER] : entrar(a.dentro)));
+        saida.push(sinal("\\class"), letras(NEGRITOS[p.s]), grupo(vazia(a.dentro) ? partir(caixa) : entrar(a.dentro, d, caixa)));
         i = a.fim - 1;
         continue;
       }
@@ -251,7 +182,7 @@ function entrar(l: readonly Pedaco[]): Pedaco[] {
     if (p.s === "\\substack") {
       const a = argumento(l, i + 1);
       if (a) {
-        saida.push({ tipo: "ambiente", nome: LINHAS_DO_LIMITE, argumento: "", linhas: linhasDoGrupo(a.dentro).map((x) => [vazia(x) ? [...PLACEHOLDER] : entrar(x)]) });
+        saida.push({ tipo: "ambiente", nome: LINHAS_DO_LIMITE, argumento: "", linhas: linhasDoGrupo(a.dentro).map((x) => [vazia(x) ? partir(caixa) : entrar(x, d, caixa)]) });
         i = a.fim - 1;
         continue;
       }
@@ -278,7 +209,7 @@ function entrar(l: readonly Pedaco[]): Pedaco[] {
         else if (q.s === "\\right") dentro--;
       }
       const resto = semPontas(l.slice(i + 1, fim));
-      saida.push(...comALetra(entrar(resto), FORMAS_ANTIGAS[p.s]));
+      saida.push(...comALetra(entrar(resto, d, caixa), FORMAS_ANTIGAS[p.s]));
       i = fim - 1;
       continue;
     }
@@ -310,7 +241,7 @@ function comALetra(l: readonly Pedaco[], comando: string): Pedaco[] {
   return saida;
 }
 
-function entrarNoAmbiente(p: Extract<Pedaco, { tipo: "ambiente" }>): Pedaco {
+function entrarNoAmbiente(p: Extract<Pedaco, { tipo: "ambiente" }>, d: Disfarces | undefined, caixa: string): Pedaco {
   const conta = ALINHADOS.has(p.nome) ? "aligned" : CENTRADOS.has(p.nome) ? "gathered" : null;
   const linhas = [...p.linhas];
   if (linhas.length > 1 && linhas[linhas.length - 1].length === 1 && vazia(linhas[linhas.length - 1][0])) linhas.pop();
@@ -319,13 +250,17 @@ function entrarNoAmbiente(p: Extract<Pedaco, { tipo: "ambiente" }>): Pedaco {
     nome: conta ?? p.nome,
     argumento: conta ? "" : p.argumento,
     // A célula vazia de uma matriz é uma caixa por preencher; a de uma conta (`&= x`) é assim mesmo.
-    linhas: linhas.map((celulas) => celulas.map((c) => (!vazia(c) ? entrar(semPontas(c)) : conta ? [] : [...PLACEHOLDER]))),
+    linhas: linhas.map((celulas) => celulas.map((c) => (!vazia(c) ? entrar(semPontas(c), d, caixa) : conta ? [] : partir(caixa)))),
   };
 }
 
-/** O código como a peça de fórmula o entende, para abrir nela o que está no trabalho (ou o que a pessoa colou). */
-export function paraAPeca(codigo: string): string {
-  let l = semPontas(partir(semCifroes(codigo)));
+/**
+ * O código como a peça de fórmula o entende, para abrir nela o que está no trabalho (ou o que a pessoa colou). `d`: os disfarces do
+ * campo aberto, que sabem voltar; sem eles, é só um desenho.
+ */
+export function paraAPeca(codigo: string, d?: Disfarces): string {
+  const limpo = semCifroes(codigo);
+  let l = semPontas(partir(partirAsReacoes(d ? comOsAtalhos(limpo, d) : limpo).codigo));
   // `equation` em volta de uma conta: valem as linhas de dentro.
   while (l.length === 1 && l[0].tipo === "ambiente" && CENTRADOS.has(l[0].nome) && l[0].nome !== "gathered" && l[0].linhas.length === 1 && l[0].linhas[0].length === 1) l = semPontas(l[0].linhas[0][0]);
   // Linhas soltas, sem o ambiente em volta: o nosso leitor as aceita, e a peça juntaria tudo numa linha só.
@@ -333,7 +268,7 @@ export function paraAPeca(codigo: string): string {
     const nome = l.some((p) => ehSinal(p, "&")) ? "aligned" : "gathered";
     l = partir(`\\begin{${nome}}${escrever(l)}\\end{${nome}}`);
   }
-  return escrever(entrar(l));
+  return escrever(entrar(l, d));
 }
 
 /** Como a pessoa escrevia o que se escreve de dois jeitos. */
@@ -342,6 +277,84 @@ interface Jeito {
   comLinhas: boolean;
   /** Uma matriz com células em branco. */
   comBrancas: boolean;
+  d?: Disfarces;
+}
+
+/** As caixas de um atalho, e o que ficou em volta delas com uma letra no lugar de cada uma. */
+function semAsCaixas(l: readonly Pedaco[], caixas: Map<number, Pedaco[]>, repetidas: { ha: boolean }): Pedaco[] {
+  const saida: Pedaco[] = [];
+  for (let i = 0; i < l.length; i++) {
+    const p = l[i];
+    if (p.tipo === "grupo") saida.push(grupo(semAsCaixas(p.dentro, caixas, repetidas)));
+    else if (p.tipo === "ambiente") saida.push({ ...p, linhas: p.linhas.map((c) => c.map((x) => semAsCaixas(x, caixas, repetidas))) });
+    else {
+      const nome = ehSinal(p, "\\class") ? argumento(l, i + 1) : null;
+      const dentro = nome && argumento(l, nome.fim);
+      const k = nome ? /^apud-arg-([1-4])$/.exec(escrever(nome.dentro))?.[1] : undefined;
+      if (dentro && k) {
+        if (caixas.has(Number(k))) repetidas.ha = true;
+        caixas.set(Number(k), dentro.dentro);
+        saida.push(sinal(LETRAS_DAS_CAIXAS[Number(k) - 1]));
+        i = dentro.fim - 1;
+      } else if (dentro && nome && /^apud-m/.test(escrever(nome.dentro))) {
+        // Um atalho dentro do outro: as caixas dele são dele.
+        saida.push(...l.slice(i, dentro.fim));
+        i = dentro.fim - 1;
+      } else saida.push(p);
+    }
+  }
+  return saida;
+}
+
+/** Tira o alfabeto que a caixa já tem: em `\vetor{x}`, o negrito é do atalho. */
+function semOAlfabeto(l: readonly Pedaco[], alfabeto: string): Pedaco[] {
+  return l.flatMap((p, i): Pedaco[] => {
+    if (ehSinal(p, alfabeto)) return [];
+    if (p.tipo === "ambiente") return [{ ...p, linhas: p.linhas.map((c) => c.map((x) => semOAlfabeto(x, alfabeto))) }];
+    if (p.tipo !== "grupo") return [p];
+    return ehSinal(l[i - 1], alfabeto) ? semOAlfabeto(p.dentro, alfabeto) : [grupo(semOAlfabeto(p.dentro, alfabeto))];
+  });
+}
+
+/** O atalho de volta: se a moldura é a mesma, ele com o que está nas caixas; se a pessoa a mudou, tudo por extenso. */
+function sairDoAtalho(m: Moldura, dentro: readonly Pedaco[], jeito: Jeito): Pedaco[] {
+  const caixas = new Map<number, Pedaco[]>();
+  const repetidas = { ha: false };
+  const emVolta = escrever(comChaves(sair(semAsCaixas(dentro, caixas, repetidas), jeito)));
+  const d = jeito.d as Disfarces;
+  if (!repetidas.ha && caixas.size === m.alfabetos.length && mesmaFormula(emVolta, d.comLetras(m)))
+    return [
+      sinal(`\\${m.atalho.nome}`),
+      ...m.alfabetos.map((alfabeto, k) => {
+        const c = sair(caixas.get(k + 1) as Pedaco[], jeito);
+        return grupo(alfabeto ? semOAlfabeto(c, alfabeto) : c);
+      }),
+    ];
+  d.desfez = true;
+  return sair(dentro, jeito);
+}
+
+/** A medida de volta: o que está em cada caixa ou, na que ninguém mudou, o que a pessoa tinha escrito. */
+function sairDaMedida(classe: string, dentro: readonly Pedaco[], jeito: Jeito): Pedaco[] {
+  const m = (jeito.d as Disfarces).medidaDoNome(classe);
+  if (!m) return [];
+  const partes = new Map<string, Pedaco[]>();
+  const sobra: Pedaco[] = [];
+  for (let i = 0; i < dentro.length; i++) {
+    const nome = ehSinal(dentro[i], "\\class") ? argumento(dentro, i + 1) : null;
+    const a = nome && argumento(dentro, nome.fim);
+    if (nome && a) {
+      const qual = escrever(nome.dentro);
+      partes.set(qual, [...(partes.get(qual) ?? []), ...a.dentro]);
+      i = a.fim - 1;
+    } else if (!ehEspaco(dentro[i]) && !ehSinal(dentro[i], "\\,") && !ehSinal(dentro[i], "\\degree")) sobra.push(dentro[i]);
+  }
+  const caixa = (c: { cru: string; visto: string } | undefined, qual: string, unidade: boolean): Pedaco[] => {
+    if (!c) return [];
+    const agora = textoDaCaixa(partes.get(qual) ?? [], unidade, (l) => escrever(comChaves(sair(l, jeito))));
+    return [{ tipo: "cru", s: `{${agora === c.visto ? c.cru : agora.trim()}}` }];
+  };
+  return [sinal(m.comando), ...(m.opcoes ? [{ tipo: "cru", s: m.opcoes } as Pedaco] : []), ...caixa(m.numero, "apud-num", false), ...caixa(m.unidade, "apud-unit", true), ...sair(sobra, jeito)];
 }
 
 function sair(l: readonly Pedaco[], jeito: Jeito): Pedaco[] {
@@ -377,13 +390,33 @@ function sair(l: readonly Pedaco[], jeito: Jeito): Pedaco[] {
       saida.push({ ...p, linhas: comCaixa ? linhas.map((celulas) => celulas.map((c) => (c.length ? c : [grupo([])]))) : linhas });
       continue;
     }
+    const eraFechada = jeito.d?.codigoDaFechada(p.s);
+    if (eraFechada !== undefined) {
+      saida.push({ tipo: "cru", s: eraFechada });
+      // O espaço era do nome da peça.
+      while (ehEspaco(l[i + 1])) i++;
+      continue;
+    }
     if (p.s === "\\class") {
       const nome = argumento(l, i + 1);
       const dentro = nome && argumento(l, nome.fim);
       if (nome && dentro) {
-        const comando = COMANDO_DO_NEGRITO[escrever(nome.dentro)];
+        const classe = escrever(nome.dentro);
+        const comando = COMANDO_DO_NEGRITO[classe];
+        const moldura = jeito.d?.molduraDoNome(classe);
+        if (jeito.d && (moldura || /^apud-q/.test(classe))) {
+          const volta = moldura ? sairDoAtalho(moldura, dentro.dentro, jeito) : sairDaMedida(classe, dentro.dentro, jeito);
+          const seguinte = l.slice(dentro.fim).find((x) => !ehEspaco(x));
+          const solta = moldura && !ehSinal(volta[0], `\\${moldura.atalho.nome}`) && volta.length > 1 && (ehSinal(seguinte, "^") || ehSinal(seguinte, "_"));
+          saida.push(...(solta ? [grupo(volta)] : volta));
+          i = dentro.fim - 1;
+          continue;
+        }
         const conteudo = sair(dentro.dentro, jeito);
+        const seguinte = l.slice(dentro.fim).find((x) => !ehEspaco(x));
         if (comando) saida.push(sinal(comando), grupo(conteudo));
+        // O expoente é do pedaço todo.
+        else if (conteudo.length > 1 && (ehSinal(seguinte, "^") || ehSinal(seguinte, "_"))) saida.push(grupo(conteudo));
         else saida.push(...conteudo);
         i = dentro.fim - 1;
         continue;
@@ -468,9 +501,9 @@ const temBrancas = (l: readonly Pedaco[]): boolean =>
  * O código que a peça devolveu, como ele se guarda no trabalho. `original`: o de antes, que diz como a pessoa escrevia o que se
  * escreve de dois jeitos (a linha da derivada, `x'` ou `x^{\prime}`; a célula em branco ou `{}`).
  */
-export function daPeca(latex: string, original = ""): string {
+export function daPeca(latex: string, original = "", d?: Disfarces): string {
   const comLinhas = !/\^\s*\{?\s*\\prime/.test(original) || original.includes("'");
-  return escrever(comChaves(semPontas(sair(partir(latex), { comLinhas, comBrancas: temBrancas(partir(original)) }))));
+  return escrever(comChaves(semPontas(sair(partir(latex), { comLinhas, comBrancas: temBrancas(partir(original)), d }))));
 }
 
 const QUANTAS_CHAVES: Readonly<Record<string, number>> = { "\\frac": 2, "\\dfrac": 2, "\\tfrac": 2, "\\cfrac": 2, "\\binom": 2, "\\dbinom": 2, "\\tbinom": 2, "\\sqrt": 1 };
@@ -569,9 +602,9 @@ const comparavel = (f: FormulaLida): string =>
   });
 
 /** As duas fórmulas se leem do mesmo jeito: a árvore do nosso leitor só difere no que não muda o desenho. */
-export function mesmaFormula(a: string, b: string): boolean {
-  const la = lerFormula(a);
-  const lb = lerFormula(b);
+export function mesmaFormula(a: string, b: string, atalhos: readonly Atalho[] = []): boolean {
+  const la = lerCodigo(extenso(a, atalhos));
+  const lb = lerCodigo(extenso(b, atalhos));
   if (!la.formula || !lb.formula) return !la.formula && !lb.formula && a.replace(/\s+/g, "") === b.replace(/\s+/g, "");
   return comparavel(la.formula) === comparavel(lb.formula);
 }
@@ -588,8 +621,8 @@ const ehRelacao = (p: Pedaco): boolean => {
  * A fórmula de uma linha só transformada na primeira linha de uma conta (o Enter), já como a peça a entende. A conta se alinha na
  * primeira igualdade; sem nenhuma, no começo, e a linha seguinte começa ali. A linha nova traz o "=" e uma caixa.
  */
-export function emConta(codigo: string): string {
-  const l = semPontas(partir(paraAPeca(codigo)));
+export function emConta(codigo: string, d?: Disfarces): string {
+  const l = semPontas(partir(paraAPeca(codigo, d)));
   let fundo = 0;
   let onde = -1;
   let outra = -1;

@@ -1,6 +1,6 @@
 import { letraMatematica } from "./letras-matematicas";
 import { grupoSemEfeito, type FormulaLida, type Indices, type No, type PedacoDoTexto } from "./ler";
-import { nosDaFormula, papeisDasBarras } from "./typst";
+import { nosDaFormula, papeisDasBarras, temOndeQuebrar } from "./typst";
 
 // Da árvore da fórmula para a equação do Word (R27b), que o arquivo guarda numa língua chamada OMML.
 //
@@ -276,6 +276,9 @@ function lista(nos: readonly No[], jeito: Jeito): Item[] {
   return saida;
 }
 
+/** A seta de uma reação sem texto: a comprida, que o Word tem pronta. */
+const SETA_COMPRIDA: Readonly<Record<string, string>> = { "→": "⟶", "←": "⟵", "↔": "⟷" };
+
 const DO_ALFABETO = { italico: "i", reto: "p", negrito: "b", negritoItalico: "bi", caligrafica: "script", dupla: "double-struck", gotica: "fraktur", semSerifa: "sans-serif", maquina: "monospace" } as const;
 
 function peca(no: No, j: Jeito): Item[] {
@@ -327,12 +330,22 @@ function peca(no: No, j: Jeito): Item[] {
     case "seta": {
       // A seta se estica até o texto mais comprido, que fica preso a ela; o outro vai do outro lado.
       const [cima, baixo] = [no.cima, no.baixo];
+      if (no.daQuimica && !cima.length && !baixo.length) return [caixa([{ r: "i", t: SETA_COMPRIDA[no.sinal] ?? no.sinal }], j, true)];
       const i = doIndice(j);
       const comprimento = (nos: readonly No[]) => escrito(lista(nos, i), i).replace(/<[^>]*>/g, "").length;
       const presoEmCima = !baixo.length || comprimento(cima) >= comprimento(baixo);
       const seta: Item = { x: `<m:groupChr>${pr("groupChr", val("chr", no.sinal) + (presoEmCima ? val("vertJc", "bot") : val("pos", "top")), j)}${lugar("e", lista(presoEmCima ? cima : baixo, i), i)}</m:groupChr>` };
       return [caixa(presoEmCima ? comLimites([seta], baixo.length ? { desce: baixo } : {}, j) : comLimites([seta], cima.length ? { sobe: cima } : {}, j), j, true)];
     }
+    case "esquerda": {
+      const i = doIndice(j);
+      return [{ x: `<m:sPre>${pr("sPre", "", j)}${lugar("sub", lista(no.desce ?? [], i), i)}${lugar("sup", lista(no.sobe ?? [], i), i)}${lugar("e", peca(no.base, d), d)}</m:sPre>` }];
+    }
+    case "ligacao":
+      // Numa caixa, o Word não lhe dá o espaço de uma conta.
+      return [caixa([{ r: "i", t: no.sinal }], j)];
+    case "junto":
+      return temOndeQuebrar(no.dentro) ? [{ x: `<m:box>${pr("box", val("noBreak", 1), j)}${lugar("e", lista(no.dentro, d), d)}</m:box>` }] : lista(no.dentro, d);
     case "empilhar": {
       const itens = comLimites(lista(no.base, d), no.onde === "cima" ? { sobe: no.nota } : { desce: no.nota }, j);
       const base = no.base.length === 1 ? no.base[0] : undefined;

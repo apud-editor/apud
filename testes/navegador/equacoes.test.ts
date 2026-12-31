@@ -140,6 +140,105 @@ const FEITOS: Caso[] = [
   ["a coluna de uma tabela com fios só se muda pelo código", "\\begin{array}{c|c}a&b\\\\\\hline c&d\\end{array}", async (p) => (await p.tecla("Control+Home"), await fazer(p, `(K.coluna("tirar"), K.coluna("nova"))`)), "\\begin{array}{c|c}a&b\\\\\\hline c&d\\end{array}"],
 ];
 
+const ATALHOS = [
+  { nome: "R", valor: "\\mathbb{R}" },
+  { nome: "norma", valor: "\\left\\lVert #1\\right\\rVert", caixas: 1 },
+  { nome: "vetor", valor: "\\mathbf{#1}", caixas: 1 },
+  { nome: "interno", valor: "\\left\\langle #1,#2\\right\\rangle", caixas: 2 },
+  { nome: "dobro", valor: "#1+#1", caixas: 1 },
+  { nome: "reag", valor: "\\ce{H2O}" },
+  { nome: "k", valor: "\\hat{k}" },
+  { nome: "media", valor: "\\bar{#1}", caixas: 1 },
+  { nome: "soma", valor: "\\sum_{#1}^{n}", caixas: 1 },
+  { nome: "conjunto", valor: "\\left\\{x\\in\\R\\mid #1\\right\\}", caixas: 1 },
+];
+const inserir = (p: Pagina, modelo: string) => fazer(p, `K.inserir(${JSON.stringify(modelo)})`);
+const COM_ATALHOS: Caso[] = [
+  ["escrever na caixa da norma", "\\norma{a}+1", async (p) => (await p.tecla("ArrowLeft", "ArrowLeft", "ArrowLeft"), p.digitar("b")), "\\norma{ab}+1"],
+  ["a seta entra na caixa e sai dela", "\\norma{a}", async (p) => (await p.tecla("Home", "ArrowRight"), await p.digitar("x"), await p.tecla("ArrowRight", "ArrowRight"), p.digitar("+1")), "\\norma{xa}+1"],
+  ["pôr a norma pela busca", "", async (p) => (await inserir(p, "\\norma{#?}"), await p.digitar("x"), await p.tecla("Tab"), p.digitar("=1")), "\\norma{x}=1"],
+  ["a norma do que está escolhido", "a+b", async (p) => (await p.tecla("Control+a"), inserir(p, "\\norma{#?}")), "\\norma{a+b}"],
+  ["uma fração dentro da caixa", "", async (p) => (await inserir(p, "\\norma{#?}"), p.digitar("1/2")), "\\norma{\\frac{1}{2}}"],
+  ["o vetor: a letra digitada também sai em negrito, e o código não o repete", "\\vetor{x}+y", async (p) => (await p.tecla("Home", "ArrowRight", "ArrowRight"), p.digitar("yz")), "\\vetor{xyz}+y"],
+  ["duas caixas, com o Tab", "", async (p) => (await inserir(p, "\\interno{#?}{#?}"), await p.digitar("u"), await p.tecla("Tab"), await p.digitar("v"), await p.tecla("Tab"), p.digitar("=0")), "\\interno{u}{v}=0"],
+  ["um atalho dentro do outro", "\\norma{\\vetor{x}}", async (p) => (await p.tecla("Home", "ArrowRight", "ArrowRight", "End", "ArrowRight"), p.digitar("+y")), "\\norma{\\vetor{x}+y}"],
+  ["o expoente é do atalho", "\\norma{x}", (p) => p.digitar("^2+1"), "\\norma{x}^2+1"],
+  ["no índice", "x_{\\vetor{a}}+1", (p) => p.digitar("2"), "x_{\\vetor{a}}+12"],
+  ["o atalho sem caixa", "f:\\R\\to\\R", (p) => p.digitar("^2"), "f:\\R\\to\\R^2"],
+  ["o Backspace apaga o \\R inteiro", "x\\R", (p) => p.tecla("Backspace"), "x"],
+  ["o Backspace depois da norma entra nela", "\\norma{ab}", (p) => p.tecla("Backspace", "Backspace"), "\\norma{a}"],
+  ["a caixa que ficou vazia", "\\norma{a}+1", async (p) => (await p.tecla("Home", "ArrowRight", "ArrowRight", "Backspace"), p.digitar("c")), "\\norma{c}+1"],
+  ["vazia, o Backspace apaga o atalho", "1+\\norma{a}", (p) => p.tecla("Backspace", "Backspace", "Backspace"), "1+"],
+  ["sem a barra da esquerda, fica por extenso", "\\norma{a}^2", async (p) => (await p.tecla("Home", "ArrowRight", "Backspace"), p.digitar("b")), "{\\left.ba\\right\\rVert}^2"],
+  ["o que usa a mesma caixa duas vezes é uma peça só", "\\dobro{x}y", async (p) => (await p.tecla("Home", "ArrowRight"), p.digitar("+1")), "\\dobro{x}+1y"],
+  ["um atalho com outro dentro", "\\conjunto{x>0}", async (p) => (await p.tecla("Backspace"), p.digitar("1")), "\\conjunto{x>01}"],
+  ["um limite que é caixa", "\\soma{i}x", async (p) => (await p.tecla("Home", "ArrowRight", "ArrowRight"), p.digitar("=1")), "\\soma{i=1}x"],
+  ["num texto, o atalho fecha a peça", "\\text{em $\\R$}+x", (p) => p.digitar("1"), "\\text{em $\\R$}+x1"],
+  ["em LaTeX, letra por letra", "", async (p) => (await fazer(p, String.raw`K.comando("\\norma", "\\norma{#?}", "{")`), p.digitar("x+1}^2+y")), "\\norma{x+1}^2+y"],
+  ["em LaTeX, com duas caixas", "", async (p) => (await fazer(p, String.raw`K.comando("\\interno", "\\interno{#?}{#?}", "{")`), p.digitar("u}{v}+y")), "\\interno{u}{v}+y"],
+  ["o Enter com um atalho na linha", "\\norma{a}=b", async (p) => (await p.tecla("Enter"), p.digitar("c")), `\\begin{aligned}\\norma{a}&=b${LINHA}&=c\\end{aligned}`],
+  ["o Ctrl+D repete o atalho", "\\norma{a}=b", (p) => p.tecla("Control+d"), `\\begin{aligned}\\norma{a}&=b${LINHA}\\norma{a}&=b\\end{aligned}`],
+];
+const MEDIDAS: Caso[] = [
+  ["9,81 m/s²", "", async (p) => (await inserir(p, "\\qty{#?}{#?}"), p.digitar("9,81 m/s^2 +1")), "\\qty{9,81}{m/s^2}+1"],
+  ["com o Tab", "", async (p) => (await inserir(p, "\\qty{#?}{#?}"), await p.digitar("9,81"), await p.tecla("Tab"), await p.digitar("m/s^2"), await p.tecla("Tab"), p.digitar("+1")), "\\qty{9,81}{m/s^2}+1"],
+  ["a potência de dez e a incerteza", "", async (p) => (await inserir(p, "\\qty{#?}{#?}"), p.digitar("1,2+-0,1e-3 kg")), "\\qty{1,2+-0,1e-3}{kg}"],
+  ["kJ.mol^-1", "", async (p) => (await inserir(p, "\\unit{#?}"), p.digitar("kJ.mol^-1.K")), "\\unit{kJ.mol^{-1}.K}"],
+  ["m²", "", async (p) => (await inserir(p, "\\unit{#?}"), p.digitar("m².s")), "\\unit{m^2.s}"],
+  ["º é °", "", async (p) => (await inserir(p, "\\qty{#?}{#?}"), p.digitar("25 ºC")), "\\qty{25}{°C}"],
+  ["uma unidade que ninguém conhece", "", async (p) => (await inserir(p, "\\qty{#?}{#?}"), p.digitar("5 maçãs")), "\\qty{5}{maçãs}"],
+  ["o que não é número fica escrito", "", async (p) => (await inserir(p, "\\num{#?}"), p.digitar("2x3")), "\\num{2x3}"],
+  ["as unidades em nomes ficam como estavam", "x+\\qty{54,8}{\\kilo\\joule\\per\\mol}", async (p) => (await p.tecla("Home"), p.digitar("y")), "yx+\\qty{54,8}{\\kilo\\joule\\per\\mol}"],
+  ["e mudar o número não muda a unidade", "\\qty{54,8}{\\kilo\\joule\\per\\mol}", async (p) => (await p.tecla("Home", "End", "Home", "ArrowRight"), p.digitar("1")), "\\qty{154,8}{\\kilo\\joule\\per\\mol}"],
+  ["mudar a unidade", "\\qty{5}{\\kilo\\metre}", async (p) => (await p.tecla("Backspace", "Backspace"), p.digitar("g")), "\\qty{5}{kg}"],
+  ["o ângulo", "", async (p) => (await inserir(p, "\\ang{#?}"), await p.digitar("30"), await p.tecla("Tab"), p.digitar("+x")), "\\ang{30}+x"],
+  ["graus, minutos e segundos são uma peça só", "\\ang{12;34;56}", (p) => p.digitar("+x"), "\\ang{12;34;56}+x"],
+  ["em LaTeX, letra por letra", "", async (p) => (await fazer(p, String.raw`K.comando("\\qty", "\\qty{#?}{#?}", "{")`), p.digitar("9,81}{m/s^2}+1")), "\\qty{9,81}{m/s^2}+1"],
+  ["os nomes, em LaTeX", "", (p) => fazer(p, `emLatex("\\\\qty{5}{\\\\kilo\\\\metre}+x")`), "\\qty{5}{\\kilo\\metre}+x"],
+  ["a reação, em LaTeX", "", (p) => fazer(p, `emLatex("\\\\ce{2H2 + O2 ->[\\\\Delta] 2H2O}+x")`), "\\ce{2H2 + O2 ->[\\Delta] 2H2O}+x"],
+  ["o Backspace depois da medida entra na unidade", "\\qty{5}{kg}", (p) => p.tecla("Backspace", "Backspace"), "\\qty{5}{k}"],
+  ["apagar tudo apaga a medida", "x+\\qty{5}{m}", (p) => p.tecla("Backspace", "Backspace", "Backspace", "Backspace", "Backspace"), "x+"],
+  ["a letra depois da medida é itálica", "\\qty{5}{m}", (p) => p.digitar("m"), "\\qty{5}{m}m"],
+  ["a reação não se perde", "\\ce{SO4^2-}+x", async (p) => (await p.tecla("Home", "ArrowRight"), p.digitar("y")), "\\ce{SO4^2-}y+x"],
+];
+
+// O que o segundo Claude achou (R27e-1).
+const REVISAO: Caso[] = [
+  ["um atalho pedido na caixa da unidade vem depois da medida", "\\qty{5}{m}", async (p) => (await p.tecla("ArrowLeft"), await inserir(p, "\\R"), p.digitar("s")), "\\qty{5}{m}\\R s"],
+  ["e na do número também", "\\qty{5}{m}", async (p) => (await p.tecla("Home", "ArrowRight"), inserir(p, "\\R")), "\\qty{5}{m}\\R"],
+  ["a fração pedida na unidade vem depois da medida", "\\qty{5}{m}", async (p) => (await p.tecla("ArrowLeft"), await inserir(p, "\\frac{#?}{#?}"), p.digitar("1")), "\\qty{5}{m}\\frac{1}{}"],
+  ["um código colado na unidade vem depois da medida", "\\qty{5}{m}", async (p) => (await p.tecla("ArrowLeft"), fazer(p, String.raw`K.colar("\\dobro{x}+\\ce{H2O}")`)), "\\qty{5}{m}\\dobro{x}+\\ce{H2O}"],
+  ["o ômega é da unidade", "\\qty{5}{k}", async (p) => (await p.tecla("ArrowLeft"), inserir(p, "\\Omega")), "\\qty{5}{kΩ}"],
+  ["a barra depois de um atalho", "\\R", (p) => p.digitar("/2"), "\\frac{\\R}{2}"],
+  ["e depois do que está junto dele", "x\\R", (p) => p.digitar("/2"), "\\frac{x\\R}{2}"],
+  ["e do expoente dele", "1+x\\R^2", (p) => p.digitar("/2"), "1+\\frac{x\\R^2}{2}"],
+  ["a barra depois de uma reação", "\\ce{H2O}", (p) => p.digitar("/2"), "\\frac{\\ce{H2O}}{2}"],
+  ["a barra depois de uma medida", "x+\\qty{5}{m}", async (p) => (await p.tecla("End"), p.digitar("/2")), "x+\\frac{\\qty{5}{m}}{2}"],
+  ["a medida escolhida continua medida", "\\qty{5}{m}", async (p) => (await p.tecla("Control+a"), p.digitar("/2")), "\\frac{\\qty{5}{m}}{2}"],
+  ["a norma escolhida continua atalho", "\\norma{x}", async (p) => (await p.tecla("Control+a"), p.digitar("/2")), "\\frac{\\norma{x}}{2}"],
+  ["um atalho de nome curto não fecha a medida", "\\qty{5}{\\kilo\\metre}", async (p) => (await p.tecla("Backspace", "Backspace"), p.digitar("g")), "\\qty{5}{kg}"],
+];
+
+/** Como o `passar`, mas o código tem de ser o mesmo, letra por letra: é ele que fica no trabalho. */
+async function passarIgual(casos: Caso[]) {
+  await Promise.all(paginas.map((p) => p.rodar(`(window.atalhos = ${JSON.stringify(ATALHOS)}, 1)`)));
+  const ruins: string[] = [];
+  await emTodas(casos, async (p, [nome, codigo, fazer, fica]) => {
+    await p.rodar(naPagina("abrir", codigo));
+    if (!(await p.rodar<boolean>("K.fiel"))) ruins.push(`${nome}: não é fiel`);
+    await fazer(p);
+    const ficou = await p.rodar<string>("K.codigo()");
+    if (ficou !== fica) ruins.push(`${nome}: ficou ${ficou}, e devia ficar ${fica}`);
+    // Aberta de novo, ela é a mesma.
+    if (ficou && !ficou.includes("2x3")) {
+      await p.rodar(naPagina("abrir", ficou));
+      if (!(await p.rodar<boolean>("K.fiel"))) ruins.push(`${nome}: de novo, ${ficou} não é fiel`);
+    }
+  });
+  await Promise.all(paginas.map((p) => p.rodar("(window.atalhos = [], 1)")));
+  expect(ruins).toEqual([]);
+}
+
 /** Faz a lista nas abas ao mesmo tempo. */
 async function emTodas<T>(lista: readonly T[], fazer: (p: Pagina, item: T) => Promise<void>) {
   let i = 0;
@@ -155,7 +254,7 @@ async function passar(casos: Caso[]) {
   await emTodas(casos, async (p, [nome, codigo, fazer, fica]) => {
     await p.rodar(naPagina("abrir", codigo));
     await fazer(p);
-    const [ficou, igual] = await p.rodar<[string, boolean]>(`[K.codigo(), A.mesmaFormula(K.codigo(), ${JSON.stringify(fica)})]`);
+    const [ficou, igual] = await p.rodar<[string, boolean]>(`[K.codigo(), mesma(K.codigo(), ${JSON.stringify(fica)})]`);
     if (!igual) ruins.push(`${nome}: ficou ${ficou}, e devia ficar ${fica}`);
   });
   expect(ruins).toEqual([]);
@@ -175,6 +274,22 @@ describe.skipIf(!CHROME && !process.env.CI)("o campo da fórmula, num Chrome de 
 
   it("o que se digita", () => passar(DIGITADOS));
   it("as teclas, os botões e o LaTeX digitado", () => passar(FEITOS));
+
+  // ---- Os atalhos da pessoa, as medidas e a química (R27e-1) ----
+
+  it("a caixa de um atalho se escreve por dentro, e a moldura é dele", () => passarIgual(COM_ATALHOS));
+  it("as duas caixas da medida", () => passarIgual(MEDIDAS));
+  it("os achados da revisão", () => passarIgual(REVISAO));
+  it("copiar uma medida ou um atalho sozinho leva o código dele", async () => {
+    const [p] = paginas;
+    await p.rodar(`(window.atalhos = ${JSON.stringify(ATALHOS)}, 1)`);
+    for (const f of ["\\qty{5}{m}", "\\norma{x}", "\\R", "\\ce{H2O}", "\\norma{x}+\\qty{5}{m}"]) {
+      await p.rodar(naPagina("abrir", f));
+      await p.tecla("Control+a");
+      expect(await p.rodar("K.escolhido()?.codigo"), f).toBe(f);
+    }
+    await p.rodar("(window.atalhos = [], 1)");
+  });
 
   it("o cursor sai pela ponta, e o que é do texto volta para ele", async () => {
     const [p] = paginas;

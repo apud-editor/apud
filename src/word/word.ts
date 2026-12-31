@@ -1478,7 +1478,7 @@ function montar(
     }
     const { numeroNaEsquerda, colchetes } = formaDasEquacoesDoModelo;
     const oNumero = n.numero === undefined ? [] : [new TextRun(numeroNaEquacao(n.numero, { colchetes }))];
-    const linhas = linhasDoCodigo(b.formula).map(codigoDaFormulaNoWord);
+    const linhas = linhasDoCodigo(b).map(codigoDaFormulaNoWord);
     return linhas.map((codigo, i) => {
       const formula = new TextRun({ text: codigo, ...COMO_CODIGO });
       const numero = i === linhas.length - 1 ? oNumero : [];
@@ -1906,7 +1906,7 @@ const ITENS_DAS_LISTAS = new WeakMap<Document, ItemDaLista[]>();
 function textoDoTitulo(trechos: Trecho[], idioma: string): string {
   return comAspasCurvas(
     trechos
-      .map((t) => (ehTexto(t) ? t.texto : ehFormula(t) ? formulaEmTexto(t.formula) : ""))
+      .map((t) => (ehTexto(t) ? t.texto : ehFormula(t) ? formulaEmTexto(t) : ""))
       .join("")
       .replace(/\s+/g, " ")
       .trim(),

@@ -103,6 +103,12 @@ function peca(no: No, grande: Tamanho, noIndice: boolean, antes?: No): Medida {
       const emCima = b && (b.tipo === "chave" || ((b.tipo === "funcao" || b.tipo === "sinal") && !("semLimites" in b && b.semLimites) && (b.forcado || (grande === 2 && !!b.limites))) || (b.tipo === "papel" && b.papel === "grande" && grande === 2));
       return emCima && !no.linhas ? limites(base, no.sobe, no.desce) : indices(base, no.sobe, no.desce, no.linhas);
     }
+    case "esquerda":
+      return indices(peca(no.base, grande, noIndice, antes), no.sobe, no.desce);
+    case "ligacao":
+      return letra(no.sinal);
+    case "junto":
+      return dentro(no.dentro);
     case "fracao": {
       const g = no.tamanho ? no.tamanho === "grande" : grande > 0;
       const k = noIndice || g ? 1 : MENOR;

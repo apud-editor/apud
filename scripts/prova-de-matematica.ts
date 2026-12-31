@@ -10,8 +10,10 @@ import { pathToFileURL } from "node:url";
 import { createCanvas, loadImage } from "@napi-rs/canvas";
 import { escreverArquivo } from "../src/arquivos/formato";
 import { documentoParaTypstComLista } from "../src/conversor/com-lista";
+import { comOsAtalhos, mapearFormulas } from "../src/documento/atalhos";
 import { comOsEnunciadosCertos } from "../src/documento/enunciados";
 import { documentoVazio, type Bloco, type Documento, type Imagem, type Referencia, type TrechoDoResumo } from "../src/documento/modelo";
+import { lerDefinicoes } from "../src/equacoes/atalhos";
 import { naListaDoTrabalho } from "../src/forma/abertura-na-lista";
 import { documentoParaMarkdownComLista } from "../src/markdown/com-lista";
 import type { NormaDoTrabalho } from "../src/modelos/norma";
@@ -111,25 +113,38 @@ export async function trabalhoDeMatematica(norma: Pick<NormaDoTrabalho, "modelo"
   );
 }
 
+/** O mesmo trabalho com os atalhos que o .tex define (R27e-1): `\R`, `\N` e `\norma{…}` no lugar do código por extenso. */
+export function comOsAtalhosDoTex(doc: Documento): Documento {
+  const { atalhos } = lerDefinicoes(readFileSync(join(PASTA, "prova-2-matematica.tex"), "utf8").split("\n").filter((l) => l.startsWith("\\newcommand")).join("\n"), []);
+  const curto = (codigo: string) => {
+    let novo = codigo.replaceAll("\\mathbb{R}", "\\R").replaceAll("\\mathbb{N}", "\\N");
+    for (let antes = ""; antes !== novo; ) [antes, novo] = [novo, novo.replace(/\\lVert ?((?:(?!\\lVert|\\rVert)[^])*)\\rVert/g, (_, dentro: string) => `\\norma{${dentro.trim()}}`)];
+    return novo;
+  };
+  return comOsAtalhos({ ...mapearFormulas(doc, (f) => ({ ...f, formula: curto(f.formula) })), atalhos });
+}
+
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const pasta = process.argv[2] ?? join(PASTA, "saida");
   mkdirSync(pasta, { recursive: true });
-  const em = (fim: string) => join(pasta, `Prova de Matemática.${fim}`);
-  const norma = normaDaProvaDeMatematica();
-  const doc = await trabalhoDeMatematica(norma);
-  const compilador = criarCompiladorDeTeste();
-  mapearImagens(compilador, doc);
-  const typst = documentoParaTypstComLista(doc, norma.modelo, { titulo: "Prova de Matemática", csl: norma.csl });
-  const r = compilador.compile({ mainFileContent: typst });
-  if (!r.result) {
-    r.printDiagnostics();
-    process.exit(1);
+  for (const [nome, preparar] of [["Prova de Matemática", (d: Documento) => d], ["Prova de Matemática, com atalhos", comOsAtalhosDoTex]] as const) {
+    const em = (fim: string) => join(pasta, `${nome}.${fim}`);
+    const norma = normaDaProvaDeMatematica();
+    const doc = preparar(await trabalhoDeMatematica(norma));
+    const compilador = criarCompiladorDeTeste();
+    mapearImagens(compilador, doc);
+    const typst = documentoParaTypstComLista(doc, norma.modelo, { titulo: "Prova de Matemática", csl: norma.csl });
+    const r = compilador.compile({ mainFileContent: typst });
+    if (!r.result) {
+      r.printDiagnostics();
+      process.exit(1);
+    }
+    writeFileSync(em("pdf"), compilador.pdf(r.result));
+    const doWord = normaDaProvaDeMatematica("Times New Roman");
+    writeFileSync(em("docx"), await documentoParaWordComLista(preparar(await trabalhoDeMatematica(doWord, true)), doWord.modelo, { titulo: "Prova de Matemática", csl: doWord.csl }));
+    writeFileSync(em("md"), documentoParaMarkdownComLista(doc, norma.modelo, { csl: norma.csl }).texto);
+    const agora = "2026-12-30T12:00:00.000Z";
+    writeFileSync(em("apud"), escreverArquivo({ nome, modelo: carregarModelo("abnt.txt"), ajustes: { ABNT: { "Equações › numeração": "por capítulo", "Teoremas e definições › numeração": "por capítulo" } }, criadoEm: agora, modificadoEm: agora, documento: doc }));
+    console.log(em("pdf"));
   }
-  writeFileSync(em("pdf"), compilador.pdf(r.result));
-  const doWord = normaDaProvaDeMatematica("Times New Roman");
-  writeFileSync(em("docx"), await documentoParaWordComLista(await trabalhoDeMatematica(doWord, true), doWord.modelo, { titulo: "Prova de Matemática", csl: doWord.csl }));
-  writeFileSync(em("md"), documentoParaMarkdownComLista(doc, norma.modelo, { csl: norma.csl }).texto);
-  const agora = "2026-12-30T12:00:00.000Z";
-  writeFileSync(em("apud"), escreverArquivo({ nome: "Prova de Matemática", modelo: carregarModelo("abnt.txt"), ajustes: { ABNT: { "Equações › numeração": "por capítulo", "Teoremas e definições › numeração": "por capítulo" } }, criadoEm: agora, modificadoEm: agora, documento: doc }));
-  console.log(em("pdf"));
 }

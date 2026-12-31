@@ -3,9 +3,14 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { strFromU8, unzipSync } from "fflate";
 import { carregarNorma, comoNaNorma, documentoDeProva } from "../../scripts/prova-lib";
 import type { Bloco, Documento, Equacao, Trecho, TrechoDeFormula } from "../documento/modelo";
 import { documentoParaMarkdownComLista } from "../markdown/com-lista";
+import { documentoParaTypstComLista } from "../conversor/com-lista";
+import { documentoParaWordComLista } from "../word/com-lista";
+import { comOsAtalhos } from "../documento/atalhos";
+import type { Atalho } from "./atalhos";
 import { CATALOGO } from "./catalogo";
 import { avisosDasFormulas, avisosDasFormulasDoTexto, comCaixaVazia, avisoDasLargas, temFormula } from "./avisos";
 
@@ -67,15 +72,15 @@ describe("os avisos", () => {
 
   it("a caixa que ficou vazia entra nos avisos; o que se escreve vazio de propósito, não (R27a-2)", () => {
     for (const x of ["\\frac{}{2}", "x^{}", "\\sum_{i=1}^{} x", "\\sqrt{}", "\\sqrt[3]{}", "\\vec{}", "\\left(\\right)", "a &= b \\\\ &= {}", "x = {}", "\\frac{1}{\\sqrt{}}", "\\begin{pmatrix} 1 & {} \\\\ 0 & 1 \\end{pmatrix}", "\\underbrace{}_{n}"])
-      expect(comCaixaVazia(x), x).toBe(true);
-    for (const x of ["{}^{14}C", "{} + b", "\\begin{pmatrix} 1 & \\\\ & 1 \\end{pmatrix}", "a &= b \\\\ &= c", "&= x", "\\xrightarrow{a}", "\\sqrt{2}", "\\left. x \\right|_{0}", "f(x)", "\\phantom{}", ""]) expect(comCaixaVazia(x), x).toBe(false);
+      expect(comCaixaVazia({ formula: x }), x).toBe(true);
+    for (const x of ["{}^{14}C", "{} + b", "\\begin{pmatrix} 1 & \\\\ & 1 \\end{pmatrix}", "a &= b \\\\ &= c", "&= x", "\\xrightarrow{a}", "\\sqrt{2}", "\\left. x \\right|_{0}", "f(x)", "\\phantom{}", ""]) expect(comCaixaVazia({ formula: x }), x).toBe(false);
     expect(avisosDasFormulasDoTexto([p("a ", f("\\frac{}{2}"))])).toEqual([expect.stringMatching(/^Ficou uma caixa vazia na fórmula “□.*2”, no começo do texto\. Ela não sai no arquivo: preencha ou apague\.$/)]);
     expect(avisosDasFormulasDoTexto([eq("x^{}"), eq("y^{}")])[0]).toMatch(/^Ficaram caixas vazias em 2 fórmulas/);
   });
 
   it("nenhuma fórmula de prova tem caixa vazia; cada modelo do catálogo com caixas, sem preencher, tem", () => {
-    for (const x of readFileSync(join(import.meta.dirname, "exemplos", "formulas-de-prova.txt"), "utf8").trim().split("\n")) expect(comCaixaVazia(x), x).toBe(false);
-    const semAviso = CATALOGO.filter((i) => i.modelo?.includes("#?") && !i.modelo.includes("phantom") && !comCaixaVazia(i.modelo.replace(/#\?/g, "{}").replace(/\{\{\}\}/g, "{}"))).map((i) => i.modelo);
+    for (const x of readFileSync(join(import.meta.dirname, "exemplos", "formulas-de-prova.txt"), "utf8").trim().split("\n")) expect(comCaixaVazia({ formula: x }), x).toBe(false);
+    const semAviso = CATALOGO.filter((i) => i.modelo?.includes("#?") && !i.modelo.includes("phantom") && !comCaixaVazia({ formula: i.modelo.replace(/#\?/g, "{}").replace(/\{\{\}\}/g, "{}") })).map((i) => i.modelo);
     expect(semAviso).toEqual([]);
   });
 
@@ -84,5 +89,46 @@ describe("os avisos", () => {
     expect(avisoDasLargas(d, [])).toBeNull();
     expect(avisoDasLargas(d, [1])).toContain("“E = mc²”");
     expect(avisoDasLargas(d, [1, 2, 2])).toMatch(/^2 equações/);
+  });
+});
+
+describe("um trabalho com atalhos sai como se a pessoa tivesse escrito por extenso (R27e-1)", () => {
+  const ATALHOS: Atalho[] = [
+    { nome: "R", valor: "\\mathbb{R}" },
+    { nome: "norma", valor: "\\left\\lVert #1\\right\\rVert", caixas: 1 },
+    { nome: "recebe", valor: "\\leftarrow" },
+    { nome: "agua", valor: "\\ce{H2O}" },
+  ];
+  /** O mesmo trabalho, com fórmula em cada lugar onde cabe uma. */
+  const blocos = (r: string, norma: (x: string) => string, recebe: string, agua: string): Bloco[] => [
+    { tipo: "titulo", nivel: 1, trechos: [{ texto: "Sobre " }, f(r)] },
+    p("Em ", f(`x \\in ${r}`), ", com ", f(norma(norma("x"))), { nota: { trechos: [{ texto: "Na nota, " }, f(norma("y^2"))] } } as Trecho, " e ", f(`5\\,${agua}`), "."),
+    { tipo: "citacaoLonga", paragrafos: [[{ texto: "Um " }, f(r)]] } as Bloco,
+    { tipo: "lista", itens: [{ trechos: [f(r)], subitens: [{ trechos: [f(norma("z"))] }] }] } as unknown as Bloco,
+    eq(`a &= ${norma("b")} \\\\ &= ${r}`, { numeracao: "linhas", id: "eq-1" }),
+    { tipo: "tabela", titulo: [{ texto: "T " }, f(r)], fonte: [f(norma("w"))], cabecalho: 0, linhas: [[[f(norma("x"))], [{ texto: "fim" }]]] } as Bloco,
+    { tipo: "algoritmo", titulo: [f(r)], fonte: [], linhas: [{ nivel: 0, trechos: [{ texto: "para", marcas: ["negrito"] }, { texto: " " }, f(`i ${recebe} 1`)] }, { nivel: 1, trechos: [f(norma("x"))] }] },
+  ];
+  const comAtalhos = comOsAtalhos({ ...doc(blocos("\\R", (x) => `\\norma{${x}}`, "\\recebe", "\\agua")), atalhos: ATALHOS });
+  const porExtenso = doc(blocos("\\mathbb{R}", (x) => `\\left\\lVert ${x}\\right\\rVert`, "\\leftarrow", "\\ce{H2O}"));
+
+  it("no PDF, no Markdown e no Word, em todo lugar onde cabe uma fórmula", async () => {
+    const typ = (d: Documento) => documentoParaTypstComLista(d, abnt.modelo, { csl: abnt.csl });
+    const mk = (d: Documento) => documentoParaMarkdownComLista(d, abnt.modelo, { csl: abnt.csl }).texto;
+    const word = async (d: Documento) => {
+      const arquivos = unzipSync(await documentoParaWordComLista(d, abnt.modelo, { csl: abnt.csl }));
+      return ["word/document.xml", "word/footnotes.xml"].map((n) => strFromU8(arquivos[n])).join("\n");
+    };
+    expect(typ(comAtalhos)).toBe(typ(porExtenso));
+    expect(mk(comAtalhos)).toBe(mk(porExtenso));
+    expect(await word(comAtalhos)).toBe(await word(porExtenso));
+    for (const saida of [typ(comAtalhos), mk(comAtalhos)]) expect(saida).not.toMatch(/\\+(?:norma|recebe|agua|R)(?![a-zA-Z])/);
+  });
+
+  it("um atalho que chama a si mesmo sai como o código, com um aviso, e nada cai", () => {
+    const d = comOsAtalhos({ ...doc([p("a ", f("\\volta"))]), atalhos: [{ nome: "volta", valor: "x\\volta" }] });
+    expect(avisosDasFormulasDoTexto(d.blocos as Bloco[])).toEqual(["Não entendi a fórmula “\\volta”, no começo do texto (o atalho \\volta chama a si mesmo). Ela sai como o código, do jeito que foi escrita."]);
+    expect(documentoParaMarkdownComLista(d, abnt.modelo, { csl: abnt.csl }).texto).toContain("\\volta");
+    expect(documentoParaTypstComLista(d, abnt.modelo, { csl: abnt.csl })).toContain("volta");
   });
 });

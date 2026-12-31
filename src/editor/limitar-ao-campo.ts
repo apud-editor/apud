@@ -32,7 +32,7 @@ export function limitarAoCampo(blocos: readonly Bloco[], conferencia: Conferenci
       if (ehTexto(t)) saida.push(t);
       else if ("nota" in t) avisar(naoVeio, "Nota de rodapé (aqui não cabe nota)", { detalhe: textoDe(t.nota.trechos as Trecho[]), perto: comecoDoTexto(textoDe(trechos)) });
       else if (ehFormula(t) && !comFormulas) {
-        const lida = formulaEmTexto(t.formula);
+        const lida = formulaEmTexto(t);
         avisar(simples, "Fórmula (aqui ela entrou como texto)", { detalhe: lida });
         saida.push({ texto: lida });
       } else if (jeito === "nota" || ehFormula(t)) saida.push(t);
@@ -63,7 +63,7 @@ export function limitarAoCampo(blocos: readonly Bloco[], conferencia: Conferenci
         for (const linha of b.linhas) paragrafos.push(linha.flatMap((c, k) => (k ? [{ texto: " " }, ...cabem(c)] : cabem(c))));
         break;
       case "equacao":
-        paragrafos.push(cabem([{ formula: b.formula }]));
+        paragrafos.push(cabem([{ formula: b.formula, ...(b.vale === undefined ? {} : { vale: b.vale }) }]));
         break;
       case "codigo": {
         // Um código com várias linhas (R27d-1): cada linha com texto, com a letra de código.

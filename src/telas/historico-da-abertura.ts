@@ -91,6 +91,11 @@ export class HistoricoDaAbertura {
     return this.andar(atual, this.desfeitos, this.feitos);
   }
 
+  /** Os atalhos das fórmulas mudaram (R27e-1): os estados guardados falam deles pelo nome de agora, para o desfazer não trazer o velho. */
+  mapear(fazer: (a: Abertura) => Abertura) {
+    for (const p of [...this.feitos, ...this.desfeitos]) p.abertura = fazer(p.abertura);
+  }
+
   private andar(atual: EstadoDaAbertura, de: Passo[], para: Passo[]): EstadoDaAbertura | null {
     const passo = de.pop();
     if (!passo) return null;

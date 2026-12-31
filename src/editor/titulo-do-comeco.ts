@@ -20,7 +20,7 @@ import { excecoesDoComeco, excecoesNoOutroModelo } from "../forma/titulo-do-come
 import type { ModeloResolvido } from "../modelos/tipos";
 import { NO_DA_FORMULA } from "../documento/tiptap";
 import { formulaEmTexto } from "../equacoes/texto";
-import { codigoDaFormula } from "./equacoes-no-texto";
+import { formulaDoNo } from "./equacoes-no-texto";
 import { andouNoHistorico, aplicandoConfiguracao } from "./historico-unico";
 import { cortarNumerosEscritos, type TitulosDoTrabalho } from "./titulos";
 
@@ -31,7 +31,7 @@ interface NoNoTexto {
 
 const temFormula = (no: NoPM) => no.content.content.some((f) => f.type.name === NO_DA_FORMULA);
 /** Só o que está escrito, com a fórmula em texto: as notas e as citações do título não contam. */
-const soOTexto = (no: NoPM) => no.content.content.map((f) => (f.isText ? f.text : f.type.name === NO_DA_FORMULA ? formulaEmTexto(codigoDaFormula(f)) : "")).join("");
+const soOTexto = (no: NoPM) => no.content.content.map((f) => (f.isText ? f.text : f.type.name === NO_DA_FORMULA ? formulaEmTexto(formulaDoNo(f)) : "")).join("");
 const vazio = (no: NoPM) => no.content.content.every((f) => f.isText && !f.text?.trim());
 
 /** O primeiro bloco do texto que `serve`, sem contar os parágrafos e os títulos vazios de antes dele. */

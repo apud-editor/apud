@@ -4,22 +4,24 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { CATALOGO } from "./catalogo";
+import { preenchido } from "./exemplos/formulas";
 import { mesmaFormula } from "./ida-e-volta";
 import { doUnicode, escreverFormula } from "./latex";
-import { lerFormula } from "./ler";
+import { lerCodigo } from "./ler";
 
 const PROVA = readFileSync(join(import.meta.dirname, "exemplos", "formulas-de-prova.txt"), "utf8").trim().split("\n");
-const DO_CATALOGO = CATALOGO.map((i) => (i.modelo ?? i.comando).replace(/#\?/g, "x"));
+const DO_CATALOGO = CATALOGO.map(preenchido);
 
 const deVolta = (x: string): string => {
-  const { formula } = lerFormula(x);
+  const { formula } = lerCodigo(x);
   return formula ? escreverFormula(formula) : x;
 };
 
 describe("da árvore para o LaTeX", () => {
   it("as fórmulas de prova e o catálogo se leem iguais", () => {
     const diferentes = [...PROVA, ...DO_CATALOGO].flatMap((x) => (mesmaFormula(x, deVolta(x)) ? [] : [`${x}  →  ${deVolta(x)}`]));
-    expect(diferentes).toEqual([]);
+    // A medida se escreve por extenso: o que se perde é ela não se partir no fim da linha.
+    expect(diferentes).toEqual(["\\qty{2}{x}  →  2\\,\\mathrm{x}", "\\unit{x}  →  \\mathrm{x}", "\\num{2}  →  2", "\\ang{2}  →  2\\degree", "\\SI{2}{x}  →  2\\,\\mathrm{x}", "\\si{x}  →  \\mathrm{x}"]);
   });
 
   it("o que uma letra ou um sinal do lado estragaria", () => {

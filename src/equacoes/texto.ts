@@ -1,4 +1,4 @@
-import { formulaVazia, lerFormula, semCifroes, type No, type PedacoDoTexto } from "./ler";
+import { formulaVazia, lerCodigo, semCifroes, type FormulaEscrita, type No, type PedacoDoTexto } from "./ler";
 import { nosDaFormula } from "./typst";
 
 // A fórmula em texto corrido (R27a-1): "E = mc²", "(a + b)/2", "√x". É o que aparece onde só cabe texto: os marcadores do
@@ -65,7 +65,8 @@ function no(n: No): string {
     case "texto":
       return n.pedacos.map(pedaco).join("");
     case "indices": {
-      const base = n.base ? no(n.base) : "";
+      // `{a+b}^2`: sem os parênteses, o quadrado seria só do b.
+      const base = !n.base ? "" : n.base.tipo === "grupo" && n.sobe?.length ? entreParenteses(lista(n.base.nos)) : no(n.base);
       const fim = /[ \u0001]$/.exec(base)?.[0] ?? "";
       return `${base.replace(/[ \u0001\u0002]$/, "")}${"′".repeat(n.linhas ?? 0)}${n.desce?.length ? indice(lista(n.desce), EMBAIXO, "_") : ""}${n.sobe?.length ? indice(lista(n.sobe), EM_CIMA, "^") : ""}${fim}`;
     }
@@ -89,6 +90,13 @@ function no(n: No): string {
       return lista(n.dentro);
     case "seta":
       return ` ${n.sinal} `;
+    case "esquerda":
+      // "²³⁸₉₂U": os números antes da letra.
+      return `${n.sobe?.length ? indice(lista(n.sobe), EM_CIMA, "^") : ""}${n.desce?.length ? indice(lista(n.desce), EMBAIXO, "_") : ""}${no(n.base)}`;
+    case "ligacao":
+      return n.sinal;
+    case "junto":
+      return lista(n.dentro);
     case "empilhar":
       return n.base.length === 1 ? no(n.base[0]) : lista(n.base);
     case "linhasDoLimite":
@@ -136,11 +144,14 @@ const lista = (nos: readonly No[]): string =>
     .trim();
 
 /** A fórmula em texto legível. A que não se entende sai como o código. */
-export function formulaEmTexto(codigo: string): string {
+export const formulaEmTexto = (f: FormulaEscrita): string => codigoEmTexto(f.vale !== undefined && !lerCodigo(f.vale).erro ? f.vale : f.formula);
+
+/** O mesmo, de um código que não usa os atalhos da pessoa. */
+export function codigoEmTexto(codigo: string): string {
   if (formulaVazia(codigo)) return "";
-  const { formula } = lerFormula(codigo);
+  const { formula } = lerCodigo(codigo);
   return (formula ? lista(nosDaFormula(formula)) : "") || semCifroes(codigo).replace(/\s+/g, " ");
 }
 
 /** A fórmula como uma palavra só, sem espaços: na contagem de palavras e no tamanho de um trecho citado, ela vale uma. */
-export const formulaComoPalavra = (codigo: string): string => formulaEmTexto(codigo).replace(/[\s"“”]+/g, "");
+export const formulaComoPalavra = (f: FormulaEscrita): string => formulaEmTexto(f).replace(/[\s"“”]+/g, "");
