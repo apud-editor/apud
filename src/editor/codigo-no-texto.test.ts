@@ -3,7 +3,8 @@
 
 import { Editor } from "@tiptap/core";
 import { NodeSelection, TextSelection } from "@tiptap/pm/state";
-import { afterEach, beforeAll, describe, expect, it } from "vitest";
+import { DecorationSet } from "@tiptap/pm/view";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { carregarOsDestaques } from "../codigo/destaque";
 import type { Bloco, Codigo } from "../documento/modelo";
 import { blocosDoEditor, editorDosBlocos } from "../documento/tiptap";
@@ -340,6 +341,23 @@ describe("o destaque e os números", () => {
     digitar("while");
     expect(pre.querySelectorAll(".codigo-numero")).toHaveLength(6);
     expect([...pre.querySelectorAll(".cod-palavra")].at(-1)?.textContent).toBe("while");
+  });
+});
+
+describe("um código de milhares de linhas, com as linhas numeradas", () => {
+  it("escrever numa linha não refaz o desenho de todas; uma linha nova ganha o número na hora", async () => {
+    await carregarOsDestaques();
+    abrir([cod(Array.from({ length: 1500 }, (_, i) => `    x${i} = [${i}, "a"]  # nota`).join("\n"), { linguagem: "python", numerarLinhas: true })]);
+    const numeros = () => editor.view.dom.querySelectorAll(".codigo-numero").length;
+    irPara(10);
+    const criar = vi.spyOn(DecorationSet, "create");
+    for (const letra of "abc") digitar(letra);
+    // O plugin do código não montou nada de novo: os desenhos só andaram com o texto.
+    expect(criar.mock.calls.filter(([, d]) => d.length > 1000)).toHaveLength(0);
+    expect(numeros()).toBe(1500);
+    tecla("Enter");
+    expect(numeros()).toBe(1501);
+    criar.mockRestore();
   });
 });
 

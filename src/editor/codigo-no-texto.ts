@@ -386,8 +386,9 @@ function oQueMudou(antes: string, depois: string): { de: number; ate: number; te
 // ---------------------------------------------------------------------------
 // O destaque e os números
 
-/** A classe de cada tipo de pedaço (codigo-no-texto.css), conforme o destaque do modelo. */
-const classeDoPedaco = (p: PedacoDoCodigo) => (p.tipo ? `cod-${p.tipo}` : null);
+/** A classe de cada tipo de pedaço (codigo-no-texto.css), conforme o destaque do modelo. Sem cores, só as palavras e os comentários
+ *  têm desenho próprio: marcar os outros só deixaria um código comprido mais lento de escrever. */
+const classeDoPedaco = (p: PedacoDoCodigo, colorido: boolean) => (p.tipo && (colorido || p.tipo === "palavra" || p.tipo === "comentario") ? `cod-${p.tipo}` : null);
 
 const NUMERO_DA_LINHA = () => {
   const n = document.createElement("span");
@@ -438,7 +439,7 @@ function decoracoesDoBloco(no: NoPM, pos: number, destaque: DestaqueDoCodigo): D
   linhas.forEach((pedacos, i) => {
     let p = inicio + comecos[i];
     for (const pedaco of pedacos) {
-      const classe = classeDoPedaco(pedaco);
+      const classe = classeDoPedaco(pedaco, colorido);
       if (classe) saida.push(Decoration.inline(p, p + pedaco.texto.length, { class: classe }));
       p += pedaco.texto.length;
     }
@@ -467,6 +468,14 @@ const blocosDeCodigo = (doc: NoPM) => {
 const mesmoDesenho = (a: NoPM, b: NoPM) =>
   a === b || (a.attrs.linguagem === b.attrs.linguagem && a.attrs.numerarLinhas === b.attrs.numerarLinhas && a.children.find(ehTextoDoCodigo) === b.children.find(ehTextoDoCodigo));
 
+/** Num código grande, a mudança de dentro de uma linha não espera o destaque: ele vem quando a pessoa para de escrever. */
+function podeEsperar(velho: NoPM, no: NoPM): boolean {
+  if (velho.attrs.linguagem !== no.attrs.linguagem || velho.attrs.numerarLinhas !== no.attrs.numerarLinhas) return false;
+  const [antes, depois] = [programaDe(velho), programaDe(no)];
+  if (depois.length <= CODIGO_GRANDE) return false;
+  return !no.attrs.numerarLinhas || comecosDasLinhas(antes).length === comecosDasLinhas(depois).length;
+}
+
 function desenharTudo(doc: NoPM, destaque: DestaqueDoCodigo): EstadoDoDesenho {
   const blocos = blocosDeCodigo(doc);
   return { decoracoes: blocos.length ? DecorationSet.create(doc, blocos.flatMap((b) => decoracoesDoBloco(b.no, b.pos, destaque))) : DecorationSet.empty, blocos, destaque, atrasado: false };
@@ -485,20 +494,18 @@ function desenhoDosCodigos(titulos: TitulosDoTrabalho) {
         if (!tr.docChanged) return antes;
         const blocos = blocosDeCodigo(tr.doc);
         if (!blocos.length && !antes.blocos.length) return antes;
-        let decoracoes = antes.decoracoes.map(tr.mapping, tr.doc);
         const deAntes = new Map(antes.blocos.map((b) => [tr.mapping.map(b.pos, 1), b.no]));
         let { atrasado } = antes;
+        let refazer = false;
         for (const { no, pos } of blocos) {
           const velho = deAntes.get(pos);
           if (velho && mesmoDesenho(velho, no)) continue;
-          const texto = no.children.find(ehTextoDoCodigo);
-          if (velho && velho.attrs.linguagem === no.attrs.linguagem && velho.attrs.numerarLinhas === no.attrs.numerarLinhas && !no.attrs.numerarLinhas && (texto?.content.size ?? 0) > CODIGO_GRANDE) {
-            atrasado = true;
-            continue;
-          }
-          const fim = pos + no.nodeSize;
-          decoracoes = decoracoes.remove(decoracoes.find(pos, fim)).add(tr.doc, decoracoesDoBloco(no, pos, destaque));
+          if (velho && podeEsperar(velho, no)) atrasado = true;
+          else refazer = true;
         }
+        // Refazer de uma vez, e não tirar os de um código e pôr os novos: tirar é o que mais demora num código de milhares de linhas.
+        if (refazer) return desenharTudo(tr.doc, destaque);
+        const decoracoes = antes.decoracoes.map(tr.mapping, tr.doc);
         return { decoracoes, blocos, destaque, atrasado };
       },
     },

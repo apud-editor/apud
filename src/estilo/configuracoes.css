@@ -492,6 +492,12 @@
   margin: 0 0 var(--esp-6);
   hyphens: auto;
 }
+/* Um código de programação (R27d-1): as linhas como foram escritas. */
+.pb-trecho[data-codigo] {
+  font-variant-ligatures: none;
+  hyphens: none;
+  white-space: pre;
+}
 /* O que não muda fica apagado; o que muda leva a barra na margem (forte no bloco do cursor, suave nos iguais). */
 .pb-trecho:not([data-muda]) {
   opacity: 0.32;

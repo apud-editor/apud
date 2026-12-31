@@ -4,7 +4,7 @@
 
 import type { Node as NoDoPM } from "@tiptap/pm/model";
 import type { Editor as EditorTipTap } from "@tiptap/react";
-import { elementoDoNoDoEditor, NO_DA_FORMULA, NO_DA_LISTA_DE_REFERENCIAS } from "../documento/tiptap";
+import { elementoDoNoDoEditor, NO_DA_FORMULA, NO_DA_LISTA_DE_REFERENCIAS, NO_DO_CODIGO } from "../documento/tiptap";
 import { formulaEmTexto } from "../equacoes/texto";
 import { codigoDaFormula } from "./equacoes-no-texto";
 import { nomeNaTela } from "../forma/letras";
@@ -15,12 +15,15 @@ import type { Excecoes } from "../documento/modelo";
 import type { ModeloResolvido } from "../modelos/tipos";
 import type { AlvoDoPainel } from "./PainelCompleto";
 import { gravarExcecoes, nomeDoAlvo, selecaoDoPainel } from "./PainelDoCursor";
+import { programaDe } from "./codigo-no-texto";
 import { modeloNoBloco } from "./por-equacao";
 import { leituraDoEstado, type LeituraDasPecas } from "./localizar";
 
 /** Um bloco vizinho na amostra: o texto e se ele é do mesmo tipo (muda junto em "Todos os iguais"). */
 export interface TrechoDaAmostra {
   texto: string;
+  /** Um código de programação (R27d-1): as linhas ficam como foram escritas, na letra de máquina de escrever. */
+  codigo?: true;
   igual: boolean;
 }
 
@@ -28,6 +31,8 @@ export interface TrechoDaAmostra {
 export interface AmostraDoBloco {
   antes?: TrechoDaAmostra;
   este: string;
+  /** O bloco do cursor é um código de programação. */
+  codigo?: true;
   depois?: TrechoDaAmostra;
   iguais: number;
 }
@@ -57,7 +62,15 @@ export function textoDoBlocoNaAmostra(no: NoDoPM, leitura: LeituraDasPecas | nul
   return t.replace(/\s+/g, " ").trim();
 }
 
+/** Quantas linhas de um código a amostra leva. */
+const LINHAS_DO_CODIGO_NA_AMOSTRA = 6;
+const ehCodigo = (no: NoDoPM) => no.type.name === NO_DO_CODIGO && !!programaDe(no).trim();
+
 const textoCurto = (no: NoDoPM, leitura: LeituraDasPecas | null): string => {
+  if (ehCodigo(no)) {
+    const linhas = programaDe(no).replace(/^\s*\n/, "").trimEnd().split("\n");
+    return linhas.length > LINHAS_DO_CODIGO_NA_AMOSTRA ? `${linhas.slice(0, LINHAS_DO_CODIGO_NA_AMOSTRA - 1).join("\n")}\n…` : linhas.join("\n");
+  }
   const t = textoDoBlocoNaAmostra(no, leitura);
   return t.length > LETRAS_DA_AMOSTRA ? `${t.slice(0, LETRAS_DA_AMOSTRA).trimEnd()}…` : t;
 };
@@ -72,7 +85,7 @@ export function amostraDoBloco(doc: NoDoPM, indice: number, elemento: string, le
   const vizinho = (i: number): TrechoDaAmostra | undefined => {
     const n = i >= 0 ? doc.maybeChild(i) : null;
     const texto = n ? textoCurto(n, leitura) : "";
-    return n && texto ? { texto, igual: elementoDoNo(n) === elemento } : undefined;
+    return n && texto ? { texto, ...(ehCodigo(n) ? { codigo: true as const } : {}), igual: elementoDoNo(n) === elemento } : undefined;
   };
   let iguais = 0;
   doc.forEach((n) => {
@@ -80,7 +93,7 @@ export function amostraDoBloco(doc: NoDoPM, indice: number, elemento: string, le
   });
   const antes = vizinho(indice - 1);
   const depois = vizinho(indice + 1);
-  return { ...(antes ? { antes } : {}), este, ...(depois ? { depois } : {}), iguais };
+  return { ...(antes ? { antes } : {}), este, ...(ehCodigo(no) ? { codigo: true as const } : {}), ...(depois ? { depois } : {}), iguais };
 }
 
 /** O bloco do cursor (ou a nota selecionada) como alvo das opções avançadas. Null quando o bloco não tem opções. */
