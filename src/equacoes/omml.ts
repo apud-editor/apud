@@ -505,6 +505,8 @@ export interface OpcoesDaEquacao {
   propria?: boolean;
   /** O tamanho da letra, em meios pontos, quando não é o do parágrafo. */
   letra?: number;
+  /** A linha não se parte dentro dela (R27o-1). */
+  inteira?: boolean;
 }
 
 export interface EquacaoDoWord {
@@ -519,7 +521,8 @@ const inicio = (o: OpcoesDaEquacao): Jeito => ({ tamanho: o.propria ? 0 : 1, doW
 /** A fórmula inteira: `<m:oMath>…</m:oMath>`. */
 export function equacaoDoWord(formula: FormulaLida, opcoes: OpcoesDaEquacao = {}): EquacaoDoWord {
   const j = inicio(opcoes);
-  const itens = lista(nosDaFormula(formula), j);
+  const nos = nosDaFormula(formula);
+  const itens = lista(opcoes.inteira ? [{ tipo: "junto", dentro: nos }] : nos, j);
   return { xml: `<m:oMath>${escrito(itens.length ? itens : [{ r: "i", t: NADA }], j)}</m:oMath>`, mudou: [...j.mudou] };
 }
 

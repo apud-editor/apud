@@ -82,7 +82,7 @@ export interface ReferenciaNoWord {
 /** Um pedaço do corrido antes de virar Word. */
 type Peca =
   | { tipo: "texto"; texto: string; marcas: Marcas; idioma?: string; endereco?: string }
-  | { tipo: "formula"; formula: FormulaLida }
+  | { tipo: "formula"; formula: FormulaLida; inteira?: true }
   /** O código de uma fórmula que o Apud não entende (R27a-1): sai como está, com aviso. */
   | { tipo: "codigo"; codigo: string }
   | ({ tipo: "referencia" } & ReferenciaNoWord)
@@ -272,7 +272,7 @@ export function filhosDoWord(daPessoa: Peca[], e: Escrita, extra: IRunOptions = 
   for (const [i, p] of pecas.entries()) {
     if (p.tipo === "formula") {
       if (i && pecas[i - 1].tipo === "formula") filhos.push(semLinhaPropria());
-      filhos.push(e.equacoes.naFrase(p.formula, typeof extra.size === "number" ? extra.size : undefined));
+      filhos.push(e.equacoes.naFrase(p.formula, typeof extra.size === "number" ? extra.size : undefined, p.inteira));
     } else if (p.tipo === "termo") {
       if (e.termos) filhos.push(...e.termos.ocorrencia(p.etiqueta, p.forma, p.sub, p.nome));
     } else if (p.tipo === "codigo") {
@@ -327,11 +327,11 @@ export const corrido = (trechos: Trecho[], e: Escrita, extra: IRunOptions = {}, 
 
 /**
  * O título do trabalho com a aparência dele (R27e-3), na capa, no cabeçalho, no resumo e no começo do texto: a mesma regra do PDF
- * (`tituloComAparencia`, typst.ts). As maiúsculas da norma não mudam os índices nem a fórmula.
+ * (`tituloComAparencia`, typst.ts). As maiúsculas da norma não mudam os índices nem a fórmula, e a que cabe numa linha não se parte.
  */
 export const tituloNoWord = (trechos: readonly Trecho[], e: Escrita, extra: IRunOptions = {}, aspas?: TrocaDeAspas): ParagraphChild[] =>
   filhosDoWord(
-    pecasDosTrechos([...trechos], e).map((p) => (p.tipo === "texto" && (p.marcas.sobrescrito || p.marcas.subscrito) ? { ...p, marcas: { ...p.marcas, comoEscrito: true } } : p)),
+    pecasDosTrechos([...trechos], e).map((p) => (p.tipo === "texto" && (p.marcas.sobrescrito || p.marcas.subscrito) ? { ...p, marcas: { ...p.marcas, comoEscrito: true } } : p.tipo === "formula" ? { ...p, inteira: true as const } : p)),
     e,
     extra,
     aspas,

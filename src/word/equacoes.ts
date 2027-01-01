@@ -47,6 +47,8 @@ export class EquacoesDoWord {
   constructor(
     /** O tamanho da letra do texto, em pontos. */
     private readonly tamanho: number,
+    /** A largura da linha do texto, em pontos: a da coluna, no texto em duas colunas. */
+    private readonly linha: number,
   ) {}
 
   /** A caixa que fica no lugar da equação até o XML ficar pronto. `letra`: outro tamanho, em pontos. */
@@ -61,9 +63,12 @@ export class EquacoesDoWord {
     ) as unknown as ParagraphChild;
   }
 
-  /** A fórmula na frase. */
-  naFrase(formula: FormulaLida, meiosPontos?: number): ParagraphChild {
-    return this.caixa(equacaoDoWord(formula, meiosPontos === undefined ? {} : { letra: meiosPontos }).xml, medidaDaFormula(formula, false), meiosPontos === undefined ? undefined : meiosPontos / 2);
+  /** A fórmula na frase. `inteira`: a que cabe numa linha não se parte (a do título do trabalho, R27o-1). */
+  naFrase(formula: FormulaLida, meiosPontos?: number, inteira = false): ParagraphChild {
+    const medida = medidaDaFormula(formula, false);
+    // A medida é uma estimativa: com a folga, a fórmula presa não passa da margem.
+    const cabe = medida.largura * (meiosPontos === undefined ? this.tamanho : meiosPontos / 2) <= this.linha * 0.8;
+    return this.caixa(equacaoDoWord(formula, { ...(meiosPontos === undefined ? {} : { letra: meiosPontos }), ...(inteira && cabe ? { inteira } : {}) }).xml, medida, meiosPontos === undefined ? undefined : meiosPontos / 2);
   }
 }
 

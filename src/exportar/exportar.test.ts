@@ -15,6 +15,7 @@ import { PADRAO_DO_PDFA, pdfNoPadrao } from "../conversor/padrao-do-pdf";
 import { propriedadesDoPdf } from "../conversor/typst";
 import type { Documento, Imagem } from "../documento/modelo";
 import { aberturaDe, pecasDe, textoDe } from "../documento/lista";
+import { comOTitulo } from "../documento/titulo-com-forma";
 import { pdfDeProva } from "../pdf/pdf-de-prova";
 import { avisosDoFormato, descricaoDoFormato, FORMATO_PADRAO, FORMATOS_DE_EXPORTACAO, FRASE_DO_PDFA } from "./formatos";
 import { imagensEmPdfUsadas, PNG_EM_BRANCO, trabalhoParaPdfa } from "./pdfa";
@@ -287,9 +288,14 @@ describe("o PDF em branco no lugar de um PDF usado como imagem", () => {
 describe("as propriedades do PDF", () => {
   const doc = trabalhoDeTeste().documento;
 
-  it("o PDF comum leva só o nome do trabalho, como sempre", () => {
-    expect(propriedadesDoPdf(doc, { titulo: "Meu trabalho" })).toBe('#set document(title: "Meu trabalho")');
-    expect(propriedadesDoPdf(doc, {})).toBe("");
+  // R27o-1, item 8: o nome do trabalho é cortado, e ia assim para o título do PDF.
+  it("o PDF comum leva o título inteiro dos Dados, com a fórmula em texto; sem ele, o nome do trabalho", () => {
+    const comprido = { ...doc, dados: comOTitulo({ ...doc.dados, subtitulo: "um estudo" }, "titulo", [{ texto: "Produção de hádrons estranhos em colisões de íons pesados utilizando o detector Centauro a " }, { formula: "\\sqrt{s_{NN}}=2{,}76" }]) };
+    const [cabeca] = propriedadesDoPdf(comprido, { titulo: "Produção de hádrons" }).split("\n");
+    expect(cabeca).toBe('#set document(title: "Produção de hádrons estranhos em colisões de íons pesados utilizando o detector Centauro a √(s_NN) = 2,76")');
+    const semTitulo = { ...doc, dados: { ...doc.dados, titulo: "", subtitulo: undefined } };
+    expect(propriedadesDoPdf(semTitulo, { titulo: "Meu trabalho" })).toBe('#set document(title: "Meu trabalho")');
+    expect(propriedadesDoPdf(semTitulo, {})).toBe("");
     expect(documentoParaTypst(doc, abnt.modelo, { titulo: "Meu trabalho", csl: abnt.csl })).not.toContain("author:");
   });
 

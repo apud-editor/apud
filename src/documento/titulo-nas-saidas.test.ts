@@ -3,13 +3,14 @@
 
 import { strFromU8, unzipSync } from "fflate";
 import { describe, expect, it } from "vitest";
-import { compilador, lerPdf, linhas } from "../../scripts/pdf-de-teste";
+import { CM, compilador, LARGURA_A4, lerPdf, linhas } from "../../scripts/pdf-de-teste";
 import { carregarNorma, modeloDaPessoaCom, normaDoModeloDaPessoa } from "../../scripts/prova-lib";
 import { trabalhoDosTitulos } from "../../scripts/prova-dos-titulos";
 import { documentoParaTypstComLista } from "../conversor/com-lista";
 import { avisosDasFormulas } from "../equacoes/avisos";
 import { tituloCurtoDoTrabalho } from "../forma/abertura";
 import { textoDaPeca } from "../forma/pecas";
+import { comecandoPeloTitulo } from "../forma/titulo-do-comeco";
 import type { NormaDoTrabalho } from "../modelos/norma";
 import { documentoParaWordComLista } from "../word/com-lista";
 import { textoDe } from "./lista";
@@ -103,6 +104,48 @@ describe("no Word", () => {
     expect(titulos).toHaveLength(2);
     for (const p of titulos) expect(p).toContain("<m:rad>");
     expect(paragrafoCom(arquivos["word/document.xml"], "Correlations at ")[0]).toContain("<m:rad>");
+  });
+});
+
+// R27o-1, item 10: "√s =" ficava numa linha e "2,76 TeV" na outra.
+describe("a fórmula curta do título do trabalho não se parte", () => {
+  const ABNT = carregarNorma("abnt.txt");
+  const CURTA = "\\sqrt{s}=2{,}76\\,\\mathrm{TeV}";
+  const LONGA = Array.from({ length: 30 }, (_, i) => `x_{${i}}`).join("+");
+  const comTitulo = (n: NormaDoTrabalho, artigo: boolean, antes: number, formula: string) => {
+    const doc = trabalhoDosTitulos(n, artigo);
+    const dados = comOTitulo({ ...doc.dados, subtitulo: undefined } as DadosDoTrabalho, "titulo", [{ texto: `Produção de hádrons ${"m".repeat(antes)} em colisões a ` }, { formula }, { texto: " no detector" }]);
+    const novo = { ...doc, dados, blocos: [...doc.blocos.filter((b) => ["capa", "folhaDeRosto", "paginaDeTitulo"].includes(b.tipo)), { tipo: "paragrafo", trechos: [{ texto: "Um parágrafo." }] }] } as Documento;
+    return artigo ? comecandoPeloTitulo(novo, n.modelo) : novo;
+  };
+
+  it.each([["ABNT", ABNT, false], ["APA", APA, true]] as const)("no PDF, %s: com o título de todo tamanho, o igual e o número ficam na mesma linha", async (_, n, artigo) => {
+    let partiria = 0;
+    for (let antes = 1; antes <= 40; antes += 2) {
+      const doc = comTitulo(n, artigo, antes, CURTA);
+      const todas = (await pdf(doc, n)).flatMap((p) => p.split("\n")).map((l) => l.replace(/\s/g, ""));
+      const comOIgual = todas.filter((l) => l.includes("=") && !l.includes("ω"));
+      expect(comOIgual.length).toBeGreaterThan(0);
+      for (const l of comOIgual) expect(l).toContain("=2,76TeV");
+      partiria += comOIgual.filter((l) => /^√?s?=/.test(l.replace("√", ""))).length;
+    }
+    // Em algum tamanho a fórmula desceu inteira: a linha enchia no meio dela.
+    expect(partiria).toBeGreaterThan(0);
+  }, 120_000);
+
+  it("no PDF, a que não cabe numa linha continua se partindo, dentro das margens", async () => {
+    const doc = comTitulo(ABNT, false, 3, LONGA);
+    const [capa] = await lerPdf({ doc, modelo: ABNT.modelo, typst: typst(doc, ABNT) });
+    const comMais = linhas(capa).filter((l) => l.texto.includes("+"));
+    expect(comMais.length).toBeGreaterThan(1);
+    for (const l of comMais) expect(l.fim).toBeLessThan(LARGURA_A4 - 2 * CM + 1);
+  });
+
+  it("no Word, a curta vai presa, e a comprida não", async () => {
+    const curta = (await word(comTitulo(ABNT, false, 3, CURTA), ABNT))["word/document.xml"];
+    expect(paragrafoCom(curta, "em colisões")[0]).toMatch(/<m:oMath><m:box><m:boxPr><m:noBreak m:val="1"\/>/);
+    const longa = (await word(comTitulo(ABNT, false, 3, LONGA), ABNT))["word/document.xml"];
+    expect(paragrafoCom(longa, "em colisões")[0]).not.toContain("noBreak");
   });
 });
 
