@@ -16,6 +16,8 @@ import { comCopiaAntesDeGravar, SalvamentoAutomatico } from "../arquivos/salvame
 import { documentoVazio, type Referencia } from "../documento/modelo";
 import { modeloEmbutido } from "../modelos/embutidos";
 import { avisar, contagemDosAvisos, haAvisoNaTela, limparOsAvisos, LugarDosAvisos, tirarOsAvisosDesde, tirarOsAvisosDoArquivo } from "../pecas/Aviso";
+import { abrirOPedido } from "../janela/pedido-de-abrir";
+import { criarOTrabalho } from "./comecar/criar-o-trabalho";
 import { BarreiraDeErro } from "./BarreiraDeErro";
 import { adicionarAoTrabalho } from "./obras/adicionar-ao-trabalho";
 import { registrarImpedimento } from "./o-que-se-perderia";
@@ -133,6 +135,58 @@ describe("os avisos com ações", () => {
     expect(haAvisoNaTela()).toBe(true);
     await act(async () => tirarOsAvisosDoArquivo("TCC/Relato.apud"));
     expect(haAvisoNaTela()).toBe(false);
+  });
+});
+
+describe("o aviso de que um trabalho não abriu", () => {
+  const abrir = (arquivo: string, antesDeTrocar?: () => Promise<boolean>) => act(async () => void (await abrirOTrabalho(arquivo, () => {}, antesDeTrocar)));
+  const bom = () => armazenamento.criar("Bom", escreverConferido(trabalho("Bom")));
+  beforeEach(async () => {
+    await act(async () => raiz.render(<LugarDosAvisos />));
+  });
+
+  it("sai quando um trabalho abre, e o que esperava atrás dele aparece", async () => {
+    const arquivo = await bom();
+    await abrir(await armazenamento.criar("Estragado", "{ estragado"));
+    expect(textoNaTela()).toContain("Não consegui abrir Estragado");
+    await act(async () => void avisar({ texto: "Salvo" }));
+    await abrir(arquivo);
+    expect(textoNaTela()).not.toContain("Não consegui abrir");
+    expect(textoNaTela()).toContain("Salvo");
+  });
+
+  it("também o do arquivo de fora da pasta", async () => {
+    const meios = { lerDeFora: async () => Promise.reject(new Error("o arquivo não foi encontrado")), criar: async () => "" };
+    await act(async () => void (await abrirOPedido({ caminho: "C:\\Downloads\\Recebido.apud", naPasta: null }, async () => true, meios)));
+    expect(textoNaTela()).toContain("Não consegui abrir “Recebido.apud”");
+    await abrir(await bom());
+    expect(haAvisoNaTela()).toBe(false);
+  });
+
+  it("sai também quando a pessoa cria um trabalho, que já abre", async () => {
+    await abrir(await armazenamento.criar("Estragado", "{ estragado"));
+    await act(async () => void (await criarOTrabalho(trabalho("Novo"))));
+    expect(haAvisoNaTela()).toBe(false);
+  });
+
+  it("fica se nenhum trabalho abriu depois, e se a falha é de um pedido mais novo que o que abriu", async () => {
+    const arquivo = await bom();
+    const estragado = await armazenamento.criar("Estragado", "{ estragado");
+    await abrir(estragado);
+    await abrir(arquivo, async () => false);
+    expect(textoNaTela()).toContain("Não consegui abrir Estragado");
+    await act(async () => limparOsAvisos());
+    await abrir(arquivo, async () => {
+      await abrirOTrabalho(estragado, () => {});
+      return true;
+    });
+    expect(textoNaTela()).toContain("Não consegui abrir Estragado");
+  });
+
+  it("os outros erros ficam", async () => {
+    await act(async () => void avisar({ texto: "Não consegui salvar.", erro: true }));
+    await abrir(await bom());
+    expect(textoNaTela()).toContain("Não consegui salvar.");
   });
 });
 

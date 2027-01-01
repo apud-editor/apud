@@ -13,7 +13,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import { armazenamento, rodandoNoPrograma } from "../arquivos/armazenamento";
 import { lerArquivoSemDerrubar } from "../arquivos/formato";
-import { avisar } from "../pecas/Aviso";
+import { avisar, avisarQueNaoAbriu } from "../pecas/Aviso";
 import { nomeEntreAspas } from "../percurso/aspas";
 
 /** O que o programa diz do .apud pedido: o caminho e, se é um trabalho da pasta dos trabalhos, o nome dele na lista. */
@@ -33,7 +33,7 @@ async function entregar(quem: QuemAtende, pedido: PedidoDeAbrir) {
   try {
     atendido = await quem(pedido);
   } catch (e) {
-    avisar({ texto: `Não consegui abrir ${nomeEntreAspas(nomeDoCaminho(pedido.caminho))}: ${(e as Error).message}.`, erro: true });
+    avisarQueNaoAbriu(`Não consegui abrir ${nomeEntreAspas(nomeDoCaminho(pedido.caminho))}: ${(e as Error).message}.`);
   }
   // Um pedido novo que chegou enquanto este esperava fica no lugar dele.
   if (!atendido && !esperando) esperando = pedido;
@@ -101,20 +101,20 @@ export async function abrirOPedido(pedido: PedidoDeAbrir, abrir: (arquivo: strin
   try {
     texto = await meios.lerDeFora(pedido.caminho);
   } catch (e) {
-    avisar({ texto: `Não consegui abrir ${nomeEntreAspas(nomeDoArquivo)}: ${(e as Error).message}. O arquivo não foi alterado.`, erro: true });
+    avisarQueNaoAbriu(`Não consegui abrir ${nomeEntreAspas(nomeDoArquivo)}: ${(e as Error).message}. O arquivo não foi alterado.`);
     return false;
   }
   // Conferido antes de copiar: o arquivo de versão mais nova ou estragado não entra na pasta dos trabalhos.
   const lido = lerArquivoSemDerrubar(texto);
   if (!lido.ok) {
-    avisar({ texto: `Não consegui abrir ${nomeEntreAspas(nomeDoArquivo)}: ${lido.erro}. O arquivo não foi alterado.`, erro: true });
+    avisarQueNaoAbriu(`Não consegui abrir ${nomeEntreAspas(nomeDoArquivo)}: ${lido.erro}. O arquivo não foi alterado.`);
     return false;
   }
   let copia: string;
   try {
     copia = await meios.criar(nomeDoArquivo.replace(/\.apud$/i, ""), texto);
   } catch (e) {
-    avisar({ texto: `Não consegui copiar ${nomeEntreAspas(nomeDoArquivo)} para a pasta dos trabalhos: ${(e as Error).message}. O arquivo não foi alterado.`, erro: true });
+    avisarQueNaoAbriu(`Não consegui copiar ${nomeEntreAspas(nomeDoArquivo)} para a pasta dos trabalhos: ${(e as Error).message}. O arquivo não foi alterado.`);
     return false;
   }
   const abriu = await abrir(copia);

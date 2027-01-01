@@ -1399,6 +1399,7 @@ O pedido de origem foi do Francisco: perfis de norma configuráveis, com heranç
         | R27-uso, os defeitos de uso da revisão: **feita em 31/12/2026** (`documentos/estado/R27-uso.md`) | Cinco defeitos que a revisão no computador do Francisco achou: a lista do "@" no pé da tela, o espaço na "/", o Esc com uma lista aberta nas janelas, "Modelo mudou" em cima da pasta e o Enter na reação química. Nenhum formato muda, e o PDF, o Word e o Markdown também não | Opus | R27e-1 |
         | R27l, o travamento no nome do teorema: **feita em 01/01/2027** (`documentos/estado/R27l.md`) | O programa congelava ao voltar para o início com o cursor no nome de um teorema, de uma definição ou de uma demonstração. Nenhum formato muda, e o PDF, o Word e o Markdown não mudam. |
         | R27m, o vazio acima da Abertura: **feita em 01/01/2027** (`documentos/estado/R27m.md`) | Com "Linha do cursor no meio da tela" ligada, a rolagem passava da Abertura e mostrava quase meia tela vazia. Agora para nela. Nenhum formato muda, e o PDF, o Word e o Markdown também não | Opus | R20c |
+        | R27n, o aviso "Não consegui abrir…" que ficava: **feita em 01/01/2027** (`documentos/estado/R27n.md`) | O aviso de que um trabalho não abriu continuava na tela depois de um trabalho abrir bem. Agora sai sozinho nessa hora. Nenhum formato muda, e o PDF, o Word e o Markdown também não | Opus | R27-uso |
         | R28a | Exportar em .tex | A definir | R27a-1 |
         | R28b | Abrir o .tex | A definir | R28a |
 
