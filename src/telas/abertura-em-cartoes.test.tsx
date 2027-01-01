@@ -151,6 +151,35 @@ describe("a Abertura em cartões", () => {
     expect(document.querySelector(".ab-listas")).not.toBeNull();
   });
 
+  // R27o-1, item 15: com o cursor no texto, nada se via. O `.ab-engrenagem` (um span) não recebe foco, com a Abertura já aberta o
+  // "ir até" não redesenhava nada, e a folha ficava onde estava.
+  it("“ir até” uma lista leva o foco ao ⚙ dela e a traz à vista, também com a Abertura já aberta", async () => {
+    const folha = document.createElement("main");
+    folha.className = "folha";
+    document.body.append(folha);
+    folha.append(div);
+    const levados: Element[] = [];
+    const antes = Element.prototype.scrollIntoView;
+    Element.prototype.scrollIntoView = function () {
+      levados.push(this);
+    };
+    const caixa = vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (this: Element) {
+      return this.matches("main.folha") ? new DOMRect(0, 100, 800, 600) : new DOMRect(0, -5000, 800, 40);
+    });
+    try {
+      const a = abertura({ blocos: [{ tipo: "capa" }, { tipo: "listaDeTabelas" }, { tipo: "sumario" }] });
+      await montar(a);
+      await montar(a, { pedidoDaPeca: { n: 1, pedido: { acao: "ir", indice: 1 } } });
+      await act(async () => new Promise((f) => setTimeout(f, 400)));
+      expect(document.activeElement?.getAttribute("aria-label")).toBe("Ajustes: Lista de tabelas");
+      expect(levados[0].className).toBe("ab-divisor");
+      expect(levados.at(-1)).toBe(bloco("Lista de tabelas"));
+    } finally {
+      caixa.mockRestore();
+      Element.prototype.scrollIntoView = antes;
+    }
+  });
+
   it("a quebra que se tira tem o ✕; tirada, o “+” daquele vão oferece pôr a quebra de volta", async () => {
     await montar(abertura({ blocos: [{ tipo: "resumo", idioma: "pt-BR", trechos: [], palavrasChave: [] }, { tipo: "resumo", idioma: "en", trechos: [], palavrasChave: [] }] }));
     const lugarDoIngles = bloco("Resumo (Inglês)").parentElement!;

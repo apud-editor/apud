@@ -7,6 +7,10 @@ import { editorDosBlocos } from "../documento/tiptap";
 import { ControleDaBarra, extensoesDoApud } from "./extensoes";
 import { GRUPOS_DE_INSERIR, ITENS_DE_INSERIR, itensDoMenuDeInserir, jaExistem } from "./lista-de-inserir";
 import { TIPOS_DE_BLOCO } from "./blocos";
+import { aberturaVazia } from "../documento/modelo";
+import { modeloEmbutido } from "../modelos/embutidos";
+import { filtrarItens } from "../pecas/Menu";
+import { pecasDaAbertura } from "../telas/pecas-da-abertura";
 
 const esquema = getSchema(extensoesDoApud(new ControleDaBarra()));
 
@@ -46,12 +50,27 @@ describe("a lista de Inserir", () => {
     const escolhidas: string[] = [];
     const montar = (lugar: "menu" | "barra", somente?: string[]) =>
       itensDoMenuDeInserir({ somente, abertura: { pecas, lugar, aoEscolher: (p) => void escolhidas.push(p.id) }, aoEscolher: () => {} });
-    const doMenu = montar("menu");
+    const doMenu = filtrarItens(montar("menu"), "");
     expect(doMenu[doMenu.length - 3]).toMatchObject({ tipo: "grupo", rotulo: "Abertura" });
     expect(doMenu.slice(-2).map((i) => i.id)).toEqual(["abertura:capa", "abertura:resumo"]);
     expect(montar("barra", ["abertura:resumo:en"]).map((i) => i.id)).toEqual(["grupo-abertura", "abertura:resumo:en"]);
     expect(doMenu.find((i) => i.id === "abertura:capa")).toMatchObject({ irAte: true });
     expect(itensDoMenuDeInserir({ aoEscolher: () => {} }).some((i) => i.id === "grupo-abertura")).toBe(false);
+  });
+
+  it("na busca do Inserir, cada lista e cada idioma se acha pelo nome e vai direto (R27o-1: “lista de fig” dizia “Nada encontrado”)", () => {
+    const escolhidas: string[] = [];
+    const pecas = pecasDaAbertura(aberturaVazia(), modeloEmbutido("ABNT"));
+    const itens = itensDoMenuDeInserir({ abertura: { pecas, lugar: "menu", aoEscolher: (p) => void escolhidas.push(p.id) }, aoEscolher: () => {} });
+    const achados = (q: string) => filtrarItens(itens, q).filter((i) => i.tipo === "item");
+    expect(achados("lista de fig").map((i) => i.rotulo)).toEqual(["Lista de figuras"]);
+    achados("lista de fig")[0].aoEscolher();
+    expect(pecas.find((p) => p.id === escolhidas[0])?.pedido).toEqual({ acao: "adicionar", tipo: "listaDeIlustracoes", especie: "Figura" });
+    expect(achados("resumo (ing").map((i) => i.rotulo)).toEqual(["Resumo (Inglês)"]);
+    // A Figura do texto continua antes das listas, e a linha que só abre as escolhas fica para quem não escreveu nada.
+    expect(achados("figura")[0].rotulo).toBe("Figura");
+    expect(achados("").map((i) => i.rotulo)).toContain("Lista de ilustrações…");
+    expect(achados("").map((i) => i.rotulo)).not.toContain("Lista de figuras");
   });
 
   it("jaExistem lê a lista de referências e o glossário do texto", () => {

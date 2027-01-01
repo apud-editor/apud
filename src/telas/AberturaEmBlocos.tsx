@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useLayoutEffect, useReducer, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { deslizar, esconderAteOPouso, levantarCopia, medirAntes, type Copia } from "../editor/copia-do-arrasto";
 import type { Editor as EditorTipTap } from "@tiptap/core";
@@ -148,6 +148,15 @@ interface Props {
   rotuloDasReferencias?: string;
 }
 
+/** Traz `el` ao meio da folha, se ele não está inteiro à vista; o que é mais alto do que ela aparece pelo começo. */
+function trazerAVista(el: HTMLElement): void {
+  const folha = el.closest<HTMLElement>("main.folha");
+  const caixa = folha?.getBoundingClientRect();
+  const r = el.getBoundingClientRect();
+  if (caixa && r.top >= caixa.top && r.bottom <= caixa.bottom) return;
+  el.scrollIntoView?.({ block: caixa && r.height > caixa.height * 0.8 ? "start" : "center" });
+}
+
 /**
  * A Abertura em blocos (etapa 3, parte 3a): o que vem antes do texto, no alto
  * do editor, como blocos (decisões 12 e 16 e a proposta de 24/11/2026). Cada
@@ -236,6 +245,8 @@ export default function AberturaEmBlocos({ abertura, dados, nomeDaNorma, modelo,
   const blocos = abertura.blocos;
   // Depois de pôr um bloco, o cursor vai para o primeiro campo dele.
   const focarDepois = useRef<string | null>(null);
+  // "Ir até" não muda nada na Abertura, e com ela já aberta nada se redesenharia: o contador faz o efeito de baixo rodar (R27o-1).
+  const [, irDeNovo] = useReducer((n: number) => n + 1, 0);
 
 
   // "Ir ao bloco": abre a Abertura (se estava numa linha só) e leva até o bloco.
@@ -261,14 +272,14 @@ export default function AberturaEmBlocos({ abertura, dados, nomeDaNorma, modelo,
     if (!chave) return;
     focarDepois.current = null;
     const el = secao.current?.querySelector<HTMLElement>(`[data-chave="${chave}"]`);
-    el?.scrollIntoView?.({ block: "nearest" });
+    if (el) trazerAVista(el);
     // O texto do bloco (o campo do TipTap aparece um instante depois) ou, nas folhas, a primeira peça.
     let tentativas = 10;
     const focar = () => {
       const alvo = el?.querySelector<HTMLElement>(".campo-da-abertura") ?? (el?.querySelector(".ab-folha") ? el.querySelector<HTMLElement>(".ab-peca") : null);
       if (alvo) alvo.focus();
       else if (tentativas-- > 0) requestAnimationFrame(focar);
-      else el?.querySelector<HTMLElement>(".ab-engrenagem")?.focus();
+      else el?.querySelector<HTMLElement>(".ab-engrenagem button")?.focus();
     };
     focar();
   });
@@ -299,6 +310,7 @@ export default function AberturaEmBlocos({ abertura, dados, nomeDaNorma, modelo,
     setMenuAberto(false);
     setAberta(true);
     focarDepois.current = chaveDoBloco(blocos, indice);
+    irDeNovo();
   };
 
   // O que a lista de inserir pediu (o menu Inserir, o "Inserir ▾" e a "/"; R8c): a peça entra no lugar da norma, com o foco nela.
@@ -313,16 +325,18 @@ export default function AberturaEmBlocos({ abertura, dados, nomeDaNorma, modelo,
     if (!pedidoDaPeca || pedidoDaPeca.n === ultimoPedido.current) return;
     ultimoPedido.current = pedidoDaPeca.n;
     const p = pedidoDaPeca.pedido;
+    // Quem pediu do meio do texto é trazido antes à linha "Abertura" (R27o-1, item 15): ela se abre com a pessoa ali, e não
+    // por cima de onde ela estava, que é quando o texto fica parado e nada se vê.
+    const linha = secao.current?.querySelector<HTMLElement>(":scope > .ab-divisor");
+    if (linha) trazerAVista(linha);
     setAberta(true);
     if (p.acao === "adicionar") adicionarRef.current(p.tipo, p.idioma, p.rotulos, p.especie);
     else if (p.acao === "ir") irARef.current(p.indice);
     else if (p.acao === "escolher") {
       setSegundaAoAbrir(p.segunda);
       setMenuAberto(true);
-      secao.current?.scrollIntoView?.({ block: "start", behavior: comportamentoDaRolagem() });
     } else {
       setPedidoDoOutro((n) => n + 1);
-      secao.current?.scrollIntoView?.({ block: "start", behavior: comportamentoDaRolagem() });
     }
   }, [pedidoDaPeca]);
 
