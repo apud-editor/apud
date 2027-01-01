@@ -667,8 +667,8 @@ describe("fase 3, parte 4: abertura (capa, folha de rosto, página de título, r
     const semAbertura = documentoParaTypst({ ...documentoVazio(), blocos }, abnt);
     expect(semAbertura).not.toContain("apud-texto");
     expect(semAbertura).toContain("foreground: context place(");
-    // Com título nos dados mas nada ligado, a ABNT também não muda.
-    expect(documentoParaTypst({ ...documentoVazio(), dados, blocos }, abnt)).toBe(semAbertura);
+    // Com título nos dados mas nada ligado, a ABNT também não muda na folha: o título vai só para as propriedades do PDF (R27o-1).
+    expect(documentoParaTypst({ ...documentoVazio(), dados, blocos }, abnt).replace(/^#set document\(title: "O acolhimento"\)\n/mu, "")).toBe(semAbertura);
   });
 
   it("ABNT: cada elemento na sua folha, na ordem da norma; a capa não conta e o número só aparece no texto", () => {

@@ -27,6 +27,7 @@ describe("a Abertura em cartões", () => {
   let raiz: Root;
   let div: HTMLDivElement;
   let atual: Abertura;
+  let mudar: (fazer: (a: Abertura) => Abertura) => void;
   beforeEach(() => {
     div = document.createElement("div");
     document.body.append(div);
@@ -43,6 +44,7 @@ describe("a Abertura em cartões", () => {
   function ComEstado({ inicial, aoIrAoTitulo, lerBlocos, pedidoDaPeca }: { inicial: Abertura; aoIrAoTitulo?: (i: number) => void; lerBlocos?: () => Bloco[]; pedidoDaPeca?: { n: number; pedido: PedidoDaAbertura } | null }) {
     const [a, setA] = useState(inicial);
     atual = a;
+    mudar = (fazer) => setA(fazer);
     return (
       <>
         <AberturaEmBlocos
@@ -72,6 +74,14 @@ describe("a Abertura em cartões", () => {
     expect(linha, `"${texto}" no menu: ${linhasDoMenu().map((l) => l.textContent).join(" | ")}`).toBeDefined();
     await act(async () => linha!.click());
   };
+
+  it("todo campo de um resumo leva o idioma dele, para o corretor, também depois de trocado (R27o-1, item 14)", async () => {
+    await montar(abertura({ blocos: [{ tipo: "resumo", idioma: "en", trechos: [], palavrasChave: ["one"], titulo: "A title" }, { tipo: "resumo", idioma: "pt-BR", trechos: [], palavrasChave: ["um"] }, { tipo: "resumo", idioma: "outro", rotulo: "Резюме", trechos: [], palavrasChave: [] }] }));
+    const idiomas = () => [...div.querySelectorAll(".ab-bloco")].map((b) => [...b.querySelectorAll("input, textarea, [contenteditable]")].map((c) => c.getAttribute("lang")));
+    expect(idiomas()).toEqual([["en", "en", "en"], ["pt-BR", "pt-BR"], ["", "", "", "", ""]]);
+    await act(async () => mudar((x) => ({ ...x, blocos: x.blocos.map((b, i) => (i ? b : ({ ...b, idioma: "es" } as typeof b))) })));
+    expect(idiomas()[0]).toEqual(["es", "es", "es"]);
+  });
 
   it("as palavras-chave e o título do resumo noutro idioma crescem com o texto; o Enter não cria linha e a quebra colada vira espaço (R18a)", async () => {
     await montar(abertura({ blocos: [{ tipo: "resumo", idioma: "en-US", trechos: [], palavrasChave: ["one"], titulo: "A title" }] }));
@@ -149,6 +159,35 @@ describe("a Abertura em cartões", () => {
     await montar(a, { pedidoDaPeca: { n: 1, pedido: { acao: "escolher", segunda: "idiomas" } } });
     expect(tipos()).toEqual(["capa", "sumario"]);
     expect(document.querySelector(".ab-listas")).not.toBeNull();
+  });
+
+  // R27o-1, item 15: com o cursor no texto, nada se via. O `.ab-engrenagem` (um span) não recebe foco, com a Abertura já aberta o
+  // "ir até" não redesenhava nada, e a folha ficava onde estava.
+  it("“ir até” uma lista leva o foco ao ⚙ dela e a traz à vista, também com a Abertura já aberta", async () => {
+    const folha = document.createElement("main");
+    folha.className = "folha";
+    document.body.append(folha);
+    folha.append(div);
+    const levados: Element[] = [];
+    const antes = Element.prototype.scrollIntoView;
+    Element.prototype.scrollIntoView = function () {
+      levados.push(this);
+    };
+    const caixa = vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (this: Element) {
+      return this.matches("main.folha") ? new DOMRect(0, 100, 800, 600) : new DOMRect(0, -5000, 800, 40);
+    });
+    try {
+      const a = abertura({ blocos: [{ tipo: "capa" }, { tipo: "listaDeTabelas" }, { tipo: "sumario" }] });
+      await montar(a);
+      await montar(a, { pedidoDaPeca: { n: 1, pedido: { acao: "ir", indice: 1 } } });
+      await act(async () => new Promise((f) => setTimeout(f, 400)));
+      expect(document.activeElement?.getAttribute("aria-label")).toBe("Ajustes: Lista de tabelas");
+      expect(levados[0].className).toBe("ab-divisor");
+      expect(levados.at(-1)).toBe(bloco("Lista de tabelas"));
+    } finally {
+      caixa.mockRestore();
+      Element.prototype.scrollIntoView = antes;
+    }
   });
 
   it("a quebra que se tira tem o ✕; tirada, o “+” daquele vão oferece pôr a quebra de volta", async () => {

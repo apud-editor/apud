@@ -170,6 +170,15 @@ describe("o nome do trabalho e o do arquivo saem do título que se lê (R27e-3)"
     expect(arquivo).toMatch(/^Decaimento K/);
   });
 
+  it("o título comprido é cortado entre palavras, sem pontuação no fim (R27o-1, item 8)", () => {
+    const nome = (titulo: string) => trabalhoNovo({ dados: dados({ titulo }), resumo: null }, abnt).nome;
+    expect(nome("Estudo da produção de hádrons em colisões de íons pesados utilizando o detector Centauro de raios")).toBe("Estudo da produção de hádrons em colisões de íons pesados utilizando o detector");
+    expect(nome(`${"a".repeat(39)} ${"b".repeat(38)}, e o resto`)).toBe(`${"a".repeat(39)} ${"b".repeat(38)}`);
+    // A palavra que acaba bem no limite fica inteira, e o que cabe não muda.
+    expect(nome(`${"a".repeat(40)} ${"b".repeat(39)} c`)).toBe(`${"a".repeat(40)} ${"b".repeat(39)}`);
+    expect(nome("b".repeat(80))).toBe("b".repeat(80));
+  });
+
   it("o corte em 80 letras não parte uma letra ao meio", () => {
     const { nome } = trabalhoNovo({ dados: dados({ titulo: `${"a".repeat(79)}𝒮 e o resto` }), resumo: null }, abnt);
     expect(nome).toBe(`${"a".repeat(79)}𝒮`);

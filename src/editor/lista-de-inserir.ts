@@ -169,7 +169,7 @@ export function jaExistem(estado: EditorState): SituacaoDaLista {
 /** O grupo "Abertura" (R8c), que não é uma lista fixa: vem da abertura do trabalho (`pecasDaAbertura`). */
 export const ROTULO_DO_GRUPO_DA_ABERTURA = "Abertura";
 
-/** As peças da Abertura que a lista mostra: no menu, uma linha por peça; na "/", uma por idioma e por lista (só o que a busca deixou). */
+/** As peças da Abertura que a lista mostra: no menu, uma linha por peça (e, com algo na busca, uma por idioma e por lista); na "/", uma por idioma e por lista (só o que a busca deixou). */
 export interface PecasNaLista {
   pecas: readonly PecaDaAbertura[];
   lugar: "menu" | "barra";
@@ -213,7 +213,9 @@ export function itensDoMenuDeInserir({ existentes, podeCitar = true, somente, na
       });
     }
   }
-  const pecas = abertura ? pecasDaListaDeInserir(abertura.pecas, abertura.lugar).filter((p) => !somente || somente.includes(p.id)) : [];
+  // No menu, a linha só ("Lista de ilustrações…") é para quem olha; quem escreve na busca acha cada lista e cada idioma pelo nome
+  // e vai direto a ele, como na "/" (R27o-1: "lista de fig" não achava nada).
+  const pecas = (abertura?.pecas ?? []).filter((p) => (!somente || somente.includes(p.id)) && !(abertura?.lugar === "barra" && p.onde === "menu"));
   if (abertura && pecas.length) {
     saida.push({ tipo: "grupo", id: "grupo-abertura", rotulo: ROTULO_DO_GRUPO_DA_ABERTURA });
     for (const p of pecas) {
@@ -224,7 +226,8 @@ export function itensDoMenuDeInserir({ existentes, podeCitar = true, somente, na
         ...(p.irAte ? { irAte: true } : {}),
         ...(naSeta !== undefined ? { naSeta: naSeta === p.id } : {}),
         ...(marcado === p.id ? { marcado: true } : {}),
-        textoDeBusca: [p.rotulo, ...p.buscas].join(" "),
+        textoDeBusca: p.onde === "menu" ? "" : [p.rotulo, ...p.buscas].join(" "),
+        ...(abertura.lugar === "menu" && p.onde === "barra" ? { soNaBusca: true as const } : {}),
         aoEscolher: () => abertura.aoEscolher(p),
       });
     }

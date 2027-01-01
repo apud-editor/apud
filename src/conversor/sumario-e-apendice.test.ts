@@ -86,8 +86,8 @@ describe("os títulos 4 e 5 da APA no sumário (6c; decisão do Claude, 09/12/20
     const pdf = await lerPdf(montar("apa.txt", {}, comSumario, true));
     const pagina = pdf.find((p) => linhas(p).some((l) => l.texto === "Sumário"))!;
     const entrada = (t: string) => linhas(pagina).find((l) => l.texto.startsWith(t))?.texto;
-    // Nível 4 sozinho (seguido do 5), nível 5 e nível 4 que correm no parágrafo.
-    for (const t of ["Escuta inicial", "Primeiros contatos", "Encaminhamento"]) expect(entrada(t)).toMatch(new RegExp(`^${t} [. ]+\\d+$`));
+    // Nível 4 sozinho (seguido do 5), nível 5 e nível 4 que correm no parágrafo. O sinal que prende o número à ligação (R27o-1) não aparece.
+    for (const t of ["Escuta inicial", "Primeiros contatos", "Encaminhamento"]) expect(entrada(t)?.replace("\u2060", "")).toMatch(new RegExp(`^${t} [. ]+\\d+$`));
     const depois = pdf.slice(pdf.indexOf(pagina) + 1);
     const texto = depois.map(textoDa).join(" ");
     // O ponto do título sozinho sai num pedaço à parte (o sumário o esconde), encostado no título.

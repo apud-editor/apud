@@ -220,10 +220,11 @@ async function reduzir(bytes: Uint8Array, formato: FormatoDeImagem, para: { larg
 
 /**
  * Abre a janela de escolher arquivo e lê o escolhido com `ler`. Null se a
- * pessoa desistiu. A janela só abre por um clique da pessoa (regra do
+ * pessoa desistiu. `aoEscolher` roda com o arquivo já escolhido, quando a
+ * leitura começa: a espera ("Lendo a imagem") só aparece aí (R27o-1). A janela só abre por um clique da pessoa (regra do
  * navegador): chame dentro do clique.
  */
-export function escolherArquivo<T>(aceitar: string, ler: (arquivo: File) => Promise<T>): Promise<T | null> {
+export function escolherArquivo<T>(aceitar: string, ler: (arquivo: File) => Promise<T>, aoEscolher?: () => void): Promise<T | null> {
   return new Promise((resolver, recusar) => {
     const campo = document.createElement("input");
     campo.type = "file";
@@ -231,6 +232,7 @@ export function escolherArquivo<T>(aceitar: string, ler: (arquivo: File) => Prom
     campo.onchange = () => {
       const arquivo = campo.files?.[0];
       if (!arquivo) return resolver(null);
+      aoEscolher?.();
       ler(arquivo).then(resolver, recusar);
     };
     campo.oncancel = () => resolver(null);

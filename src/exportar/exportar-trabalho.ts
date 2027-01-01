@@ -12,7 +12,7 @@ import { PADRAO_DO_PDFA } from "../conversor/padrao-do-pdf";
 import { documentoParaTypst } from "../conversor/typst";
 import type { Documento } from "../documento/modelo";
 import { avisoDasLargas } from "../equacoes/avisos";
-import { tituloDasPropriedades } from "../forma/pecas";
+import { nomeSemIdentificacao } from "../forma/pecas";
 import { pacoteDoMarkdown } from "../markdown/pacote";
 import type { NormaDoTrabalho } from "../modelos/norma";
 import type { ModeloResolvido } from "../modelos/tipos";
@@ -44,7 +44,7 @@ export interface PedidoDeExportar {
  * sugerir o nome do trabalho: a pessoa o vê e troca se quiser.
  */
 export function nomeDentroDoMarkdown(doc: Documento, nomeDoTrabalho: string): string {
-  return nomeDoMarkdown(tituloDasPropriedades(doc, nomeDoTrabalho) ?? "").replace(/\.md$/, "");
+  return nomeDoMarkdown(nomeSemIdentificacao(doc, nomeDoTrabalho)).replace(/\.md$/, "");
 }
 
 /** Monta o arquivo e abre o "Salvar como". Devolve onde ficou, ou null se a pessoa cancelou. Lança se algo deu errado. */

@@ -40,7 +40,7 @@ import { separarAEscolha } from "../trazer/texto/abrir";
 import { armazenamento, arquivosDeFora, caminhoNaPasta, rodandoNoPrograma } from "../arquivos/armazenamento";
 import { escreverConferido, VERSAO_DO_ARQUIVO, type Trabalho } from "../arquivos/formato";
 import { comCopiaAntesDeGravar, SalvamentoAutomatico, type SituacaoDoSalvamento } from "../arquivos/salvamento";
-import { AvisoDeNaoSalvar, motivoDaFalha, textoDoQueMudouPorFora, type OQueFazerComOAviso } from "../arquivos/aviso-de-nao-salvar";
+import { AvisoDeNaoSalvar, motivoDaFalha, problemaDepoisDe, textoDoQueMudouPorFora, type OQueFazerComOAviso } from "../arquivos/aviso-de-nao-salvar";
 import { registrarAntesDeSair, registrarAvisoAoSair } from "./sair";
 import { lembrarPasta } from "./pastas";
 import Previa from "./Previa";
@@ -915,8 +915,7 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAb
     salvamento.comecar();
     const parar = salvamento.ouvir((s) => {
       setSituacao(s);
-      // O texto não abriria de novo (R0c-1): tentar de novo sozinho não resolve, então a faixa diz por quê.
-      if (s.tipo === "erro" && s.naoAbriria) setProblema((antes) => antes ?? `Não consegui salvar: ${s.mensagem}. O arquivo de antes continua como estava.`);
+      setProblema((antes) => problemaDepoisDe(s, antes));
       fazerComOAvisoRef.current(avisoDeNaoSalvar.aoMudar(s));
     });
     // Ao fechar o programa: grava o que faltar. Se não conseguir, não deixa fechar sem avisar (sair.ts).

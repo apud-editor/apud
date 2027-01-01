@@ -1,4 +1,4 @@
-#set document(title: "Documento de prova")
+#set document(title: "O acolhimento em saúde mental")
 #set page(
   paper: "a4",
   margin: (left: 3cm, top: 3cm, right: 2cm, bottom: 2cm),

@@ -25,7 +25,9 @@ describe("ir e voltar", () => {
     expect(daPeca("f^{\\doubleprime}", "f''")).toBe("f''");
     expect(daPeca("x^{\\prime}", "x'")).toBe("x'");
     expect(daPeca("\\frac12")).toBe("\\frac{1}{2}");
-    expect(daPeca("\\mleft(x\\mright)")).toBe("\\left(x\\right)");
+    // O par que a tecla abriu (R27o-1): só cresce com o que passa de uma linha.
+    expect(daPeca("f\\mleft(x\\mright)")).toBe("f(x)");
+    expect(daPeca("f\\mleft(\\frac{a}{b}\\mright)")).toBe("f\\left(\\frac{a}{b}\\right)");
     for (const x of ["f^{\\doubleprime}", "\\textmd{\\textup{a b}}"]) expect(lerCodigo(daPeca(x)).erro, x).toBeUndefined();
   });
 

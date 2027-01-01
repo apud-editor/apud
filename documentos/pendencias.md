@@ -242,7 +242,7 @@ A etapa 7 não mudou código: entregou a lista dos problemas, com a prioridade. 
   - **as alíneas depois do "z" no Word:** numa lista com mais de 26 itens, o Word continua "aa), bb), cc)", e o Apud (no PDF) "aa), ab), ac)". As alíneas saem pela numeração do Word, que a pessoa pode mudar lá; só muda se alguém tiver uma lista tão longa.
 - **Da 6e:**
   - **o nível do PDF/A (2b) não foi conferido na página do repositório de ninguém:** os sites da UFPA, da UFU e da UFMG não abrem da sessão. O 2b é o que o Typst recomenda e o veraPDF valida; se o repositório da faculdade pedir outro (o 1b, por exemplo, que o Word e o LibreOffice geram), são duas linhas: `PADRAO_DO_PDFA` (src/conversor/padrao-do-pdf.ts) e o perfil do veraPDF em `scripts/pdfa.ts`. Vale perguntar à biblioteca da faculdade qual nível ela aceita;
-  - o PDF/A também leva o título dos Dados e os autores nas propriedades do arquivo; o PDF comum segue com o nome do trabalho só. Se o Francisco preferir os autores no PDF comum, é a mesma função (`propriedadesDoPdf`, src/conversor/typst.ts).
+  - o PDF/A também leva o subtítulo e os autores nas propriedades do arquivo; o PDF comum leva só o título dos Dados (R27o-1). Se o Francisco preferir os autores no PDF comum, é a mesma função (`propriedadesDoPdf`, src/conversor/typst.ts).
 - **Da 3n-4d:**
   - a marca do trecho em outro idioma não tem botão na barra de ferramentas (o menu Inserir e o Alt+L bastam; entra se fizer falta);
   - a janelinha do idioma aplica na hora, sem OK: se o clique cair no idioma errado, troca-se com o Alt+L de novo.
@@ -443,6 +443,11 @@ A etapa 7 não mudou código: entregou a lista dos problemas, com a prioridade. 
   - **a referência mudada à mão** começa do texto legível, e a fórmula do título perde o desenho;
   - **num estilo que põe os títulos em maiúsculas,** uma letra grega escrita como letra (e não como fórmula) também vira maiúscula. É de antes.
 - **A prova do pop-up "Anotar lendo" no Windows falhou uma vez** (na R27b, em 30/12/2026) e passou na segunda, com o mesmo programa: em 1 de 6, ao soltar a pastilha, um quadro da tela saiu sem ela. É de antes da R27b. A causa provável, não provada: em `src-tauri/src/recorte.rs` (`andar`), o lugar e o recorte da janela são dois pedidos separados ao Windows. Se falhar de novo, anote aqui quando e como.
+- **O que a R27o-1 deixou** (`documentos/estado/R27o-1.md`):
+  - **o título de um código e o de um algoritmo** não levam à fonte com o Enter e o Tab, como os da figura e da tabela;
+  - **os resumos dizem o idioma deles ao corretor,** mas o sublinhado certo depende de o Windows ter o dicionário daquele idioma; não deu para ver isso no Windows do GitHub;
+  - **um conjunto colado de fora** (`\{1,2\}`) se lê como "1,2" decimal, como nos trabalhos que já existem. Mudar isso mudaria as fórmulas guardadas;
+  - **um .docx trazido de volta** perde as listas da Abertura, a de figuras como as outras: quem importa ignora os índices do Word (`src/trazer/texto/docx.ts`).
 
 ## A conferir no Windows pelo Francisco
 O que só dá para testar no instalador. **Se você já conferiu algum, diga, e ele vai para as resolvidas.**

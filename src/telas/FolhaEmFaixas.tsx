@@ -120,7 +120,7 @@ interface Props {
  * Abre a janela de escolher arquivo e lê a imagem como a figura lê (o mesmo
  * jeito de reduzir foto grande e de guardar). Null se a pessoa desistiu.
  */
-const escolherImagem = () => escolherArquivo(TIPOS_ACEITOS, lerImagemDoArquivo);
+const escolherImagem = (aoEscolher: () => void) => escolherArquivo(TIPOS_ACEITOS, lerImagemDoArquivo, aoEscolher);
 
 const chaveDoLugar = (l: LugarDaPeca) => `${l.faixa}-${l.indice}`;
 const mesmoLugar = (a: LugarDaPeca | null | undefined, b: LugarDaPeca | null | undefined) => !!a && !!b && a.faixa === b.faixa && a.indice === b.indice;
@@ -195,9 +195,8 @@ export default function FolhaEmFaixas(p: Props) {
   // ---- a logo: escolher a imagem (ou usar a da outra folha) e trocar
   const lerLogo = async (): Promise<string | null> => {
     setProblemaDaLogo(null);
-    setLendoLogo(true);
     try {
-      const imagem = await escolherImagem();
+      const imagem = await escolherImagem(() => setLendoLogo(true));
       if (!imagem) return null;
       p.imagens.adicionar(imagem);
       return imagem.id;
@@ -211,9 +210,8 @@ export default function FolhaEmFaixas(p: Props) {
   /** No Editor de modelo: a imagem escolhida vira a logo do modelo. */
   const lerLogoDoModelo = async (): Promise<string | null> => {
     setProblemaDaLogo(null);
-    setLendoLogo(true);
     try {
-      const imagem = await escolherImagem();
+      const imagem = await escolherImagem(() => setLendoLogo(true));
       if (!imagem) return null;
       edicao?.aoTrocarLogo?.(imagem);
       return imagem.id;

@@ -1,4 +1,4 @@
-import { corpoDoAtalho, type Atalho } from "./atalhos";
+import { corpoDoAtalho, type Atalho, porExtenso } from "./atalhos";
 import { EFEITOS } from "./catalogo";
 import { lerCodigo, type No } from "./ler";
 import { CURSOR } from "./latex-digitado";
@@ -121,6 +121,8 @@ export class Disfarces {
   desfez = false;
   /** Os atalhos com caixas também entram fechados: quando o disfarce não volta igual. */
   soFechadas = false;
+  /** Os pares comuns entram sem a marca de crescer (pares.ts): quando ela não volta igual. */
+  semPares = false;
 
   constructor(readonly lerOsAtalhos: () => readonly Atalho[]) {}
 
@@ -145,6 +147,13 @@ export class Disfarces {
   }
   codigoDaFechada(comando: string | undefined): string | undefined {
     return comando === undefined ? undefined : this.porNome.get(comando);
+  }
+  /** O código de uma peça fechada, com os atalhos por extenso. */
+  porExtensoDaFechada(comando: string): string | undefined {
+    const codigo = this.codigoDaFechada(comando);
+    if (codigo === undefined) return undefined;
+    const r = porExtenso(codigo, this.atalhos);
+    return "codigo" in r ? r.codigo : codigo;
   }
   comandos(): Record<string, { def: string; captureSelection: true; expand: false }> {
     return Object.fromEntries([...this.fechadas.values()].map(({ nome, def }) => [nome, { def, captureSelection: true, expand: false }]));

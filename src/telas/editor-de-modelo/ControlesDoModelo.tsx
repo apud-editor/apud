@@ -200,9 +200,8 @@ export function ImagemDoModeloNoEditor({
   const esperaDaImagem = useEspera(lendo);
   const escolher = async () => {
     setProblema(null);
-    setLendo(true);
     try {
-      const nova = await escolherArquivo(tipos, ler);
+      const nova = await escolherArquivo(tipos, ler, () => setLendo(true));
       if (nova) aoTrocar(nova);
     } catch (e) {
       setProblema(e instanceof ImagemRecusada ? e.message : "Não consegui usar essa imagem. Tente outro arquivo.");

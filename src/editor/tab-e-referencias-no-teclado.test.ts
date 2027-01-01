@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 // R8a (linha 11): o Tab dentro do texto não pula para a lista de referências. As referências não são paradas do Tab; chega-se a
-// elas com o bloco selecionado + Enter, e as setas andam entre elas. O Tab no título de uma tabela nova vai à primeira célula.
+// elas com o bloco selecionado + Enter, e as setas andam entre elas. O Tab no título de uma tabela vai à fonte (R27o-1).
 
 import { Editor } from "@tiptap/core";
 import { NodeSelection, TextSelection } from "@tiptap/pm/state";
@@ -43,13 +43,13 @@ describe("o teclado nas referências do texto e no título da tabela", () => {
     return pos;
   };
 
-  it("o Tab no título de uma tabela nova vai à primeira célula (e não sai do texto)", () => {
+  it("o Tab no título de uma tabela nova vai à fonte, como o de uma figura (R27o-1), e não sai do texto", () => {
     montar([{ tipo: "paragrafo", trechos: [{ texto: "Antes" }] }, tabelaNova(2, 2)]);
     const tabela = posDoBloco("tabela");
     editor.view.dispatch(editor.state.tr.setSelection(TextSelection.near(editor.state.doc.resolve(tabela + 2))));
     expect(editor.state.selection.$from.parent.type.name).toBe("tituloDaIlustracao");
     expect(tecla("Tab")).toBe(true);
-    expect(["tableCell", "tableHeader"]).toContain(editor.state.selection.$from.node(editor.state.selection.$from.depth - 1).type.name);
+    expect(editor.state.selection.$from.parent.type.name).toBe("fonteDaIlustracao");
   });
 
   it("o Tab num parágrafo comum não sai do texto (R24: antes, o que se digitava em seguida se perdia)", () => {

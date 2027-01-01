@@ -75,7 +75,7 @@ describe("a forma dos títulos no arquivo (.apud 67)", () => {
     if (!r.ok) throw new Error(r.erro);
     expect(r.trabalho.documento.dados.formaDoTitulo).toEqual(forma);
     expect(r.trabalho.documento.referencias[0]).toMatchObject({ formaDoTitulo: daObra, publicacao: { formaDoTitulo: daObra } });
-    expect(lerArquivo(escreverArquivo(r.trabalho))).toEqual(r);
+    expect(lerArquivo(escreverArquivo(r.trabalho))).toEqual({ ...r, versaoDoArquivo: VERSAO_DO_ARQUIVO });
     expect(com(66, comTudo).ok).toBe(false);
     expect(com(66, () => {}).ok).toBe(true);
   });
@@ -108,7 +108,7 @@ describe("a biblioteca da versão 7 e a forma do título de uma obra", () => {
   if (!lida.ok) throw new Error(lida.erro);
 
   it("abre como está, e a gravação seguinte só muda o número da versão", () => {
-    expect([lida.versaoDoArquivo, VERSAO_DA_BIBLIOTECA, VERSAO_DO_ARQUIVO]).toEqual([7, 8, 67]);
+    expect([lida.versaoDoArquivo, VERSAO_DA_BIBLIOTECA, VERSAO_DO_ARQUIVO]).toEqual([7, 8, 68]);
     expect(JSON.parse(escreverBiblioteca(lida.biblioteca))).toEqual({ ...JSON.parse(texto), versao: 8 });
   });
 

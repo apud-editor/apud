@@ -426,7 +426,7 @@ function montar(
   // As figuras e tabelas, numeradas (para a referência cruzada): o marcador de cada uma, pela ordem.
   const numeros = numerarIlustracoes(doTexto, modelo);
   const equacoes = new Map(numerarEquacoes(textoDe(original), modelo).map((n, k) => [n.bloco, { ...n, ordem: k + 1 }]));
-  const equacoesDoWord = new EquacoesDoWord(emPontos(forma.texto.tamanho));
+  const equacoesDoWord = new EquacoesDoWord(emPontos(forma.texto.tamanho), (larguraDaArea({}, forma) * 72) / 2.54);
   const formaDasEquacoesDoModelo = formaDasEquacoes(modelo);
   const semRecuo = semRecuoDepoisDaEquacao(textoDe(original), modelo);
   const alvos = alvosDoTrabalho(original, modelo);
