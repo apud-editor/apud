@@ -10,6 +10,7 @@ import type { KeyboardEvent as TeclaDoReact } from "react";
 import { NodeSelection, Selection } from "@tiptap/pm/state";
 import type { EditorView } from "@tiptap/pm/view";
 import { NO_DA_LISTA_DE_REFERENCIAS, NO_DA_REFERENCIA_DA_OBRA } from "../documento/tiptap";
+import { cursorDepois, teclaQueEscreve } from "./peca-no-texto";
 
 /** O que, dentro do bloco, é uma referência que se alcança pelo teclado. */
 export const SELETOR_DAS_REFERENCIAS = "[data-referencia], [data-obra-ref]";
@@ -37,12 +38,26 @@ export function sairDasReferencias(view: EditorView, pos: number, para: "no-bloc
   view.focus();
 }
 
+/** A letra entra depois do bloco, onde o cursor fica: por isso a tecla segue o caminho dela (quem chama não a segura). */
+function sairDaReferenciaParaEscrever(view: EditorView, pos: number): void {
+  const no = view.state.doc.nodeAt(pos);
+  if (!no) return;
+  view.dispatch(cursorDepois(view.state.tr, no, pos + no.nodeSize));
+  view.focus();
+}
+
 /**
  * As teclas dentro de uma referência do bloco (as setas, Home, End e Esc). Devolve `true` quando tratou a tecla. As setas andam
  * pelas referências do bloco; passar da última leva o cursor para depois do bloco, e da primeira, ao bloco. Alt com as setas é
  * o "mover" da lista (quem chama trata antes).
  */
 export function andarPelasReferencias(ev: TeclaDoReact<HTMLElement>, view: EditorView | null, pos: number | null): boolean {
+  // Uma letra não apaga a lista (R27o-1, item 5): com uma referência em foco, o navegador escrevia no lugar do bloco. Ela vai para o
+  // texto de baixo. O espaço abre a referência, como o Enter (quem chama trata).
+  if (view && pos !== null && ev.key !== " " && teclaQueEscreve(ev)) {
+    sairDaReferenciaParaEscrever(view, pos);
+    return true;
+  }
   if (ev.altKey || ev.ctrlKey || ev.metaKey || ev.shiftKey) return false;
   const sair = (para: "no-bloco" | "depois") => {
     ev.preventDefault();

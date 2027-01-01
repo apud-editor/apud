@@ -1012,9 +1012,8 @@ function FichaNaTela({ bloco, modelo, imagens, aoMudar }: { bloco: FichaCatalogr
 
   const escolher = async () => {
     setProblema(null);
-    setLendo(true);
     try {
-      const nova = await escolherArquivo(TIPOS_DA_FICHA, lerFichaDoArquivo);
+      const nova = await escolherArquivo(TIPOS_DA_FICHA, lerFichaDoArquivo, () => setLendo(true));
       if (!nova) return;
       imagens.adicionar(nova);
       aoMudar((x) => ({ ...x, imagem: nova.id }) as BlocoDaAbertura, true);
@@ -1113,9 +1112,8 @@ function usePdfPronto(bloco: BlocoDaAbertura, imagens: ImagensNoEditor, aoMudar:
 
   const escolher = async () => {
     setProblema(null);
-    setLendo(true);
     try {
-      const nova = await escolherArquivo(TIPOS_DA_FICHA, lerFolhaProntaDoArquivo);
+      const nova = await escolherArquivo(TIPOS_DA_FICHA, lerFolhaProntaDoArquivo, () => setLendo(true));
       if (!nova) return false;
       imagens.adicionar(nova);
       aoMudar((x) => ({ ...x, pdf: nova.id }) as BlocoDaAbertura, true);

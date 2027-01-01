@@ -80,7 +80,8 @@ import { contarTexto } from "../documento/contagem";
 import { formulaComoPalavra } from "../equacoes/texto";
 import { abrirACitacao, acabouDeMudar, ControleDaCitacaoAberta } from "./citacao-aberta";
 import { comoEntraria, obraNoCursor, usarOTrecho } from "./usar-trecho";
-import { porOCursorAVista, voltarAoTexto } from "./voltar-ao-texto";
+import { inserirPeca } from "./peca-no-texto";
+import { manterOTituloAVista, porOCursorAVista, voltarAoTexto } from "./voltar-ao-texto";
 import { OndeOTrechoCai, type ControleDoTraco } from "./OndeOTrechoCai";
 import { rotuloDaPagina } from "../citacoes/motor";
 import { LeitorDeCitacoes } from "../modelos/citacoes";
@@ -928,6 +929,7 @@ export default function Editor({
       lidas.slice(0, cabem).forEach((i) => imagens.adicionar(i));
       editor.view.dispatch(tr);
       if (!paginaDoPdf.haPergunta()) editor.commands.focus();
+      if (onde.tipo === "nova" || onde.tipo === "ponto") void manterOTituloAVista(editor);
     } catch {
       problema ??= "Não consegui colocar essa imagem. Tente outro arquivo.";
     } finally {
@@ -1017,6 +1019,11 @@ export default function Editor({
   // O que a lista de inserir pede, num só lugar: o menu Inserir do cabeçalho, o "Inserir ▾" da barra e a "/" fazem o mesmo (R6b).
   useEffect(() => {
     if (!editor) return;
+    /** Uma peça que o Apud monta sozinho: o cursor fica no texto de baixo, e não com ela selecionada (R27o-1, item 5). */
+    const porPeca = (tipo: string, attrs?: Record<string, unknown>) => {
+      editor.view.dispatch(inserirPeca(editor.state, editor.schema.nodes[tipo].create(attrs)));
+      editor.commands.focus();
+    };
     const inserir = (o: PedidoDeInsercao) => {
       if (editor.isDestroyed) return;
       // O que entra no texto entra onde está o cursor: se a pessoa rolou para longe, ele volta à vista. As duas que abrem
@@ -1046,9 +1053,9 @@ export default function Editor({
         editor.commands.focus();
       } else if (o === "lista-de-referencias") {
         // Um trabalho tem uma lista só: se já existe, o menu leva até ela em vez de pôr outra.
-        if (!irAteOBloco(editor, NO_DA_LISTA_DE_REFERENCIAS)) editor.chain().focus().insertContent({ type: NO_DA_LISTA_DE_REFERENCIAS }).run();
+        if (!irAteOBloco(editor, NO_DA_LISTA_DE_REFERENCIAS)) porPeca(NO_DA_LISTA_DE_REFERENCIAS);
       } else if (o === "epigrafe") inserirEpigrafe(editor.chain().focus()).run();
-      else if (o === "pagina-em-branco") editor.chain().focus().insertContent({ type: NO_DA_PAGINA_EM_BRANCO }).run();
+      else if (o === "pagina-em-branco") porPeca(NO_DA_PAGINA_EM_BRANCO);
       else if (o === "pagina-deitada") {
         // Um passo só do Ctrl+Z, separado do que se escreveu antes (R26a).
         const tr = deitarOuPorEmPe(editor.state);
@@ -1059,7 +1066,7 @@ export default function Editor({
         const tr = porEnunciado(editor.state, { especie: especieDaOpcao(o)! });
         if (tr) despacharComoPasso(editor.view, tr);
         editor.commands.focus();
-      } else if (o === "indice-remissivo") editor.chain().focus().insertContent({ type: NO_DO_INDICE, attrs: { lista: "todos", remissivas: [] } }).run();
+      } else if (o === "indice-remissivo") porPeca(NO_DO_INDICE, { lista: "todos", remissivas: [] });
       else if (o === "marcar-no-indice") marcarNoIndiceRef.current();
       else if (o === "marcar-idioma") marcarIdiomaRef.current();
       else if (o === "referencia") controle.aoPedir?.("referencia");
@@ -1764,7 +1771,8 @@ function MenuDaReferenciaCruzada({ controle }: { controle: ControleDaReferenciaC
       return;
     }
     const grupo = grupoDoAlvo(alvo);
-    if (grupo !== grupoDeCima) itens.push({ tipo: "grupo", id: `grupo-${grupo}`, rotulo: grupo });
+    // Na busca por um número, o grupo pode voltar mais abaixo: o que tem esse número vem primeiro (R27o-1).
+    if (grupo !== grupoDeCima) itens.push({ tipo: "grupo", id: `grupo-${grupo}-${i}`, rotulo: grupo });
     grupoDeCima = grupo;
     itens.push({
       tipo: "item",
