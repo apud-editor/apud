@@ -141,4 +141,33 @@ describe("os trabalhos que já existiam", () => {
     const nova = aplicarMudancas(copiaDeAntes(), atual, [], DESLIGADAS[0]);
     expect((await textoDoPdf(norma(nova, DESLIGADAS[0]))).flat()).toContain("ABSTRACT");
   });
+
+  const ABERTURA = ["AGRADECIMENTOS", "RESUMO", "ABSTRACT", "LISTA DE SÍMBOLOS", "SUMÁRIO"];
+  /** O que sai em cada um desses lugares, no PDF e no Word, seja qual for a caixa. */
+  async function titulosDe(n: Norma): Promise<string[][]> {
+    const achar = (ls: string[]) => ABERTURA.map((t) => ls.find((l) => maiusculas(l) === t) ?? "");
+    return [achar((await textoDoPdf(n)).flat()), achar(paragrafosDoWord(await word(n)))];
+  }
+
+  it("com elas desligadas e um título da pessoa no modelo dela, todos continuam em maiúsculas", async () => {
+    const copia = copiaDeAntes();
+    const resumo = new Map(copia.valores.get("abertura.resumo"));
+    const v = resumo.get("título em português")!;
+    const comTitulo = { ...copia, valores: new Map(copia.valores).set("abertura.resumo", resumo.set("título em português", { ...v, valor: { tipo: "texto" as const, valor: "Resumo" }, texto: "Resumo", de: "ABNT da Maria" })) };
+    expect(await titulosDe(norma(comTitulo, DESLIGADAS[0]))).toEqual([ABERTURA, ABERTURA]);
+  });
+
+  it("e também no modelo salvo desse trabalho, em que os títulos passam a ser da pessoa", async () => {
+    const copia = copiaDeAntes();
+    const salvo = { ...copia, valores: new Map([...copia.valores].map(([el, props]) => [el, new Map([...props].map(([p, v]) => [p, p.startsWith("título") ? { ...v, de: "ABNT da Maria" } : v]))])) };
+    expect(await titulosDe(norma(salvo, DESLIGADAS[0]))).toEqual([ABERTURA, ABERTURA]);
+  });
+
+  it("na APA, quem pediu as maiúsculas no destaque dos títulos sem número continua com elas na Abertura", async () => {
+    const n = carregarNorma("apa.txt", { "Títulos › Nível 1 › Título sem número › destaque": "maiúsculas, negrito" });
+    expect(await titulosDe(n)).toEqual([ABERTURA, ABERTURA]);
+    // E a mesma pessoa, com a opção desligada por ela, não.
+    const desligada = carregarNorma("apa.txt", { "Títulos › Nível 1 › Título sem número › destaque": "maiúsculas, negrito", "Títulos › Nível 1 › Título sem número › maiúsculas sozinho": "não" });
+    expect((await titulosDe(desligada))[0]).toContain("Resumo");
+  });
 });

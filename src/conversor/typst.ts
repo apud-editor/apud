@@ -734,8 +734,8 @@ export function documentoParaTypst(original: Documento, modeloDoTrabalho: Modelo
   // do texto (a página de título do artigo, os resumos sem página nova) sai em largura cheia.
   const colunas = forma.pagina.colunas.duas ? `#set page(columns: 2)\n#set columns(gutter: ${medidaTypst(forma.pagina.colunas.espaco)})\n` : "";
   if (elementos.length) {
-    const partes = aberturaParaTypst(doc, elementos, medidas, escrita, fichaSemNumero);
-    for (const parte of colunas ? comAsColunas(partes, colunas, medidas) : partes) l(parte);
+    const { partes, folgaEmbaixo } = aberturaParaTypst(doc, elementos, medidas, escrita, fichaSemNumero);
+    for (const parte of colunas ? comAsColunas(partes, colunas, medidas, folgaEmbaixo) : partes) l(parte);
     // A marca do começo do texto: daqui em diante o número da página aparece (ABNT).
     l(`#metadata("texto") <apud-texto>`);
     // Etapa 3k-1a: o texto pode recomeçar a contagem em 1 (as páginas de antes, em romanos, por exemplo).
@@ -933,16 +933,17 @@ function nasDuasColunas(b: Ilustracao, codigo: string, m: Medidas): string {
  * 3n-1a: a troca para duas colunas no fim da Abertura. A troca vai logo depois da
  * última parte que fecha a folha; as partes depois dela (a página de título no
  * alto do texto, um resumo sem página nova) ficam em largura cheia, por cima das
- * colunas, no alto da primeira página do texto.
+ * colunas, no alto da primeira página do texto. O espaço de baixo se perde no fim
+ * do flutuante: `folgaEmbaixo` diz a folga das partes que pedem mais que uma linha.
  */
-function comAsColunas(partes: string[], colunas: string, m: Medidas): string[] {
+function comAsColunas(partes: string[], colunas: string, m: Medidas, folgaEmbaixo: ReadonlyMap<number, string>): string[] {
   let k = partes.length - 1;
   while (k >= 0 && !/#pagebreak\([^)]*\)\n$/.test(partes[k])) k--;
   let notas = 0;
-  const cheia = (parte: string) => {
+  const cheia = (parte: string, i: number) => {
     if (parte.trimStart().startsWith("#counter(")) return parte;
     const { dentro, fora } = notasForaDoFlutuante(parte.trimEnd(), () => `${ETIQUETA_DA_NOTA_NO_ALTO}-${++notas}`);
-    return `#place(top, scope: "parent", float: true, clearance: ${m.passo})[\n${dentro}\n]\n${fora.length ? `#place(hide[${fora.join("")}])\n` : ""}`;
+    return `#place(top, scope: "parent", float: true, clearance: ${folgaEmbaixo.get(k + 1 + i) ?? m.passo})[\n${dentro}\n]\n${fora.length ? `#place(hide[${fora.join("")}])\n` : ""}`;
   };
   return [...partes.slice(0, k + 1), colunas, ...partes.slice(k + 1).map(cheia)];
 }
@@ -1685,10 +1686,11 @@ function paginaEmBrancoParaTypst(b: PaginaEmBranco, m: Medidas): string {
   return `#page${(b as Bloco).deitada ? "(flipped: true)" : ""}[\n${marca}${naoConta}]\n`;
 }
 
-function aberturaParaTypst(doc: Documento, elementos: ElementoDaAbertura[], m: Medidas, e: Escrita, fichaSemNumero = false): string[] {
+function aberturaParaTypst(doc: Documento, elementos: ElementoDaAbertura[], m: Medidas, e: Escrita, fichaSemNumero = false): { partes: string[]; folgaEmbaixo: Map<number, string> } {
   const abertura = m.forma.abertura;
   const justificado = m.forma.texto.alinhamento === "justificado";
   const partes: string[] = [];
+  const folgaEmbaixo = new Map<number, string>();
   const paragrafos = (ps: TrechoDeTexto[][]) =>
     ps.filter((p) => p.some((t) => t.texto.trim())).map((p) => trechosParaTypst(p, e)).join("\n\n");
   // Uma folha inteira, sem recuo de parágrafo; o pagebreak fecha a folha.
@@ -1760,6 +1762,10 @@ function aberturaParaTypst(doc: Documento, elementos: ElementoDaAbertura[], m: M
       }
       case "resumo":
         // 3n-1b (NBR 6022): com o título em outro idioma numa folha, o resumo em outro idioma não o repete.
+        if (paginas.folhas[i].temAlgoEmbaixo) {
+          const folga = folgaDepoisDoResumo(m);
+          if (folga) folgaEmbaixo.set(partes.length, folga);
+        }
         partes.push(resumoParaTypst(el.resumo, m, e, paginas.folhas[i].temAlgoEmbaixo, el.resumo.idioma !== doc.dados.idioma && tituloEmOutroIdiomaNaFolha(doc, m.modelo, doc.dados)));
         break;
       case "sumario":
@@ -1793,7 +1799,15 @@ function aberturaParaTypst(doc: Documento, elementos: ElementoDaAbertura[], m: M
     }
   });
   if (paginas.texto.recomecaEm1) partes.push(`#counter(page).update(1)`);
-  return partes;
+  return { partes, folgaEmbaixo };
+}
+
+/** O espaço depois do resumo (R27o-2) quando ele sai por cima das duas colunas: a folga embaixo, se passa da de sempre (uma linha do texto). */
+function folgaDepoisDoResumo(m: Medidas): string | undefined {
+  const { entrelinha, palavrasChave } = m.forma.abertura.resumo;
+  const t = palavrasChave.espacoDepois;
+  const folga = Number.parseFloat(m.entre) + ("pontos" in t ? t.pontos / emPontos(m.forma.texto.tamanho) : t.linhas * entrelinha * LINHA_SIMPLES);
+  return folga > Number.parseFloat(m.passo) + 1e-6 ? `${numero(folga)}em` : undefined;
 }
 
 /**

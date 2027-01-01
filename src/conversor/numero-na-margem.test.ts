@@ -84,6 +84,20 @@ describe("o número da página dentro da margem (R27o-2)", () => {
     }
   });
 
+  it("uma distância que já cabia não muda, mesmo rente ao texto", async () => {
+    // As margens comuns de quem muda a da ABNT (2,5 cm) ou a da APA (1,75 cm), e a distância de 1,5 numa margem de 2.
+    for (const [ajustes, arquivo, distancia, letra] of [
+      [{ [MARGEM]: "2,5 cm" }, "abnt.txt", 2, 10],
+      [{ [MARGEM]: "2 cm", [DISTANCIA]: "1,5 cm" }, "abnt.txt", 1.5, 10],
+      [{ [MARGEM]: "1,75 cm" }, "apa.txt", 1.27, 12],
+    ] as const) {
+      const [numero] = doAlto((await pdfDe(ajustes, arquivo))[1]);
+      expect(numero.y - 0.66 * letra).toBeCloseTo(distancia * CM, 0);
+      for (const m of await margensDoWord(ajustes, arquivo)) expect(m.header).toBeCloseTo(distancia, 2);
+      expect(avisoDaLinha(norma(ajustes, arquivo).modelo, "pagina.numero", "distância vertical")).toBeUndefined();
+    }
+  });
+
   it("no Word, a mesma distância do PDF, e o cabeçalho cabe na margem (senão, ele empurraria o texto)", async () => {
     const pdf = await pdfDe({ [MARGEM]: "2 cm" });
     const noPdf = (doAlto(pdf[1])[0].y - 0.66 * 10) / CM;

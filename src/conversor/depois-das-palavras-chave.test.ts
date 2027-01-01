@@ -59,6 +59,15 @@ describe("o espaço depois das palavras-chave no PDF", () => {
     expect(await distancia(doc, norma("abnt.txt"), "Palavras-chave", "ABSTRACT")).toBeCloseTo(await distancia(doc, norma("abnt.txt", SEM), "Palavras-chave", "ABSTRACT"), 1);
   });
 
+  it("em duas colunas, com o resumo por cima delas, o espaço escolhido também vale", async () => {
+    const doc = trabalho("artigo", [resumo("pt-BR", ["cuidado"])]);
+    const com = (espaco: string) => distancia(doc, norma("abnt.txt", { "Página › colunas": "duas", "Abertura › Resumo › Palavras-chave › espaço depois": espaco }), "Palavras-chave", "A primeira");
+    const uma = await com("1 linha");
+    expect(uma).toBeCloseTo(await distancia(doc, norma("abnt.txt"), "Palavras-chave", "A primeira"), 0);
+    expect((await com("3 linhas")) - uma).toBeCloseTo(2 * LINHA, 0);
+    expect((await com("30 pt")) - uma).toBeCloseTo(30 - LINHA, 0);
+  });
+
   it("o recuo e o alinhamento das palavras-chave não mudam", async () => {
     const doc = trabalho("artigo", [resumo("pt-BR", ["cuidado"])]);
     const comRecuo = { "Abertura › Resumo › Palavras-chave › recuo da primeira linha": "1,25 cm" };

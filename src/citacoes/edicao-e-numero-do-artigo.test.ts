@@ -84,7 +84,7 @@ describe("o número do artigo sem páginas (item 19)", () => {
     const [texto] = referencia(await csl(nome), artigo());
     expect(texto).toContain(esperado);
     expect(texto.split("10535")).toHaveLength(2);
-    expect(texto).not.toMatch(/\bp+\. ?10535/);
+    expect(texto).not.toMatch(/\bp+\.\s?10535/);
   });
 
   it("no Vancouver, que já o lia, sai igual: 2016;7:10535", async () => {
@@ -107,8 +107,37 @@ describe("o número do artigo sem páginas (item 19)", () => {
     }
   });
 
-  it("o hífen do número não vira intervalo de páginas", async () => {
-    expect(referencia(await csl("nature"), artigo({ numeroEletronico: "093001-1" }))[0]).toContain("093001-1");
+  it.each(["093001-1", "e12–e15"])("o traço do número não vira intervalo de páginas: %s", async (numeroEletronico) => {
+    // O The Lancet encurta os intervalos: "e12–e15" virava "e12–5".
+    for (const nome of ["nature", "the-lancet"]) expect(referencia(await csl(nome), artigo({ numeroEletronico }))[0], nome).toContain(numeroEletronico);
+  });
+
+  it.each([
+    ["civilta-italiana", "7 (2016), 3, 10535"],
+    ["universita-di-bologna-lettere", "n. 3, 2016, 10535"],
+    ["university-of-roehampton-harvard", "7 (3) 10535"],
+  ])("sem o rótulo, a pontuação em volta dele fica: %s", async (nome, esperado) => {
+    expect(referencia(await csl(nome), artigo({ publicacao: { titulo: "Nature Communications", volume: "7", numero: "3" } }))[0]).toContain(esperado);
+  });
+
+  it("o rótulo que o estilo escreve como texto sai também em outras línguas", async () => {
+    for (const nome of ["gost-r-7-0-5-2008", "uspekhi-gerontologii"]) {
+      const [texto] = referencia(await csl(nome), artigo());
+      expect(texto, nome).toContain("10535");
+      expect(texto, nome).not.toMatch(/[CС]\.\s?10535/);
+    }
+  });
+
+  it("na nota de rodapé, o número sai sem o rótulo, e a página citada continua com o dela", async () => {
+    const nota = async (nome: string, locator?: string) =>
+      montarCitacoes(await csl(nome), [paraCslJson(artigo())], [[{ id: "artigo", ...(locator ? { locator, label: "page" } : {}) }]], false, [1]).citacoes[0].map((p) => p.texto).join("");
+    for (const nome of ["associacao-brasileira-de-normas-tecnicas-note", "afro-asia"]) {
+      expect(await nota(nome), nome).toContain("10535");
+      expect(await nota(nome), nome).not.toMatch(/p\.\s?10535/);
+    }
+    expect(await nota("associacao-brasileira-de-normas-tecnicas-note", "9")).toMatch(/10535.*p\.\s9/);
+    // Citada uma página com o mesmo número, ela não perde o rótulo.
+    expect(await nota("associacao-brasileira-de-normas-tecnicas-note", "10535")).toMatch(/p\.\s10535/);
   });
 
   it("o artigo com páginas não muda, e o número da revista não conta", async () => {

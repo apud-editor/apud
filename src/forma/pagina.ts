@@ -20,7 +20,7 @@ import type { ModeloResolvido } from "../modelos/tipos";
 import { valorEfetivo } from "../modelos/herdar";
 import { ALGARISMOS_DA_PAGINA, ONDE_VAI_A_IMAGEM_DE_FUNDO, type Papel } from "../modelos/elementos";
 import { Leitor } from "./leitor";
-import { emCm, type Destaque, type Medida } from "./medidas";
+import { emCm, LINHA_SIMPLES, type Destaque, type Medida } from "./medidas";
 
 export type Algarismos = (typeof ALGARISMOS_DA_PAGINA)[number];
 
@@ -110,13 +110,15 @@ function leitura(modelo: ModeloResolvido) {
 
 /** O que fica sempre livre entre o número (ou o cabeçalho) e o texto da página, em cm. */
 const FOLGA_ATE_O_TEXTO = 0.25;
+/** O que ainda se aceita a mais, em cm: um décimo de milímetro não se vê, nem no Word. */
+const UM_FIO = 0.01;
 
 /** Se o alto da página leva o cabeçalho (o título curto ou o da seção), e não só o número. */
 const comCabecalho = (r: Leitor): boolean => r.sim("pagina.cabecalho", "título da seção") || r.texto("pagina.cabecalho", "título curto") !== "não";
 
 /**
  * A distância da borda em que o número e o cabeçalho saem (R27o-2), em cm. A que o modelo pede, enquanto eles couberem na
- * margem sem encostar no texto; quando não, a maior que cabe: o número vai para mais perto da borda, e o texto continua na
+ * margem sem encostar no texto; quando não, a maior que cabe com uma folga: o número vai para mais perto da borda, e o texto continua na
  * margem pedida. O PDF e o Word leem daqui (o Word, sozinho, empurraria o texto).
  */
 function distanciaQueCabe(modelo: ModeloResolvido, onde: LugarDoNumero["vertical"], pedida: number): number {
@@ -124,9 +126,10 @@ function distanciaQueCabe(modelo: ModeloResolvido, onde: LugarDoNumero["vertical
   const letra = Math.max(emCm(r.medida("pagina.numero", "tamanho")), comCabecalho(r) ? emCm(r.medida("pagina.cabecalho", "tamanho")) : 0);
   // A altura da letra, com a perna do "g" do cabeçalho; e a linha do Word, que tem também a altura da letra do texto.
   const altura = Math.max(0.95 * letra + FOLGA_ATE_O_TEXTO, 1.25 * Math.max(letra, emCm(r.medida("texto", "tamanho"))));
-  const cabe = emCm(r.medida("pagina", onde === "alto" ? "margem superior" : "margem inferior")) - altura;
-  // Um fio de folga na conta: 1,27 e 1,2700001 são a mesma distância.
-  return pedida <= cabe + 1e-6 ? pedida : Math.max(0, Math.floor(cabe * 100) / 100);
+  const margem = emCm(r.medida("pagina", onde === "alto" ? "margem superior" : "margem inferior"));
+  // Cabe enquanto a linha inteira do número fica na margem: nada encosta, e o Word não empurra o texto.
+  if (pedida + LINHA_SIMPLES * Math.max(letra, emCm(r.medida("texto", "tamanho"))) <= margem + UM_FIO) return pedida;
+  return Math.max(0, Math.floor((margem - altura) * 100) / 100);
 }
 
 /** Uma distância que saiu diferente da pedida: a do número ou a do cabeçalho, e a margem em que ela não cabia. */

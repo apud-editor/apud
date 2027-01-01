@@ -72,24 +72,51 @@ export const emMaiusculas = (texto: string): string => texto.toLocaleUpperCase("
 
 /** Se a opção põe os títulos sem número em maiúsculas: o destaque pede e o Apud pode mexer nas letras ("maiúsculas sozinho"). */
 export function maiusculasNosSemNumero(modelo: ModeloResolvido): boolean {
-  const destaque = valorEfetivo(modelo, "titulos.semNumero", "destaque")?.valor;
   const sozinho = valorEfetivo(modelo, "titulos.semNumero", "maiúsculas sozinho")?.valor;
-  return destaque?.tipo === "destaque" && destaque.maiusculas && sozinho?.tipo === "simnao" && sozinho.valor;
+  return destaqueEmMaiusculas(modelo) && sozinho?.tipo === "simnao" && sozinho.valor;
 }
 
+/** Títulos que todo modelo tem, para saber como ele os guarda. */
+const TITULOS_DO_MODELO = [
+  ["abertura.resumo", "título em português"],
+  ["abertura.agradecimentos", "título"],
+  ["abertura.sumario", "título"],
+  ["abertura.listas.ilustracoes", "título"],
+  ["abertura.listas.tabelas", "título"],
+  ["referencias", "título"],
+] as const;
+
 /**
- * Se os títulos sem número ("Resumo", "Sumário", "Referências") saem em maiúsculas: pela opção, como os títulos do texto.
- *
  * Até a R27o-2, a ABNT guardava esses títulos já em maiúsculas ("RESUMO"), e a cópia do modelo num trabalho de antes que
- * tinha a opção desligada continua assim (modelos/mudou.ts). Nele, os rótulos que a cópia não guarda em maiúsculas
- * ("Abstract") também continuam em maiúsculas, como sempre saíram: senão, "RESUMO" ficaria ao lado de "Abstract".
+ * tinha a opção desligada continua assim (modelos/mudou.ts), também no modelo salvo dele. A pessoa pode ter escrito um ou
+ * dois deles de outro jeito.
+ */
+function guardaOsTitulosEmMaiusculas(modelo: ModeloResolvido): boolean {
+  const emCaixaAlta = TITULOS_DO_MODELO.filter(([elemento, propriedade]) => {
+    const texto = valorEfetivo(modelo, elemento, propriedade)?.texto ?? "";
+    return texto === emMaiusculas(texto) && texto !== texto.toLocaleLowerCase("pt-BR");
+  });
+  return emCaixaAlta.length >= TITULOS_DO_MODELO.length - 2;
+}
+
+const destaqueEmMaiusculas = (modelo: ModeloResolvido): boolean => {
+  const destaque = valorEfetivo(modelo, "titulos.semNumero", "destaque")?.valor;
+  return destaque?.tipo === "destaque" && destaque.maiusculas;
+};
+
+/**
+ * Se as folhas da Abertura ("Resumo", "Sumário", "Lista de tabelas") saem com o título em maiúsculas, no PDF e no Word: pela
+ * opção, como os títulos do texto. E, como sempre foi, em dois casos com ela desligada:
+ * - a cópia de antes, que guarda os títulos em maiúsculas: senão, "RESUMO" ficaria ao lado de "Abstract";
+ * - a pessoa pediu as maiúsculas no destaque, e quem desliga a opção é só o modelo de onde o dela vem (a APA).
  */
 export function semNumeroEmMaiusculas(modelo: ModeloResolvido): boolean {
   if (maiusculasNosSemNumero(modelo)) return true;
-  const destaque = valorEfetivo(modelo, "titulos.semNumero", "destaque")?.valor;
-  if (destaque?.tipo !== "destaque" || !destaque.maiusculas) return false;
-  const resumo = valorEfetivo(modelo, "abertura.resumo", "título em português");
-  return !!resumo && !daPessoa(modelo, resumo) && resumo.texto !== "" && resumo.texto === emMaiusculas(resumo.texto);
+  if (!destaqueEmMaiusculas(modelo)) return false;
+  if (guardaOsTitulosEmMaiusculas(modelo)) return true;
+  const destaque = valorEfetivo(modelo, "titulos.semNumero", "destaque");
+  const sozinho = valorEfetivo(modelo, "titulos.semNumero", "maiúsculas sozinho");
+  return !!destaque && !!sozinho && daPessoa(modelo, destaque) && !daPessoa(modelo, sozinho);
 }
 
 /**
@@ -99,7 +126,8 @@ export function semNumeroEmMaiusculas(modelo: ModeloResolvido): boolean {
  */
 export function tituloSemNumeroDoModelo(modelo: ModeloResolvido, elemento: string, propriedade: string): string | undefined {
   const v = valorEfetivo(modelo, elemento, propriedade);
-  return v && semNumeroEmMaiusculas(modelo) && !daPessoa(modelo, v) ? emMaiusculas(v.texto) : v?.texto;
+  const emCaixaAlta = maiusculasNosSemNumero(modelo) || (destaqueEmMaiusculas(modelo) && guardaOsTitulosEmMaiusculas(modelo));
+  return v && emCaixaAlta && !daPessoa(modelo, v) ? emMaiusculas(v.texto) : v?.texto;
 }
 
 /**
