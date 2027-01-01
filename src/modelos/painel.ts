@@ -365,7 +365,7 @@ export const PROPRIEDADES_DO_PAINEL: Record<string, readonly Linha[]> = {
   "abertura.agradecimentos": ["título", "página nova"],
   // 3n-1b (NBR 6022): o texto logo depois do resumo, no artigo (a regra é da Abertura; aparece no resumo, onde se procura).
   "abertura.resumo": [...IDIOMAS_DOS_RESUMOS.map((i) => `título em ${i}`), "entrelinha", "recuo da primeira linha", "página nova", { p: "texto em página nova", em: "abertura" }],
-  "abertura.resumo.palavrasChave": [...IDIOMAS_DOS_RESUMOS.map((i) => `rótulo em ${i}`), "destaque do rótulo", "separador", "final", "espaço antes", "recuo da primeira linha"],
+  "abertura.resumo.palavrasChave": [...IDIOMAS_DOS_RESUMOS.map((i) => `rótulo em ${i}`), "destaque do rótulo", "separador", "final", "espaço antes", "espaço depois", "recuo da primeira linha"],
   // 3n-2b (ideia 20): o destaque de cada nível e as entradas recuadas, só para testar; a tela de verdade é da 3n-4c.
   "abertura.sumario": ["título", "ligação até a página", "página nova", "níveis", "entradas", "recuo de cada nível", ...NIVEIS_DO_SUMARIO.map((n) => `destaque, nível ${n}`)],
   // Etapa 3g: as listas da abertura e as partes depois do texto.

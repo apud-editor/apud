@@ -1,5 +1,6 @@
 // Gerado pelo Apud com o modelo APA 7, revisão 37.
 #set document(title: "10 anos de \"acolhimento\" #1 & *cuidado*")
+#set super(typographic: false, baseline: -0.35em, size: 0.6em)
 #set page(
   paper: "a4",
   margin: (left: 2.54cm, top: 2.54cm, right: 2.54cm, bottom: 2.54cm),

@@ -25,6 +25,7 @@
 }))
 #let apud-numeros-dos-passos() = { let folha = here().page(); for m in query(<apud-numero-do-passo>).filter(m => m.location().page() == folha) { let p = m.location().position(); let x = p.x - m.value.at(1) - 9pt; place(top + left, dx: x - 4em, dy: p.y, box(width: 4em, align(right, text(size: 9.6pt, fill: luma(40%), top-edge: "baseline", bottom-edge: "baseline", m.value.at(0))))) } }
 #set document(title: "10 anos de \"acolhimento\" #1 & *cuidado* x²")
+#set super(typographic: false, baseline: -0.453em, size: 0.65em)
 #set page(
   paper: "a4",
   margin: (left: 2.54cm, top: 2.54cm, right: 2.54cm, bottom: 2.54cm),
@@ -137,7 +138,7 @@
 #let apud-italico(corpo) = { set text(style: "italic"); show regex("[0-9()\[\]]+"): set text(style: "normal"); corpo }
 #let apud-fim = { set text(style: "normal", weight: "regular"); box(width: 0.62em, height: 0.62em, stroke: (thickness: 0.045em, join: "miter")) }
 #let apud-sublinhado(x) = underline(evade: false, offset: 0.12em, stroke: 0.05em, x)
-#let apud-sublinhado-alto(x) = { set super(typographic: false, baseline: -0.477em); underline(evade: false, offset: 0.597em, stroke: 0.05em, x) }
+#let apud-sublinhado-alto(x) = { set super(baseline: -0.453em); underline(evade: false, offset: 0.573em, stroke: 0.05em, x) }
 #show underline.where(evade: true): it => { show underline.where(evade: false): dentro => dentro.body; it }
 #let destaque-do-titulo(n, x) = {
   if n == 1 { strong(x) }

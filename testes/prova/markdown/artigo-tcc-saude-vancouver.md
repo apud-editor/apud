@@ -18,7 +18,7 @@ A hipertensão arterial é uma das doenças crônicas mais comuns no Brasil, e a
 
 **Palavras-chave:** hipertensão; adesão ao tratamento; atenção primária à saúde.
 
-# Abstract
+# ABSTRACT
 
 Hypertension is one of the most common chronic diseases in Brazil, and adherence to treatment remains low. This study describes the strategies to support adherence used in primary health care units, through a narrative review of articles, books, theses and official documents published between 2015 and 2024. Home visits, health education groups and goals agreed in the consultation were the strategies that most favored adherence. Primary health care is the place for this care, because it allows bonding and continuity.
 

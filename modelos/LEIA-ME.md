@@ -13,7 +13,7 @@ Bloco de Notas.
 | `exemplos/` | Exemplos: o modelo de uma faculdade, que herda da ABNT, e o da peça trocável das citações (a forma da ABNT com as citações da APA) |
 | `estilos/abnt.csl` e `estilos/apa.csl` | Estilos de citação no formato do Zotero (CSL), que montam a lista de referências |
 | `estilos/vancouver-nlm.csl`, `estilos/nlm-citation-sequence.csl` e `estilos/ieee.csl` | Os estilos prontos (14a-2): o Vancouver (o dependente e o pai) e o IEEE, cópias sem mudança do repositório de estilos do CSL (CC BY-SA 3.0). Ver "Os estilos prontos" abaixo |
-| `estilos/termos/` | Os termos do CSL dos seis idiomas do trabalho, pt-BR, en-US, es-ES, fr-FR, it-IT e de-DE ("Disponível em", os meses, "org."; os cinco de fora entraram na 3n-3a), do repositório citation-style-language/locales (CC BY-SA 3.0). Desde a parte 5a, a lista é montada pelo citeproc-js, fora do Typst, e ele lê estes termos. Depois de trocar um arquivo, rode `npm run termos-do-csl` |
+| `estilos/termos/` | Os termos do CSL dos seis idiomas do trabalho, pt-BR, en-US, es-ES, fr-FR, it-IT e de-DE ("Disponível em", os meses, "org."; os cinco de fora entraram na 3n-3a), do repositório citation-style-language/locales (CC BY-SA 3.0). Desde a parte 5a, a lista é montada pelo citeproc-js, fora do Typst, e ele lê estes termos. Depois de trocar um arquivo, rode `npm run termos-do-csl`. **O `locales-pt-BR.xml` tem uma mudança do Apud** (R27o-2): a edição é feminina ("42ª ed.", e não "42º ed."), por duas linhas marcadas com um comentário no arquivo; ao trocá-lo, ponha-as de novo (`src/citacoes/edicao-e-numero-do-artigo.test.ts` avisa) |
 
 Os modelos ABNT e APA continuam os perfis da versão 1: cada regra foi para o
 elemento a que pertence, com a mesma origem, a mesma situação e o mesmo

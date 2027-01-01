@@ -118,6 +118,7 @@ import { contagemDaTela } from "./contagem-na-tela";
 import type { Contagem } from "../documento/contagem";
 import { alvosDasReferencias, alvosPeloId, textoDaReferenciaCruzada } from "../modelos/alvos";
 import { rotulosDoResumo } from "../forma/abertura";
+import { tituloSemNumeroDoModelo } from "../modelos/titulos";
 import { useFocoNaTela } from "./moldura/useFocoNaTela";
 import { alternarEstrutura, alternarModoFoco, alternarVerElementos, lerExibicao, ligarOEscDoFoco, restaurarExibicao, sairDoModoFoco, useExibicao } from "./exibicao";
 import JanelaDeExportar from "./exportar/JanelaDeExportar";
@@ -333,7 +334,7 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAb
   // O estilo do trabalho para o formulário de fonte (5e-3): lê a norma de agora a cada pedido.
   const estiloDoForm = useMemo(() => estiloDoFormulario(() => lerNorma.current()), []);
   const estiloDaTela = useMemo<EstiloDaTela>(() => ({ lerNorma: () => lerNorma.current() }), []);
-  const rotuloDaLista = () => textoNoModelo(lerNorma.current().modelo, "referencias", "título") ?? "Referências";
+  const rotuloDaLista = () => tituloSemNumeroDoModelo(lerNorma.current().modelo, "referencias", "título") ?? "Referências";
   const aparencia = useMemo(() => new AparenciaDaNorma(rotuloDaLista()), []);
   // Os títulos automáticos do editor (número em cinza, página nova): seguem o
   // modelo do trabalho, com as escolhas dele, e o tipo de trabalho.

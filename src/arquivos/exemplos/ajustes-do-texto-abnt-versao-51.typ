@@ -1,5 +1,6 @@
 // Gerado pelo Apud com o modelo ABNT 2025, revisão 39.
 #set document(title: "O acolhimento em saúde mental")
+#set super(typographic: false, baseline: -0.453em, size: 0.65em)
 #set page(
   paper: "a4",
   margin: (left: 3cm, top: 3cm, right: 2cm, bottom: 2cm),

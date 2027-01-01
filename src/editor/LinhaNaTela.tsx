@@ -46,6 +46,7 @@ export function Linha({
   controle,
   valor,
   exemplo,
+  aviso,
   modo,
   frase,
   edicao,
@@ -65,6 +66,8 @@ export function Linha({
   valor: string;
   /** A frase de exemplo da linha (etapa 3k-2). Só o Editor de modelo a mostra: no trabalho a linha não leva explicação solta (M-41). */
   exemplo?: string;
+  /** O que a linha avisa embaixo do nome, no trabalho e no modelo (R27o-2: o número da página que não cabia na margem). */
+  aviso?: string;
   modo: ModoDoPainel;
   frase: string;
   /** No Editor de modelo: o que o modelo escreve é "Alterado", e Voltar volta ao de cima. */
@@ -150,6 +153,7 @@ export function Linha({
           </span>
         )}
         {segueOEstilo && <span className="pc-fora-na-norma">como no estilo {doEstilo.nome}</span>}
+        {aviso && <span className="pc-fora-na-norma">{aviso}</span>}
         {/* No Editor de modelo, "Voltar ao da APA" fica embaixo do nome, junto de "na APA: duplo" (R14f). */}
         {edicao && botaoDeVoltar}
       </div>

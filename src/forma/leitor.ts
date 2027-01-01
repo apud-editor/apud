@@ -11,6 +11,7 @@ import type { Excecoes, TamanhoDoEspaco } from "../documento/modelo";
 import { valorNoBloco } from "../modelos/excecoes";
 import { valorEfetivo } from "../modelos/herdar";
 import type { ModeloResolvido, ValorNoModelo } from "../modelos/tipos";
+import { tituloSemNumeroDoModelo } from "../modelos/titulos";
 import { tamanhoDoValor } from "../modelos/valores";
 import type { Destaque, Medida } from "./medidas";
 
@@ -26,6 +27,11 @@ export class Leitor {
   /** O valor como texto ("justificado", "canto superior direito"). */
   texto(elemento: string, propriedade: string): string {
     return this.v(elemento, propriedade).texto;
+  }
+
+  /** Um título sem número ("Referências"), em maiúsculas quando a opção pede (R27o-2). */
+  tituloSemNumero(elemento: string, propriedade = "título"): string {
+    return tituloSemNumeroDoModelo(this.modelo, elemento, propriedade) ?? this.texto(elemento, propriedade);
   }
 
   /** Um texto que pode ser "nenhuma" (vazio). */

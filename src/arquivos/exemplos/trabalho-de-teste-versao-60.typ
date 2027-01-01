@@ -1,5 +1,6 @@
 // Gerado pelo Apud com o modelo ABNT 2025, revisão 40.
 #set document(title: "Trabalho de teste do Apud")
+#set super(typographic: false, baseline: -0.453em, size: 0.65em)
 #set page(
   paper: "a4",
   margin: (left: 3cm, top: 3cm, right: 2cm, bottom: 2cm),
@@ -98,7 +99,7 @@
 })
 #let apud-subscrito(x) = sub(typographic: false, baseline: 0.16em, size: 0.65em, x)
 #let apud-sublinhado(x) = underline(evade: false, offset: 0.12em, stroke: 0.05em, x)
-#let apud-sublinhado-alto(x) = { set super(typographic: false, baseline: -0.477em); underline(evade: false, offset: 0.597em, stroke: 0.05em, x) }
+#let apud-sublinhado-alto(x) = { set super(baseline: -0.453em); underline(evade: false, offset: 0.573em, stroke: 0.05em, x) }
 #show underline.where(evade: true): it => { show underline.where(evade: false): dentro => dentro.body; it }
 #let destaque-do-titulo(n, x) = {
   if n == 1 { strong(upper(x)) }

@@ -1,8 +1,9 @@
 #set document(title: "O acolhimento em saúde mental")
+#set super(typographic: false, baseline: -0.477em, size: 0.65em)
 #set page(
   paper: "a4",
   margin: (left: 3cm, top: 3cm, right: 2cm, bottom: 2cm),
-  foreground: context { let i = query(<apud-texto>); if i.len() == 0 or here().page() >= i.first().location().page() { place(bottom + right, dx: -2cm, dy: -2cm, text(size: 10pt, top-edge: "cap-height", bottom-edge: "baseline", counter(page).display("1"))) } },
+  foreground: context { let i = query(<apud-texto>); if i.len() == 0 or here().page() >= i.first().location().page() { place(bottom + right, dx: -2cm, dy: -1.41cm, text(size: 10pt, top-edge: "cap-height", bottom-edge: "baseline", counter(page).display("1"))) } },
 )
 #set text(font: ("Arial", "Liberation Sans"), size: 12pt, lang: "pt", region: "BR", top-edge: 0.8em, bottom-edge: -0.35em, hyphenate: false, overhang: false)
 #set par(justify: false, leading: 0.575em, spacing: 0.575em, first-line-indent: (amount: 1.5cm, all: true))

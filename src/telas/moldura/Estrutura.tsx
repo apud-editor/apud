@@ -12,7 +12,7 @@ import type { AparenciaDaNorma } from "../../editor/extensoes";
 import type { TitulosDoTrabalho } from "../../editor/titulos";
 import { numeraSozinho } from "../../modelos/titulos";
 import { TextoComFormulas } from "../../editor/DesenhoDaFormula";
-import { textoNoModelo } from "../../modelos/embutidos";
+import { tituloSemNumeroDoModelo } from "../../modelos/titulos";
 import { TITULOS_DO_INDICE } from "../../modelos/elementos";
 import { rotuloDaParte } from "../../editor/partes-na-tela";
 import { alinhamentoAoIrAoBloco } from "../../editor/ir-ao-titulo-da-estrutura";
@@ -138,9 +138,9 @@ export default function Estrutura({ blocos, editor, aparencia, titulos: doTrabal
                 {t.referencias ? (
                   rotulo
                 ) : t.glossario ? (
-                  (modelo && textoNoModelo(modelo, "depois.glossario", "título")) || "Glossário"
+                  (modelo && tituloSemNumeroDoModelo(modelo, "depois.glossario", "título")) || "Glossário"
                 ) : t.indiceRemissivo ? (
-                  (modelo && textoNoModelo(modelo, "depois.indice", TITULOS_DO_INDICE[t.indiceRemissivo])) || "Índice"
+                  (modelo && tituloSemNumeroDoModelo(modelo, "depois.indice", TITULOS_DO_INDICE[t.indiceRemissivo])) || "Índice"
                 ) : t.parte ? (
                   <>
                     {parte?.texto ?? (t.parte.tipo === "anexo" ? `Anexo ${t.parte.letra}` : `Apêndice ${t.parte.letra}`)}

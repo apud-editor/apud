@@ -1,4 +1,5 @@
 #set document(title: "O acolhimento em saúde mental")
+#set super(typographic: false, baseline: -0.453em, size: 0.65em)
 #set page(
   paper: "a4",
   margin: (left: 3cm, top: 3cm, right: 2cm, bottom: 2cm),
@@ -60,7 +61,7 @@ Disponível em\: https\:\/\/revista\.exemplo\.org\/artigo\/42])
   parbreak()
   v(1 * 1.15em)
   set par(first-line-indent: (amount: 0pt, all: true))
-  [#strong[Palavras\-chave\:] acolhimento\; saúde mental\; estágio\; Psicologia\.]
+  block(width: 100%, above: 0em, below: 0.575em + 1 * 1.15em, [#strong[Palavras\-chave\:] acolhimento\; saúde mental\; estágio\; Psicologia\.#parbreak()])
 }
 
 #align(center, heading(level: 1, numbering: none, outlined: false)[ABSTRACT])
@@ -73,7 +74,7 @@ Disponível em\: https\:\/\/revista\.exemplo\.org\/artigo\/42])
   parbreak()
   v(1 * 1.15em)
   set par(first-line-indent: (amount: 0pt, all: true))
-  [#strong[Keywords\:] welcoming\; mental health\; internship\; Psychology\.]
+  block(width: 100%, above: 0em, below: 0.575em + 1 * 1.15em, [#strong[Keywords\:] welcoming\; mental health\; internship\; Psychology\.#parbreak()])
 }
 
 #metadata("texto") <apud-texto>

@@ -32,6 +32,8 @@ export interface FolhaDaAbertura {
   elemento: ElementoDaAbertura;
   /** Fica na página do elemento de cima, sem página nova antes (dois resumos na mesma página). O primeiro, não. */
   naMesmaPagina: boolean;
+  /** Algo vem embaixo dele na mesma página (o elemento seguinte ou o texto): o espaço depois das palavras-chave só sai aí (R27o-2). */
+  temAlgoEmbaixo: boolean;
   /** Em frente e verso, começa numa página ímpar (a página nova antes dele é "página ímpar"). */
   emPaginaImpar: boolean;
   /** A contagem das páginas recomeça em 1 nele (depois da capa que não conta; a folha de rosto depois da página em branco solta). */
@@ -145,6 +147,7 @@ export function paginasDaAbertura(
     const folha: FolhaDaAbertura = {
       elemento: el,
       naMesmaPagina: naMesmaPagina[i],
+      temAlgoEmbaixo: i < n - 1 ? naMesmaPagina[i + 1] : textoNaMesmaPagina,
       emPaginaImpar: i > 0 && impar(i, !naMesmaPagina[i]),
       recomecaEm1,
       semNumero:

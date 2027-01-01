@@ -97,7 +97,7 @@ function formaDaParte(modelo: ModeloResolvido, el: "depois.apendice" | "depois.a
 function formaDoGlossario(modelo: ModeloResolvido): FormaDoGlossario {
   const r = new Leitor(modelo);
   return {
-    titulo: r.texto("depois.glossario", "título"),
+    titulo: r.tituloSemNumero("depois.glossario"),
     destaqueDoTermo: r.destaque("depois.glossario", "destaque do termo"),
     separador: SINAIS_DOS_SEPARADORES[r.texto("depois.glossario", "separador do termo")] ?? ": ",
   };
@@ -107,7 +107,7 @@ function formaDoIndice(modelo: ModeloResolvido): FormaDoIndice {
   const r = new Leitor(modelo);
   const el = "depois.indice";
   return {
-    titulos: { todos: r.texto(el, TITULOS_DO_INDICE.todos), assuntos: r.texto(el, TITULOS_DO_INDICE.assuntos), nomes: r.texto(el, TITULOS_DO_INDICE.nomes) },
+    titulos: { todos: r.tituloSemNumero(el, TITULOS_DO_INDICE.todos), assuntos: r.tituloSemNumero(el, TITULOS_DO_INDICE.assuntos), nomes: r.tituloSemNumero(el, TITULOS_DO_INDICE.nomes) },
     subtituloDosAssuntos: r.texto(el, "subtítulo dos assuntos"),
     subtituloDosNomes: r.texto(el, "subtítulo dos nomes"),
     recuoDoSubcabecalho: r.medida(el, "recuo do subcabeçalho"),

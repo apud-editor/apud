@@ -88,7 +88,7 @@ describe("os elementos antes do texto", () => {
     expect(abnt.resumo).toEqual({
       entrelinha: 1,
       recuo: cm(0),
-      palavrasChave: { separador: "ponto e vírgula", final: "ponto", espacoAntes: { linhas: 1 }, recuo: cm(0), destaqueDoRotulo: { ...semDestaque, negrito: true } },
+      palavrasChave: { separador: "ponto e vírgula", final: "ponto", espacoAntes: { linhas: 1 }, espacoDepois: { linhas: 1 }, recuo: cm(0), destaqueDoRotulo: { ...semDestaque, negrito: true } },
     });
     expect(apa.resumo).toMatchObject({ entrelinha: 2, palavrasChave: { separador: "vírgula", final: "nenhum", recuo: cm(1.27), destaqueDoRotulo: { ...semDestaque, italico: true } } });
     expect(branco.resumo.palavrasChave).toMatchObject({ espacoAntes: { linhas: 0 }, destaqueDoRotulo: semDestaque });

@@ -195,12 +195,20 @@ const NO_TEXTO: Readonly<Record<string, string>> = { "recuo dos parágrafos segu
 export const propriedadeNoTexto = (propriedade: string): string => NO_TEXTO[propriedade] ?? propriedade;
 
 /**
+ * O espaço depois das palavras-chave (R27o-2) não segue o do Texto: a cópia do modelo de um trabalho de antes não o tem, e
+ * ali ele é nenhum, que é o que sempre saiu. Assim o arquivo não precisa de conversão.
+ */
+const NENHUM_ESPACO: ValorNoModelo = { valor: { tipo: "quantidade", numero: 0, unidade: "linhas" }, texto: "nenhuma", situacao: { tipo: "ajustavel" }, origem: "Em branco", de: "Em branco" };
+const naoSegueOTexto = (elemento: string, propriedade: string) => elemento === "abertura.resumo.palavrasChave" && propriedade === "espaço depois";
+
+/**
  * O valor que vale para o elemento: o dele, ou o do elemento de cima mais
  * perto que tiver. Um recuo "como no texto" vira o recuo do Texto
  * (`propriedadeNoTexto`).
  */
 export function valorEfetivo(modelo: ModeloResolvido, elemento: string, propriedade: string): ValorNoModelo | undefined {
   for (const e of linhagem(elemento)) {
+    if (e.id === "texto" && naoSegueOTexto(elemento, propriedade)) return NENHUM_ESPACO;
     const v = modelo.valores.get(e.id)?.get(propriedade);
     if (!v) continue;
     if (v.valor.tipo === "opcao" && v.valor.valor === COMO_NO_TEXTO && e.id !== "texto") {
@@ -213,5 +221,6 @@ export function valorEfetivo(modelo: ModeloResolvido, elemento: string, propried
 
 /** De qual elemento vem o valor que vale para este (o próprio, ou um de cima). */
 export function deOndeVem(modelo: ModeloResolvido, elemento: string, propriedade: string): string | undefined {
-  return linhagem(elemento).find((e) => modelo.valores.get(e.id)?.has(propriedade))?.id;
+  const onde = linhagem(elemento).find((e) => modelo.valores.get(e.id)?.has(propriedade))?.id;
+  return naoSegueOTexto(elemento, propriedade) && (!onde || onde === "texto") ? elemento : onde;
 }

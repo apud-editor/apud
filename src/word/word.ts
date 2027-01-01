@@ -517,6 +517,7 @@ function montar(
     marcas,
     numeros,
     idioma: doc.dados.idioma,
+    comAlgoEmbaixo: new Set(daAbertura.folhas.flatMap((f, k) => (f.temAlgoEmbaixo ? [k] : []))),
     ...(como.abertura ? { espacos: como.abertura.espacos } : {}),
   };
   // As figuras e as tabelas (6b-2a, ilustracoes.ts).
@@ -1159,6 +1160,8 @@ function montar(
       // W29: a propriedade "Autores" do arquivo diz os autores do trabalho (o Word junta vários com "; "), menos na
       // versão sem identificação (R18a).
       creator: autoresDoArquivo(dadosParaAsPropriedades(doc).autores),
+      // R27o-2: "Modificado por". Sem isto, a biblioteca escreve "Un-named".
+      lastModifiedBy: "Apud Editor",
       styles: estilos,
       numbering: { config: numeracoes },
       hyphenation: { autoHyphenation: forma.texto.hifenizacao, ...(forma.texto.hifenizacao ? { doNotHyphenateCaps: true } : {}) },

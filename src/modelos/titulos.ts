@@ -18,9 +18,10 @@
 import type { Excecoes, NivelDeTitulo, TipoDeTrabalho } from "../documento/modelo";
 import { comoArtigo } from "../documento/tipos-de-trabalho";
 import { numeroNaForma, type FormaDoNumeroDoTitulo } from "./algarismos";
+import { ehCodigoDaPessoa } from "./arquivo-de-modelo";
 import { valorNoBloco } from "./excecoes";
 import { valorEfetivo } from "./herdar";
-import type { ModeloResolvido } from "./tipos";
+import type { ModeloResolvido, ValorNoModelo } from "./tipos";
 
 export interface TituloParaContar {
   nivel: NivelDeTitulo;
@@ -60,6 +61,73 @@ export function vaiEmMaiusculas(modelo: ModeloResolvido, nivel: NivelDeTitulo, e
   if (!sim(modelo, nivel, "maiúsculas sozinho", excecoes)) return false;
   const d = valorNoBloco(modelo, `titulos.nivel${nivel}`, "destaque", excecoes)?.valor;
   return d?.tipo === "destaque" && d.maiusculas;
+}
+
+/** O valor foi escrito pela pessoa: no modelo dela, ou no próprio trabalho. */
+const daPessoa = (modelo: ModeloResolvido, v: ValorNoModelo): boolean =>
+  ![modelo.identificacao, ...modelo.cadeia].some((m) => m.nome === v.de && !ehCodigoDaPessoa(m.id));
+
+/** As letras em maiúsculas, como o Apud as põe nos títulos. */
+export const emMaiusculas = (texto: string): string => texto.toLocaleUpperCase("pt-BR");
+
+/** Se a opção põe os títulos sem número em maiúsculas: o destaque pede e o Apud pode mexer nas letras ("maiúsculas sozinho"). */
+export function maiusculasNosSemNumero(modelo: ModeloResolvido): boolean {
+  const sozinho = valorEfetivo(modelo, "titulos.semNumero", "maiúsculas sozinho")?.valor;
+  return destaqueEmMaiusculas(modelo) && sozinho?.tipo === "simnao" && sozinho.valor;
+}
+
+/** Títulos que todo modelo tem, para saber como ele os guarda. */
+const TITULOS_DO_MODELO = [
+  ["abertura.resumo", "título em português"],
+  ["abertura.agradecimentos", "título"],
+  ["abertura.sumario", "título"],
+  ["abertura.listas.ilustracoes", "título"],
+  ["abertura.listas.tabelas", "título"],
+  ["referencias", "título"],
+] as const;
+
+/**
+ * Até a R27o-2, a ABNT guardava esses títulos já em maiúsculas ("RESUMO"), e a cópia do modelo num trabalho de antes que
+ * tinha a opção desligada continua assim (modelos/mudou.ts), também no modelo salvo dele. A pessoa pode ter escrito um ou
+ * dois deles de outro jeito.
+ */
+function guardaOsTitulosEmMaiusculas(modelo: ModeloResolvido): boolean {
+  const emCaixaAlta = TITULOS_DO_MODELO.filter(([elemento, propriedade]) => {
+    const texto = valorEfetivo(modelo, elemento, propriedade)?.texto ?? "";
+    return texto === emMaiusculas(texto) && texto !== texto.toLocaleLowerCase("pt-BR");
+  });
+  return emCaixaAlta.length >= TITULOS_DO_MODELO.length - 2;
+}
+
+const destaqueEmMaiusculas = (modelo: ModeloResolvido): boolean => {
+  const destaque = valorEfetivo(modelo, "titulos.semNumero", "destaque")?.valor;
+  return destaque?.tipo === "destaque" && destaque.maiusculas;
+};
+
+/**
+ * Se as folhas da Abertura ("Resumo", "Sumário", "Lista de tabelas") saem com o título em maiúsculas, no PDF e no Word: pela
+ * opção, como os títulos do texto. E, como sempre foi, em dois casos com ela desligada:
+ * - a cópia de antes, que guarda os títulos em maiúsculas: senão, "RESUMO" ficaria ao lado de "Abstract";
+ * - a pessoa pediu as maiúsculas no destaque, e quem desliga a opção é só o modelo de onde o dela vem (a APA).
+ */
+export function semNumeroEmMaiusculas(modelo: ModeloResolvido): boolean {
+  if (maiusculasNosSemNumero(modelo)) return true;
+  if (!destaqueEmMaiusculas(modelo)) return false;
+  if (guardaOsTitulosEmMaiusculas(modelo)) return true;
+  const destaque = valorEfetivo(modelo, "titulos.semNumero", "destaque");
+  const sozinho = valorEfetivo(modelo, "titulos.semNumero", "maiúsculas sozinho");
+  return !!destaque && !!sozinho && daPessoa(modelo, destaque) && !daPessoa(modelo, sozinho);
+}
+
+/**
+ * Um título sem número do modelo, como ele sai no trabalho: em maiúsculas quando a opção pede. O que a pessoa escreveu
+ * (no modelo dela ou no trabalho) fica como ela escreveu; no PDF e no Word, as maiúsculas vêm depois, com o destaque,
+ * como nos títulos do texto.
+ */
+export function tituloSemNumeroDoModelo(modelo: ModeloResolvido, elemento: string, propriedade: string): string | undefined {
+  const v = valorEfetivo(modelo, elemento, propriedade);
+  const emCaixaAlta = maiusculasNosSemNumero(modelo) || (destaqueEmMaiusculas(modelo) && guardaOsTitulosEmMaiusculas(modelo));
+  return v && emCaixaAlta && !daPessoa(modelo, v) ? emMaiusculas(v.texto) : v?.texto;
 }
 
 /**

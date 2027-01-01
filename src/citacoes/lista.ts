@@ -82,6 +82,93 @@ function registrarFormato() {
 }
 
 // ---------------------------------------------------------------------------
+// O número do artigo eletrônico num estilo que só lê as páginas (R27o-2)
+
+/** O item leva o número do artigo no lugar das páginas: o rótulo delas ("p.") não sai, porque ele não é uma página. */
+const NUMERO_NO_LUGAR_DA_PAGINA = "apud-numero-no-lugar-da-pagina";
+
+/** O rótulo das páginas num item desses, no texto do processador: ele fica com a pontuação de que o estilo o cerca, e sai depois. */
+const LUGAR_DO_ROTULO = "\uE0A7";
+
+/** Os traços do número, enquanto ele passa pelo processador, que leria "093001-1" e "e12–e15" como intervalos de páginas. */
+const TRACOS_GUARDADOS: Record<string, string> = { "-": "\uE0A8", "–": "\uE0A9" };
+const DE_VOLTA = Object.fromEntries(Object.entries(TRACOS_GUARDADOS).map(([traco, guardado]) => [guardado, traco]));
+
+/** Ensina o processador a marcar o rótulo das páginas num item desses, em vez de escrevê-lo. */
+function registrarORotulo() {
+  const original = CSL.evaluateLabel;
+  if ((original as { doApud?: true }).doApud) return;
+  CSL.evaluateLabel = Object.assign(
+    (no: { strings: { term?: string } }, estado: unknown, item: ItemCsl, citado: unknown) => (no.strings.term === "page" && item[NUMERO_NO_LUGAR_DA_PAGINA] ? LUGAR_DO_ROTULO : original(no, estado, item, citado)),
+    { doApud: true as const },
+  );
+}
+
+/** As palavras dos estilos antes das páginas, quando eles as escrevem como texto ("v. 7, p. " ou "pp."), nas línguas do catálogo. */
+const ROTULOS_DAS_PAGINAS = "(?:pp?|pgs?|p[áàa]gs?|páginas?|pages?|seiten?|sid|str|стр|bls|blz)[.:]?|(?:ss?|с|c|σσ?)[.:]";
+
+/** Tira o trecho [de, ate) dos pedaços. */
+function semOTrecho(pedacos: PedacoDaLista[], de: number, ate: number): PedacoDaLista[] {
+  const [antes, resto] = cortarPedacos(pedacos, de);
+  return [...antes, ...cortarPedacos(resto, ate - de)[1]];
+}
+
+/**
+ * O número do artigo no lugar das páginas, sem o rótulo delas: o que o processador marcou e o que o estilo escreve como texto.
+ * `citadas` são as páginas que a citação leva: um número igual a uma delas não perde o rótulo.
+ */
+function semORotuloDasPaginas(pedacos: PedacoDaLista[], itens: readonly (ItemCsl | undefined)[], citadas: readonly (string | undefined)[] = []): PedacoDaLista[] {
+  if (!itens.some((i) => i?.[NUMERO_NO_LUGAR_DA_PAGINA])) return juntarPedacos(pedacos);
+  const numeros = itens.flatMap((i) => (i?.[NUMERO_NO_LUGAR_DA_PAGINA] && !citadas.includes(String(i.number)) ? [String(i.number)] : []));
+  pedacos = pedacos.map((p) => ({ ...p, texto: p.texto.replace(/[\uE0A8\uE0A9]/g, (t) => DE_VOLTA[t]) }));
+  const texto = () => pedacos.map((p) => p.texto).join("");
+  // Antes do número, sai com o espaço de depois; depois dele ("10535 p."), com o de antes.
+  for (let m: RegExpExecArray | null; (m = new RegExp(`${LUGAR_DO_ROTULO}\\.?\\s*(?=[\\p{L}\\p{N}])|\\s*${LUGAR_DO_ROTULO}(?!\\.?\\s*[\\p{L}\\p{N}])`, "u").exec(texto())); ) pedacos = semOTrecho(pedacos, m.index, m.index + m[0].length);
+  for (const n of new Set(numeros)) {
+    const rotulo = new RegExp(`(?<![\\p{L}\\p{N}])(?:${ROTULOS_DAS_PAGINAS})\\s*(?=${n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\p{L}\\p{N}]))`, "iu");
+    for (let m: RegExpExecArray | null; (m = rotulo.exec(texto())); ) pedacos = semOTrecho(pedacos, m.index, m.index + m[0].length);
+  }
+  return juntarPedacos(pedacos);
+}
+
+/** O texto de uma obra sozinha no processador: o da lista ou, num estilo sem lista, o da citação. Troca as obras que ele tinha. */
+function textoSozinha(motor: Engine, item: ItemCsl, itens: Map<string, ItemCsl>): string {
+  itens.set(item.id, item);
+  motor.updateItems([item.id]);
+  const lista = motor.makeBibliography();
+  const html = lista ? lista[1].join("") : (motor.rebuildProcessorState([{ citationID: "apud-sonda", citationItems: [{ id: item.id }], properties: { noteIndex: 1 } }], "apud")[0]?.[2] ?? "");
+  // O processador não relê uma obra que ele já tem.
+  if (!lista) motor.rebuildProcessorState([], "apud");
+  motor.updateItems([]);
+  itens.delete(item.id);
+  return pedacosDoHtml(html).map((p) => p.texto).join("").split(LUGAR_DO_ROTULO).join("");
+}
+
+/**
+ * Um artigo sem páginas e com o número dele ("10535", "e2024017"). Uns estilos leem o número (a APA, o Vancouver), e outros só as
+ * páginas: nesses, o número vai no lugar delas. Quem diz qual é o caso é o próprio estilo, montando a obra com o número e sem ele:
+ * assim ele sai uma vez só, também num estilo que lê os dois. Vale só para montar a lista: o que a pessoa exporta não passa aqui.
+ */
+function comONumeroDoArtigo(estilo: EstiloPronto, item: ItemCsl): ItemCsl {
+  if (!precisaDoNumero(item)) return item;
+  const numero = String(item.number);
+  const comPagina: ItemCsl = { ...item, page: numero.replace(/[-–]/g, (t) => TRACOS_GUARDADOS[t]), [NUMERO_NO_LUGAR_DA_PAGINA]: true };
+  // A resposta do estilo só depende de que dados a obra tem e da cara do número.
+  const caso = `${Object.keys(item).sort().join()} ${numero.replace(/\d+/g, "9")}`;
+  let leAsPaginas = estilo.numeroNaPagina.get(caso);
+  if (leAsPaginas === undefined) {
+    const montar = (x: ItemCsl) => textoSozinha(estilo.motor, { ...x, id: `apud-sonda-${estilo.sondas++}` }, estilo.itens);
+    const { number: _numero, ...semNumero } = item;
+    leAsPaginas = montar(item) === montar(semNumero as ItemCsl) && montar(comPagina) !== montar(item);
+    estilo.numeroNaPagina.set(caso, leAsPaginas);
+  }
+  return leAsPaginas ? comPagina : item;
+}
+
+/** O artigo com o número e sem as páginas. */
+const precisaDoNumero = (item: ItemCsl): boolean => item.type === "article-journal" && !!item.number && !item.page;
+
+// ---------------------------------------------------------------------------
 // Do HTML para os pedaços
 
 const ENTIDADES: Record<string, string> = { "&#38;": "&", "&#60;": "<", "&#62;": ">", "&amp;": "&", "&lt;": "<", "&gt;": ">", "&quot;": '"' };
@@ -269,6 +356,10 @@ interface EstiloPronto {
   /** O último pedido de citações deixou obras não citadas no processador (5d). */
   comNaoCitadas?: boolean;
   itens: Map<string, ItemCsl>;
+  /** Por caso de artigo sem páginas, se o número dele vai no lugar delas (`comONumeroDoArtigo`). */
+  numeroNaPagina: Map<string, boolean>;
+  /** Quantas obras de mentira o processador já montou para saber disso. */
+  sondas: number;
   /** As citações que o processador tem agora (14a-2), para refazer só as que mudaram. */
   citacoes?: CitacoesNoProcessador;
 }
@@ -317,6 +408,7 @@ function estiloPronto(csl: string): EstiloPronto {
     return guardado;
   }
   registrarFormato();
+  registrarORotulo();
   const itens = new Map<string, ItemCsl>();
   const motor = new CSL.Engine(
     {
@@ -331,7 +423,7 @@ function estiloPronto(csl: string): EstiloPronto {
   // As URLs e os DOIs saem como endereço (link), como o Typst fazia.
   motor.opt.development_extensions.wrap_url_and_doi = true;
   motor.setOutputFormat("apud");
-  const pronto = { motor, obras: new Map<string, string>(), itens };
+  const pronto: EstiloPronto = { motor, obras: new Map<string, string>(), itens, numeroNaPagina: new Map(), sondas: 0 };
   guardar(estilos, csl, pronto, MAXIMO_DE_ESTILOS);
   return pronto;
 }
@@ -357,8 +449,15 @@ function porAsObras(estilo: EstiloPronto, itens: ItemCsl[]): string[] {
     estilo.motor.updateUncitedItems([]);
     estilo.comNaoCitadas = false;
   }
+  // Antes de as obras entrarem: saber onde vai o número de um artigo pode esvaziar o processador.
+  const sondas = estilo.sondas;
+  const noProcessador = itens.map((i) => comONumeroDoArtigo(estilo, i));
+  if (estilo.sondas !== sondas) {
+    estilo.obras = new Map();
+    mudaram.length = 0;
+  }
   estilo.itens.clear();
-  for (const i of itens) estilo.itens.set(i.id, i);
+  for (const i of noProcessador) estilo.itens.set(i.id, i);
   if (mudaram.length) estilo.motor.updateItems(ids.filter((id) => !mudaram.includes(id)));
   estilo.motor.updateItems(ids);
   estilo.obras = novas;
@@ -397,7 +496,7 @@ function listaDoProcessador(estilo: EstiloPronto, temObras: boolean): ListaPront
       const id = parametros.entry_ids[i][0];
       const pronto = textoProntoDoItem(estilo.itens.get(id));
       const margem = tamanhoDaMargem(html);
-      return { id, pedacos: pronto ? comOTextoPronto(html, pronto) : acabamento(pedacosDoHtml(html)), ...(margem ? { margem } : {}) };
+      return { id, pedacos: pronto ? comOTextoPronto(html, pronto) : acabamento(semORotuloDasPaginas(pedacosDoHtml(html), [estilo.itens.get(id)])), ...(margem ? { margem } : {}) };
     });
   }
   return lista;
@@ -628,10 +727,10 @@ export function montarCitacoes(csl: string, itens: ItemCsl[], chamadas: ObraNaCh
     agora = { chave, obras, naoCitadas: JSON.stringify(naoCitadas), chamadas: textos, codigos, html: new Map(feitas.map(([id, , html]) => [id, html])), proximo: 0 };
   }
   estilo.citacoes = agora;
-  const citacoes = agora.codigos.map((codigo) => {
+  const citacoes = agora.codigos.map((codigo, k) => {
     const html = codigo ? (agora.html.get(codigo) ?? "") : "";
     // "[NO_PRINTED_FORM]": o estilo não tem essa forma (só o autor, num estilo numérico).
-    return !html || html.includes("NO_PRINTED_FORM") ? [] : juntarPedacos(pedacosDoHtml(html));
+    return !html || html.includes("NO_PRINTED_FORM") ? [] : semORotuloDasPaginas(pedacosDoHtml(html), validas[k].map((o) => estilo.itens.get(o.id)), validas[k].map((o) => o.locator));
   });
   const resultado = comALista({ citacoes });
   guardar(citacoesGuardadas, chave, resultado, MAXIMO_DE_CITACOES);

@@ -37,6 +37,8 @@ declare module "citeproc" {
 
   const CSL: {
     Engine: typeof Engine;
+    /** O rótulo de uma variável ("p.", "v."), que o processador chama ao escrever um `<label>`. */
+    evaluateLabel: (no: { strings: { term?: string } }, estado: unknown, item: Record<string, unknown> & { id: string; type: string }, citado: unknown) => string;
     Output: { Formats: Record<string, Record<string, unknown>> };
   };
   export default CSL;

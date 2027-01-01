@@ -68,7 +68,7 @@
           <w:headerReference w:type="default" r:id="rId6"/>
           <w:footerReference w:type="default" r:id="rId7"/>
           <w:pgSz w:w="11906" w:h="16838" w:orient="portrait"/>
-          <w:pgMar w:top="1701" w:right="1134" w:bottom="1134" w:left="1701" w:header="1134" w:footer="1134" w:gutter="0"/>
+          <w:pgMar w:top="1701" w:right="1134" w:bottom="1134" w:left="1701" w:header="1134" w:footer="799" w:gutter="0"/>
           <w:pgNumType w:fmt="decimal"/>
           <w:docGrid w:linePitch="360"/>
         </w:sectPr>
@@ -152,7 +152,7 @@
         <w:sectPr>
           <w:type w:val="nextPage"/>
           <w:pgSz w:w="11906" w:h="16838" w:orient="portrait"/>
-          <w:pgMar w:top="1701" w:right="1134" w:bottom="1134" w:left="1701" w:header="1134" w:footer="1134" w:gutter="0"/>
+          <w:pgMar w:top="1701" w:right="1134" w:bottom="1134" w:left="1701" w:header="1134" w:footer="799" w:gutter="0"/>
           <w:pgNumType w:start="1" w:fmt="decimal"/>
           <w:docGrid w:linePitch="360"/>
         </w:sectPr>
@@ -176,7 +176,7 @@
         <w:sectPr>
           <w:type w:val="nextPage"/>
           <w:pgSz w:w="11906" w:h="16838" w:orient="portrait"/>
-          <w:pgMar w:top="1701" w:right="1134" w:bottom="1134" w:left="1701" w:header="1134" w:footer="1134" w:gutter="0"/>
+          <w:pgMar w:top="1701" w:right="1134" w:bottom="1134" w:left="1701" w:header="1134" w:footer="799" w:gutter="0"/>
           <w:pgNumType w:fmt="decimal"/>
           <w:vAlign w:val="bottom"/>
           <w:docGrid w:linePitch="360"/>
@@ -210,7 +210,7 @@
         <w:sectPr>
           <w:type w:val="nextPage"/>
           <w:pgSz w:w="11906" w:h="16838" w:orient="portrait"/>
-          <w:pgMar w:top="1701" w:right="1134" w:bottom="1134" w:left="1701" w:header="1134" w:footer="1134" w:gutter="0"/>
+          <w:pgMar w:top="1701" w:right="1134" w:bottom="1134" w:left="1701" w:header="1134" w:footer="799" w:gutter="0"/>
           <w:pgNumType w:fmt="decimal"/>
           <w:docGrid w:linePitch="360"/>
         </w:sectPr>
@@ -239,7 +239,7 @@
         <w:sectPr>
           <w:type w:val="nextPage"/>
           <w:pgSz w:w="11906" w:h="16838" w:orient="portrait"/>
-          <w:pgMar w:top="1701" w:right="1134" w:bottom="1134" w:left="1701" w:header="1134" w:footer="1134" w:gutter="0"/>
+          <w:pgMar w:top="1701" w:right="1134" w:bottom="1134" w:left="1701" w:header="1134" w:footer="799" w:gutter="0"/>
           <w:pgNumType w:fmt="decimal"/>
           <w:vAlign w:val="bottom"/>
           <w:docGrid w:linePitch="360"/>
@@ -284,7 +284,7 @@
         <w:sectPr>
           <w:type w:val="nextPage"/>
           <w:pgSz w:w="11906" w:h="16838" w:orient="portrait"/>
-          <w:pgMar w:top="1701" w:right="1134" w:bottom="1134" w:left="1701" w:header="1134" w:footer="1134" w:gutter="0"/>
+          <w:pgMar w:top="1701" w:right="1134" w:bottom="1134" w:left="1701" w:header="1134" w:footer="799" w:gutter="0"/>
           <w:pgNumType w:fmt="decimal"/>
           <w:docGrid w:linePitch="360"/>
         </w:sectPr>
@@ -342,7 +342,7 @@
         <w:sectPr>
           <w:type w:val="nextPage"/>
           <w:pgSz w:w="11906" w:h="16838" w:orient="portrait"/>
-          <w:pgMar w:top="1701" w:right="1134" w:bottom="1134" w:left="1701" w:header="1134" w:footer="1134" w:gutter="0"/>
+          <w:pgMar w:top="1701" w:right="1134" w:bottom="1134" w:left="1701" w:header="1134" w:footer="799" w:gutter="0"/>
           <w:pgNumType w:fmt="decimal"/>
           <w:docGrid w:linePitch="360"/>
         </w:sectPr>
@@ -404,7 +404,7 @@
         <w:sectPr>
           <w:type w:val="nextPage"/>
           <w:pgSz w:w="11906" w:h="16838" w:orient="portrait"/>
-          <w:pgMar w:top="1701" w:right="1134" w:bottom="1134" w:left="1701" w:header="1134" w:footer="1134" w:gutter="0"/>
+          <w:pgMar w:top="1701" w:right="1134" w:bottom="1134" w:left="1701" w:header="1134" w:footer="799" w:gutter="0"/>
           <w:pgNumType w:fmt="decimal"/>
           <w:docGrid w:linePitch="360"/>
         </w:sectPr>
@@ -749,7 +749,7 @@
           <w:fldChar w:fldCharType="begin"/>
           <w:instrText xml:space="preserve">PAGEREF _Toc7 \h</w:instrText>
           <w:fldChar w:fldCharType="separate"/>
-          <w:t xml:space="preserve">11</w:t>
+          <w:t xml:space="preserve">10</w:t>
           <w:fldChar w:fldCharType="end"/>
         </w:r>
       </w:hyperlink>
@@ -898,7 +898,7 @@
         <w:sectPr>
           <w:type w:val="nextPage"/>
           <w:pgSz w:w="11906" w:h="16838" w:orient="portrait"/>
-          <w:pgMar w:top="1701" w:right="1134" w:bottom="1134" w:left="1701" w:header="1134" w:footer="1134" w:gutter="0"/>
+          <w:pgMar w:top="1701" w:right="1134" w:bottom="1134" w:left="1701" w:header="1134" w:footer="799" w:gutter="0"/>
           <w:pgNumType w:fmt="decimal"/>
           <w:docGrid w:linePitch="360"/>
         </w:sectPr>
@@ -2329,7 +2329,7 @@
       <w:footerReference w:type="default" r:id="rId9"/>
       <w:type w:val="nextPage"/>
       <w:pgSz w:w="11906" w:h="16838" w:orient="portrait"/>
-      <w:pgMar w:top="1701" w:right="1134" w:bottom="1134" w:left="1701" w:header="1134" w:footer="1134" w:gutter="0"/>
+      <w:pgMar w:top="1701" w:right="1134" w:bottom="1134" w:left="1701" w:header="1134" w:footer="799" w:gutter="0"/>
       <w:pgNumType w:fmt="decimal"/>
       <w:docGrid w:linePitch="360"/>
     </w:sectPr>

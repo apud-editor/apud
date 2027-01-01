@@ -1216,7 +1216,7 @@ Texto^{1}.
 --- ABNT com o Vancouver
 Texto (1).
 == REFERÊNCIAS ==
-- 1. Batuque. Em: Dicionário do folclore brasileiro. 12º ed. São Paulo: Global; 2012. p. 59.
+- 1. Batuque. Em: Dicionário do folclore brasileiro. 12ª ed. São Paulo: Global; 2012. p. 59.
 --- ABNT com o Vancouver, no Word
 (o mesmo texto do PDF)
 --- ABNT com o IEEE

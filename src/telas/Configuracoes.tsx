@@ -3,7 +3,7 @@ import { erroNaTela } from "../editor/erro-na-tela";
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import type { Abertura, DadosDoTrabalho, Documento, Referencia, TipoDeTrabalho } from "../documento/modelo";
 import type { MudarTodos } from "../editor/Ajustes";
-import { explicacaoDaLinha } from "../editor/exemplos-do-painel";
+import { avisoDaLinha, explicacaoDaLinha } from "../editor/exemplos-do-painel";
 import { Linha } from "../editor/LinhaNaTela";
 import { LinhaQueAbre } from "../pecas/LinhaQueAbre";
 import { Botao } from "../pecas/Botao";
@@ -297,6 +297,7 @@ export default function Configuracoes(p: Props) {
           controle={t.controle}
           valor={valor}
           exemplo={explicacaoDaLinha(modeloAgora, grupo.secao.elemento, t.linha.propriedade, valor)}
+          aviso={avisoDaLinha(modeloAgora, grupo.secao.elemento, t.linha.propriedade)}
           modo="todos"
           frase=""
           edicao={null}

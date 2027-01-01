@@ -31,7 +31,7 @@ Este trabalho relata a experiência de estágio em um serviço de saúde mental,
 
 **Palavras-chave:** acolhimento; saúde mental; estágio; Psicologia.
 
-# Abstract
+# ABSTRACT
 
 **Welcoming in mental health: an internship experience report**
 

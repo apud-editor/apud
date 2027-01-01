@@ -48,7 +48,7 @@ export function recuoDaListaEmCm(modelo: ModeloResolvido, recuoDoEstilo: boolean
 export function formaDasReferencias(modelo: ModeloResolvido): FormaDasReferencias {
   const r = new Leitor(modelo);
   return {
-    titulo: r.texto("referencias", "título"),
+    titulo: r.tituloSemNumero("referencias"),
     tituloDasConsultadas: r.texto("referencias", "título das obras consultadas") || palavraNoIdioma(modelo, "Obras consultadas"),
     entrelinha: r.numero("referencias", "entrelinha"),
     espacoEntre: r.espaco("referencias", "espaço entre as referências"),

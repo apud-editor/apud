@@ -1,8 +1,9 @@
 #set document(title: "“Aqui na rua, não”")
+#set super(typographic: false, baseline: -0.453em, size: 0.65em)
 #set page(
   paper: "a4",
   margin: (left: 3cm, top: 3cm, right: 2cm, bottom: 2cm),
-  foreground: context { let i = query(<apud-texto>); if i.len() == 0 or here().page() >= i.first().location().page() { place(bottom + center, dy: -2cm, text(size: 10pt, top-edge: "cap-height", bottom-edge: "baseline", counter(page).display("1"))) } },
+  foreground: context { let i = query(<apud-texto>); if i.len() == 0 or here().page() >= i.first().location().page() { place(bottom + center, dy: -1.41cm, text(size: 10pt, top-edge: "cap-height", bottom-edge: "baseline", counter(page).display("1"))) } },
 )
 #set text(font: ("Times New Roman", "Liberation Serif"), size: 12pt, lang: "pt", region: "BR", top-edge: 0.8em, bottom-edge: -0.35em, hyphenate: false, overhang: false)
 #set par(justify: true, leading: 0.575em, spacing: 0.575em, first-line-indent: (amount: 1.25cm, all: true))
@@ -51,7 +52,7 @@
   parbreak()
   v(1 * 1.15em)
   set par(first-line-indent: (amount: 0pt, all: true))
-  [#strong[Palavras\-chave\:] população em situação de rua\; políticas públicas\; práticas discursivas\; Psicologia\.]
+  block(width: 100%, above: 0em, below: 0.575em + 1 * 1.15em, [#strong[Palavras\-chave\:] população em situação de rua\; políticas públicas\; práticas discursivas\; Psicologia\.#parbreak()])
 }
 
 #align(center, block(below: 1.725em)[#strong[“Not here on the street”\: homeless people in the mayors’ verbal decrees in the Foz do Rio Itajaí\-Açu region]])
@@ -65,7 +66,7 @@
   parbreak()
   v(1 * 1.15em)
   set par(first-line-indent: (amount: 0pt, all: true))
-  [#strong[Keywords\:] homeless people\; public policies\; discursive practices\; Psychology\.]
+  block(width: 100%, above: 0em, below: 0.575em + 1 * 1.15em, [#strong[Keywords\:] homeless people\; public policies\; discursive practices\; Psychology\.#parbreak()])
 }
 
 #metadata("texto") <apud-texto>

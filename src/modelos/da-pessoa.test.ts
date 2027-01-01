@@ -61,7 +61,7 @@ describe("a peça trocável das citações (decisão 12)", () => {
       texto(apa, "referencias", "espaço entre as referências"),
       texto(apa, "referencias", "entrelinha"),
     ]);
-    expect(texto(m, "referencias", "título")).toBe("REFERÊNCIAS");
+    expect(texto(m, "referencias", "título")).toBe("Referências");
     expect(m.valores.get("referencias")?.get("título")?.de).toBe("ABNT com citações da APA");
   });
 
