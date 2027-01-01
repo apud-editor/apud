@@ -1292,9 +1292,10 @@ export function SumarioNaTela({
  * Um campo de um valor só que cresce em altura até o texto caber todo (R18a: as palavras-chave e o título do resumo noutro
  * idioma ficavam cortados). O Enter não cria linha, e uma quebra de linha colada vira espaço.
  */
-function LinhaQueCresce({ inicial, placeholder, aoMudar }: { inicial: string; placeholder: string; aoMudar: (texto: string) => void }) {
+function LinhaQueCresce({ inicial, placeholder, lang, aoMudar }: { inicial: string; placeholder: string; lang: string; aoMudar: (texto: string) => void }) {
   return (
     <textarea
+      lang={lang}
       rows={1}
       defaultValue={inicial}
       autoComplete="off"
@@ -1331,6 +1332,9 @@ function ResumoNaTela({
 }) {
   const idioma = b.idioma === IDIOMA_OUTRO ? b.rotulo?.trim() || "outro idioma" : nomeDoIdiomaNoModelo(b.idioma);
   const outro = b.idioma === IDIOMA_OUTRO;
+  // Todo campo do resumo leva o idioma dele, para o corretor (R27o-1: as palavras-chave não levavam). "Outro idioma": sem código,
+  // o navegador também não parte as palavras pelas regras erradas.
+  const lang = outro ? "" : b.idioma;
   const rotuloDasPalavras = rotulosDoResumo(modelo, b).rotuloDasPalavrasChave || "Palavras-chave:";
   /** Escreve um dos dois rótulos do resumo em "outro idioma" (em branco: sai do bloco). */
   const escreverRotulo = (campo: "rotulo" | "rotuloDasPalavrasChave", texto: string) =>
@@ -1347,7 +1351,7 @@ function ResumoNaTela({
       {outro && (
         <label className="ab-linha">
           <span className="ab-linha-rotulo">Título do resumo</span>
-          <input defaultValue={b.rotulo ?? ""} autoComplete="off" placeholder="Por exemplo, Резюме" onChange={(ev) => escreverRotulo("rotulo", ev.target.value)} />
+          <input lang={lang} defaultValue={b.rotulo ?? ""} autoComplete="off" placeholder="Por exemplo, Резюме" onChange={(ev) => escreverRotulo("rotulo", ev.target.value)} />
         </label>
       )}
       {comTitulo && (
@@ -1360,7 +1364,7 @@ function ResumoNaTela({
             rotulo="Título neste idioma"
             trechos={trechosDoTitulo(b)}
             convite="Opcional (revistas pedem)"
-            idioma={outro ? "" : b.idioma}
+            idioma={lang}
             aoMudar={(t) =>
               aoMudar((x) => {
                 const r = comOTitulo(x as Resumo, "titulo", t);
@@ -1377,8 +1381,7 @@ function ResumoNaTela({
       <CampoDeParagrafos
         id={`${base}-texto`}
         rotulo={`Texto do resumo em ${idioma}`}
-        // "Outro idioma": sem código, o navegador não parte as palavras pelas regras erradas.
-        idioma={outro ? "" : b.idioma}
+        idioma={lang}
         inicial={[b.trechos]}
         unico
         comFormulas
@@ -1389,6 +1392,7 @@ function ResumoNaTela({
         <label className="ab-linha">
           <span className="ab-linha-rotulo">Rótulo das palavras-chave</span>
           <input
+            lang={lang}
             defaultValue={b.rotuloDasPalavrasChave ?? ""}
             autoComplete="off"
             placeholder="Por exemplo, Ключевые слова:"
@@ -1401,6 +1405,7 @@ function ResumoNaTela({
         <LinhaQueCresce
           inicial={palavrasChaveParaTexto(b.palavrasChave)}
           placeholder="Separadas por ponto e vírgula"
+          lang={lang}
           aoMudar={(texto) => {
             const palavrasChave = palavrasChaveDoTexto(texto);
             aoMudar((x) => ({ ...x, palavrasChave }) as BlocoDaAbertura);

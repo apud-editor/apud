@@ -57,6 +57,20 @@ export function textoDoAvisoDeNaoSalvar(mensagem: string): string {
 export const textoDoQueMudouPorFora = (nome: string): string =>
   `O trabalho ${nomeEntreAspas(nome)} mudou fora do programa (em outro computador, por exemplo). Ficou a versão que estava aberta aqui, e a outra foi guardada nas cópias de segurança.`;
 
+const SO_DO_TRABALHO = /^Não consegui salvar(?: antes de fechar)?: /u;
+/** Ao fechar, um aviso só junta o que não foi gravado (telas/sair.ts). */
+const DE_OUTROS_ARQUIVOS = /biblioteca|anotaç/iu;
+
+/**
+ * O problema que a faixa da tela do trabalho mostra, depois que a situação do salvamento muda. O texto que não abriria de novo
+ * (R0c-1) entra nela, porque tentar de novo sozinho não resolve. Quando o trabalho salva de novo, sai o aviso de que ele não
+ * tinha salvado (R27o-1: ficava na tela), e só ele: o da biblioteca, o do nome e o do modelo são de outra coisa.
+ */
+export function problemaDepoisDe(s: SituacaoDoSalvamento, antes: string | null): string | null {
+  if (s.tipo === "erro" && s.naoAbriria) return antes ?? `Não consegui salvar: ${s.mensagem}. O arquivo de antes continua como estava.`;
+  return s.tipo === "salvo" && antes && SO_DO_TRABALHO.test(antes) && !DE_OUTROS_ARQUIVOS.test(antes) ? null : antes;
+}
+
 /** Quando mostrar e quando tirar o aviso. Uma por trabalho aberto. */
 export class AvisoDeNaoSalvar {
   private mostrado = false;
