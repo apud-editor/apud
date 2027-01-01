@@ -25,12 +25,12 @@ const DIGITADOS: Caso[] = (
     ["x^2+1", "x^2+1"],
     ["x_1+y", "x_1+y"],
     ["(a/b)+1", "\\left(\\frac{a}{b}\\right)+1"],
-    ["f(x)=2,5", "f\\left(x\\right)=2{,}5"],
-    ["(1,2,3)", "\\left(1,2,3\\right)"],
+    ["f(x)=2,5", "f(x)=2{,}5"],
+    ["(1,2,3)", "(1,2,3)"],
     ["a=(b+c)/2 d", "a=\\frac{b+c}{2}d"],
-    ["|x|+1", "\\left|x\\right|+1"],
+    ["|x|+1", "\\lvert x\\rvert+1"],
     ["[a/b]", "\\left[\\frac{a}{b}\\right]"],
-    ["[0,1)", "\\left[0{,}1\\right)"],
+    ["[0,1)", "[0,1)"],
     ["x^2y", "x^2y"],
     ["x_i^2", "x_{i}^2"],
     ["x^10", "x^{10}"],
@@ -38,7 +38,7 @@ const DIGITADOS: Caso[] = (
     ["sen x", "\\operatorname{sen}x"],
     ["senh x", "\\operatorname{senh}x"],
     ["a<=b", "a\\leq b"],
-    ["f'(x)", "f'\\left(x\\right)"],
+    ["f'(x)", "f'(x)"],
     ["f''", "f''"],
     ["e^-x+1", "e^{-x}+1"],
     ["x^(n+1) y", "x^{n+1}y"],
@@ -47,7 +47,7 @@ const DIGITADOS: Caso[] = (
     ["alfa+beta", "\\alpha+\\beta"],
     ["integral f", "\\int f"],
     ["soma_i^n x", "\\sum_{i}^{n}x"],
-    ["P(A|B)", "P\\left(A|B\\right)"],
+    ["P(A|B)", "P(A|B)"],
     ["x_ij+1", "x_{ij}+1"],
     ["x^{n+1}+2", "x^{n+1}+2"],
     ["1/x+1", "\\frac{1}{x}+1"],
@@ -91,7 +91,7 @@ const FEITOS: Caso[] = [
   ["a letra depois do negrito inclinado também", "\\boldsymbol{v}", (p) => p.digitar("x+1"), "\\boldsymbol{v}x+1"],
   ["a letra no meio de um nome continua reta", "\\mathrm{SQ}", async (p) => (await p.tecla("ArrowLeft"), p.digitar("x")), "\\mathrm{SxQ}"],
   ["a fração do que está selecionado", "a+b", async (p) => (await p.tecla("Control+a"), p.digitar("/2")), "\\frac{a+b}{2}"],
-  ["os parênteses em volta do selecionado", "a+b", async (p) => (await p.tecla("Control+a"), p.digitar("(")), "\\left(a+b\\right)"],
+  ["os parênteses em volta do selecionado", "a+b", async (p) => (await p.tecla("Control+a"), p.digitar("(")), "(a+b)"],
   ["a raiz do selecionado", "a+b", async (p) => (await p.tecla("Control+a"), fazer(p, String.raw`K.inserir("\\sqrt{#?}")`)), "\\sqrt{a+b}"],
   ["apagar o 0 de log₁₀ não apaga o log", "\\log_{10}x", (p) => p.tecla("ArrowLeft", "ArrowLeft", "Backspace"), "\\log_{1}x"],
   ["a seta não para dentro de um símbolo feito de outros", "a\\pmod{x}", async (p) => (await p.tecla("ArrowLeft"), p.digitar("q")), "aq\\pmod{x}"],
@@ -106,7 +106,7 @@ const FEITOS: Caso[] = [
   ["\\sum_{i=1}^{n}x_i em LaTeX", "", async (p) => (await fazer(p, String.raw`K.comando("\\sum", "\\sum", "_")`), p.digitar("{i=1}^{n}x_i")), "\\sum_{i=1}^{n}x_i"],
   ["a letra de um conjunto, escolhido na busca", "x", async (p) => (await fazer(p, String.raw`K.inserir("\\mathbb{#?}")`), p.digitar("R^3+a")), "x\\mathbb{R}^3+a"],
   ["as letras retas, escolhidas na busca", "", async (p) => (await fazer(p, String.raw`K.inserir("\\mathrm{#?}")`), p.digitar("pH=1/2")), "\\mathrm{pH}=\\frac{1}{2}"],
-  ["o nome de uma função", "", async (p) => (await fazer(p, String.raw`K.inserir("\\operatorname{#?}")`), p.digitar("posto(A)")), "\\operatorname{posto}\\left(A\\right)"],
+  ["o nome de uma função", "", async (p) => (await fazer(p, String.raw`K.inserir("\\operatorname{#?}")`), p.digitar("posto(A)")), "\\operatorname{posto}(A)"],
   ["a soma tem a caixa do que se soma", "a=", async (p) => (await fazer(p, String.raw`K.inserir("\\sum_{#?}^{#?}#@")`), await p.digitar("i=1"), await p.tecla("Tab"), await p.digitar("n"), await p.tecla("Tab"), p.digitar("x_i +1")), "a=\\sum_{i=1}^{n}x_i+1"],
   ["a soma, com as setas em vez do Tab", "a=", async (p) => (await fazer(p, String.raw`K.inserir("\\sum_{#?}^{#?}#@")`), await p.digitar("i=1"), await p.tecla("ArrowRight"), await p.digitar("n"), await p.tecla("ArrowRight"), p.digitar("x+1")), "a=\\sum_{i=1}^{n}x+1"],
   ["uma seta e um apagar no meio do LaTeX", "", async (p) => (await fazer(p, `emLatex("\\\\frac{1}{2")`), await p.tecla("Backspace"), await p.digitar("3"), await p.tecla("ArrowRight"), p.digitar("+x_ij")), "\\frac{1}{3}+x_ij"],
@@ -135,7 +135,7 @@ const FEITOS: Caso[] = [
   ["uma lista entre chaves, em LaTeX", "", (p) => fazer(p, `emLatex("\\\\sqrt{x}+x_{1,2,3}")`), "\\sqrt{x}+x_{1,2,3}"],
   // Com o NumLock desligado, a tecla 6 do teclado numérico é a seta. (Achado pela prova no Windows.)
   ["as setas e o End do teclado numérico", "", async (p) => (await p.digitar("1/2"), await p.tecla("Numpad6"), await p.digitar("m+3"), await p.tecla("Numpad4"), await p.digitar("k"), await p.tecla("Control+Numpad1"), p.digitar("z")), "\\frac12m+k3z"],
-  ["o expoente de um pedaço", "a+b", async (p) => (await p.tecla("Control+a"), await p.digitar("^2")), "\\left(a+b\\right)^2"],
+  ["o expoente de um pedaço", "a+b", async (p) => (await p.tecla("Control+a"), await p.digitar("^2")), "(a+b)^2"],
   ["o expoente de uma letra selecionada", "ab", async (p) => (await p.tecla("Shift+ArrowLeft"), await p.digitar("^2")), "ab^2"],
   ["a coluna de uma tabela com fios só se muda pelo código", "\\begin{array}{c|c}a&b\\\\\\hline c&d\\end{array}", async (p) => (await p.tecla("Control+Home"), await fazer(p, `(K.coluna("tirar"), K.coluna("nova"))`)), "\\begin{array}{c|c}a&b\\\\\\hline c&d\\end{array}"],
 ];
@@ -219,6 +219,68 @@ const REVISAO: Caso[] = [
   ["um atalho de nome curto não fecha a medida", "\\qty{5}{\\kilo\\metre}", async (p) => (await p.tecla("Backspace", "Backspace"), p.digitar("g")), "\\qty{5}{kg}"],
 ];
 
+// Os pares que a tecla abre (R27o-1): o sinal que fecha entra uma vez só, também depois que a fórmula virou código; e o par só é
+// `\left…\right` quando o que está dentro passa de uma linha.
+const emLatex = (codigo: string, fica: string): Caso => [codigo, "", (p) => fazer(p, naPagina("emLatex", codigo)), fica];
+const PARES: Caso[] = [
+  emLatex("S(\\mathbf{r})", "S(\\mathbf{r})"),
+  emLatex("S(\\mathbf{r})=\\frac{1}{2}", "S(\\mathbf{r})=\\frac{1}{2}"),
+  emLatex("|z_{PV}|+1", "\\lvert z_{PV}\\rvert+1"),
+  emLatex("|\\mathbf{r}|^2", "\\lvert\\mathbf{r}\\rvert^2"),
+  emLatex("[\\mathbf{a},b]c", "[\\mathbf{a},b]c"),
+  emLatex("f(\\frac{a}{b})+1", "f\\left(\\frac{a}{b}\\right)+1"),
+  emLatex("|f(\\mathbf{r})|=1", "\\lvert f(\\mathbf{r})\\rvert=1"),
+  emLatex("((\\mathbf{a}+b)c)d", "((\\mathbf{a}+b)c)d"),
+  emLatex("[(\\frac{a}{b})c]d", "\\left[\\left(\\frac{a}{b}\\right)c\\right]d"),
+  emLatex("g(\\sqrt{x}+(a))b", "g(\\sqrt{x}+(a))b"),
+  emLatex("P(A|\\mathbf{B})", "P(A|\\mathbf{B})"),
+  emLatex("P(A|B)", "P(A|B)"),
+  emLatex("x\\in]0,1[+\\mathbf{a}", "x\\in]0,1[+\\mathbf{a}"),
+  emLatex("[0,\\mathbf{a})b", "[0,\\mathbf{a})b"),
+  emLatex("\\{1,2\\}", "\\{1,2\\}"),
+  emLatex("\\{1,2,3\\}+2,5", "\\{1,2,3\\}+2{,}5"),
+  emLatex("f(x)=\\{\\mathbf{a},1,2\\}", "f(x)=\\{\\mathbf{a},1,2\\}"),
+  emLatex("\\left(a+\\mathbf{b}\\right)c", "\\left(a+\\mathbf{b}\\right)c"),
+  ["a chave pela tecla e a que fecha em LaTeX", "", async (p) => (await p.digitar("{1,2"), fazer(p, String.raw`K.comando("\\}", "\\}", "+")`)), "\\{1,2\\}+"],
+  ["A (p,x)", "", (p) => p.digitar("A(p,x)+1"), "A(p,x)+1"],
+  ["(1,2)", "", (p) => p.digitar("f(1,2)+2,5"), "f(1,2)+2{,}5"],
+  ["]0,1[", "", (p) => p.digitar("]0,1[+2,5"), "]0,1[+2{,}5"],
+  ["a vírgula de um número que só estava entre parênteses", "", (p) => p.digitar("1/(2,5+x) y"), "\\frac{1}{2{,}5+x}y"],
+  ["a fração que entra depois faz o par crescer", "", async (p) => (await p.digitar("f(q"), p.digitar("/2)+1")), "f\\left(\\frac{q}{2}\\right)+1"],
+  ["também numa fórmula que já estava no trabalho", "f(q)", async (p) => (await p.tecla("ArrowLeft"), p.digitar("/2")), "f\\left(\\frac{q}{2}\\right)"],
+  ["e a que sai o faz encolher", "", async (p) => (await p.digitar("f(1/2"), await p.tecla("Backspace", "Backspace"), p.digitar("x)")), "f(1x)"],
+  ["a raiz e o somatório crescem", "", async (p) => (await p.digitar("(raizx^2"), await p.tecla("ArrowRight", "ArrowRight"), p.digitar(")")), "\\left(\\sqrt{x^2}\\right)"],
+  ["o \\left que a pessoa escreveu fica, mesmo ao mudar o resto", "f\\left(q\\right)+1", (p) => p.digitar("x"), "f\\left(q\\right)+1x"],
+  ["e o parêntese pequeno em volta de uma fração também", "(\\frac12)+1", (p) => p.digitar("x"), "(\\frac{1}{2})+1x"],
+  [
+    "depois de um Ctrl+Z, o sinal que fecha continua um só",
+    "",
+    async (p) => {
+      await fazer(p, naPagina("emLatex", "f(\\frac{a}{b}"));
+      const antes = await p.rodar<string>("K.codigo()");
+      await p.digitar("+c");
+      await fazer(p, `K.por(${JSON.stringify(antes)})`);
+      await p.digitar("})+1");
+    },
+    "f\\left(\\frac{a}{b}\\right)+1",
+  ],
+  [
+    "e o par continua a encolher",
+    "",
+    async (p) => {
+      await p.digitar("f(1/2");
+      const antes = await p.rodar<string>("K.codigo()");
+      await p.digitar("3");
+      await fazer(p, `K.por(${JSON.stringify(antes)})`);
+      await p.tecla("Backspace", "Backspace");
+    },
+    "f(1)",
+  ],
+  ["o Backspace apaga o parêntese aberto e o par dele", "", async (p) => (await p.digitar("f("), await p.tecla("Backspace"), p.digitar("x")), "fx"],
+  ["e no LaTeX digitado também", "", async (p) => (await fazer(p, naPagina("emLatex", "f(\\mathbf{r})")), await p.tecla("Backspace"), p.digitar("+1)")), "f(\\mathbf{r}+1)"],
+  ["a segunda linha de uma matriz que começa por um colchete", "", (p) => fazer(p, naPagina("emLatex", "\\begin{pmatrix}a\\\\[0,1]\\end{pmatrix}")), "\\begin{pmatrix}a\\\\[0,1]\\end{pmatrix}"],
+];
+
 /** Como o `passar`, mas o código tem de ser o mesmo, letra por letra: é ele que fica no trabalho. */
 async function passarIgual(casos: Caso[]) {
   await Promise.all(paginas.map((p) => p.rodar(`(window.atalhos = ${JSON.stringify(ATALHOS)}, 1)`)));
@@ -274,6 +336,7 @@ describe.skipIf(!CHROME && !process.env.CI)("o campo da fórmula, num Chrome de 
 
   it("o que se digita", () => passar(DIGITADOS));
   it("as teclas, os botões e o LaTeX digitado", () => passar(FEITOS));
+  it("os pares que a tecla abre", () => passarIgual(PARES));
 
   // ---- Os atalhos da pessoa, as medidas e a química (R27e-1) ----
 
@@ -380,8 +443,8 @@ x^2\pi+y^\alpha z
     const ruins: string[] = [];
     await emTodas([...deProva, ...outras], async (p, f) => {
       const ficou = await p.rodar<string>(naPagina("emLatex", f, false, errando));
-      // "(" pode ter virado o par que cresce, antes da primeira chave.
-      const igual = (c: string) => c.replace(/\\(?:left|right)(?=[([|)\]])/g, "");
+      // "(" e "|" podem ter virado o par que cresce, antes da primeira chave.
+      const igual = (c: string) => c.replace(/\\(?:left|right)(?=[([|)\]])/g, "").replace(/\\[lr]vert(?![a-zA-Z])/g, "|");
       if (!(await p.rodar<boolean>(naPagina("A.mesmaFormula", igual(ficou), igual(f))))) ruins.push(`${f}\n    ficou ${ficou}`);
       else if (!(await p.rodar<boolean>("K.fiel"))) ruins.push(`${f}\n    não é fiel`);
     });

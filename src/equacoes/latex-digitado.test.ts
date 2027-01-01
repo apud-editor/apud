@@ -62,7 +62,10 @@ describe("a fórmula digitada em LaTeX", () => {
   });
 
   it("no meio do caminho, o que já se escreveu se lê, com as caixas que faltam", () => {
-    const vistas = (s: string) => digitar(s).d.vista();
+    const vistas = (s: string) => {
+      const { codigo, comCursor } = digitar(s).d.vista() ?? {};
+      return { codigo, comCursor };
+    };
     expect(vistas("\\frac{")).toEqual({ codigo: "\\frac{}{}", comCursor: `\\frac{${CURSOR}}{}` });
     expect(vistas("\\frac{1}")).toEqual({ codigo: "\\frac{1}{}", comCursor: `\\frac{1}{${CURSOR}}` });
     expect(vistas("\\frac{1}{")).toEqual({ codigo: "\\frac{1}{}", comCursor: `\\frac{1}{${CURSOR}}` });
@@ -84,6 +87,23 @@ describe("a fórmula digitada em LaTeX", () => {
 
   it("a vírgula entre algarismos é decimal, menos numa lista", () => {
     expect(digitar("\\alpha =2,5+f(1,2)").ficou).toBe("\\alpha =2{,}5+f(1,2)");
+  });
+
+  // R27o-1: o par que a tecla abriu antes da primeira chave chega com o lado que fecha já depois do cursor.
+  it.each([
+    ["S\\mleft(\\mathbf", "\\mright)", "{r})+1", "S(\\mathbf{r})+1"],
+    ["S\\left(\\mathbf", "\\right)", "{r})", "S\\left(\\mathbf{r}\\right)"],
+    ["\\mleft\\lvert z_", "\\mright\\rvert", "{PV}|^2", "\\lvert z_{PV}\\rvert^2"],
+    ["\\mleft\\{\\mathbf", "\\mright\\}", "{a},1,2\\}", "\\{\\mathbf{a},1,2\\}"],
+    ["\\mleft[a+\\mleft(\\mathbf", "\\mright)\\mright]", "{b}+(c)d)e]f", "[a+(\\mathbf{b}+(c)d)e]f"],
+    ["f\\mleft(", "\\mright)", "\\frac{a}{b})c", "f\\left(\\frac{a}{b}\\right)c"],
+  ])("o sinal que fecha o par da tecla não entra duas vezes: %s…%s, %s", (antes, depois, teclas, fica) => {
+    expect(digitar(teclas, new LatexDigitado(antes, depois))).toMatchObject({ ficou: fica, recusadas: [] });
+  });
+
+  it("a vírgula entre colchetes virados também é de lista", () => {
+    expect(digitar("\\alpha ]0,1[+2,5").ficou).toBe("\\alpha ]0,1[+2{,}5");
+    expect(digitar("\\{1,2\\}").ficou).toBe("\\{1,2\\}");
   });
 
   it("o que não faz sentido não entra", () => {

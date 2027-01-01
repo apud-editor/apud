@@ -2,6 +2,7 @@ import { valeDe, type Atalho } from "./atalhos";
 import { EFEITOS } from "./catalogo";
 import { SINAL_DA_TECLA } from "./escrever";
 import { lerCodigo } from "./ler";
+import { dentroDeUmaLista, fechaOPar, semMarcas, SINAL_DO_LADO, UM_LADO } from "./pares";
 
 // Quem escreve em LaTeX sem parar (R27a-2): `\frac{1}{2}`, letra por letra. A partir do primeiro `{` (ou de um `\left`, de um
 // `\begin`…), o que se digita é código, e quem o entende é o nosso leitor, e não uma imitação dele com o cursor da peça. Aqui fica
@@ -9,6 +10,9 @@ import { lerCodigo } from "./ler";
 //
 // O que se escreve é o que se guarda: `(` é um parêntese comum, `x_ij` é "x com índice i, vezes j", `/` é uma barra. É assim que o
 // LaTeX lê, e é o que a pessoa espera de quem abriu uma chave.
+//
+// O par que a tecla abriu antes da primeira chave ("S(" e então `\mathbf{`) chega aqui com o lado que fecha já depois do cursor, e com
+// uma marca (pares.ts). O `)` que a pessoa digita passa por cima dele, e não entra de novo.
 
 /** Marca o lugar do cursor num código que se vai mostrar. Uma letra que ninguém digita. */
 export const CURSOR = "\ua66e";
@@ -18,13 +22,21 @@ const CRUS = new Set([...EFEITOS].flatMap(([comando, { faz }]) => (faz === "medi
 /** Os que aceitam um `[…]` antes do `{…}`. */
 const COM_COLCHETE = /\\(?:sqrt|x[a-zA-Z]*(?:arrow|mapsto|harpoons))$/;
 const NO_FIM_DE_UM_COMANDO = /(?:^|[^\\])(?:\\\\)*\\[a-zA-Z]+$/;
-const UM_LADO = /^\s*(?:\\[a-zA-Z]+ ?|\\[^]|[^])/;
+/** Os comandos que fecham um par, pelo sinal do teclado. */
+const FECHAM = new Set(["\\}", "\\rbrace", "\\rbrack", "\\rvert"]);
+/** `\left(` e o que o fecha, também com a marca. */
+const ABRIU_O_PAR = /^(?:\\m?left\s*(?:\\[a-zA-Z]+|\\?[^a-zA-Z\\])|\\begin\{[^}]*\})\s*$/;
+const A_DIREITA = /^\\m?right\s*(?:\\[a-zA-Z]+|\\?[^a-zA-Z\\])/;
 
 interface Aberto {
   /** Onde abriu. */
   de: number;
-  tipo: "{" | "[" | "left" | "begin";
+  /** "par": o que a tecla abriu (pares.ts). */
+  tipo: "{" | "[" | "left" | "par" | "begin";
   fecha: string;
+  /** De um par: o sinal que o abre, e onde começa o que está dentro. */
+  abre?: string;
+  dentro?: number;
   texto?: boolean;
   /** Uma medida ou uma reação: o que está dentro tem uma escrita própria, e entra letra por letra. */
   cru?: boolean;
@@ -45,10 +57,12 @@ function abertos(codigo: string): Aberto[] {
       i += c.length;
       comando = c;
       if (topo?.texto || topo?.cru) continue;
-      if (c === "\\left" || c === "\\right") {
-        i += UM_LADO.exec(codigo.slice(i))?.[0].length ?? 0;
-        if (c === "\\left") pilha.push({ de, tipo: "left", fecha: "\\right." });
-        else if (topo?.tipo === "left") pilha.pop();
+      if (/^\\m?(?:left|right)$/.test(c)) {
+        const lado = UM_LADO.exec(codigo.slice(i))?.[0] ?? "";
+        i += lado.length;
+        if (c === "\\left") pilha.push({ de, tipo: "left", fecha: "\\right.", abre: lado.trim(), dentro: i });
+        else if (c === "\\mleft") pilha.push({ de, tipo: "par", fecha: "\\mright.", abre: lado.trim(), dentro: i });
+        else if (topo?.tipo === "left" || topo?.tipo === "par") pilha.pop();
       } else if (c === "\\begin" || c === "\\end") {
         const nome = /^\{([^}]*)\}/.exec(codigo.slice(i));
         if (!nome) continue;
@@ -98,11 +112,14 @@ function faltasDe(atalhos: readonly Atalho[]): Map<string, number | null> {
   return m;
 }
 const NENHUM: readonly Atalho[] = [];
-const ler = (codigo: string, atalhos: readonly Atalho[]) => lerCodigo(valeDe(codigo, atalhos) ?? codigo);
+const ler = (marcado: string, atalhos: readonly Atalho[]) => {
+  const codigo = semMarcas(marcado, atalhos);
+  return lerCodigo(valeDe(codigo, atalhos) ?? codigo);
+};
 
 /** Depois de fechar o que se abriu ali, quantas caixas ainda faltam: depois do numerador, o denominador. */
 function faltamDepois(antes: string, tipo: Aberto["tipo"], atalhos: readonly Atalho[]): number {
-  if (tipo === "left" || tipo === "begin") return 0;
+  if (tipo === "left" || tipo === "par" || tipo === "begin") return 0;
   return Math.max(0, (quantasFaltam(antes, atalhos) ?? 0) - (tipo === "{" ? 1 : 0));
 }
 
@@ -165,6 +182,7 @@ export class LatexDigitado {
     if (c === "}") return topo?.tipo === "{" && this.passar("}");
     if (c === "[" && COM_COLCHETE.test(this.antes)) return this.abrir("[", `]${"{}".repeat(faltamDepois(this.antes, "[", this.atalhos))}`);
     if (c === "]" && topo?.tipo === "[") return this.passar("]");
+    if (this.passarDoPar(c)) return true;
     if (c === "&") {
       this.antes += topo?.tipo === "begin" ? "&" : "\\&";
       return true;
@@ -190,10 +208,7 @@ export class LatexDigitado {
   private virgulaDecimal(): boolean {
     const numero = /(^|[^0-9,}])[0-9]+,$/.exec(this.antes);
     if (!numero) return false;
-    let fundo = 0;
-    for (const c of this.antes.replace(/\\\{/g, "(").replace(/\\\}/g, ")")) if (/[([]/.test(c)) fundo++;
-      else if (/[)\]]/.test(c)) fundo--;
-    return fundo <= 0;
+    return !dentroDeUmaLista(soOsSinais(this.antes.slice(0, -1)));
   }
 
   /** `{`, `\left(`, `\begin{pmatrix}`: abre, e o que fecha já fica depois do cursor. */
@@ -211,14 +226,33 @@ export class LatexDigitado {
     return true;
   }
 
+  /**
+   * O `)` do par que a tecla abriu já está depois do cursor: a tecla passa dele. Falso: ela fecha outra coisa, ou é uma letra. Um
+   * parêntese comum aberto lá dentro fecha antes; e no `\left(` que a pessoa escreveu, só o sinal igual passa.
+   */
+  private passarDoPar(c: string): boolean {
+    const { topo } = this;
+    const direita = /^\\m?right/.exec(this.depois);
+    if (!direita || (topo?.tipo !== "par" && topo?.tipo !== "left")) return false;
+    const abre = SINAL_DO_LADO[topo.abre ?? ""];
+    const lado = UM_LADO.exec(this.depois.slice(direita[0].length))?.[0] ?? "";
+    const igual = SINAL_DO_LADO[lado.trim()] === c;
+    if (!abre || !fechaOPar(abre, c) || (topo.tipo === "left" && (!igual || c === "|"))) return false;
+    const dentro = this.antes.slice(topo.dentro);
+    if (c === "|" ? !dentro.trim() : sobraAberto(dentro, c)) return false;
+    this.antes += direita[0] + (igual ? lado : c);
+    this.depois = this.depois.slice(direita[0].length + lado.length);
+    return true;
+  }
+
   /** `\right)` e `\end{…}`. O lado que fecha é o que a pessoa escreveu. */
   fechar(texto: string): boolean {
     const { topo } = this;
     if (/^\\end/.test(texto)) return topo?.tipo === "begin" && this.passar(topo.fecha);
-    const direita = /^\\right/.exec(this.depois);
-    if (topo?.tipo !== "left" || !direita) return false;
+    const direita = /^\\m?right/.exec(this.depois);
+    if ((topo?.tipo !== "left" && topo?.tipo !== "par") || !direita) return false;
     const lado = UM_LADO.exec(this.depois.slice(direita[0].length))?.[0].length ?? 0;
-    this.antes += texto;
+    this.antes += topo.tipo === "par" ? texto.replace("\\right", "\\mright") : texto;
     this.depois = this.depois.slice(direita[0].length + lado);
     return true;
   }
@@ -234,17 +268,17 @@ export class LatexDigitado {
     if (topo?.cru && !antes.endsWith("{")) return antes.endsWith("}") ? tirar(1, `}${depois}`) : tirar([...antes].pop()?.length ?? 1);
     if (topo?.texto && !antes.endsWith("{")) return tirar(/\\[^a-zA-Z]$/.test(antes) ? 2 : [...antes].pop()?.length ?? 1);
     // A que acabou de abrir leva a que a fecha, e as caixas que vieram com ela.
-    const abriu = topo && (topo.tipo === "{" || topo.tipo === "[" ? antes.length === topo.de + 1 : /^(?:\\left\s*(?:\\[a-zA-Z]+|\\?[^a-zA-Z\\])|\\begin\{[^}]*\})\s*$/.test(antes.slice(topo.de)));
+    const abriu = topo && (topo.tipo === "{" || topo.tipo === "[" ? antes.length === topo.de + 1 : ABRIU_O_PAR.test(antes.slice(topo.de)));
     if (topo && abriu) {
-      const fecha = topo.tipo === "left" ? (/^\\right\s*(?:\\[a-zA-Z]+|\\?[^a-zA-Z\\])/.exec(depois)?.[0] ?? null) : depois.startsWith(topo.fecha) ? topo.fecha : null;
+      const fecha = topo.tipo === "left" || topo.tipo === "par" ? (A_DIREITA.exec(depois)?.[0] ?? null) : depois.startsWith(topo.fecha) ? topo.fecha : null;
       if (fecha === null) return false;
       let resto = depois.slice(fecha.length);
-      for (let n = topo.tipo === "left" || topo.tipo === "begin" ? 0 : faltamDepois(antes.slice(0, topo.de), topo.tipo, this.atalhos); n > 0 && resto.startsWith("{}"); n--) resto = resto.slice(2);
+      for (let n = topo.tipo !== "{" && topo.tipo !== "[" ? 0 : faltamDepois(antes.slice(0, topo.de), topo.tipo, this.atalhos); n > 0 && resto.startsWith("{}"); n--) resto = resto.slice(2);
       return tirar(antes.length - topo.de, resto);
     }
     const s = antes.trimEnd();
     const sobra = antes.length - s.length;
-    const fechou = /(?:\\right\s*(?:\\[a-zA-Z]+|\\?[^a-zA-Z\\])|\\end\{[^}]*\})$/.exec(s)?.[0];
+    const fechou = /(?:\\m?right\s*(?:\\[a-zA-Z]+|\\?[^a-zA-Z\\])|\\end\{[^}]*\})$/.exec(s)?.[0];
     if (fechou) return tirar(fechou.length + sobra, fechou + depois);
     const comando = /\\(?:[a-zA-Z]+|[^])$/.exec(s)?.[0];
     if (comando && NO_FIM_DE_UM_COMANDO.test(s)) return tirar(comando.length + sobra);
@@ -255,6 +289,7 @@ export class LatexDigitado {
   }
 
   comando(comando: string) {
+    if (FECHAM.has(comando) && this.passarDoPar(SINAL_DO_LADO[comando])) return;
     this.gastarACaixa();
     this.antes += comando;
   }
@@ -281,8 +316,8 @@ export class LatexDigitado {
     return this.vista()?.codigo ?? null;
   }
 
-  /** O mesmo, e com o cursor marcado. */
-  vista(): { codigo: string; comCursor: string } | null {
+  /** O mesmo, e com o cursor marcado. `marcado` e `comCursor` levam a marca dos pares abertos pela tecla. */
+  vista(): { codigo: string; marcado: string; comCursor: string } | null {
     const faltam = quantasFaltam(this.antes, this.atalhos);
     if (faltam === null) return null;
     // Dentro de uma reação a peça não põe o cursor: ele fica logo depois dela.
@@ -298,7 +333,23 @@ export class LatexDigitado {
     return this.lida(juntar(this.antes, this.depois), this.antes + CURSOR + this.depois);
   }
 
-  private lida(codigo: string, comCursor: string) {
-    return !codigo.trim() || ler(codigo, this.atalhos).formula ? { codigo: codigo.trim(), comCursor } : null;
+  private lida(marcado: string, comCursor: string) {
+    return !marcado.trim() || ler(marcado, this.atalhos).formula ? { codigo: semMarcas(marcado, this.atalhos).trim(), marcado: marcado.trim(), comCursor } : null;
   }
+
+  /** O código pela metade, como ele está. */
+  cru(): string {
+    return semMarcas(this.antes + this.depois, this.atalhos);
+  }
+}
+
+/** O código com um sinal por peça, e só com os parênteses, os colchetes e as chaves que se veem. */
+const soOsSinais = (codigo: string): string =>
+  codigo.replace(/\\(?:[a-zA-Z]+ ?|[^])|[{}]/g, (c) => (c === "{" || c === "}" || /^\\m?(?:left|right) ?$/.test(c) ? "" : (SINAL_DO_LADO[c.trim()] ?? "x")));
+
+/** Há um parêntese (ou uma chave de conjunto) comum ainda aberto neste pedaço: é ele que a tecla fecha. */
+function sobraAberto(dentro: string, c: string): boolean {
+  const [abre, fecha] = c === "}" ? [/\\(?:\{|lbrace(?![a-zA-Z]))/g, /\\(?:\}|rbrace(?![a-zA-Z]))/g] : [/[([]/g, /[)\]]/g];
+  const solto = dentro.replace(/\\m?(?:left|right)\s*[([\])]/g, "");
+  return (solto.match(abre)?.length ?? 0) > (solto.match(fecha)?.length ?? 0);
 }
