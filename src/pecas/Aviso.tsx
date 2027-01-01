@@ -3,7 +3,7 @@ import { AbelhaDaEspera } from "../marca/Marca";
 import { useEspera } from "../marca/espera";
 import { Botao, BotaoDeIcone } from "./Botao";
 
-/** O aviso some sozinho depois de 8 s (um erro só some pelo ✕). */
+/** O aviso some sozinho depois de 8 s (um erro só some pelo ✕; o de que um trabalho não abriu, também quando um abre). */
 export const TEMPO_DO_AVISO_MS = 8000;
 
 export type AcaoDoAviso = { rotulo: string; aoClicar: () => void };
@@ -12,7 +12,7 @@ export type DadosDoAviso = {
   texto: string;
   /** No máximo duas ações. A principal é a primeira. */
   acoes?: AcaoDoAviso[];
-  /** Um erro só some pelo ✕. */
+  /** Um erro só some pelo ✕ (ou por quem o mostrou). */
   erro?: boolean;
   /** O aviso fica até a pessoa agir (o ✕ ou uma ação) ou quem o mostrou o tirar, por exemplo ao voltar a escrever. Como o
    *  erro, não some em 8 s, mas é um aviso comum: um aviso novo toma o lugar dele (R8g, o aviso de depois de exportar). */
@@ -29,6 +29,8 @@ export type DadosDoAviso = {
   /** As ações mexem nestes arquivos direto no disco: abrir um deles tira o aviso (R17a), porque o trabalho aberto gravaria por
    *  cima do que elas fizessem. */
   ateAbrir?: readonly string[];
+  /** Diz que um trabalho não abriu (`avisarQueNaoAbriu`): sai quando um trabalho abre (R27n). */
+  naoAbriu?: true;
 };
 
 type Props = DadosDoAviso & {
@@ -181,6 +183,13 @@ export const tirarOsAvisosDesde = (desde: number): void => tirarOsAvisos((a) => 
 
 /** O trabalho deste arquivo vai abrir: sai o aviso cuja ação mexeria nele por fora. */
 export const tirarOsAvisosDoArquivo = (arquivo: string): void => tirarOsAvisos((a) => !!a.ateAbrir?.includes(arquivo));
+
+/** Um trabalho não abriu. É um erro, e também sai quando um trabalho abre depois (R27n). */
+export const avisarQueNaoAbriu = (texto: string): (() => void) => avisar({ texto, erro: true, naoAbriu: true });
+
+/** Um trabalho abriu: sai o aviso de que outro, ou ele mesmo, não tinha aberto. `ate` é a contagem dos avisos de quando este
+ *  começou a abrir: a falha de um pedido mais novo continua na tela. */
+export const tirarOsAvisosDeQueNaoAbriu = (ate: number): void => tirarOsAvisos((a) => !!a.naoAbriu && a.numero <= ate);
 
 /** Há um aviso na tela agora? */
 export const haAvisoNaTela = (): boolean => atual !== null;

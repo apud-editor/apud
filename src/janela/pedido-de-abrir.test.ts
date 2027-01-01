@@ -91,13 +91,11 @@ describe("abrir o pedido", () => {
     for (const texto of [JSON.stringify(novo), "{ estragado"]) {
       const m = meios(texto);
       const abrir = vi.fn(async () => true);
-      const avisos = vi.spyOn(Aviso, "avisar");
+      const avisos = vi.spyOn(Aviso, "avisarQueNaoAbriu");
       expect(await abrirOPedido({ caminho: DOWNLOADS, naPasta: null }, abrir, m)).toBe(false);
       expect(m.criados).toEqual([]);
       expect(abrir).not.toHaveBeenCalled();
-      const aviso = avisos.mock.calls.at(-1)![0];
-      expect(aviso.erro).toBe(true);
-      expect(aviso.texto).toMatch(/^Não consegui abrir “AQUI NA RUA, NÃO.apud”: .+\. O arquivo não foi alterado\.$/);
+      expect(avisos.mock.calls.at(-1)![0]).toMatch(/^Não consegui abrir “AQUI NA RUA, NÃO.apud”: .+\. O arquivo não foi alterado\.$/);
     }
   });
 

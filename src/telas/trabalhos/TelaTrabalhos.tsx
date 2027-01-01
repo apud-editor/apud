@@ -18,7 +18,7 @@ import type { TipoDeTrabalho } from "../../documento/modelo";
 import { AbelhaDaEspera } from "../../marca/Marca";
 import { PRIORIDADE_COMUM, useEspera } from "../../marca/espera";
 import { modeloEmbutidoSeHouver } from "../../modelos/embutidos";
-import { avisar } from "../../pecas/Aviso";
+import { avisar, avisarQueNaoAbriu } from "../../pecas/Aviso";
 import { Botao, BotaoDeIcone } from "../../pecas/Botao";
 import { EscolhaEntrePoucas } from "../../pecas/Escolha";
 import { Etiqueta, type TomDaEtiqueta } from "../../pecas/Etiqueta";
@@ -289,7 +289,7 @@ export default function TelaTrabalhos({ aoAbrir, aoNovoTrabalho, aoImportar, aoA
 
   const abrir = async (l: Linha) => {
     if (l.erro) {
-      avisar({ texto: `Não consegui abrir ${l.arquivo}: ${l.erro}. O arquivo não foi alterado.`, erro: true });
+      avisarQueNaoAbriu(`Não consegui abrir ${l.arquivo}: ${l.erro}. O arquivo não foi alterado.`);
       return;
     }
     await abrirOTrabalho(l.arquivo, aoAbrir);

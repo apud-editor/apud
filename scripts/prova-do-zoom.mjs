@@ -34,10 +34,25 @@ const passo = (nome) => console.log(`\n== ${nome}`);
 
 // ---- as mãos ----
 
-const ajudante = spawn("pwsh", ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", join(import.meta.dirname, "prova-do-zoom.ps1")], { stdio: ["pipe", "pipe", "inherit"] });
-const esperando = [];
-const pronto = new Promise((r) => esperando.push(r));
-createInterface({ input: ajudante.stdout }).on("line", (l) => esperando.shift()?.(l));
+let ajudante;
+let esperando = [];
+/** Abre o ajudante. Na máquina Windows 11 do GitHub, o próprio PowerShell às vezes quebra ao abrir ("Internal CLR error"), antes de
+ *  o programa abrir: aí, e só aí, abre de novo. Depois do "pronto", uma queda dele reprova a prova. */
+async function abrirOAjudante() {
+  for (let vez = 1; ; vez++) {
+    const este = spawn("pwsh", ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", join(import.meta.dirname, "prova-do-zoom.ps1")], { stdio: ["pipe", "pipe", "inherit"] });
+    const fila = [];
+    ajudante = este;
+    esperando = fila;
+    const caiu = new Promise((r) => este.once("exit", (codigo) => r({ codigo })));
+    const pronto = new Promise((r) => fila.push(() => r(null)));
+    createInterface({ input: este.stdout }).on("line", (l) => fila.shift()?.(l));
+    const queda = await Promise.race([pronto, caiu]);
+    if (!queda) return;
+    console.log(`   o ajudante (PowerShell) caiu ao abrir, na vez ${vez} (${queda.codigo})`);
+    if (vez === 3) throw new Error("o ajudante (PowerShell) não abriu em três vezes");
+  }
+}
 const pedir = (ordem, dados = {}) =>
   new Promise((certo, errado) => {
     esperando.push((l) => {
@@ -157,7 +172,7 @@ const escolherALetra = (x, y) =>
 const quantoAndou = () => pagina(`(() => { const r = letra.t.getClientRects()[0]; return Math.round((r.top + letra.parte * r.height - letra.y) * 100) / 100; })()`);
 
 async function prova() {
-  await pronto;
+  await abrirOAjudante();
   mkdirSync(FOTOS, { recursive: true });
   const documentos = await pedir("documentos");
   const raiz = join(documentos, "Apud");
@@ -205,9 +220,17 @@ async function prova() {
   /** Confere um gesto: o tamanho, o programa igual e a palavra no lugar. */
   const depois = async (oQue, tamanho, { palavra = false } = {}) => {
     await espera(600);
-    const m = await medir();
-    const certo = typeof tamanho === "function" ? tamanho(m.texto) : m.texto === tamanho;
-    conferir(`${oQue}: o texto vai a ${m.texto}%, e o rodapé diz o mesmo`, certo && m.rodape === `${m.texto}%`, m.rodape);
+    const chegou = (v) => (typeof tamanho === "function" ? tamanho(v.texto) : v.texto === tamanho) && v.rodape === `${v.texto}%`;
+    let m = await medir();
+    // Numa máquina ocupada, a tecla chega ao programa depois do prazo: espera o tamanho, e o registro diz quanto demorou.
+    const comeco = Date.now();
+    while (!chegou(m) && Date.now() - comeco < 5000) {
+      await espera(100);
+      m = await medir();
+    }
+    if (chegou(m) && Date.now() - comeco > 50) console.log(`   DEMOROU: ${oQue}, ${600 + Date.now() - comeco} ms`);
+    const certo = chegou(m);
+    conferir(`${oQue}: o texto vai a ${m.texto}%, e o rodapé diz o mesmo`, certo, m.rodape);
     conferir("o cabeçalho, a barra, a Estrutura e o rodapé não cresceram", m.programa === de100.programa, m.programa === de100.programa ? "" : m.programa);
     if (palavra) {
       const andou = await quantoAndou();
@@ -440,6 +463,6 @@ try {
   console.error(await pagina?.(`document.body.innerText.slice(0, 3000)`).catch(String));
 } finally {
   programa?.acabar();
-  ajudante.kill();
+  ajudante?.kill();
 }
 process.exit(codigo);

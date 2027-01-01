@@ -6,7 +6,7 @@ import { armazenamento } from "../../arquivos/armazenamento";
 import { lerArquivoSemDerrubar, VERSAO_DO_ARQUIVO, type Trabalho } from "../../arquivos/formato";
 import { bibliotecaDaPessoa, ligarAoAbrirComAsJuntadas } from "../../biblioteca/guardada";
 import { modeloEmbutidoSeHouver } from "../../modelos/embutidos";
-import { avisar, tirarOsAvisosDoArquivo } from "../../pecas/Aviso";
+import { avisar, avisarQueNaoAbriu, contagemDosAvisos, tirarOsAvisosDeQueNaoAbriu, tirarOsAvisosDoArquivo } from "../../pecas/Aviso";
 import { lojaDeModelos } from "../modelos-disponiveis";
 import { modeloAoAbrir, type TrabalhoAoAbrir } from "../modelo-ao-abrir";
 import { lembrarAberto } from "./lembrancas";
@@ -21,6 +21,7 @@ export type AoAbrirOTrabalho = (arquivo: string, trabalho: Trabalho, novo: boole
  * na tela, grava o que a pessoa escreveu nele enquanto este era lido (R17a); falso desiste de abrir.
  */
 export async function abrirOTrabalho(arquivo: string, aoAbrir: AoAbrirOTrabalho, antesDeTrocar?: () => Promise<boolean>): Promise<boolean> {
+  const avisosAntes = contagemDosAvisos();
   // No meio de uma troca de nome, o arquivo pedido pode ser outro daqui a pouco (R14d).
   await semTrocaDeNome();
   let naoAbriu = comecouAAbrir();
@@ -29,7 +30,7 @@ export async function abrirOTrabalho(arquivo: string, aoAbrir: AoAbrirOTrabalho,
   try {
     const r = lerArquivoSemDerrubar(await armazenamento.ler(arquivo, true));
     if (!r.ok) {
-      avisar({ texto: `Não consegui abrir ${arquivo}: ${r.erro}. O arquivo não foi alterado.`, erro: true });
+      avisarQueNaoAbriu(`Não consegui abrir ${arquivo}: ${r.erro}. O arquivo não foi alterado.`);
       return false;
     }
     // O modelo de agora (4b-1): o que não muda o PDF entra sozinho. Sem a pasta dos modelos, abre como está.
@@ -51,12 +52,13 @@ export async function abrirOTrabalho(arquivo: string, aoAbrir: AoAbrirOTrabalho,
     }
     lembrarAberto(arquivo);
     tirarOsAvisosDoArquivo(arquivo);
+    tirarOsAvisosDeQueNaoAbriu(avisosAntes);
     aoAbrir(arquivo, trabalho, false, ao.atualizado || juntadas > 0, "aPerguntar" in ao ? ao.aPerguntar : undefined, convertido);
     abriu = true;
     if (juntadas) avisar({ texto: juntadas === 1 ? "Uma obra juntada na Biblioteca virou uma só também neste trabalho." : `${juntadas} obras juntadas na Biblioteca viraram uma só também neste trabalho.` });
     return true;
   } catch (e) {
-    avisar({ texto: `Não consegui abrir ${arquivo}: ${(e as Error).message}.`, erro: true });
+    avisarQueNaoAbriu(`Não consegui abrir ${arquivo}: ${(e as Error).message}.`);
     return false;
   } finally {
     // Aberto, quem diz que terminou é a tela do trabalho, ao se registrar.
