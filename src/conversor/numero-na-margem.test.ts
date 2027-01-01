@@ -77,7 +77,7 @@ describe("o número da página dentro da margem (R27o-2)", () => {
   });
 
   it("enquanto a distância couber, ela é a do modelo", async () => {
-    for (const ajustes of [{}, { [MARGEM]: "2 cm", [DISTANCIA]: "1,25 cm" }]) {
+    for (const ajustes of [{}, { [MARGEM]: "2 cm", [DISTANCIA]: "1,25 cm" }] as Array<Record<string, string>>) {
       const [numero] = doAlto((await pdfDe(ajustes))[1]);
       // O alto do número (a maiúscula da Times tem 0,66) fica na distância pedida.
       expect(numero.y - 0.66 * 10).toBeCloseTo((DISTANCIA in ajustes ? 1.25 : 2) * CM, 0);
