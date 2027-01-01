@@ -1,4 +1,4 @@
-#set document(title: "Documento de prova")
+#set document(title: "O acolhimento em saúde mental")
 #set super(typographic: false, baseline: -0.453em, size: 0.65em)
 #set page(
   paper: "a4",
@@ -133,7 +133,7 @@ Aos colegas de estágio e à equipe do serviço\, que abriram as portas para est
     let chave = if it.element.has("label") { str(it.element.label) } else { "" }
     let d(x) = if chave in proprios { proprios.at(chave)(x) } else { destaque-do-titulo(it.level, x) }
     let numero = if it.element.numbering == none { [] } else { d(numbering(it.element.numbering, ..counter(heading).at(it.element.location()))) }
-    block(above: 0.575em, below: 0.575em, link(it.element.location(), par(hanging-indent: recuo)[#numero#h(recuo - measure(numero).width)#d(it.body()) #box(width: 1fr, repeat(gap: 0.15em)[.]) #it.page()]))
+    block(above: 0.575em, below: 0.575em, link(it.element.location(), par(hanging-indent: recuo)[#numero#h(recuo - measure(numero).width)#d(it.body()) #box(width: 1fr, repeat(gap: 0.15em)[.])#sym.wj~#it.page()]))
   }
   outline(title: none, depth: 5)
   }

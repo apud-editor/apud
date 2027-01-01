@@ -158,9 +158,9 @@ import { alvosDoTrabalho, semOAlvo, type BlocoApontado } from "../modelos/alvos"
 import { fechoDoRotulo, nomePedeParenteses, type NumeroDoEnunciado } from "../modelos/enunciados";
 import { prepararEnunciados, ultimoTextoDaLista, ultimoTextoDoBloco, type PapelNoEnunciado } from "../percurso/enunciados";
 import { formaDasEquacoes, numerarEquacoes, numeroNaEquacao, semRecuoDepoisDaEquacao, type FormaDasEquacoes, type NumeroDaEquacao } from "../modelos/equacoes";
-import { codigoInteiro, formulaVazia, lerFormula, semCifroes, type FormulaEscrita } from "../equacoes/ler";
+import { codigoInteiro, formulaVazia, lerFormula, semCifroes, type FormulaEscrita, type FormulaLida } from "../equacoes/ler";
 import { formulaEmTexto } from "../equacoes/texto";
-import { ajudaDaEquacao, ajudasDaFormula, celulaDaEquacao, codigoComoTexto, codigoNoTitulo, ajudaDaFormulaNaFrase, formulaAlta, formulaNaFrase } from "../equacoes/typst";
+import { AJUDA_DA_FORMULA_INTEIRA, ajudaDaEquacao, ajudaDaFormulaInteira, ajudasDaFormula, parteNaLinha, celulaDaEquacao, codigoComoTexto, codigoNoTitulo, ajudaDaFormulaNaFrase, formulaAlta, formulaNaFrase } from "../equacoes/typst";
 import { escreverFormula, umaLinha } from "../equacoes/latex";
 import { arranjoDasPartes, proporcao, type ArranjoDasPartes } from "../forma/figura-com-partes";
 import { letraNaFigura } from "../modelos/partes-da-figura";
@@ -899,9 +899,11 @@ export function documentoParaTypst(original: Documento, modeloDoTrabalho: Modelo
     };
     // R27c: o sinal do fim da demonstração na linha da equação. Sem ele, a ajuda é a de antes.
     const comFim = enunciados.numeros.some((e) => e.fim);
-    linhas.splice(depoisDasRegrasDoTexto, 0, ...ajudasDaFormula(ajudas), ...(equacoes.size ? [ajudaDaEquacao({ ...ajudas, comFim })] : []), ...escrita.formulasDosTitulos);
+    // R27o-1: a fórmula do título do trabalho.
+    const inteiras = [...linhas, ...escrita.formulasDosTitulos].some((x) => x.includes(AJUDA_DA_FORMULA_INTEIRA)) ? [ajudaDaFormulaInteira(forma.ilustracoes.larguraDoTexto)] : [];
+    linhas.splice(depoisDasRegrasDoTexto, 0, ...ajudasDaFormula(ajudas), ...inteiras, ...(equacoes.size ? [ajudaDaEquacao({ ...ajudas, comFim })] : []), ...escrita.formulasDosTitulos);
     // A página é escrita antes do texto: o cabeçalho com uma fórmula precisa das ajudas ali (R27e-3).
-    if (cabecalho.includes("apud-formula")) linhas.splice(1, 0, ...ajudasDaFormula(ajudas));
+    if (cabecalho.includes("apud-formula")) linhas.splice(1, 0, ...ajudasDaFormula(ajudas), ...(cabecalho.includes(AJUDA_DA_FORMULA_INTEIRA) ? inteiras : []));
   }
   // R27d-2: as do algoritmo, também antes da página.
   if (usa(AJUDA_DO_ALGORITMO)) linhas.splice(1, 0, ...ajudasDoAlgoritmo(emPontos(forma.texto.tamanho)));
@@ -1918,8 +1920,10 @@ function sumarioParaTypst(doc: Documento, m: Medidas): string {
         ]
       : []),
     `    let numero = if it.element.numbering == none { [] } else { ${d("numbering(it.element.numbering, ..counter(heading).at(it.element.location()))")} }`,
+    // R27o-1: o número da página vai preso à ligação (o sinal que não deixa partir, como no sumário do próprio Typst, e o "~"): sozinho na
+    // linha de baixo, ele ficava à esquerda.
     // O número e um espaço até a largura do mais longo (sem caixa, para ficar na mesma linha de base); as linhas seguintes do título ficam sob a primeira letra.
-    `    block(above: ${m.entre}, below: ${m.entre}, ${naEntrada(`link(it.element.location(), par(hanging-indent: recuo)[#numero#h(recuo - measure(numero).width)#${d("it.body()")} ${"#"}${ligacao} #${paginaNoSumario(m)}])`)})`,
+    `    block(above: ${m.entre}, below: ${m.entre}, ${naEntrada(`link(it.element.location(), par(hanging-indent: recuo)[#numero#h(recuo - measure(numero).width)#${d("it.body()")} ${"#"}${ligacao}#sym.wj~#${paginaNoSumario(m)}])`)})`,
     `  }`,
     `  outline(title: none, depth: ${f.niveis})`,
     `  }`,
@@ -1953,12 +1957,15 @@ function listaDeIlustracoesParaTypst(qual: ListaDaIlustracao, m: Medidas, e: Esc
     `  let prefixos = (${itens.map(prefixo).join(", ")}${itens.length === 1 ? "," : ""})`,
     // R0c-11 (A-M2 = B-M1): a largura do prefixo mais longo, medida uma vez, e não de novo em cada linha.
     `  context {`,
-    `  let largura = calc.max(0pt, ..prefixos.map(x => measure(x).width))`,
+    // R27o-1: medido sozinho, o prefixo perde o espaço do fim, e a primeira linha começava esse espaço à direita das outras.
+    `  let medida(x) = measure(x + [|]).width - measure([|]).width`,
+    `  let largura = calc.max(0pt, ..prefixos.map(medida))`,
     `  let linha(etiqueta, prefixo, titulo) = context {`,
     `    let q = query(etiqueta)`,
     `    let pagina = if q.len() > 0 { ${paginaNaLista(m)} } else { "" }`,
     // Como no sumário: o prefixo e um espaço até a largura do mais longo, na mesma linha de base; as linhas seguintes ficam sob o título.
-    `    let corpo = par(hanging-indent: largura)[#prefixo#h(largura - measure(prefixo).width)#titulo #${ligacao} #pagina]`,
+    // A página vai presa à ligação, como no sumário.
+    `    let corpo = par(hanging-indent: largura)[#prefixo#h(largura - medida(prefixo))#titulo #${ligacao}#sym.wj~#pagina]`,
     `    block(above: ${m.entre}, below: ${m.entre}, if q.len() > 0 { link(q.first().location(), corpo) } else { corpo })`,
     `  }`,
     ...itens.map((n, i) => `  linha(<${m.etiquetas.get(n.bloco)}>, prefixos.at(${i}), [${titulo(n)}])`),
@@ -2261,7 +2268,7 @@ interface Escrita {
   notasDeFim: NotasDeFim;
   /** O trecho está num título (R27a-1): as maiúsculas e os marcadores do PDF pedem cuidado com a fórmula. */
   noTitulo?: boolean;
-  /** O título do trabalho com aparência (R27e-3): as maiúsculas não mudam as letras dos índices. */
+  /** O título do trabalho com aparência (R27e-3): as maiúsculas não mudam as letras dos índices, e a fórmula curta não se parte. */
   indicesComoEscritos?: boolean;
   /** Por fórmula de título, na ordem: a regra que a desenha no lugar do texto legível. */
   formulasDosTitulos: string[];
@@ -2537,15 +2544,17 @@ function formulaParaTypst(t: TrechoDeFormula, e: Escrita): string {
   // Num título, o que se escreve é o texto legível: os marcadores do PDF só aceitam texto. Uma regra põe a fórmula no lugar dele em
   // todo canto em que o título aparece (o texto, o sumário, o cabeçalho). A letra dela volta ao tamanho do título: a do `raw` é menor.
   const marca = `apud-formula-${e.formulasDosTitulos.length + 1}`;
-  const desenho = formula ? formulaDoTituloParaTypst(t).slice(1) : codigoNoTitulo(t.formula);
+  const desenho = formula ? formulaDoTituloParaTypst(t, e.indicesComoEscritos).slice(1) : codigoNoTitulo(t.formula);
   e.formulasDosTitulos.push(`#show <${marca}>: it => text(size: 1.25em, ${desenho})`);
   return `#[#raw(${texto(formulaEmTexto(t))}) <${marca}>]`;
 }
 
-/** A fórmula de um título, desenhada em letras que as maiúsculas da norma não mudam. */
-function formulaDoTituloParaTypst(t: FormulaEscrita): string {
+/** A fórmula de um título, desenhada em letras que as maiúsculas da norma não mudam. `inteira`: a que cabe numa linha não se parte. */
+function formulaDoTituloParaTypst(t: FormulaEscrita, inteira = false): string {
   const { formula } = lerFormula(t);
-  return formula ? `#${ajudaDaFormulaNaFrase(formula)}(${texto(semCifroes(codigoInteiro(t)))}, $${formulaNaFrase(formula, true)}$)` : `#apud-formula(${texto(semCifroes(t.formula))}, ${codigoNoTitulo(t.formula)})`;
+  const ajuda = (f: FormulaLida) => `${ajudaDaFormulaNaFrase(f)}(${texto(semCifroes(codigoInteiro(t)))}, $${formulaNaFrase(f, true)}$)`;
+  if (formula && inteira && parteNaLinha(formula)) return `#${AJUDA_DA_FORMULA_INTEIRA}(${ajuda(formula)})`;
+  return formula ? `#${ajuda(formula)}` : `#apud-formula(${texto(semCifroes(t.formula))}, ${codigoNoTitulo(t.formula)})`;
 }
 
 // ---------------------------------------------------------------------------
@@ -3564,9 +3573,9 @@ function textoComMarcas(t: TrechoDeTexto, noTitulo = false, indicesComoEscritos 
 
 /**
  * O título do trabalho com a aparência dele (R27e-3), fora dos títulos do texto: na capa, no cabeçalho, no resumo. As maiúsculas da
- * norma mudam o texto, e não o que muda de sentido com elas: a fórmula e os índices.
+ * norma mudam o texto, e não o que muda de sentido com elas: a fórmula e os índices. A fórmula que cabe numa linha não se parte.
  */
-const tituloComAparencia = (trechos: readonly TrechoDoTitulo[]): string => trechos.map((t) => (ehTexto(t) ? textoComMarcas(t, false, true) : formulaDoTituloParaTypst(t))).join("");
+const tituloComAparencia = (trechos: readonly TrechoDoTitulo[]): string => trechos.map((t) => (ehTexto(t) ? textoComMarcas(t, false, true) : formulaDoTituloParaTypst(t, true))).join("");
 
 /** Um texto que as maiúsculas em volta não mudam: para o Typst, a ordem de dentro vale por cima da de fora. */
 const comAsLetrasEscritas = (s: string): string =>

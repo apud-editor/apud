@@ -101,12 +101,20 @@ export function comPoucasLinhas(alvos: AlvoDaReferencia[], deAgora?: string): Al
 /**
  * Os alvos que combinam com o que foi digitado (o número, o nome ou o título). Sem busca, todos, menos as linhas de um código
  * (R27d-1): elas aparecem quando se digita o número ("#7"), "linha" ou um pedaço delas. Só com algarismos, procura-se o número da
- * linha, e não o que está escrito nela.
+ * linha, e não o que está escrito nela. Com um número na busca, o que tem esse número vem primeiro, e depois os que começam por
+ * ele (R27o-1: "#2.1" punha a seção 1.2.1 antes da 2.1).
  */
 export function filtrarAlvos(alvos: AlvoDaReferencia[], busca: string): AlvoDaReferencia[] {
   const q = simplificar(busca.trim());
   if (!q) return alvos.filter((a) => a.tipo !== "linha");
-  return comPoucasLinhas(alvos.filter((a) => (a.tipo === "linha" && /^\d+$/.test(q) ? a.numero!.startsWith(q) : simplificar(`${a.texto} ${a.titulo}`).includes(q))));
+  const achados = alvos.filter((a) => (a.tipo === "linha" && /^\d+$/.test(q) ? a.numero!.startsWith(q) : simplificar(`${a.texto} ${a.titulo}`).includes(q)));
+  return comPoucasLinhas(/\d/.test(q) ? achados.map((a) => ({ a, lugar: lugarPeloNumero(a, q) })).sort((x, y) => x.lugar - y.lugar).map((x) => x.a) : achados);
+}
+
+/** 0: o número é o da busca; 1: começa por ela; 2: a busca está no meio do número, no nome ou no título. */
+function lugarPeloNumero({ numero = "" }: AlvoDaReferencia, q: string): 0 | 1 | 2 {
+  const n = simplificar(numero);
+  return n === q ? 0 : n.startsWith(q) ? 1 : 2;
 }
 
 /**

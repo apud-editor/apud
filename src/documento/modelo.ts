@@ -227,6 +227,8 @@
 //      o itálico, o sobrescrito, o subscrito e as fórmulas do título do trabalho,
 //      do título num resumo e do título de uma obra. O texto continua onde
 //      estava. Sem conversão. Detalhes em src/arquivos/formato.ts.
+//  68. Parte R27o-1. A lista de uma espécie só aceita a espécie "Figura"
+//      ("Lista de figuras"). Sem conversão. Detalhes em src/arquivos/formato.ts.
 
 import type { Atalho } from "../equacoes/atalhos";
 import type { FormulaEscrita } from "../equacoes/ler";
@@ -236,7 +238,7 @@ import type { Citacao, Data, Referencia } from "./referencias";
 export * from "./referencias";
 
 /** Versão do formato. Sobe quando o formato mudar, para os arquivos antigos serem convertidos. */
-export const VERSAO_DO_FORMATO = 67;
+export const VERSAO_DO_FORMATO = 68;
 
 /** A versão mais antiga do documento que este Apud lê (a primeira da versão 2). */
 export const PRIMEIRA_VERSAO_DO_FORMATO = 5;
@@ -653,10 +655,17 @@ export const TAMANHO_DA_ESPECIE = 60;
  * undefined quando é vazio ou "Figura" (a figura sem espécie, a de sempre).
  */
 export function especieDaFigura(v: unknown): string | undefined {
-  if (typeof v !== "string") return undefined;
-  const nome = v.trim();
-  if (!nome || nome.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase() === "figura") return undefined;
-  return nome.slice(0, TAMANHO_DA_ESPECIE);
+  const nome = especieDaLista(v);
+  return nome?.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase() === "figura" ? undefined : nome;
+}
+
+/**
+ * A espécie de uma lista de ilustrações, limpa (R27o-1). Aqui "Figura" também é uma espécie: a "Lista de figuras" é a de uma
+ * espécie só, e a lista sem espécie é a de todas juntas.
+ */
+export function especieDaLista(v: unknown): string | undefined {
+  const nome = typeof v === "string" ? v.trim().slice(0, TAMANHO_DA_ESPECIE).trim() : "";
+  return nome || undefined;
 }
 
 /** O que a figura comum e a figura com partes têm igual. */
@@ -1899,7 +1908,8 @@ export function tirarDaAbertura(abertura: Abertura, indice: number): Abertura {
  * só pode haver um (capa, dedicatória...) e já está na abertura não entra de novo.
  * O resumo em "Outro idioma…" (IDIOMA_OUTRO) leva os rótulos escritos pela pessoa.
  */
-export function adicionarAAbertura(abertura: Abertura, tipo: TipoDaAbertura, idioma?: string, rotulos?: RotulosDoResumo, especie?: string, ordemDasListas?: readonly string[]): Abertura {
+export function adicionarAAbertura(abertura: Abertura, tipo: TipoDaAbertura, idioma?: string, rotulos?: RotulosDoResumo, daEspecie?: string, ordemDasListas?: readonly string[]): Abertura {
+  const especie = especieDaLista(daEspecie);
   // Um de cada, menos o resumo (um por idioma), o bloco solto (a página em branco pode ser posta quantas vezes se
   // quiser, 3n-4b) e a lista de ilustrações (uma para cada espécie e uma com todas juntas, 3n-2a).
   const mesmaLista = (b: BlocoDaAbertura) => b.tipo === "listaDeIlustracoes" && semAcentoNaEspecie(b.especie) === semAcentoNaEspecie(especie);

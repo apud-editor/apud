@@ -106,9 +106,9 @@ describe("a versão sem identificação não leva os nomes em nenhum formato", (
     it(`${arquivo}: com identificação, os nomes continuam nas propriedades`, async () => {
       const partes = await formatos(arquivo, false);
       expect(partes["docx: docProps/core.xml"]).toContain("<dc:creator>Ana Xavantina; Rui Quixeramobim</dc:creator>");
-      expect(partes["docx: docProps/core.xml"]).toContain(nomeDoTrabalho);
+      expect(partes["docx: docProps/core.xml"]).toContain("<dc:title>Um título de teste");
       expect(partes.pdfa).toContain('author: ("Ana Xavantina", "Rui Quixeramobim")');
-      expect(partes.pdf).toContain(`#set document(title: "${nomeDoTrabalho}")`);
+      expect(partes.pdf).toContain('#set document(title: "Um título de teste');
       expect(achados({ md: partes.md }, ["Xavantina", "Quixeramobim", "Zuleica", ...SO_NO_MARKDOWN])).toHaveLength(6);
     });
   }

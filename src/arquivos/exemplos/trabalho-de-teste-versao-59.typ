@@ -203,11 +203,12 @@ Aos colegas de estágio e à equipe do serviço\, que abriram as portas para est
   set par(first-line-indent: 0pt, justify: false, leading: 0.575em, spacing: 0.575em)
   let prefixos = ([Photograph 3\.1 – ], [Photograph 3\.2 – ], [Box 3\.1 – ], [Box 3\.2 – ], [Graph 4\.1 – ])
   context {
-  let largura = calc.max(0pt, ..prefixos.map(x => measure(x).width))
+  let medida(x) = measure(x + [|]).width - measure([|]).width
+  let largura = calc.max(0pt, ..prefixos.map(medida))
   let linha(etiqueta, prefixo, titulo) = context {
     let q = query(etiqueta)
     let pagina = if q.len() > 0 { str(counter(page).at(q.first().location()).first()) } else { "" }
-    let corpo = par(hanging-indent: largura)[#prefixo#h(largura - measure(prefixo).width)#titulo #box(width: 1fr, repeat(gap: 0.15em)[.]) #pagina]
+    let corpo = par(hanging-indent: largura)[#prefixo#h(largura - medida(prefixo))#titulo #box(width: 1fr, repeat(gap: 0.15em)[.])#sym.wj~#pagina]
     block(above: 0.575em, below: 0.575em, if q.len() > 0 { link(q.first().location(), corpo) } else { corpo })
   }
   linha(<apud-ilustracao-1>, prefixos.at(0), [Fluxo do acolhimento no serviço])
@@ -224,11 +225,12 @@ Aos colegas de estágio e à equipe do serviço\, que abriram as portas para est
   set par(first-line-indent: 0pt, justify: false, leading: 0.575em, spacing: 0.575em)
   let prefixos = ([Photograph 3\.1 – ], [Photograph 3\.2 – ])
   context {
-  let largura = calc.max(0pt, ..prefixos.map(x => measure(x).width))
+  let medida(x) = measure(x + [|]).width - measure([|]).width
+  let largura = calc.max(0pt, ..prefixos.map(medida))
   let linha(etiqueta, prefixo, titulo) = context {
     let q = query(etiqueta)
     let pagina = if q.len() > 0 { str(counter(page).at(q.first().location()).first()) } else { "" }
-    let corpo = par(hanging-indent: largura)[#prefixo#h(largura - measure(prefixo).width)#titulo #box(width: 1fr, repeat(gap: 0.15em)[.]) #pagina]
+    let corpo = par(hanging-indent: largura)[#prefixo#h(largura - medida(prefixo))#titulo #box(width: 1fr, repeat(gap: 0.15em)[.])#sym.wj~#pagina]
     block(above: 0.575em, below: 0.575em, if q.len() > 0 { link(q.first().location(), corpo) } else { corpo })
   }
   linha(<apud-ilustracao-1>, prefixos.at(0), [Fluxo do acolhimento no serviço])
@@ -242,11 +244,12 @@ Aos colegas de estágio e à equipe do serviço\, que abriram as portas para est
   set par(first-line-indent: 0pt, justify: false, leading: 0.575em, spacing: 0.575em)
   let prefixos = ([Table 3\.1 – ], [Table 3\.2 – ], [Table 6\.1 – ], [Table A\.1 – ])
   context {
-  let largura = calc.max(0pt, ..prefixos.map(x => measure(x).width))
+  let medida(x) = measure(x + [|]).width - measure([|]).width
+  let largura = calc.max(0pt, ..prefixos.map(medida))
   let linha(etiqueta, prefixo, titulo) = context {
     let q = query(etiqueta)
     let pagina = if q.len() > 0 { str(counter(page).at(q.first().location()).first()) } else { "" }
-    let corpo = par(hanging-indent: largura)[#prefixo#h(largura - measure(prefixo).width)#titulo #box(width: 1fr, repeat(gap: 0.15em)[.]) #pagina]
+    let corpo = par(hanging-indent: largura)[#prefixo#h(largura - medida(prefixo))#titulo #box(width: 1fr, repeat(gap: 0.15em)[.])#sym.wj~#pagina]
     block(above: 0.575em, below: 0.575em, if q.len() > 0 { link(q.first().location(), corpo) } else { corpo })
   }
   linha(<apud-ilustracao-4>, prefixos.at(0), [Atendimentos de acolhimento por mês])
@@ -282,7 +285,7 @@ Aos colegas de estágio e à equipe do serviço\, que abriram as portas para est
     let chave = if it.element.has("label") { str(it.element.label) } else { "" }
     let d(x) = if chave in proprios { proprios.at(chave)(x) } else { destaque-do-titulo(it.level, x) }
     let numero = if it.element.numbering == none { [] } else { d(numbering(it.element.numbering, ..counter(heading).at(it.element.location()))) }
-    block(above: 0.575em, below: 0.575em, link(it.element.location(), par(hanging-indent: recuo)[#numero#h(recuo - measure(numero).width)#d(it.body()) #box(width: 1fr, repeat(gap: 0.15em)[.]) #it.page()]))
+    block(above: 0.575em, below: 0.575em, link(it.element.location(), par(hanging-indent: recuo)[#numero#h(recuo - measure(numero).width)#d(it.body()) #box(width: 1fr, repeat(gap: 0.15em)[.])#sym.wj~#it.page()]))
   }
   outline(title: none, depth: 5)
   }

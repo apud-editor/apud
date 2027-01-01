@@ -250,7 +250,8 @@ describe("o Tab não tira o cursor do texto", () => {
     editor.view.dispatch(editor.state.tr.setSelection(NodeSelection.create(editor.state.doc, referencias)));
     expect(tecla("Tab")).toBe(false);
     editor.view.dispatch(editor.state.tr.setSelection(TextSelection.near(editor.state.doc.resolve(2))));
+    // R27o-1: do título, o Tab vai para a fonte (o da grade, para a célula seguinte).
     tecla("Tab");
-    expect(editor.state.selection.$from.node(editor.state.selection.$from.depth - 1).type.name).toMatch(/^table(Cell|Header)$/);
+    expect(editor.state.selection.$from.parent.type.name).toBe("fonteDaIlustracao");
   });
 });

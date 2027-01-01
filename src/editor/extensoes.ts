@@ -73,6 +73,8 @@ import { nosDaEpigrafe } from "./epigrafe";
 import { DestaqueNaTabela } from "./destaque-na-tabela";
 import { VirgulaNaTela } from "./virgula-na-tela";
 import { EntrarNasReferencias } from "./entrar-nas-referencias";
+import { LegendaNoTeclado } from "./legenda-no-teclado";
+import { LetraNaoApagaPeca } from "./peca-no-texto";
 import { DICA_DO_CONVITE, dicaDoParagrafoVazio, EspacoEntreBlocos, novoParagrafoNoMesmoBloco, sairParaOProximo, TecladoDaCitacao } from "./fluidez";
 import { DesenhoDaFolhaDeitada } from "./folha-deitada";
 import { listaNaBeirada, PaginaDeitada } from "./pagina-deitada";
@@ -1024,6 +1026,7 @@ export function extensoesDoApud(
     // Etapa 3m-1: o Enter da citação longa. Primeiro da lista para ficar por último
     // entre os atalhos do Apud (o TipTap lê a lista ao contrário), antes só dos de fábrica.
     TecladoDaCitacao,
+    LegendaNoTeclado,
     // R27c: o rótulo de um teorema só entra no topo do texto.
     Node.create({ name: "doc", topNode: true, content: "(block | rotulo)+" }),
     KitDoApud.configure({
@@ -1151,6 +1154,7 @@ export function extensoesDoApud(
     DestaqueNaTabela,
     VirgulaNaTela,
     EntrarNasReferencias,
+    LetraNaoApagaPeca,
   ];
 }
 

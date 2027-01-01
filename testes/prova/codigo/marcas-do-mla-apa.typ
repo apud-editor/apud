@@ -1,4 +1,4 @@
-#set document(title: "Documento de prova")
+#set document(title: "O acolhimento em saúde mental")
 #set super(typographic: false, baseline: -0.453em, size: 0.65em)
 #set page(
   paper: "us-letter",

@@ -2,7 +2,8 @@
 // pé. Agora, depois da terceira falha seguida, um aviso que não some sozinho, com o motivo quando se sabe qual é.
 
 import { describe, expect, it } from "vitest";
-import { AvisoDeNaoSalvar, FALHAS_ANTES_DO_AVISO, motivoDaFalha, textoDoAvisoDeNaoSalvar } from "./aviso-de-nao-salvar";
+import { AvisoDeNaoSalvar, FALHAS_ANTES_DO_AVISO, motivoDaFalha, problemaDepoisDe, textoDoAvisoDeNaoSalvar } from "./aviso-de-nao-salvar";
+import { avisoAoFechar } from "../telas/sair";
 import type { SituacaoDoSalvamento } from "./salvamento";
 
 const erro = (falhasSeguidas: number, mensagem = "não consegui salvar Relato.apud: o disco está cheio"): SituacaoDoSalvamento => ({ tipo: "erro", mensagem, falhasSeguidas });
@@ -77,5 +78,28 @@ describe("o aviso de que o trabalho não está sendo salvo (R8b)", () => {
     // Sem motivo conhecido, só o título: nada de mensagem técnica no aviso.
     expect(motivoDaFalha("Access is denied. (os error 5)")).toBeNull();
     expect(textoDoAvisoDeNaoSalvar("Access is denied. (os error 5)")).toBe("O trabalho não está sendo salvo.");
+  });
+});
+
+describe("a faixa do trabalho que não abriria de novo (R0c-1; R27o-1, item 13)", () => {
+  const naoAbriria: SituacaoDoSalvamento = { tipo: "erro", mensagem: "a lista de figuras não abriria", naoAbriria: true, falhasSeguidas: 1 };
+  const AVISO = "Não consegui salvar: a lista de figuras não abriria. O arquivo de antes continua como estava.";
+
+  it("entra na falha, fica enquanto não salva, e sai quando o trabalho salva de novo", () => {
+    let aviso = problemaDepoisDe(naoAbriria, null);
+    expect(aviso).toBe(AVISO);
+    for (const s of [{ tipo: "pendente" } as const, salvando, naoAbriria, erro(2)]) expect((aviso = problemaDepoisDe(s, aviso))).toBe(AVISO);
+    expect(problemaDepoisDe(salvo, aviso)).toBeNull();
+  });
+
+  it("sai também o de quem não conseguiu fechar ou sair do trabalho; o que fala de outra coisa fica", () => {
+    expect(problemaDepoisDe(salvo, avisoAoFechar("o disco está cheio", null))).toBeNull();
+    expect(problemaDepoisDe(salvo, "Não consegui salvar: o disco está cheio.")).toBeNull();
+    for (const outro of [avisoAoFechar("o disco está cheio", "não consegui salvar a biblioteca: o disco está cheio"), avisoAoFechar(null, null, "não consegui gravar as anotações"), "Não consegui trocar o modelo: ele não abre."]) expect(problemaDepoisDe(salvo, outro)).toBe(outro);
+    // O nome do arquivo não conta.
+    const nome = "não consegui salvar A biblioteca e as anotações.apud: o disco está cheio";
+    expect(problemaDepoisDe(salvo, avisoAoFechar(nome, null))).toBeNull();
+    const dois = avisoAoFechar(nome, "não consegui salvar a biblioteca: o disco está cheio");
+    expect(problemaDepoisDe(salvo, dois)).toBe(dois);
   });
 });

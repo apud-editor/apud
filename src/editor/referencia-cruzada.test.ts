@@ -270,6 +270,15 @@ describe("as seções, os apêndices e os anexos (R23)", () => {
     expect(filtrarAlvos(lista(), "roteiro").map((a) => a.texto)).toEqual(["Apêndice A"]);
   });
 
+  it("o número igual ao digitado vem primeiro, e depois os que começam por ele (R27o-1, item 11)", () => {
+    const um = (k: number): Bloco => ({ tipo: "figura", imagem: "x", titulo: t(`Figura de ${k}`), fonte: [] });
+    const muitos: Bloco[] = [...Array.from({ length: 12 }, (_, i) => um(i + 1)), titulo("Um"), titulo("Um um", 2), titulo("Um dois", 2), titulo("Um dois um", 3), titulo("Dois"), titulo("Dois um", 2), titulo("Dois um um", 3), titulo("Versão 2.1 do programa")];
+    expect(filtrarAlvos(lista(muitos), "2.1").map((a) => a.texto)).toEqual(["seção 2.1", "seção 2.1.1", "seção 1.2.1", "seção 3"]);
+    expect(filtrarAlvos(lista(muitos), "2").slice(0, 4).map((a) => a.texto)).toEqual(["Figura 2", "seção 2", "seção 2.1", "seção 2.1.1"]);
+    // Com palavras, a ordem é a do texto.
+    expect(filtrarAlvos(lista(muitos), "figura").map((a) => a.texto)[0]).toBe("Figura 1");
+  });
+
   /** O editor de verdade, com o cursor no fim do parágrafo. */
   const inserir = (indice: number) => {
     const e = estado(TRABALHO);

@@ -12,7 +12,7 @@ import { notaComAsFormulasDaqui } from "./atalhos-no-texto";
 import { Node } from "@tiptap/core";
 import { Table, TableCell, TableHeader, TableRow } from "@tiptap/extension-table";
 import type { Node as NoPM } from "@tiptap/pm/model";
-import { Plugin, TextSelection } from "@tiptap/pm/state";
+import { Plugin } from "@tiptap/pm/state";
 import { TableMap } from "@tiptap/pm/tables";
 import type { NodeView, ViewMutationRecord } from "@tiptap/pm/view";
 import { completarLarguras } from "../documento/tabela";
@@ -336,23 +336,6 @@ const TabelaDoApud = Node.create({
       // 3n-1a: a tabela ocupa as duas colunas do texto (quando o modelo põe o texto em duas colunas).
       duasColunas: simNaoNaCopia("duasColunas"),
       fontePropria: simNaoNaCopia("fontePropria"),
-    };
-  },
-  addKeyboardShortcuts() {
-    return {
-      // R8a, linha 11: o Tab no título de uma tabela vai à primeira célula (antes, o foco saía do texto).
-      Tab: ({ editor }) => {
-        const { $from } = editor.state.selection;
-        if ($from.parent.type.name !== NO_DO_TITULO_DA_ILUSTRACAO || $from.depth < 2 || $from.node($from.depth - 1).type.name !== NO_DA_TABELA) return false;
-        const tabela = $from.node($from.depth - 1);
-        let grade = $from.start($from.depth - 1);
-        for (let i = 0; i < tabela.childCount; i++) {
-          if (tabela.child(i).type.name === "table") break;
-          grade += tabela.child(i).nodeSize;
-        }
-        editor.view.dispatch(editor.state.tr.setSelection(TextSelection.near(editor.state.doc.resolve(grade + 1), 1)).scrollIntoView());
-        return true;
-      },
     };
   },
   parseHTML() {

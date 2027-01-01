@@ -8,9 +8,10 @@ import { temDefinicoes, valeDe, type Atalho } from "./atalhos";
 import { EFEITOS } from "./catalogo";
 import { Disfarces, jeitoDoAlfabeto, RETAS, sinalDaUnidade, sinalDoNumero } from "./disfarces";
 import { palavraCompleta, semTeclaMorta, SINAL_DA_TECLA, sinalCompleto } from "./escrever";
-import { daPeca, emConta, mesmaFormula, paraAPeca, semConta } from "./ida-e-volta";
+import { daPeca, daPecaMarcado, emConta, mesmaFormula, paraAPeca, semConta } from "./ida-e-volta";
 import { CURSOR, LatexDigitado } from "./latex-digitado";
 import { lerCodigo, semCifroes } from "./ler";
+import { dentroDeUmaLista, ehConta, fechaAoContrario, fechaOPar, semMarcas, SINAL_DO_LADO } from "./pares";
 import { macrosDaPeca, type CampoDaPeca, type Peca } from "./peca";
 import { codigoEmTexto } from "./texto";
 
@@ -113,16 +114,13 @@ const MATRIZES = new Set(["matrix", "pmatrix", "bmatrix", "Bmatrix", "vmatrix", 
 const SISTEMAS = new Set(["cases", "dcases", "rcases"]);
 const CONTAS = new Set(["aligned", "gathered"]);
 
-/** Os pares que crescem com o que está dentro. A chave de fechar de cada um, e como ele se escreve. */
+/** Os pares que crescem com o que está dentro (pares.ts). A chave de fechar de cada um, e como ele se escreve. */
 const PARES: Readonly<Record<string, { fecha: string; abreLatex: string; fechaLatex: string }>> = {
   "(": { fecha: ")", abreLatex: "(", fechaLatex: ")" },
   "[": { fecha: "]", abreLatex: "[", fechaLatex: "]" },
   "{": { fecha: "}", abreLatex: "\\{", fechaLatex: "\\}" },
-  "|": { fecha: "|", abreLatex: "|", fechaLatex: "|" },
+  "|": { fecha: "|", abreLatex: "\\lvert ", fechaLatex: "\\rvert " },
 };
-/** Como a MathLive guarda cada sinal de abrir e de fechar. */
-const SINAL_DO_LADO: Readonly<Record<string, string>> = { "(": "(", ")": ")", "[": "[", "]": "]", "\\lbrack": "[", "\\rbrack": "]", "\\{": "{", "\\}": "}", "\\lbrace": "{", "\\rbrace": "}", "|": "|", "\\vert": "|", "\\lvert": "|", "\\rvert": "|" };
-
 /** As teclas que ficam com a MathLive: andar e selecionar. O resto é daqui (o apagar dela às vezes não avisa que mudou a fórmula). */
 const TECLAS_DELA = [
   ["left", "moveToPreviousChar"],
@@ -201,6 +199,8 @@ export class CampoDaFormula {
   private esperaChave = false;
   /** Onde o cursor estava em cada estado da fórmula: o desfazer o devolve. */
   private cursores = new Map<string, number>();
+  /** Cada estado com a marca dos pares que a tecla abriu (pares.ts): o que cresceu encolhe se a fração sair, também depois de desfazer. */
+  private marcados = new Map<string, string>();
   private aoVivo: HTMLSpanElement;
   /** Os atalhos da pessoa, as medidas e as reações, como a peça os vê (disfarces.ts). */
   private readonly d: Disfarces;
@@ -350,8 +350,9 @@ export class CampoDaFormula {
     return this.entregue;
   }
 
-  private ler(): string {
-    const latex = daPeca(this.campo.getValue("latex"), this.original, this.d);
+  /** O código com a marca dos pares que a tecla abriu: o que volta para a peça. */
+  private lerMarcado(): string {
+    const latex = daPecaMarcado(this.campo.getValue("latex"), this.original, this.d);
     return semConta(latex) ?? latex;
   }
 
@@ -376,7 +377,7 @@ export class CampoDaFormula {
     }
   }
   private emConta(): string {
-    const pronto = emConta(this.ler(), this.d);
+    const pronto = emConta(this.lerMarcado(), this.d);
     this.ensinar();
     return pronto;
   }
@@ -385,14 +386,14 @@ export class CampoDaFormula {
   private escrever(codigo: string) {
     this.calado = true;
     try {
-      this.campo.setValue(this.paraEla(codigo), TROCAR);
+      this.campo.setValue(this.paraEla(this.marcados.get(codigo) ?? codigo), TROCAR);
     } finally {
       this.calado = false;
     }
     this.limparEscrita();
   }
 
-  /** O código dividido no cursor. Null: ali não entra letra nenhuma. O campo fica com o que ele tinha. */
+  /** O código dividido no cursor, com a marca dos pares. Null: ali não entra letra nenhuma. O campo fica com o que ele tinha. */
   private divididoNoCursor(): [string, string] | null {
     const onde = this.campo.selection;
     let codigo = "";
@@ -400,7 +401,7 @@ export class CampoDaFormula {
     try {
       // Uma letra que ninguém digita entra ali, e o código dela se corta em dois.
       this.insere(CURSOR, { selectionMode: "after" });
-      codigo = this.ler();
+      codigo = this.lerMarcado();
     } finally {
       this.calado = false;
     }
@@ -412,18 +413,18 @@ export class CampoDaFormula {
   }
 
   /** A moldura de um atalho mudou, e ele ficou por extenso: o campo se escreve de novo sem o disfarce, com o cursor no lugar. */
-  private semODisfarce(codigo: string) {
+  private semODisfarce() {
     this.d.desfez = false;
     this.calado = true;
     try {
       this.insere(CURSOR, { selectionMode: "after" });
-      const comCursor = this.ler();
+      const comCursor = this.lerMarcado();
       this.d.desfez = false;
       this.campo.setValue(this.paraEla(comCursor), TROCAR);
       const { m } = this;
       let onde = m.lastOffset;
       for (let i = 1; i <= m.lastOffset; i++) if (m.at(i).value === CURSOR) onde = i - 1;
-      this.campo.setValue(this.paraEla(codigo), TROCAR);
+      this.campo.setValue(this.paraEla(comCursor.replace(CURSOR, "")), TROCAR);
       m.position = Math.min(onde, m.lastOffset);
     } finally {
       this.calado = false;
@@ -435,7 +436,14 @@ export class CampoDaFormula {
    * compara-se a árvore do nosso leitor. Se não, `fiel` fica falso, e quem abre mostra o código.
    */
   private conferir(codigo: string) {
+    this.d.semPares = false;
     this.fiel = this.voltaIgual(codigo);
+    if (!this.fiel && /[()[\]{|]|brac|vert/.test(codigo)) {
+      this.d.semPares = true;
+      this.escrever(codigo);
+      this.fiel = this.voltaIgual(codigo);
+      if (!this.fiel) this.d.semPares = false;
+    }
     // Um atalho em cujas caixas a peça se perde entra fechado, e o resto da fórmula continua a se escrever nela.
     if (!this.fiel && !this.d.soFechadas && this.lerOsAtalhos().some((a) => a.caixas)) {
       this.d.soFechadas = true;
@@ -483,14 +491,16 @@ export class CampoDaFormula {
   private entregar(passo = false) {
     if (this.calado || this.destruido) return;
     this.d.desfez = false;
-    const codigo = this.ler();
+    const marcado = this.lerMarcado();
+    const codigo = semMarcas(marcado, this.lerOsAtalhos());
     if (codigo === this.entregue) return;
-    if (this.d.desfez) this.semODisfarce(codigo);
-    this.guardar(codigo, passo);
+    if (this.d.desfez) this.semODisfarce();
+    this.guardar(codigo, passo, marcado);
     this.moveu();
   }
 
-  private guardar(codigo: string, passo: boolean) {
+  private guardar(codigo: string, passo: boolean, marcado = codigo) {
+    if (marcado !== codigo) this.marcados.set(codigo, marcado);
     this.cursores.set(this.entregue, this.cursorDeAntes);
     this.entregue = codigo;
     this.cursores.set(codigo, this.m.position);
@@ -714,7 +724,8 @@ export class CampoDaFormula {
     const partes = this.divididoNoCursor();
     this.campo.selection = onde;
     if (!partes || !partes[0].trimEnd().endsWith(peca)) return null;
-    return { peca, antes: partes[0].slice(0, partes[0].lastIndexOf(peca)), depois: partes[1] };
+    const [antes, depois] = semMarcas(partes.join(CURSOR), this.lerOsAtalhos()).split(CURSOR);
+    return { peca, antes: antes.slice(0, antes.lastIndexOf(peca)), depois };
   }
   /** A do cursor, ou a que está escolhida; sem nenhuma, a primeira que `serve`. */
   fechadaDoCursor(serve: (peca: string) => boolean): PecaFechada | null {
@@ -1000,6 +1011,7 @@ export class CampoDaFormula {
       if (DIGITO.test(c)) this.virgulaDecimal();
       this.insere(SINAL_DA_TECLA[c] ?? c, { selectionMode: "after" });
     });
+    this.virgulasDaConta();
     this.completar();
   }
 
@@ -1025,6 +1037,7 @@ export class CampoDaFormula {
     this.mudar(() => {
       this.selecionar(onde, this.m.position);
       this.insere(achada.vira, { selectionMode: achada.vira.includes("#?") ? "placeholder" : "after" });
+      this.virgulasDaConta();
     });
     // "sen" ainda pode virar "senh": as letras continuam contando, todas a partir do mesmo lugar.
     if (achada.vira.includes("#?")) this.escrito = [];
@@ -1073,8 +1086,25 @@ export class CampoDaFormula {
       c.pai.addChildrenAfter(p.removeBranch("body"), p);
       c.pai.removeChild(p);
       c.pai.isDirty = true;
+      this.semALista(c);
       this.porCursor(c.pai);
     });
+  }
+
+  /** "1/(2,5+x)": sem os parênteses, a vírgula entre dois números volta a ser decimal. Com três números, é uma lista. */
+  private semALista(c: Parte) {
+    const dentro = c.pai.branch(c.ramo) ?? [];
+    const algarismo = (i: number) => DIGITO.test(dentro[i]?.value ?? "");
+    const fimDoNumero = (i: number, passo: 1 | -1) => {
+      while (algarismo(i)) i += passo;
+      return dentro[i]?.value;
+    };
+    const decimais = dentro.filter((a, i) => a.value === "," && algarismo(i - 1) && algarismo(i + 1) && fimDoNumero(i - 1, -1) !== "," && fimDoNumero(i + 1, 1) !== ",");
+    for (const a of decimais.reverse()) {
+      const fim = this.m.offsetOf(a);
+      this.selecionar(fim - 1, fim);
+      this.insere("{,}", { selectionMode: "after" });
+    }
   }
 
   private abrirIndice(c: "^" | "_") {
@@ -1102,7 +1132,7 @@ export class CampoDaFormula {
     const [de, ate] = this.campo.selection.ranges[0];
     const um = this.m.at(ate).leftSibling === this.m.at(de);
     if (!this.pedaco() || um) return void (this.m.position = ate);
-    this.insere("\\left(#@\\right)", { selectionMode: "after" });
+    this.insere("\\mleft(#@\\mright)", { selectionMode: "after" });
   }
 
   private fracao() {
@@ -1186,8 +1216,46 @@ export class CampoDaFormula {
       return;
     }
     if (i.value === "," && algarismo(i.leftSibling)) return;
+    if (this.numaLista(virgula)) return;
     this.selecionar(fim - 1, fim);
     this.insere("{,}", { selectionMode: "after" });
+  }
+
+  /** A vírgula separa as peças de uma lista: "f(1,2)", "{1,2}", "]0,1[". Os parênteses em volta contam, abertos pela tecla ou não. */
+  private numaLista(virgula: Atomo): boolean {
+    return dentroDeUmaLista(this.sinaisAntes(virgula));
+  }
+
+  /** O que vem antes de um átomo, desde o começo da fórmula, um sinal por peça (pares.ts). */
+  private sinaisAntes(de: Atomo): string {
+    const sinal = (x: Atomo) => {
+      if (x.value === "±" || x.value === "∓") return "±";
+      if (x.value === ";") return ";";
+      return SINAL_DO_LADO[x.command ?? ""] ?? SINAL_DO_LADO[x.value ?? ""] ?? (x.type === "mbin" ? "+" : /^(?:mrel|mpunct)$/.test(x.type) ? "," : x.type === "mop" || LETRA.test(x.value ?? "") ? "x" : "0");
+    };
+    let sinais = "";
+    for (let a: Atomo | undefined = de; a?.parent; a = a.parent) {
+      const ramo = a.parent.branch(a.parentBranch as string) ?? [];
+      const antes = ramo.slice(0, ramo.indexOf(a)).filter((x) => x.type !== "first" && x.type !== "placeholder");
+      sinais = (SINAL_DO_LADO[a.parent.leftDelim ?? ""] ?? "") + antes.map(sinal).join("") + sinais;
+    }
+    return sinais;
+  }
+
+  /** "(2,5±": o sinal diz que aquilo era um número, e não uma lista, e a vírgula volta a ser decimal. */
+  private virgulasDaConta() {
+    const sinal = this.aqui;
+    const par = sinal.parent;
+    if (par?.type !== "leftright" || !(sinal.type === "mbin" || sinal.value === ";") || !ehConta(`${this.sinaisAntes(sinal)}${sinal.value === ";" ? ";" : /[±∓]/.test(sinal.value ?? "") ? "±" : "+"}`)) return;
+    const onde = this.m.position;
+    const tamanho = this.m.lastOffset;
+    this.mudar(() => {
+      this.semALista({ pai: par, ramo: "body" });
+      const mais = this.m.lastOffset - tamanho;
+      this.m.position = onde + mais;
+      // O "+" de um "+-" que ainda vem também andou.
+      this.escrito = this.escrito.map((e) => ({ ...e, onde: e.onde + mais }));
+    }, false);
   }
 
   /** O par que cresce em volta do cursor, contando de dentro para fora: o átomo e se o cursor está no fim dele. */
@@ -1198,10 +1266,7 @@ export class CampoDaFormula {
       const pai: Atomo = a.parent;
       if (pai.type === "leftright") {
         const abre = SINAL_DO_LADO[pai.leftDelim ?? ""];
-        if (PARES[abre]?.fecha === fecha) return pai;
-        // "[0,1)": o intervalo aberto de um lado só.
-        if ((abre === "(" || abre === "[") && (fecha === ")" || fecha === "]")) return pai;
-        return null;
+        return fechaOPar(abre, fecha) ? pai : null;
       }
       if (Array.isArray(a.parentBranch)) return null;
       a = pai;
@@ -1215,7 +1280,8 @@ export class CampoDaFormula {
     if (c === ")" || c === "]" || c === "}" || c === "|") {
       const par = this.parEmVolta(fecha);
       const vazio = par && !par.body?.some((a) => a.type !== "first" && a.type !== "placeholder");
-      if (par && !(c === "|" && vazio)) {
+      // "C(]0,1[)": num par sem nada, o colchete ao contrário começa um intervalo.
+      if (par && !(vazio && (c === "|" || (c === "]" && SINAL_DO_LADO[par.leftDelim ?? ""] === "(")))) {
         const de = SINAL_DO_LADO[par.rightDelim ?? ""];
         if (de !== fecha)
           this.mudar(() => {
@@ -1232,6 +1298,16 @@ export class CampoDaFormula {
       if (c === ")" || c === "]") return this.por1(c, () => void this.insere(c, { selectionMode: "after" }));
       if (c === "}") return;
     }
+    // "[0,1[": depois do segundo número, o colchete ao contrário fecha o intervalo, e não abre outro par.
+    const intervalo = c === "[" && this.m.selectionIsCollapsed ? this.aqui.parent : undefined;
+    if (intervalo?.type === "leftright" && this.aqui.isLastSibling && fechaAoContrario(this.sinaisAntes(this.aqui) + (this.aqui.type === "mpunct" || this.aqui.type === "mbin" ? "," : "x"))) {
+      this.mudar(() => {
+        intervalo.rightDelim = "\\lbrack";
+        intervalo.isDirty = true;
+      });
+      this.porCursor(intervalo);
+      return this.moveu();
+    }
     const p = PARES[c];
     const antes = this.aqui;
     // "P(A|B)" e "]0, 1[": depois de uma letra, a barra é uma só; e o colchete ao contrário não abre par.
@@ -1239,7 +1315,7 @@ export class CampoDaFormula {
     if (solto) return this.por1(c, () => void this.insere(c, { selectionMode: "after" }));
     this.mudar(() => {
       const dentro = this.pedaco();
-      this.insere(`\\left${p.abreLatex}${dentro}\\right${p.fechaLatex}`, { selectionMode: "after" });
+      this.insere(`\\mleft${p.abreLatex}${dentro}\\mright${p.fechaLatex}`, { selectionMode: "after" });
       const novo = this.aqui;
       // O cursor entra no par vazio; em volta de um pedaço, fica depois dele.
       if (!dentro && novo.type === "leftright") this.porCursor(novo.firstChild);
@@ -1294,6 +1370,7 @@ export class CampoDaFormula {
     if (temPedaco && !comLugar && pronto.includes("\\placeholder{}")) pronto = pronto.replace("\\placeholder{}", () => dentro);
     this.mudar(() => {
       this.insere(pronto, { selectionMode: pronto.includes("\\placeholder") ? "placeholder" : "after" });
+      this.virgulasDaConta();
     });
     this.moveu();
   }
@@ -1567,6 +1644,15 @@ export class CampoDaFormula {
     if (this.fiel && this.apagarNaMoldura()) return true;
     if (!this.fiel || !this.m.selectionIsCollapsed) return false;
     const a = this.aqui;
+    const par = a.parent;
+    // "f(" e o Backspace: o lado que fecha entrou com o que abre, e sai com ele.
+    if (par?.type === "leftright" && a.isFirstSibling && SINAL_DO_LADO[par.rightDelim ?? ""] && this.irmaos().every((x) => x.type === "placeholder")) {
+      this.mudar(() => {
+        this.selecionar(this.m.offsetOf(par.leftSibling), this.m.offsetOf(par));
+        this.campo.executeCommand("deleteBackward");
+      }, false);
+      return this.moveu(), true;
+    }
     const amb = this.ambiente();
     if (amb && a.parent === amb.a && CONTAS.has(amb.a.environmentName ?? "")) {
       const { linha, coluna } = amb;
@@ -1667,7 +1753,7 @@ export class CampoDaFormula {
       this.campo.setValue(this.paraEla(vista.comCursor), TROCAR);
       let onde = m.lastOffset;
       for (let i = 1; i <= m.lastOffset; i++) if (m.at(i).value === CURSOR) onde = i - 1;
-      this.campo.setValue(this.paraEla(vista.codigo), TROCAR);
+      this.campo.setValue(this.paraEla(vista.marcado), TROCAR);
       if (onde < m.lastOffset && m.at(onde + 1).type === "placeholder") this.selecionar(onde, onde + 1);
       else m.position = Math.min(onde, m.lastOffset);
     } finally {
@@ -1675,7 +1761,7 @@ export class CampoDaFormula {
     }
     this.lugarDoLatex = this.lugarEscolhido();
     this.original = vista.codigo;
-    if (vista.codigo !== this.entregue) this.guardar(vista.codigo, passo);
+    if (vista.codigo !== this.entregue) this.guardar(vista.codigo, passo, vista.marcado);
     this.moveu();
   }
   private lugarDoLatex = "";
@@ -1708,7 +1794,7 @@ export class CampoDaFormula {
   /** A fórmula vai fechar: o LaTeX pela metade se guarda como está. */
   terminar() {
     const { latex } = this;
-    if (latex && !this.destruido && !latex.vista()) this.guardar(latex.antes + latex.depois, false);
+    if (latex && !this.destruido && !latex.vista()) this.guardar(latex.cru(), false);
   }
 
   private sairDoLatex() {
@@ -1719,7 +1805,7 @@ export class CampoDaFormula {
     this.latex = null;
     const onde = this.campo.selection;
     // Pela metade, o código fica guardado como está, e a fórmula passa a se mudar por ele: nada do que se digitou se perde.
-    if (!latex.vista()) this.guardar(latex.antes + latex.depois, false);
+    if (!latex.vista()) this.guardar(latex.cru(), false);
     this.conferir(this.entregue);
     this.campo.selection = onde;
     if (!this.fiel) this.o.aoMudar(this.entregue, false);
@@ -1728,6 +1814,9 @@ export class CampoDaFormula {
   /** Um comando completo, digitado na busca, e o que veio depois dele. Os que têm caixas são código; um sinal só é um sinal. */
   comando(comando: string, modelo: string, depois: string) {
     if (!this.fiel) return;
+    // `\}`: a chave do par que a tecla abriu, com o cursor ainda dentro dele.
+    const fecha = /^\\(?:\}|r(?:brace|brack|vert))$/.test(comando) ? SINAL_DO_LADO[comando] : undefined;
+    if (fecha && !this.latex && !this.emLatex && this.parEmVolta(fecha)) return this.parentese(fecha), depois === " " ? undefined : this.digitar(depois);
     const faz = EFEITOS.get(comando)?.faz;
     // Sem a chave, a medida abre as caixas dela, e a reação, a linha.
     if (depois !== "{" && (faz === "medida" || faz === "quimica")) return this.inserir(modelo);

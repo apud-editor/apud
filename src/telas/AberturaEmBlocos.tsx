@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useLayoutEffect, useReducer, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { deslizar, esconderAteOPouso, levantarCopia, medirAntes, type Copia } from "../editor/copia-do-arrasto";
 import type { Editor as EditorTipTap } from "@tiptap/core";
@@ -148,6 +148,15 @@ interface Props {
   rotuloDasReferencias?: string;
 }
 
+/** Traz `el` ao meio da folha, se ele não está inteiro à vista; o que é mais alto do que ela aparece pelo começo. */
+function trazerAVista(el: HTMLElement): void {
+  const folha = el.closest<HTMLElement>("main.folha");
+  const caixa = folha?.getBoundingClientRect();
+  const r = el.getBoundingClientRect();
+  if (caixa && r.top >= caixa.top && r.bottom <= caixa.bottom) return;
+  el.scrollIntoView?.({ block: caixa && r.height > caixa.height * 0.8 ? "start" : "center" });
+}
+
 /**
  * A Abertura em blocos (etapa 3, parte 3a): o que vem antes do texto, no alto
  * do editor, como blocos (decisões 12 e 16 e a proposta de 24/11/2026). Cada
@@ -236,6 +245,8 @@ export default function AberturaEmBlocos({ abertura, dados, nomeDaNorma, modelo,
   const blocos = abertura.blocos;
   // Depois de pôr um bloco, o cursor vai para o primeiro campo dele.
   const focarDepois = useRef<string | null>(null);
+  // "Ir até" não muda nada na Abertura, e com ela já aberta nada se redesenharia: o contador faz o efeito de baixo rodar (R27o-1).
+  const [, irDeNovo] = useReducer((n: number) => n + 1, 0);
 
 
   // "Ir ao bloco": abre a Abertura (se estava numa linha só) e leva até o bloco.
@@ -261,14 +272,14 @@ export default function AberturaEmBlocos({ abertura, dados, nomeDaNorma, modelo,
     if (!chave) return;
     focarDepois.current = null;
     const el = secao.current?.querySelector<HTMLElement>(`[data-chave="${chave}"]`);
-    el?.scrollIntoView?.({ block: "nearest" });
+    if (el) trazerAVista(el);
     // O texto do bloco (o campo do TipTap aparece um instante depois) ou, nas folhas, a primeira peça.
     let tentativas = 10;
     const focar = () => {
       const alvo = el?.querySelector<HTMLElement>(".campo-da-abertura") ?? (el?.querySelector(".ab-folha") ? el.querySelector<HTMLElement>(".ab-peca") : null);
       if (alvo) alvo.focus();
       else if (tentativas-- > 0) requestAnimationFrame(focar);
-      else el?.querySelector<HTMLElement>(".ab-engrenagem")?.focus();
+      else el?.querySelector<HTMLElement>(".ab-engrenagem button")?.focus();
     };
     focar();
   });
@@ -299,6 +310,7 @@ export default function AberturaEmBlocos({ abertura, dados, nomeDaNorma, modelo,
     setMenuAberto(false);
     setAberta(true);
     focarDepois.current = chaveDoBloco(blocos, indice);
+    irDeNovo();
   };
 
   // O que a lista de inserir pediu (o menu Inserir, o "Inserir ▾" e a "/"; R8c): a peça entra no lugar da norma, com o foco nela.
@@ -313,16 +325,18 @@ export default function AberturaEmBlocos({ abertura, dados, nomeDaNorma, modelo,
     if (!pedidoDaPeca || pedidoDaPeca.n === ultimoPedido.current) return;
     ultimoPedido.current = pedidoDaPeca.n;
     const p = pedidoDaPeca.pedido;
+    // Quem pediu do meio do texto é trazido antes à linha "Abertura" (R27o-1, item 15): ela se abre com a pessoa ali, e não
+    // por cima de onde ela estava, que é quando o texto fica parado e nada se vê.
+    const linha = secao.current?.querySelector<HTMLElement>(":scope > .ab-divisor");
+    if (linha) trazerAVista(linha);
     setAberta(true);
     if (p.acao === "adicionar") adicionarRef.current(p.tipo, p.idioma, p.rotulos, p.especie);
     else if (p.acao === "ir") irARef.current(p.indice);
     else if (p.acao === "escolher") {
       setSegundaAoAbrir(p.segunda);
       setMenuAberto(true);
-      secao.current?.scrollIntoView?.({ block: "start", behavior: comportamentoDaRolagem() });
     } else {
       setPedidoDoOutro((n) => n + 1);
-      secao.current?.scrollIntoView?.({ block: "start", behavior: comportamentoDaRolagem() });
     }
   }, [pedidoDaPeca]);
 
@@ -998,9 +1012,8 @@ function FichaNaTela({ bloco, modelo, imagens, aoMudar }: { bloco: FichaCatalogr
 
   const escolher = async () => {
     setProblema(null);
-    setLendo(true);
     try {
-      const nova = await escolherArquivo(TIPOS_DA_FICHA, lerFichaDoArquivo);
+      const nova = await escolherArquivo(TIPOS_DA_FICHA, lerFichaDoArquivo, () => setLendo(true));
       if (!nova) return;
       imagens.adicionar(nova);
       aoMudar((x) => ({ ...x, imagem: nova.id }) as BlocoDaAbertura, true);
@@ -1099,9 +1112,8 @@ function usePdfPronto(bloco: BlocoDaAbertura, imagens: ImagensNoEditor, aoMudar:
 
   const escolher = async () => {
     setProblema(null);
-    setLendo(true);
     try {
-      const nova = await escolherArquivo(TIPOS_DA_FICHA, lerFolhaProntaDoArquivo);
+      const nova = await escolherArquivo(TIPOS_DA_FICHA, lerFolhaProntaDoArquivo, () => setLendo(true));
       if (!nova) return false;
       imagens.adicionar(nova);
       aoMudar((x) => ({ ...x, pdf: nova.id }) as BlocoDaAbertura, true);
@@ -1280,9 +1292,10 @@ export function SumarioNaTela({
  * Um campo de um valor só que cresce em altura até o texto caber todo (R18a: as palavras-chave e o título do resumo noutro
  * idioma ficavam cortados). O Enter não cria linha, e uma quebra de linha colada vira espaço.
  */
-function LinhaQueCresce({ inicial, placeholder, aoMudar }: { inicial: string; placeholder: string; aoMudar: (texto: string) => void }) {
+function LinhaQueCresce({ inicial, placeholder, lang, aoMudar }: { inicial: string; placeholder: string; lang: string; aoMudar: (texto: string) => void }) {
   return (
     <textarea
+      lang={lang}
       rows={1}
       defaultValue={inicial}
       autoComplete="off"
@@ -1319,6 +1332,9 @@ function ResumoNaTela({
 }) {
   const idioma = b.idioma === IDIOMA_OUTRO ? b.rotulo?.trim() || "outro idioma" : nomeDoIdiomaNoModelo(b.idioma);
   const outro = b.idioma === IDIOMA_OUTRO;
+  // Todo campo do resumo leva o idioma dele, para o corretor (R27o-1: as palavras-chave não levavam). "Outro idioma": sem código,
+  // o navegador também não parte as palavras pelas regras erradas.
+  const lang = outro ? "" : b.idioma;
   const rotuloDasPalavras = rotulosDoResumo(modelo, b).rotuloDasPalavrasChave || "Palavras-chave:";
   /** Escreve um dos dois rótulos do resumo em "outro idioma" (em branco: sai do bloco). */
   const escreverRotulo = (campo: "rotulo" | "rotuloDasPalavrasChave", texto: string) =>
@@ -1335,7 +1351,7 @@ function ResumoNaTela({
       {outro && (
         <label className="ab-linha">
           <span className="ab-linha-rotulo">Título do resumo</span>
-          <input defaultValue={b.rotulo ?? ""} autoComplete="off" placeholder="Por exemplo, Резюме" onChange={(ev) => escreverRotulo("rotulo", ev.target.value)} />
+          <input lang={lang} defaultValue={b.rotulo ?? ""} autoComplete="off" placeholder="Por exemplo, Резюме" onChange={(ev) => escreverRotulo("rotulo", ev.target.value)} />
         </label>
       )}
       {comTitulo && (
@@ -1348,7 +1364,7 @@ function ResumoNaTela({
             rotulo="Título neste idioma"
             trechos={trechosDoTitulo(b)}
             convite="Opcional (revistas pedem)"
-            idioma={outro ? "" : b.idioma}
+            idioma={lang}
             aoMudar={(t) =>
               aoMudar((x) => {
                 const r = comOTitulo(x as Resumo, "titulo", t);
@@ -1365,8 +1381,7 @@ function ResumoNaTela({
       <CampoDeParagrafos
         id={`${base}-texto`}
         rotulo={`Texto do resumo em ${idioma}`}
-        // "Outro idioma": sem código, o navegador não parte as palavras pelas regras erradas.
-        idioma={outro ? "" : b.idioma}
+        idioma={lang}
         inicial={[b.trechos]}
         unico
         comFormulas
@@ -1377,6 +1392,7 @@ function ResumoNaTela({
         <label className="ab-linha">
           <span className="ab-linha-rotulo">Rótulo das palavras-chave</span>
           <input
+            lang={lang}
             defaultValue={b.rotuloDasPalavrasChave ?? ""}
             autoComplete="off"
             placeholder="Por exemplo, Ключевые слова:"
@@ -1389,6 +1405,7 @@ function ResumoNaTela({
         <LinhaQueCresce
           inicial={palavrasChaveParaTexto(b.palavrasChave)}
           placeholder="Separadas por ponto e vírgula"
+          lang={lang}
           aoMudar={(texto) => {
             const palavrasChave = palavrasChaveDoTexto(texto);
             aoMudar((x) => ({ ...x, palavrasChave }) as BlocoDaAbertura);

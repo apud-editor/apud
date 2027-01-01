@@ -3,9 +3,11 @@ import { EFEITOS } from "./catalogo";
 import { LETRAS_DAS_CAIXAS, textoDaCaixa, type Disfarces, type Moldura } from "./disfarces";
 import { escreverFormula } from "./latex";
 import { grupoSemEfeito, lerCodigo, semCifroes, type FormulaLida, type No } from "./ler";
+import { levaArgumento, marcarPares, semMarcas } from "./pares";
 import { argumento, ehEspaco, ehSinal, escrever, grupo, letras, LINHAS_DO_LIMITE, partir, semPontas, sinal, vazia, type Pedaco } from "./pedacos";
 import { partirAsReacoes } from "./quimica";
 import { fimDaChave } from "./unidades";
+import { temDecimalColada, virgulasDaPeca, virgulasParaAPeca } from "./virgulas";
 
 // A ida e a volta do código entre o trabalho e a peça de fórmula (R27a-2). A peça (a MathLive) mostra e edita a fórmula, mas,
 // depois de qualquer mudança, reescreve o código inteiro do jeito dela: troca comandos, e alguns ela nem conhece. Aqui o código
@@ -43,12 +45,6 @@ const COMANDO_DO_NEGRITO: Readonly<Record<string, string>> = { [NEGRITOS["\\bold
 const FORMAS_ANTIGAS: Readonly<Record<string, string>> = { "\\rm": "\\mathrm", "\\bf": "\\mathbf", "\\it": "\\mathit", "\\cal": "\\mathcal" };
 const ALINHADOS = new Set(["aligned", "align", "align*", "split", "eqnarray", "eqnarray*", "alignat", "alignat*", "alignedat", "flalign", "flalign*"]);
 const CENTRADOS = new Set(["gathered", "gather", "gather*", "equation", "equation*", "displaymath", "multline", "multline*"]);
-
-/** O comando leva um argumento: o `{}` depois dele é uma caixa por preencher. */
-const levaArgumento = (comando: string): boolean => {
-  const faz = EFEITOS.get(comando)?.faz;
-  return !!faz && !["sinal", "funcao", "espaco", "tamanho", "alfabetoAteOFim", "limites", "semNumero", "filete"].includes(faz);
-};
 
 /** As linhas de um grupo com `\\` dentro (o `\substack`). */
 function linhasDoGrupo(l: readonly Pedaco[]): Pedaco[][] {
@@ -118,7 +114,9 @@ const DE_DENTRO = /\\(?:ce|qty|SI|num|unit|si|ang)(?![a-zA-Z])/;
 /** O texto de um `\text{…}`: o que está entre cifrões é fórmula, e se desenha como as outras. */
 const textoDesenhado = (s: string, vazia: string): string => (DE_DENTRO.test(s) ? s.replace(/((?:^|[^\\])(?:\\\\)*)\$((?:\\[^]|[^\\$])*)\$/g, (_, antes: string, dentro: string) => `${antes}$${escrever(desenhar(dentro, vazia))}$`) : s);
 
-function entrar(l: readonly Pedaco[], d?: Disfarces, caixa = "\\placeholder{}"): Pedaco[] {
+function entrar(lista: readonly Pedaco[], d?: Disfarces, caixa = "\\placeholder{}"): Pedaco[] {
+  // No campo aberto, o par comum cresce se entrar nele uma fração (pares.ts).
+  const l = d && !d.semPares ? marcarPares(lista, (c) => d.porExtensoDaFechada(c)) : lista;
   const saida: Pedaco[] = [];
   for (let i = 0; i < l.length; i++) {
     const p = l[i];
@@ -204,9 +202,9 @@ function entrar(l: readonly Pedaco[], d?: Disfarces, caixa = "\\placeholder{}"):
         const q = l[fim];
         if (!ehSinal(q)) continue;
         if (FORMAS_ANTIGAS[q.s] && !dentro) break;
-        if (q.s === "\\left") dentro++;
-        else if ((q.s === "\\right" || q.s === "\\middle") && !dentro) break;
-        else if (q.s === "\\right") dentro--;
+        if (q.s === "\\left" || q.s === "\\mleft") dentro++;
+        else if ((q.s === "\\right" || q.s === "\\mright" || q.s === "\\middle") && !dentro) break;
+        else if (q.s === "\\right" || q.s === "\\mright") dentro--;
       }
       const resto = semPontas(l.slice(i + 1, fim));
       saida.push(...comALetra(entrar(resto, d, caixa), FORMAS_ANTIGAS[p.s]));
@@ -268,7 +266,7 @@ export function paraAPeca(codigo: string, d?: Disfarces): string {
     const nome = l.some((p) => ehSinal(p, "&")) ? "aligned" : "gathered";
     l = partir(`\\begin{${nome}}${escrever(l)}\\end{${nome}}`);
   }
-  return escrever(entrar(l, d));
+  return escrever(entrar(virgulasParaAPeca(l), d));
 }
 
 /** Como a pessoa escrevia o que se escreve de dois jeitos. */
@@ -322,7 +320,7 @@ function sairDoAtalho(m: Moldura, dentro: readonly Pedaco[], jeito: Jeito): Peda
   const repetidas = { ha: false };
   const emVolta = escrever(comChaves(sair(semAsCaixas(dentro, caixas, repetidas), jeito)));
   const d = jeito.d as Disfarces;
-  if (!repetidas.ha && caixas.size === m.alfabetos.length && mesmaFormula(emVolta, d.comLetras(m)))
+  if (!repetidas.ha && caixas.size === m.alfabetos.length && mesmaFormula(semMarcas(emVolta), d.comLetras(m)))
     return [
       sinal(`\\${m.atalho.nome}`),
       ...m.alfabetos.map((alfabeto, k) => {
@@ -451,10 +449,6 @@ function sair(l: readonly Pedaco[], jeito: Jeito): Pedaco[] {
       saida.push(sinal("\\mathbf"));
       continue;
     }
-    if (p.s === "\\mleft" || p.s === "\\mright") {
-      saida.push(sinal(p.s === "\\mleft" ? "\\left" : "\\right"));
-      continue;
-    }
     if (p.s === "\\textmd" || p.s === "\\textup") {
       const cru = l[i + 1];
       const dentro = cru?.tipo === "cru" ? /^\{\\text(?:up|md)(\{[^]*\})\}$/.exec(cru.s) : null;
@@ -501,9 +495,13 @@ const temBrancas = (l: readonly Pedaco[]): boolean =>
  * O código que a peça devolveu, como ele se guarda no trabalho. `original`: o de antes, que diz como a pessoa escrevia o que se
  * escreve de dois jeitos (a linha da derivada, `x'` ou `x^{\prime}`; a célula em branco ou `{}`).
  */
-export function daPeca(latex: string, original = "", d?: Disfarces): string {
+export const daPeca = (latex: string, original = "", d?: Disfarces): string => semMarcas(daPecaMarcado(latex, original, d), d?.atalhos);
+
+/** O mesmo, e com a marca dos pares que a pessoa abriu pela tecla (pares.ts). */
+export function daPecaMarcado(latex: string, original = "", d?: Disfarces): string {
   const comLinhas = !/\^\s*\{?\s*\\prime/.test(original) || original.includes("'");
-  return escrever(comChaves(semPontas(sair(partir(latex), { comLinhas, comBrancas: temBrancas(partir(original)), d }))));
+  const antes = partir(original);
+  return escrever(virgulasDaPeca(comChaves(semPontas(sair(partir(latex), { comLinhas, comBrancas: temBrancas(antes), d }))), temDecimalColada(antes)));
 }
 
 const QUANTAS_CHAVES: Readonly<Record<string, number>> = { "\\frac": 2, "\\dfrac": 2, "\\tfrac": 2, "\\cfrac": 2, "\\binom": 2, "\\dbinom": 2, "\\tbinom": 2, "\\sqrt": 1 };
@@ -627,8 +625,8 @@ export function emConta(codigo: string, d?: Disfarces): string {
   let onde = -1;
   let outra = -1;
   l.forEach((p, i) => {
-    if (ehSinal(p, "\\left")) fundo++;
-    else if (ehSinal(p, "\\right")) fundo--;
+    if (ehSinal(p, "\\left") || ehSinal(p, "\\mleft")) fundo++;
+    else if (ehSinal(p, "\\right") || ehSinal(p, "\\mright")) fundo--;
     if (fundo || !ehRelacao(p)) return;
     if (onde < 0 && ehSinal(p, "=")) onde = i;
     if (outra < 0) outra = i;

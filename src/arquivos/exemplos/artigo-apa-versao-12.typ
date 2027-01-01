@@ -1,5 +1,5 @@
 // Gerado pelo Apud com o modelo APA 7, revisão 10.
-#set document(title: "Artigo APA antigo")
+#set document(title: "Trabalho de teste do Apud")
 #set super(typographic: false, baseline: -0.453em, size: 0.65em)
 #set page(
   paper: "a4",

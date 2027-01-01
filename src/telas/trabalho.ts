@@ -250,13 +250,27 @@ export function trabalhoNovo(r: RespostasDoAssistente, modelo: ModeloResolvido, 
   // R3g-1: a Abertura entra na lista do trabalho, antes do texto, na ordem da norma e com as quebras do modelo.
   documento.blocos = [...listaDaAbertura(abertura.blocos, modelo, dados.tipo), ...texto];
   return {
-    nome: [...dados.titulo].slice(0, 80).join("") || "Trabalho sem título",
+    nome: nomeDoTrabalhoNovo(dados.titulo),
     modelo,
     ajustes: {},
     criadoEm: iso,
     modificadoEm: iso,
     documento: comecandoPeloTitulo(documento, modelo),
   };
+}
+
+/** O nome do arquivo cabe em tantas letras: o Windows aceita uns 255 no nome, e no caminho inteiro. */
+const LETRAS_DO_NOME = 80;
+
+/** O nome de um trabalho novo: o título, cortado entre palavras se não couber (R27o-1: saía "…utilizando o detector C"). */
+export function nomeDoTrabalhoNovo(titulo: string): string {
+  const letras = [...titulo];
+  if (letras.length <= LETRAS_DO_NOME) return titulo || "Trabalho sem título";
+  // Mais uma letra, para a palavra que acaba bem no limite ficar. Uma palavra só, maior do que o limite, é cortada nele.
+  const cabe = letras.slice(0, LETRAS_DO_NOME + 1).join("");
+  const espaco = cabe.search(/\s\S*$/);
+  const cortado = espaco > 0 ? cabe.slice(0, espaco) : letras.slice(0, LETRAS_DO_NOME).join("");
+  return cortado.replace(/[\s,;:.–—-]+$/, "") || "Trabalho sem título";
 }
 
 /** Uma data digitada no campo de data do navegador ("2026-11-22") e de volta. */

@@ -1,5 +1,5 @@
 // Gerado pelo Apud com o modelo APA 7, revisão 36.
-#set document(title: "Relato de estágio")
+#set document(title: "O acolhimento em saúde mental")
 #set super(typographic: false, baseline: -0.453em, size: 0.65em)
 #set page(
   paper: "a4",

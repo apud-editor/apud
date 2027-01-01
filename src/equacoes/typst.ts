@@ -555,6 +555,17 @@ export function ajudasDaFormula({ fonte, matematica }: Pick<AjudasDasEquacoes, "
   ];
 }
 
+/** A fórmula que a linha poderia partir: a que tem um sinal de conta ou de igualdade, ou um espaço pedido. */
+export const parteNaLinha = (formula: FormulaLida): boolean => {
+  const nos = nosDaFormula(formula);
+  return temOndeQuebrar(nos) || nos.some((n) => n.tipo === "espaco" || n.tipo === "espacoMedido");
+};
+
+export const AJUDA_DA_FORMULA_INTEIRA = "apud-formula-inteira";
+/** A fórmula que não se parte (R27o-1): a que não cabe numa linha, de `largura` cm, continua se partindo onde pode. */
+export const ajudaDaFormulaInteira = (largura: number): string =>
+  `#let ${AJUDA_DA_FORMULA_INTEIRA}(formula) = context if measure(formula).width <= ${largura}cm { box(formula) } else { formula }`;
+
 /** Até quantas linhas a equação não se divide entre duas páginas. */
 export const LINHAS_INTEIRAS = 4;
 

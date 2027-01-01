@@ -409,13 +409,20 @@ export function dadosParaAsPropriedades(doc: Pick<Documento, "dados" | "semIdent
 }
 
 /**
- * O título das propriedades do arquivo: o nome do trabalho no programa. Na versão sem identificação, o título escrito
- * nos Dados: o nome do trabalho não aparece na folha, e muita gente põe o próprio nome nele ("Artigo da Ana").
+ * O título das propriedades do PDF e do Word (o que o leitor de PDF mostra na aba): o título escrito nos Dados, inteiro, com a
+ * fórmula em texto, ou, sem título, o nome do trabalho no programa. Até a R27o-1 era sempre o nome, que se corta para caber num
+ * nome de arquivo. Na versão sem identificação o nome nunca vai, porque muita gente põe o próprio nome nele ("Artigo da Ana").
  */
 export function tituloDasPropriedades(doc: Pick<Documento, "dados" | "semIdentificacao">, nomeDoTrabalho: string | undefined): string | undefined {
-  if (!doc.semIdentificacao) return nomeDoTrabalho;
-  return [doc.dados.titulo, doc.dados.subtitulo].map((t) => t?.trim()).filter(Boolean).join(": ") || undefined;
+  const comOSubtitulo = tituloSemIdentificacao(doc);
+  if (doc.semIdentificacao) return comOSubtitulo;
+  return doc.dados.titulo.trim() || nomeDoTrabalho;
 }
+
+/** O nome dos arquivos de dentro do Markdown: o do trabalho ou, na versão sem identificação, o título escrito nos Dados. */
+export const nomeSemIdentificacao = (doc: Pick<Documento, "dados" | "semIdentificacao">, nomeDoTrabalho: string): string => (doc.semIdentificacao ? (tituloSemIdentificacao(doc) ?? "") : nomeDoTrabalho);
+
+const tituloSemIdentificacao = (doc: Pick<Documento, "dados">): string | undefined => [doc.dados.titulo, doc.dados.subtitulo].map((t) => t?.trim()).filter(Boolean).join(": ") || undefined;
 
 /**
  * O dado do trabalho como sai na folha. Na página de título da APA, os

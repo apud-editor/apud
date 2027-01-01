@@ -1,4 +1,4 @@
-#set document(title: "TCC de teste")
+#set document(title: "O acolhimento em saúde mental")
 #set super(typographic: false, baseline: -0.477em, size: 0.65em)
 #set page(
   paper: "a4",
@@ -142,7 +142,7 @@ Aos colegas de estágio e à equipe do serviço\, que abriram as portas para est
   let recuo = if largura == 0pt { 0pt } else { largura + 0.5em }
   show outline.entry: it => context {
     let numero = if it.element.numbering == none { [] } else { destaque-do-titulo(it.level, numbering(it.element.numbering, ..counter(heading).at(it.element.location()))) }
-    block(above: 0.575em, below: 0.575em, link(it.element.location(), par(hanging-indent: recuo)[#numero#h(recuo - measure(numero).width)#destaque-do-titulo(it.level, it.body()) #h(1fr) #it.page()]))
+    block(above: 0.575em, below: 0.575em, link(it.element.location(), par(hanging-indent: recuo)[#numero#h(recuo - measure(numero).width)#destaque-do-titulo(it.level, it.body()) #h(1fr)#sym.wj~#it.page()]))
   }
   outline(title: none, depth: 5)
   }
