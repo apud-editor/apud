@@ -6,7 +6,7 @@ import type { Bloco } from "../../src/documento/modelo";
 import { blocosDoEditor, editorDosBlocos } from "../../src/documento/tiptap";
 import { andarPelasReferencias } from "../../src/editor/entrar-nas-referencias";
 import { ControleDaBarra, extensoesDoApud } from "../../src/editor/extensoes";
-import { inserirPeca } from "../../src/editor/peca-no-texto";
+import { inserirPeca, porPeca } from "../../src/editor/peca-no-texto";
 
 const w = window as unknown as Record<string, unknown>;
 let editor: Editor | undefined;
@@ -47,6 +47,12 @@ w.cursorEm = (qual: string) => {
 };
 w.inserir = (tipo: string) => {
   editor!.view.dispatch(inserirPeca(editor!.state, editor!.schema.nodes[tipo].create()));
+  editor!.view.focus();
+};
+/** Como a janelinha da obra põe a "Referência da obra": na posição `pos`, sem olhar o cursor. */
+w.porNoFim = (tipo: string, attrs: object) => {
+  const fim = editor!.state.doc.content.size;
+  editor!.view.dispatch(porPeca(editor!.state.tr, fim, fim, editor!.schema.nodes[tipo].create(attrs)));
   editor!.view.focus();
 };
 w.pronto = true;

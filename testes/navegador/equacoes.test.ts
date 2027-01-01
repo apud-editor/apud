@@ -30,7 +30,7 @@ const DIGITADOS: Caso[] = (
     ["a=(b+c)/2 d", "a=\\frac{b+c}{2}d"],
     ["|x|+1", "\\lvert x\\rvert+1"],
     ["[a/b]", "\\left[\\frac{a}{b}\\right]"],
-    ["[0,1)", "[0,1)"],
+    ["[0,1)", "[0, 1)"],
     ["x^2y", "x^2y"],
     ["x_i^2", "x_{i}^2"],
     ["x^10", "x^{10}"],
@@ -237,16 +237,26 @@ const PARES: Caso[] = [
   emLatex("g(\\sqrt{x}+(a))b", "g(\\sqrt{x}+(a))b"),
   emLatex("P(A|\\mathbf{B})", "P(A|\\mathbf{B})"),
   emLatex("P(A|B)", "P(A|B)"),
-  emLatex("x\\in]0,1[+\\mathbf{a}", "x\\in]0,1[+\\mathbf{a}"),
+  emLatex("x\\in]0,1[+\\mathbf{a}", "x\\in]0, 1[+\\mathbf{a}"),
   emLatex("[0,\\mathbf{a})b", "[0,\\mathbf{a})b"),
-  emLatex("\\{1,2\\}", "\\{1,2\\}"),
+  emLatex("\\{1,2\\}", "\\{1, 2\\}"),
   emLatex("\\{1,2,3\\}+2,5", "\\{1,2,3\\}+2{,}5"),
-  emLatex("f(x)=\\{\\mathbf{a},1,2\\}", "f(x)=\\{\\mathbf{a},1,2\\}"),
+  emLatex("f(x)=\\{\\mathbf{a},1,2\\}", "f(x)=\\{\\mathbf{a},1, 2\\}"),
   emLatex("\\left(a+\\mathbf{b}\\right)c", "\\left(a+\\mathbf{b}\\right)c"),
-  ["a chave pela tecla e a que fecha em LaTeX", "", async (p) => (await p.digitar("{1,2"), fazer(p, String.raw`K.comando("\\}", "\\}", "+")`)), "\\{1,2\\}+"],
+  ["a chave pela tecla e a que fecha em LaTeX", "", async (p) => (await p.digitar("{1,2"), fazer(p, String.raw`K.comando("\\}", "\\}", "+")`)), "\\{1, 2\\}+"],
   ["A (p,x)", "", (p) => p.digitar("A(p,x)+1"), "A(p,x)+1"],
-  ["(1,2)", "", (p) => p.digitar("f(1,2)+2,5"), "f(1,2)+2{,}5"],
-  ["]0,1[", "", (p) => p.digitar("]0,1[+2,5"), "]0,1[+2{,}5"],
+  ["(1,2)", "", (p) => p.digitar("f(1,2)+2,5"), "f(1, 2)+2{,}5"],
+  ["]0,1[", "", (p) => p.digitar("]0,1[+2,5"), "]0, 1[+2{,}5"],
+  ["(2,5±0,1)", "", (p) => p.digitar("(2,5+-0,1)+(1,6*10^3 )"), "(2{,}5\\pm0{,}1)+(1{,}6\\cdot10^3)"],
+  ["(2,5;3,1)", "", (p) => p.digitar("(2,5;3,1)+f(1,2+x)"), "(2{,}5;3{,}1)+f(1, 2+x)"],
+  ["(2,5±0,1), com o botão do ±", "", async (p) => (await p.digitar("(2,5"), await inserir(p, "\\pm"), p.digitar("0,1)")), "(2{,}5\\pm0{,}1)"],
+  ["[0,1[", "", (p) => p.digitar("[0,1[+[a,b["), "[0, 1[+[a,b["],
+  emLatex("[0,1[+\\mathbf{a}", "[0, 1[+\\mathbf{a}"),
+  emLatex("\\mathbf{a}+[\\mathbf{b},1[+c", "\\mathbf{a}+[\\mathbf{b},1[+c"),
+  emLatex("[\\mathbf{b},1[+c", "[\\mathbf{b},1[+c"),
+  ["[A,[B,C]]", "", (p) => p.digitar("[A,[B,C]]+[x[1]]"), "[A,[B,C]]+[x[1]]"],
+  ["C(]0,1[)", "", (p) => p.digitar("C(]0,1[)+2,5"), "C(]0, 1[)+2{,}5"],
+  ["a vírgula de uma fórmula que já estava no trabalho não muda", "f(1,2)+2,5+g(1, 2)+\\{1,2,3\\}", (p) => p.digitar("x"), "f(1,2)+2,5+g(1, 2)+\\{1,2,3\\}x"],
   ["a vírgula de um número que só estava entre parênteses", "", (p) => p.digitar("1/(2,5+x) y"), "\\frac{1}{2{,}5+x}y"],
   ["a fração que entra depois faz o par crescer", "", async (p) => (await p.digitar("f(q"), p.digitar("/2)+1")), "f\\left(\\frac{q}{2}\\right)+1"],
   ["também numa fórmula que já estava no trabalho", "f(q)", async (p) => (await p.tecla("ArrowLeft"), p.digitar("/2")), "f\\left(\\frac{q}{2}\\right)"],
@@ -280,7 +290,7 @@ const PARES: Caso[] = [
   ],
   ["o Backspace apaga o parêntese aberto e o par dele", "", async (p) => (await p.digitar("f("), await p.tecla("Backspace"), p.digitar("x")), "fx"],
   ["e no LaTeX digitado também", "", async (p) => (await fazer(p, naPagina("emLatex", "f(\\mathbf{r})")), await p.tecla("Backspace"), p.digitar("+1)")), "f(\\mathbf{r}+1)"],
-  ["a segunda linha de uma matriz que começa por um colchete", "", (p) => fazer(p, naPagina("emLatex", "\\begin{pmatrix}a\\\\[0,1]\\end{pmatrix}")), "\\begin{pmatrix}a\\\\[0,1]\\end{pmatrix}"],
+  ["a segunda linha de uma matriz que começa por um colchete", "", (p) => fazer(p, naPagina("emLatex", "\\begin{pmatrix}a\\\\[0,1]\\end{pmatrix}")), "\\begin{pmatrix}a\\\\[0, 1]\\end{pmatrix}"],
 ];
 
 /** Como o `passar`, mas o código tem de ser o mesmo, letra por letra: é ele que fica no trabalho. */
@@ -445,8 +455,8 @@ x^2\pi+y^\alpha z
     const ruins: string[] = [];
     await emTodas([...deProva, ...outras], async (p, f) => {
       const ficou = await p.rodar<string>(naPagina("emLatex", f, false, errando));
-      // "(" e "|" podem ter virado o par que cresce, antes da primeira chave.
-      const igual = (c: string) => c.replace(/\\(?:left|right)(?=[([|)\]])/g, "").replace(/\\[lr]vert(?![a-zA-Z])/g, "|");
+      // "(" e "|" podem ter virado o par que cresce, antes da primeira chave. E a vírgula de "(1,2)", digitada, é a de uma lista.
+      const igual = (c: string) => c.replace(/\\(?:left|right)(?=[([|)\]])/g, "").replace(/\\[lr]vert(?![a-zA-Z])/g, "|").replace(/\((\d),(\d)\)/g, "($1, $2)");
       if (!(await p.rodar<boolean>(naPagina("A.mesmaFormula", igual(ficou), igual(f))))) ruins.push(`${f}\n    ficou ${ficou}`);
       else if (!(await p.rodar<boolean>("K.fiel"))) ruins.push(`${f}\n    não é fiel`);
     });

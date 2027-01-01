@@ -10,21 +10,27 @@ import type { EditorView } from "@tiptap/pm/view";
 import { NO_DO_GLOSSARIO } from "../documento/tiptap";
 import { marcasDaCaixa } from "./enunciado";
 
-/** O cursor vai para o começo do texto que vem depois de `no`, que acaba em `fim`. Sem texto ali (o fim do trabalho, outra peça), nasce um parágrafo. */
-export function cursorDepois(tr: Transaction, no: NoPM, fim: number): Transaction {
-  const proximo = tr.doc.resolve(fim).nodeAfter;
-  if (!proximo?.isTextblock) tr.insert(fim, tr.doc.type.schema.nodes.paragraph.create(marcasDaCaixa(no)));
+/**
+ * O cursor vai para o começo do parágrafo que vem logo depois de `fim`. Sem um ali (o fim do trabalho, outra peça, um título, que não é
+ * lugar do texto), nasce um, na página deitada ou no enunciado de `vizinho`.
+ */
+export function cursorDepois(tr: Transaction, vizinho: NoPM, fim: number): Transaction {
+  const { paragraph } = tr.doc.type.schema.nodes;
+  if (tr.doc.resolve(fim).nodeAfter?.type !== paragraph) tr.insert(fim, paragraph.create(marcasDaCaixa(vizinho)));
   return tr.setSelection(TextSelection.create(tr.doc, fim + 1)).scrollIntoView();
 }
+
+/** Põe a peça entre `de` e `ate`, no lugar do que há ali, e leva o cursor para depois dela. `vizinho`: o bloco em que o cursor estava. */
+export const porPeca = (tr: Transaction, de: number, ate: number, no: NoPM, vizinho: NoPM = no): Transaction => cursorDepois(tr.replaceWith(de, ate, no), vizinho, de + no.nodeSize);
 
 /** Põe a peça no lugar da linha vazia do cursor ou, se ela tem texto, depois do bloco dela, e leva o cursor para depois da peça. */
 export function inserirPeca(estado: EditorState, no: NoPM): Transaction {
   const { selection } = estado;
   const { $from } = selection;
   const topo = $from.depth ? $from.node(1) : null;
-  const vazio = topo?.type.name === "paragraph" && topo.content.size === 0;
-  const de = topo ? (vazio ? $from.before(1) : $from.after(1)) : selection.to;
-  return cursorDepois(estado.tr.replaceWith(de, vazio ? $from.after(1) : de, no), no, de + no.nodeSize);
+  if (!topo) return porPeca(estado.tr, selection.to, selection.to, no);
+  const vazio = topo.type.name === "paragraph" && topo.content.size === 0;
+  return porPeca(estado.tr, vazio ? $from.before(1) : $from.after(1), $from.after(1), no, topo);
 }
 
 /** A tecla escreve alguma coisa: uma letra, um sinal, o acento que espera a letra ou a tecla de quem escreve por composição. */

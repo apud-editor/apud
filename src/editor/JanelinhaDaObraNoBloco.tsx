@@ -19,7 +19,7 @@ import { referenciaDoBloco } from "../citacoes/lista-a-mao";
 import { obrasDoArroba } from "../citacoes/rapida";
 import { resumoDaReferencia, vezesDasObras } from "../referencias/lista";
 import { NO_DA_REFERENCIA_DA_OBRA } from "../documento/tiptap";
-import { cursorDepois } from "./peca-no-texto";
+import { porPeca } from "./peca-no-texto";
 import { Botao } from "../pecas/Botao";
 import { Interruptor } from "../pecas/Interruptor";
 import { Janelinha } from "../pecas/Janelinha";
@@ -100,7 +100,7 @@ function Aberta({ estado, controle, listas, editor, lerReferencias, aoFechar, ao
     if (estado.modo === "inserir") {
       // O bloco entra onde o cursor estava, e o cursor vai para o texto de baixo (R27o-1: selecionado, a primeira letra o apagava).
       const no = editor.schema.nodes[NO_DA_REFERENCIA_DA_OBRA].create({ obra: obra.id });
-      editor.view.dispatch(cursorDepois(editor.state.tr.insert(estado.pos, no), no, estado.pos + no.nodeSize));
+      editor.view.dispatch(porPeca(editor.state.tr, estado.pos, estado.pos, no));
       editor.commands.focus();
       listas.agendar(0);
       fechar();

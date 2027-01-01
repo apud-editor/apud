@@ -7,6 +7,7 @@ import { levaArgumento, marcarPares, semMarcas } from "./pares";
 import { argumento, ehEspaco, ehSinal, escrever, grupo, letras, LINHAS_DO_LIMITE, partir, semPontas, sinal, vazia, type Pedaco } from "./pedacos";
 import { partirAsReacoes } from "./quimica";
 import { fimDaChave } from "./unidades";
+import { temDecimalColada, virgulasDaPeca, virgulasParaAPeca } from "./virgulas";
 
 // A ida e a volta do código entre o trabalho e a peça de fórmula (R27a-2). A peça (a MathLive) mostra e edita a fórmula, mas,
 // depois de qualquer mudança, reescreve o código inteiro do jeito dela: troca comandos, e alguns ela nem conhece. Aqui o código
@@ -265,7 +266,7 @@ export function paraAPeca(codigo: string, d?: Disfarces): string {
     const nome = l.some((p) => ehSinal(p, "&")) ? "aligned" : "gathered";
     l = partir(`\\begin{${nome}}${escrever(l)}\\end{${nome}}`);
   }
-  return escrever(entrar(l, d));
+  return escrever(entrar(virgulasParaAPeca(l), d));
 }
 
 /** Como a pessoa escrevia o que se escreve de dois jeitos. */
@@ -499,7 +500,8 @@ export const daPeca = (latex: string, original = "", d?: Disfarces): string => s
 /** O mesmo, e com a marca dos pares que a pessoa abriu pela tecla (pares.ts). */
 export function daPecaMarcado(latex: string, original = "", d?: Disfarces): string {
   const comLinhas = !/\^\s*\{?\s*\\prime/.test(original) || original.includes("'");
-  return escrever(comChaves(semPontas(sair(partir(latex), { comLinhas, comBrancas: temBrancas(partir(original)), d }))));
+  const antes = partir(original);
+  return escrever(virgulasDaPeca(comChaves(semPontas(sair(partir(latex), { comLinhas, comBrancas: temBrancas(antes), d }))), temDecimalColada(antes)));
 }
 
 const QUANTAS_CHAVES: Readonly<Record<string, number>> = { "\\frac": 2, "\\dfrac": 2, "\\tfrac": 2, "\\cfrac": 2, "\\binom": 2, "\\dbinom": 2, "\\tbinom": 2, "\\sqrt": 1 };

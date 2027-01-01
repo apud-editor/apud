@@ -58,7 +58,8 @@ describe("a fórmula digitada em LaTeX", () => {
   it.each([...DE_PROVA, ...OUTRAS].map((f) => [f]))("%s", (f) => {
     const { ficou, recusadas } = digitar(`${f} `);
     expect(recusadas).toEqual([]);
-    expect(mesmaFormula(ficou ?? "", f), `ficou ${ficou}`).toBe(true);
+    // Entre parênteses, a vírgula que se digita é a de uma lista; colada, como aqui, ela se lê como decimal (R27o-1).
+    expect(mesmaFormula(ficou ?? "", f.replace(/\((\d),(\d)\)/g, "($1, $2)")), `ficou ${ficou}`).toBe(true);
   });
 
   it("no meio do caminho, o que já se escreveu se lê, com as caixas que faltam", () => {
@@ -86,7 +87,7 @@ describe("a fórmula digitada em LaTeX", () => {
   });
 
   it("a vírgula entre algarismos é decimal, menos numa lista", () => {
-    expect(digitar("\\alpha =2,5+f(1,2)").ficou).toBe("\\alpha =2{,}5+f(1,2)");
+    expect(digitar("\\alpha =2,5+f(1,2)").ficou).toBe("\\alpha =2{,}5+f(1, 2)");
   });
 
   // R27o-1: o par que a tecla abriu antes da primeira chave chega com o lado que fecha já depois do cursor.
@@ -94,16 +95,41 @@ describe("a fórmula digitada em LaTeX", () => {
     ["S\\mleft(\\mathbf", "\\mright)", "{r})+1", "S(\\mathbf{r})+1"],
     ["S\\left(\\mathbf", "\\right)", "{r})", "S\\left(\\mathbf{r}\\right)"],
     ["\\mleft\\lvert z_", "\\mright\\rvert", "{PV}|^2", "\\lvert z_{PV}\\rvert^2"],
-    ["\\mleft\\{\\mathbf", "\\mright\\}", "{a},1,2\\}", "\\{\\mathbf{a},1,2\\}"],
+    ["\\mleft\\{\\mathbf", "\\mright\\}", "{a},1,2\\}", "\\{\\mathbf{a},1, 2\\}"],
     ["\\mleft[a+\\mleft(\\mathbf", "\\mright)\\mright]", "{b}+(c)d)e]f", "[a+(\\mathbf{b}+(c)d)e]f"],
+    ["[0,\\mleft[0,1", "\\mright]", "[c", "[0,[0,1[c"],
+    ["\\mleft[A,", "\\mright]", "[B,C]]", "[A,[B,C]]"],
     ["f\\mleft(", "\\mright)", "\\frac{a}{b})c", "f\\left(\\frac{a}{b}\\right)c"],
   ])("o sinal que fecha o par da tecla não entra duas vezes: %s…%s, %s", (antes, depois, teclas, fica) => {
     expect(digitar(teclas, new LatexDigitado(antes, depois))).toMatchObject({ ficou: fica, recusadas: [] });
   });
 
   it("a vírgula entre colchetes virados também é de lista", () => {
-    expect(digitar("\\alpha ]0,1[+2,5").ficou).toBe("\\alpha ]0,1[+2{,}5");
-    expect(digitar("\\{1,2\\}").ficou).toBe("\\{1,2\\}");
+    expect(digitar("\\alpha ]0,1[+2,5").ficou).toBe("\\alpha ]0, 1[+2{,}5");
+    expect(digitar("\\{1,2\\}").ficou).toBe("\\{1, 2\\}");
+  });
+
+  // R27o-1: colada, a vírgula de uma lista se leria como decimal no PDF e no Word. E "(2,5±0,1)" é um número, e não uma lista.
+  it.each([
+    ["\\{1,2,3\\}", "\\{1,2,3\\}"],
+    ["\\{12,34\\}", "\\{12, 34\\}"],
+    ["(2,5\\pm 0,1)", "(2{,}5\\pm 0{,}1)"],
+    ["(1,6\\cdot 10^{3})", "(1{,}6\\cdot 10^{3})"],
+    ["(2,5;3,1)", "(2{,}5;3{,}1)"],
+    ["(2,5+x)", "(2{,}5+x)"],
+    ["f(1,2+x)", "f(1, 2+x)"],
+    ["(f(1,2)+2,5)", "(f(1, 2)+2{,}5)"],
+    ["(-1,2)", "(-1, 2)"],
+    ["C(]0,1[)", "C(]0, 1[)"],
+    ["[0,1[+2,5", "[0, 1[+2{,}5"],
+    ["(1,2)\\times(0,1)", "(1, 2)\\times(0, 1)"],
+  ])("a vírgula que se digita: %s", (teclas, fica) => {
+    const { ficou } = digitar(teclas);
+    expect(ficou).toBe(fica);
+  });
+
+  it("e a de um conjunto não se lê como decimal", () => {
+    expect(mesmaFormula(digitar("\\{1,2\\}").ficou ?? "", "\\{1{,}2\\}")).toBe(false);
   });
 
   it("o que não faz sentido não entra", () => {

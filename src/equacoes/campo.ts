@@ -11,7 +11,7 @@ import { palavraCompleta, semTeclaMorta, SINAL_DA_TECLA, sinalCompleto } from ".
 import { daPeca, daPecaMarcado, emConta, mesmaFormula, paraAPeca, semConta } from "./ida-e-volta";
 import { CURSOR, LatexDigitado } from "./latex-digitado";
 import { lerCodigo, semCifroes } from "./ler";
-import { dentroDeUmaLista, fechaOPar, semMarcas, SINAL_DO_LADO } from "./pares";
+import { dentroDeUmaLista, ehConta, fechaAoContrario, fechaOPar, semMarcas, SINAL_DO_LADO } from "./pares";
 import { macrosDaPeca, type CampoDaPeca, type Peca } from "./peca";
 import { codigoEmTexto } from "./texto";
 
@@ -1011,6 +1011,7 @@ export class CampoDaFormula {
       if (DIGITO.test(c)) this.virgulaDecimal();
       this.insere(SINAL_DA_TECLA[c] ?? c, { selectionMode: "after" });
     });
+    this.virgulasDaConta();
     this.completar();
   }
 
@@ -1036,6 +1037,7 @@ export class CampoDaFormula {
     this.mudar(() => {
       this.selecionar(onde, this.m.position);
       this.insere(achada.vira, { selectionMode: achada.vira.includes("#?") ? "placeholder" : "after" });
+      this.virgulasDaConta();
     });
     // "sen" ainda pode virar "senh": as letras continuam contando, todas a partir do mesmo lugar.
     if (achada.vira.includes("#?")) this.escrito = [];
@@ -1221,14 +1223,39 @@ export class CampoDaFormula {
 
   /** A vírgula separa as peças de uma lista: "f(1,2)", "{1,2}", "]0,1[". Os parênteses em volta contam, abertos pela tecla ou não. */
   private numaLista(virgula: Atomo): boolean {
-    for (let a: Atomo | undefined = virgula; a?.parent; a = a.parent) {
-      if ("([{".includes(SINAL_DO_LADO[a.parent.leftDelim ?? ""] ?? "não")) return true;
+    return dentroDeUmaLista(this.sinaisAntes(virgula));
+  }
+
+  /** O que vem antes de um átomo, desde o começo da fórmula, um sinal por peça (pares.ts). */
+  private sinaisAntes(de: Atomo): string {
+    const sinal = (x: Atomo) => {
+      if (x.value === "±" || x.value === "∓") return "±";
+      if (x.value === ";") return ";";
+      return SINAL_DO_LADO[x.command ?? ""] ?? SINAL_DO_LADO[x.value ?? ""] ?? (x.type === "mbin" ? "+" : /^(?:mrel|mpunct)$/.test(x.type) ? "," : x.type === "mop" || LETRA.test(x.value ?? "") ? "x" : "0");
+    };
+    let sinais = "";
+    for (let a: Atomo | undefined = de; a?.parent; a = a.parent) {
       const ramo = a.parent.branch(a.parentBranch as string) ?? [];
-      const antes = ramo.slice(0, ramo.indexOf(a)).filter((x) => x.type !== "first");
-      const sinal = (x: Atomo) => SINAL_DO_LADO[x.command ?? ""] ?? SINAL_DO_LADO[x.value ?? ""] ?? (/^(?:mbin|mrel|mpunct)$/.test(x.type) ? "," : "x");
-      if (dentroDeUmaLista(antes.map(sinal).join(""))) return true;
+      const antes = ramo.slice(0, ramo.indexOf(a)).filter((x) => x.type !== "first" && x.type !== "placeholder");
+      sinais = (SINAL_DO_LADO[a.parent.leftDelim ?? ""] ?? "") + antes.map(sinal).join("") + sinais;
     }
-    return false;
+    return sinais;
+  }
+
+  /** "(2,5±": o sinal diz que aquilo era um número, e não uma lista, e a vírgula volta a ser decimal. */
+  private virgulasDaConta() {
+    const sinal = this.aqui;
+    const par = sinal.parent;
+    if (par?.type !== "leftright" || !(sinal.type === "mbin" || sinal.value === ";") || !ehConta(`${this.sinaisAntes(sinal)}${sinal.value === ";" ? ";" : /[±∓]/.test(sinal.value ?? "") ? "±" : "+"}`)) return;
+    const onde = this.m.position;
+    const tamanho = this.m.lastOffset;
+    this.mudar(() => {
+      this.semALista({ pai: par, ramo: "body" });
+      const mais = this.m.lastOffset - tamanho;
+      this.m.position = onde + mais;
+      // O "+" de um "+-" que ainda vem também andou.
+      this.escrito = this.escrito.map((e) => ({ ...e, onde: e.onde + mais }));
+    }, false);
   }
 
   /** O par que cresce em volta do cursor, contando de dentro para fora: o átomo e se o cursor está no fim dele. */
@@ -1253,7 +1280,8 @@ export class CampoDaFormula {
     if (c === ")" || c === "]" || c === "}" || c === "|") {
       const par = this.parEmVolta(fecha);
       const vazio = par && !par.body?.some((a) => a.type !== "first" && a.type !== "placeholder");
-      if (par && !(c === "|" && vazio)) {
+      // "C(]0,1[)": num par sem nada, o colchete ao contrário começa um intervalo.
+      if (par && !(vazio && (c === "|" || (c === "]" && SINAL_DO_LADO[par.leftDelim ?? ""] === "(")))) {
         const de = SINAL_DO_LADO[par.rightDelim ?? ""];
         if (de !== fecha)
           this.mudar(() => {
@@ -1269,6 +1297,16 @@ export class CampoDaFormula {
       }
       if (c === ")" || c === "]") return this.por1(c, () => void this.insere(c, { selectionMode: "after" }));
       if (c === "}") return;
+    }
+    // "[0,1[": depois do segundo número, o colchete ao contrário fecha o intervalo, e não abre outro par.
+    const intervalo = c === "[" && this.m.selectionIsCollapsed ? this.aqui.parent : undefined;
+    if (intervalo?.type === "leftright" && this.aqui.isLastSibling && fechaAoContrario(this.sinaisAntes(this.aqui) + (this.aqui.type === "mpunct" || this.aqui.type === "mbin" ? "," : "x"))) {
+      this.mudar(() => {
+        intervalo.rightDelim = "\\lbrack";
+        intervalo.isDirty = true;
+      });
+      this.porCursor(intervalo);
+      return this.moveu();
     }
     const p = PARES[c];
     const antes = this.aqui;
@@ -1332,6 +1370,7 @@ export class CampoDaFormula {
     if (temPedaco && !comLugar && pronto.includes("\\placeholder{}")) pronto = pronto.replace("\\placeholder{}", () => dentro);
     this.mudar(() => {
       this.insere(pronto, { selectionMode: pronto.includes("\\placeholder") ? "placeholder" : "after" });
+      this.virgulasDaConta();
     });
     this.moveu();
   }

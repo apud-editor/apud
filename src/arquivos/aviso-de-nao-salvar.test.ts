@@ -96,5 +96,10 @@ describe("a faixa do trabalho que não abriria de novo (R0c-1; R27o-1, item 13)"
     expect(problemaDepoisDe(salvo, avisoAoFechar("o disco está cheio", null))).toBeNull();
     expect(problemaDepoisDe(salvo, "Não consegui salvar: o disco está cheio.")).toBeNull();
     for (const outro of [avisoAoFechar("o disco está cheio", "não consegui salvar a biblioteca: o disco está cheio"), avisoAoFechar(null, null, "não consegui gravar as anotações"), "Não consegui trocar o modelo: ele não abre."]) expect(problemaDepoisDe(salvo, outro)).toBe(outro);
+    // O nome do arquivo não conta.
+    const nome = "não consegui salvar A biblioteca e as anotações.apud: o disco está cheio";
+    expect(problemaDepoisDe(salvo, avisoAoFechar(nome, null))).toBeNull();
+    const dois = avisoAoFechar(nome, "não consegui salvar a biblioteca: o disco está cheio");
+    expect(problemaDepoisDe(salvo, dois)).toBe(dois);
   });
 });

@@ -163,21 +163,53 @@ export function semMarcas(codigo: string, atalhos: readonly Atalho[] = []): stri
 }
 
 /**
- * A vírgula que se acabou de escrever é a de uma lista: está entre parênteses, colchetes ou chaves ("f(1,2)", "{1,2}", "]0,1[").
- * `antes`: o que vem antes dela, um sinal por letra.
+ * Onde abre a lista em que o fim de `antes` está: o parêntese, o colchete ou a chave mais de dentro ("f(1", "{1", "]0"). -1: em
+ * nenhuma. `antes`: o que vem antes, um sinal por letra.
  */
-export function dentroDeUmaLista(antes: string): boolean {
-  const abertos: string[] = [];
+export function abreALista(antes: string): number {
+  const abertos: { onde: number; c: string }[] = [];
   let de = "";
-  for (const c of antes) {
-    if (/\s/.test(c)) continue;
-    const topo = abertos[abertos.length - 1];
+  [...antes].forEach((c, onde) => {
+    if (/\s/.test(c)) return;
+    const topo = abertos[abertos.length - 1]?.c;
     // "]0,1[" e "[0,1[": depois de um número ou de uma letra, com um colchete aberto, o "[" fecha.
-    if (c === "[" && (topo === "]" || topo === "[") && /[\p{L}\d)}]/u.test(de)) abertos.pop();
-    else if (c === "(" || c === "[" || c === "{") abertos.push(c);
+    if (c === "[" && (topo === "]" || (topo === "[" && antes.slice(0, onde).includes(",", abertos[abertos.length - 1].onde))) && /[\p{L}\d)}]/u.test(de)) abertos.pop();
+    else if (c === "(" || c === "[" || c === "{") abertos.push({ onde, c });
+    // "(]0,1[)": logo depois de abrir, o "]" não fecha: começa um intervalo ao contrário.
+    else if (c === "]" && (topo === undefined || /[([{,;]/.test(de))) abertos.push({ onde, c });
     else if ((c === ")" || c === "]" || c === "}") && topo !== undefined) abertos.pop();
-    else if (c === "]") abertos.push(c);
     de = c;
-  }
-  return abertos.length > 0;
+  });
+  return abertos[abertos.length - 1]?.onde ?? -1;
 }
+
+/**
+ * O que está aberto no fim de `antes` é uma conta ou uma medida, e não uma lista: "(2,5±0,1)", "(1,6×10", "(2,5+x", e também
+ * "(2,5;3,1)", em que quem separa é o ponto e vírgula. "f(1,2+x" é de uma função, e continua uma lista.
+ */
+export function ehConta(antes: string): boolean {
+  const de = abreALista(antes);
+  if (de < 0) return false;
+  const letras = [...antes];
+  // Só o que está neste nível: o que já se fechou lá dentro não conta.
+  const nivel: string[] = [];
+  let fundo = 0;
+  for (const c of letras.slice(de + 1)) {
+    if (/[([{]/.test(c)) fundo++;
+    else if (/[)\]}]/.test(c)) fundo = Math.max(0, fundo - 1), nivel.push("x");
+    else if (!fundo && !/\s/.test(c)) nivel.push(c);
+  }
+  const dentro = nivel.join("");
+  if (/[±;]/.test(dentro)) return true;
+  return letras[de] === "(" && !/\p{L}\s*$/u.test(letras.slice(0, de).join("")) && /[\p{L}\d][+\-−×]/u.test(dentro);
+}
+
+/** Um "[" depois de `antes` fecha o intervalo que outro "[" abriu: "[0,1[", "[a,b[". Em "[A,[B,C]]" ele abre outro. */
+export function fechaAoContrario(antes: string): boolean {
+  const de = abreALista(antes);
+  const dentro = antes.slice(de + 1).replace(/\s/g, "");
+  return de >= 0 && antes[de] === "[" && dentro.includes(",") && /[\p{L}\d)}\]]$/u.test(dentro);
+}
+
+/** A vírgula que se acabou de escrever depois de `antes` é a de uma lista: "f(1,2)", "{1,2}", "]0,1[". */
+export const dentroDeUmaLista = (antes: string): boolean => abreALista(antes) >= 0 && !ehConta(antes);

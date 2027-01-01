@@ -60,6 +60,8 @@ export const textoDoQueMudouPorFora = (nome: string): string =>
 const SO_DO_TRABALHO = /^Não consegui salvar(?: antes de fechar)?: /u;
 /** Ao fechar, um aviso só junta o que não foi gravado (telas/sair.ts). */
 const DE_OUTROS_ARQUIVOS = /biblioteca|anotaç/iu;
+/** O nome do arquivo do trabalho, que pode ter essas palavras ("Anotações de aula.apud"). */
+const O_NOME_DO_ARQUIVO = /^.*?\.apud(?=[:\s])/u;
 
 /**
  * O problema que a faixa da tela do trabalho mostra, depois que a situação do salvamento muda. O texto que não abriria de novo
@@ -68,7 +70,7 @@ const DE_OUTROS_ARQUIVOS = /biblioteca|anotaç/iu;
  */
 export function problemaDepoisDe(s: SituacaoDoSalvamento, antes: string | null): string | null {
   if (s.tipo === "erro" && s.naoAbriria) return antes ?? `Não consegui salvar: ${s.mensagem}. O arquivo de antes continua como estava.`;
-  return s.tipo === "salvo" && antes && SO_DO_TRABALHO.test(antes) && !DE_OUTROS_ARQUIVOS.test(antes) ? null : antes;
+  return s.tipo === "salvo" && antes && SO_DO_TRABALHO.test(antes) && !DE_OUTROS_ARQUIVOS.test(antes.replace(O_NOME_DO_ARQUIVO, "")) ? null : antes;
 }
 
 /** Quando mostrar e quando tirar o aviso. Uma por trabalho aberto. */

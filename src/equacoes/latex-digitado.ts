@@ -2,7 +2,7 @@ import { valeDe, type Atalho } from "./atalhos";
 import { EFEITOS } from "./catalogo";
 import { SINAL_DA_TECLA } from "./escrever";
 import { lerCodigo } from "./ler";
-import { dentroDeUmaLista, fechaOPar, semMarcas, SINAL_DO_LADO, UM_LADO } from "./pares";
+import { abreALista, dentroDeUmaLista, ehConta, fechaAoContrario, fechaOPar, semMarcas, SINAL_DO_LADO, UM_LADO } from "./pares";
 
 // Quem escreve em LaTeX sem parar (R27a-2): `\frac{1}{2}`, letra por letra. A partir do primeiro `{` (ou de um `\left`, de um
 // `\begin`…), o que se digita é código, e quem o entende é o nosso leitor, e não uma imitação dele com o cursor da peça. Aqui fica
@@ -194,21 +194,38 @@ export class LatexDigitado {
       this.antes = this.antes.slice(0, -1);
       return false;
     }
-    if (/[0-9]/.test(c)) {
-      if (this.virgulaDecimal()) this.antes = `${this.antes.slice(0, -1)}{,}`;
-      // O terceiro número: era uma lista ("1,2,3").
-      else this.antes = this.antes.replace(/([0-9])\{,\}([0-9]+,)$/, "$1,$2");
-    }
+    if (/[0-9]/.test(c)) this.virgulaDeAntes();
     this.gastarACaixa();
     this.antes = juntar(this.antes, /[%#$]/.test(c) ? SINAL_DA_TECLA[c] : c);
+    this.virgulasDaConta();
     return true;
   }
 
-  /** "2,5": a vírgula entre algarismos é decimal, menos numa lista entre parênteses ou chaves ("f(1,2)"). */
-  private virgulaDecimal(): boolean {
-    const numero = /(^|[^0-9,}])[0-9]+,$/.exec(this.antes);
-    if (!numero) return false;
-    return !dentroDeUmaLista(soOsSinais(this.antes.slice(0, -1)));
+  /**
+   * O número que começa depois de uma vírgula diz o que ela é: decimal ("2,5") ou, entre parênteses ou chaves, a de uma lista
+   * ("f(1, 2)"), que leva um espaço, porque a colada se lê como decimal. Com o terceiro número ("1,2,3"), era uma lista.
+   */
+  private virgulaDeAntes() {
+    const lista = /([0-9])(?:\{,\}|, ?)([0-9]+,)$/;
+    if (lista.test(this.antes)) this.antes = this.antes.replace(lista, "$1,$2");
+    else if (/[0-9],$/.test(this.antes)) this.antes = this.antes.slice(0, -1) + (dentroDeUmaLista(soOsSinais(this.antes.slice(0, -1))) ? ", " : "{,}");
+  }
+
+  /** "(2,5\pm": o sinal diz que aquilo era um número, e não uma lista. */
+  private virgulasDaConta() {
+    const pecas = emSinais(this.antes);
+    const sinais = pecas.map((p) => p.sinal).join("");
+    if (!/[±;+\-×]$/.test(sinais) || !ehConta(sinais)) return;
+    const de = pecas[abreALista(sinais)].onde;
+    let fundo = 0;
+    const trecho = this.antes.slice(de);
+    this.antes =
+      this.antes.slice(0, de) +
+      trecho.replace(/[()[\]]|\\[{}]|(?<![0-9]|[0-9], ?)([0-9]+), ([0-9]+)(?![0-9]|, ?[0-9])/g, (s, a?: string, b?: string) => {
+        if (a !== undefined) return fundo > 1 ? s : `${a}{,}${b}`;
+        fundo += /[([{]$/.test(s) ? 1 : -1;
+        return s;
+      });
   }
 
   /** `{`, `\left(`, `\begin{pmatrix}`: abre, e o que fecha já fica depois do cursor. */
@@ -237,7 +254,8 @@ export class LatexDigitado {
     const abre = SINAL_DO_LADO[topo.abre ?? ""];
     const lado = UM_LADO.exec(this.depois.slice(direita[0].length))?.[0] ?? "";
     const igual = SINAL_DO_LADO[lado.trim()] === c;
-    if (!abre || !fechaOPar(abre, c) || (topo.tipo === "left" && (!igual || c === "|"))) return false;
+    const aoContrario = c === "[" && topo.tipo === "par" && fechaAoContrario(`[${soOsSinais(this.antes.slice(topo.dentro))}`);
+    if (!abre || (!fechaOPar(abre, c) && !(abre === "[" && aoContrario)) || (topo.tipo === "left" && (!igual || c === "|"))) return false;
     const dentro = this.antes.slice(topo.dentro);
     if (c === "|" ? !dentro.trim() : sobraAberto(dentro, c)) return false;
     this.antes += direita[0] + (igual ? lado : c);
@@ -292,6 +310,7 @@ export class LatexDigitado {
     if (FECHAM.has(comando) && this.passarDoPar(SINAL_DO_LADO[comando])) return;
     this.gastarACaixa();
     this.antes += comando;
+    this.virgulasDaConta();
   }
 
   /** `\frac{1}2`: o que se escreve sem abrir a chave é o denominador, e a caixa que o esperava sai. */
@@ -343,9 +362,16 @@ export class LatexDigitado {
   }
 }
 
-/** O código com um sinal por peça, e só com os parênteses, os colchetes e as chaves que se veem. */
-const soOsSinais = (codigo: string): string =>
-  codigo.replace(/\\(?:[a-zA-Z]+ ?|[^])|[{}]/g, (c) => (c === "{" || c === "}" || /^\\m?(?:left|right) ?$/.test(c) ? "" : (SINAL_DO_LADO[c.trim()] ?? "x")));
+const DE_CONTA: Readonly<Record<string, string>> = { "\\pm": "±", "\\mp": "±", "\\times": "×", "\\cdot": "×", "·": "×", "*": "×" };
+
+/** O código com um sinal por peça e o lugar de cada um, só com os parênteses, os colchetes e as chaves que se veem. */
+const emSinais = (codigo: string): { sinal: string; onde: number }[] =>
+  [...codigo.matchAll(/\\(?:[a-zA-Z]+ ?|[^])|[^]/gu)].flatMap((m) => {
+    const c = m[0].trim();
+    if (!c || c === "{" || c === "}" || /^\\m?(?:left|right)$/.test(c)) return [];
+    return [{ sinal: SINAL_DO_LADO[c] ?? DE_CONTA[c] ?? (c.length > 1 && c[0] === "\\" ? "x" : c), onde: m.index }];
+  });
+const soOsSinais = (codigo: string): string => emSinais(codigo).map((p) => p.sinal).join("");
 
 /** Há um parêntese (ou uma chave de conjunto) comum ainda aberto neste pedaço: é ele que a tecla fecha. */
 function sobraAberto(dentro: string, c: string): boolean {
