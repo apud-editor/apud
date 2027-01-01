@@ -142,7 +142,7 @@ import { ehCapitulo, tituloDoComecoDe } from "../documento/titulo-do-comeco";
 import { semEspacosNasPontas, temAparencia, tituloPorExtensoEmTrechos, trechosDoTitulo } from "../documento/titulo-com-forma";
 import { folhaArrumada, tituloESubtitulo, type PecaVisivel, type TrechoDaFolha } from "../forma/folha-em-faixas";
 import { paginaImpressa, paginaNaoContadaSai, type LugarDoNumero, type ParteDaNumeracao } from "../forma/pagina";
-import type { FormaDoTitulo } from "../modelos/titulos";
+import { emMaiusculas, type FormaDoTitulo } from "../modelos/titulos";
 import { blocosDentroDeParte, correNoParagrafo, finalQueFalta, formasDosTitulos, numeroETexto as numeroDoTituloNoPercurso, semOFinal, temConteudo } from "../percurso/titulos";
 import { perfilDeCitacoes } from "../modelos/ponte";
 import { idiomaDoApud, palavraNoIdioma } from "../modelos/idiomas";
@@ -257,6 +257,31 @@ function fontes(familia: string): string {
   };
   const reserva = parecidas[familia.toLowerCase()] ?? "Liberation Serif";
   return `(${texto(nomeNoTypst(familia))}, ${texto(reserva)})`;
+}
+
+/**
+ * A forma de todo sobrescrito, em cada letra (R27o-2): a nota, a citação, a afiliação e o que a pessoa escreve. O Typst, sozinho,
+ * usa o desenho pronto da letra quando ela o tem, e a Times e a Arial só têm o do 4 ao 9: as notas 4 a 9 saíam menores e mais
+ * baixas que a 1 e a 10. Aqui, a altura e o tamanho são sempre os do 1, do 2 e do 3 de cada letra. Na Times, na Arial e na
+ * Latin Modern são os que a letra pede; a Calibri e a Georgia tinham os dez desenhos prontos, e as medidas são as deles (na
+ * Georgia, com os algarismos da mesma altura, e não os de texto, que sobem e descem).
+ */
+const SOBRESCRITO_DAS_LETRAS: Record<string, { subida: number; tamanho: number; algarismosIguais?: true }> = {
+  "times new roman": { subida: 0.453, tamanho: 0.65 },
+  arial: { subida: 0.477, tamanho: 0.65 },
+  aptos: { subida: 0.477, tamanho: 0.65 },
+  calibri: { subida: 0.424, tamanho: 0.536 },
+  georgia: { subida: 0.367, tamanho: 0.69, algarismosIguais: true },
+  "latin modern": { subida: 0.35, tamanho: 0.6 },
+};
+
+const sobrescritoDaLetra = (familia: string) => SOBRESCRITO_DAS_LETRAS[(letraDoApud(familia)?.nome ?? familia).trim().toLowerCase()];
+
+/** As regras do sobrescrito de uma letra; uma que o Apud não conhece usa as medidas dela, sem o desenho pronto. */
+function regrasDoSobrescrito(familia: string): string[] {
+  const s = sobrescritoDaLetra(familia);
+  if (!s) return [`set super(typographic: false)`];
+  return [`set super(typographic: false, baseline: -${numero(s.subida)}em, size: ${numero(s.tamanho)}em)`, ...(s.algarismosIguais ? [`show super: set text(number-type: "lining")`] : [])];
 }
 
 /**
@@ -491,6 +516,8 @@ export function documentoParaTypst(original: Documento, modeloDoTrabalho: Modelo
   l(`// Gerado pelo Apud com o modelo ${id.nome}${id.versao ? ` ${id.versao}` : ""}, revisão ${id.revisao}.`);
   const propriedades = propriedadesDoPdf(doc, opcoes);
   if (propriedades) l(propriedades);
+  // Antes da página: o cabeçalho também pode ter um sobrescrito.
+  for (const regra of regrasDoSobrescrito(fonte.familia)) l(`#${regra}`);
 
   // Página e número de página
   const impressa = forma.pagina.impressa;
@@ -857,7 +884,7 @@ export function documentoParaTypst(original: Documento, modeloDoTrabalho: Modelo
   }
   const usa = (funcao: string) => linhas.some((x) => x.includes(`#${funcao}`));
   if (usa(SUBLINHADO)) {
-    linhas.splice(depoisDasRegrasDoTexto, 0, ...REGRAS_DO_SUBLINHADO, ...(usa(SUBLINHADO_BAIXO) ? [REGRA_DO_SUBLINHADO_BAIXO] : []));
+    linhas.splice(depoisDasRegrasDoTexto, 0, ...regrasDoSublinhado(fonte.familia), ...(usa(SUBLINHADO_BAIXO) ? [REGRA_DO_SUBLINHADO_BAIXO] : []));
   }
   if (enunciados.numeros.length) linhas.splice(depoisDasRegrasDoTexto, 0, ...ajudasDosEnunciados(enunciados.numeros));
   if (usa(SUBSCRITO)) linhas.splice(depoisDasRegrasDoTexto, 0, REGRA_DO_SUBSCRITO);
@@ -1374,8 +1401,7 @@ const soOTituloEscrito = (b: Titulo): boolean => b.trechos.length === 1 && ehTex
  * nível 1: as maiúsculas valem para os rótulos (que são do Apud, não da pessoa).
  */
 function rotuloDeSecao(rotulo: string, m: Medidas): string {
-  const maiusculas = m.forma.titulos.semNumero.destaque.maiusculas;
-  return tituloSemNumero(escaparTexto(maiusculas ? rotulo.toLocaleUpperCase("pt-BR") : rotulo), m, false);
+  return tituloSemNumero(escaparTexto(m.forma.titulos.semNumero.maiusculas ? emMaiusculas(rotulo) : rotulo), m, false);
 }
 
 /** Um título sem número (já em Typst), centralizado se o modelo manda; `noSumario` diz se ele entra no sumário. */
@@ -1734,7 +1760,7 @@ function aberturaParaTypst(doc: Documento, elementos: ElementoDaAbertura[], m: M
       }
       case "resumo":
         // 3n-1b (NBR 6022): com o título em outro idioma numa folha, o resumo em outro idioma não o repete.
-        partes.push(resumoParaTypst(el.resumo, m, e, el.resumo.idioma !== doc.dados.idioma && tituloEmOutroIdiomaNaFolha(doc, m.modelo, doc.dados)));
+        partes.push(resumoParaTypst(el.resumo, m, e, paginas.folhas[i].temAlgoEmbaixo, el.resumo.idioma !== doc.dados.idioma && tituloEmOutroIdiomaNaFolha(doc, m.modelo, doc.dados)));
         break;
       case "sumario":
         partes.push(sumarioParaTypst(doc, m));
@@ -1771,12 +1797,14 @@ function aberturaParaTypst(doc: Documento, elementos: ElementoDaAbertura[], m: M
 }
 
 /**
- * Um resumo, na própria folha: o título do trabalho no idioma (se houver), o
+ * Um resumo: o título do trabalho no idioma (se houver), o
  * rótulo (RESUMO, ABSTRACT...), o texto num parágrafo só e as palavras-chave.
  * O rótulo de cada idioma vem do modelo (o Em branco tem os de português,
  * inglês, espanhol, francês, italiano e alemão; um idioma sem rótulo usa o do inglês).
+ * Com algo embaixo na mesma página (`temAlgoEmbaixo`), sai o espaço depois das palavras-chave, ou do texto quando não
+ * há palavras-chave (R27o-2). Como o da citação longa, ele fica com o maior, ao lado do espaço antes de um título.
  */
-function resumoParaTypst(resumo: Resumo, m: Medidas, e: Escrita, semOTitulo = false): string {
+function resumoParaTypst(resumo: Resumo, m: Medidas, e: Escrita, temAlgoEmbaixo: boolean, semOTitulo = false): string {
   const f = m.forma.abertura.resumo;
   // Os rótulos do modelo para o idioma, ou os escritos pela pessoa (o resumo em "Outro idioma…", etapa 3j).
   const { rotulo, rotuloDasPalavrasChave: rotuloDasPalavras } = rotulosDoResumo(m.modelo, resumo);
@@ -1787,6 +1815,10 @@ function resumoParaTypst(resumo: Resumo, m: Medidas, e: Escrita, semOTitulo = fa
   // Num idioma que o Apud não conhece, o resumo fica com o idioma do trabalho (as aspas e a hifenização).
   const idioma = idiomaParaTypst(resumo.idioma);
   const justificado = m.forma.texto.alinhamento === "justificado";
+  const depois = temAlgoEmbaixo ? f.palavrasChave.espacoDepois : undefined;
+  // O último parágrafo leva o espaço embaixo num bloco (o `parbreak` faz o texto continuar um parágrafo, com o recuo dele).
+  const ultimo = (x: string) => (depois && !semEspaco(depois) ? `  block(width: 100%, above: ${entre}, below: ${comEspaco(m.entre, passo, depois)}, [${x}#parbreak()])` : `  [${x}]`);
+  const doTexto = trechosParaTypst(resumo.trechos, e);
   const linhas = [
     resumo.titulo?.trim() && !semOTitulo ? `#align(center, block(below: ${m.passo})[#strong[${tituloComAparencia(semEspacosNasPontas(trechosDoTitulo(resumo)))}]])` : "",
     rotuloDeSecao(rotulo, m),
@@ -1794,14 +1826,14 @@ function resumoParaTypst(resumo: Resumo, m: Medidas, e: Escrita, semOTitulo = fa
     m.forma.texto.hifenizacao ? `  set text(hyphenate: auto)\n  ${MAIUSCULAS_INTEIRAS}` : "",
     idioma ? `  set text(lang: ${texto(idioma.lang)}${idioma.region ? `, region: ${texto(idioma.region)}` : ""})` : "",
     `  set par(justify: ${justificado}, leading: ${entre}, spacing: ${entre}, first-line-indent: (amount: ${medidaTypst(f.recuo)}, all: true))`,
-    `  [${trechosParaTypst(resumo.trechos, e)}]`,
+    palavras || !doTexto.trim() ? `  [${doTexto}]` : ultimo(doTexto),
   ];
   if (palavras) {
     const n = f.palavrasChave.espacoAntes;
     linhas.push(`  parbreak()`);
     if (!semEspaco(n)) linhas.push(`  v(${espacoTypst(n, passo)})`);
     linhas.push(`  set par(first-line-indent: (amount: ${medidaTypst(f.palavrasChave.recuo)}, all: true))`);
-    linhas.push(`  [${aplicarDestaque(f.palavrasChave.destaqueDoRotulo, escaparTexto(rotuloDasPalavras))} ${escaparTexto(palavras)}]`);
+    linhas.push(ultimo(`${aplicarDestaque(f.palavrasChave.destaqueDoRotulo, escaparTexto(rotuloDasPalavras))} ${escaparTexto(palavras)}`));
   }
   linhas.push(`}`, `#pagebreak()`, "");
   return linhas.filter((x) => x !== "").join("\n") + "\n";
@@ -2054,6 +2086,7 @@ function formaDaLista(recuoDoEstilo: boolean, m: Medidas): string[] {
   const pendente = recuo === 0 ? "0pt" : `${numero(recuo)}cm`;
   return [
     ...(daLetra.length ? [`  set text(${daLetra.join(", ")})`] : []),
+    ...(f.fonte !== m.forma.texto.fonte ? regrasDoSobrescrito(f.fonte).map((regra) => `  ${regra}`) : []),
     `  set par(justify: ${justificar}, first-line-indent: 0pt, hanging-indent: ${pendente}, leading: ${entreAsLinhas}, spacing: ${entreReferencias})`,
     ...(alinhamento === "centralizado" || alinhamento === "à direita" ? [`  set align(${ALINHAMENTO_DO_TEXTO[alinhamento]})`] : []),
     // R27k: justificada, a referência ocupa a largura toda; sem isso, o bloco dela tem a largura da linha natural mais comprida.
@@ -3477,16 +3510,18 @@ const SUBLINHADO_BAIXO = "apud-sublinhado-baixo";
 /**
  * O sublinhado que a pessoa põe no texto (R15a): um traço só, na mesma altura e da mesma grossura no texto comum, no
  * negrito, no itálico e no sobrescrito, sem parar na perna do "g". O do Typst, sozinho, para nas pernas, engrossa no
- * negrito e sobe com o sobrescrito. No sobrescrito, a subida da letra (a da Times e da Arial) fica escrita, e o traço
- * desce o mesmo tanto; no subscrito (R23), é o contrário. Dentro de um título que o modelo já sublinha, só o traço do
+ * negrito e sobe com o sobrescrito. No sobrescrito, o traço desce o que a letra subiu (a subida de cada letra, R27o-2); no subscrito (R23), é o contrário. Dentro de um título que o modelo já sublinha, só o traço do
  * modelo sai.
  * Um trabalho sem sublinhado não leva nada disto: o código dele é o de antes.
  */
-const REGRAS_DO_SUBLINHADO = [
-  `#let ${SUBLINHADO}(x) = underline(evade: false, offset: 0.12em, stroke: 0.05em, x)`,
-  `#let ${SUBLINHADO_ALTO}(x) = { set super(typographic: false, baseline: -0.477em); underline(evade: false, offset: 0.597em, stroke: 0.05em, x) }`,
-  `#show underline.where(evade: true): it => { show underline.where(evade: false): dentro => dentro.body; it }`,
-];
+const regrasDoSublinhado = (familia: string): string[] => {
+  const { subida } = sobrescritoDaLetra(familia) ?? { subida: 0.477 };
+  return [
+    `#let ${SUBLINHADO}(x) = underline(evade: false, offset: 0.12em, stroke: 0.05em, x)`,
+    `#let ${SUBLINHADO_ALTO}(x) = { set super(baseline: -${numero(subida)}em); underline(evade: false, offset: ${numero(subida + 0.12)}em, stroke: 0.05em, x) }`,
+    `#show underline.where(evade: true): it => { show underline.where(evade: false): dentro => dentro.body; it }`,
+  ];
+};
 
 /**
  * O subscrito da pessoa (R23). Umas letras têm o "₂" pronto e outras não, e nenhuma tem o alfabeto inteiro: "H₂O" e "xₙ"

@@ -583,7 +583,7 @@ describe("formato do arquivo .apud", () => {
     // A cópia completada traz os valores da ABNT que vem no Apud, com a origem de lá.
     const v = (el: string, p: string) => r.trabalho.modelo.valores.get(el)?.get(p);
     expect(v("depois.apendice", "rótulo")).toMatchObject({ texto: "APÊNDICE", de: "ABNT" });
-    expect(v("abertura.listas.ilustracoes", "título")?.texto).toBe("LISTA DE ILUSTRAÇÕES");
+    expect(v("abertura.listas.ilustracoes", "título")?.texto).toBe("Lista de ilustrações");
     // O que a cópia já tinha fica: a página nova da lista de referências era "não" (do Em branco) e continua.
     expect(v("referencias", "página nova")).toMatchObject({ texto: "não", de: "Em branco" });
   });
@@ -630,8 +630,8 @@ describe("formato do arquivo .apud", () => {
     soGanhouOQueEDa3g(texto, escreverArquivo(r.trabalho), false, false);
     // A cópia completada traz a forma da ABNT que vem no Apud para os blocos novos, com a origem de lá.
     const v = (el: string, p: string) => r.trabalho.modelo.valores.get(el)?.get(p);
-    expect(v("abertura.errata", "título")).toMatchObject({ texto: "ERRATA", de: "ABNT" });
-    expect(v("abertura.listas.siglas", "título")?.texto).toBe("LISTA DE ABREVIATURAS E SIGLAS");
+    expect(v("abertura.errata", "título")).toMatchObject({ texto: "Errata", de: "ABNT" });
+    expect(v("abertura.listas.siglas", "título")?.texto).toBe("Lista de abreviaturas e siglas");
     expect(v("abertura.folhaDeAprovacao", "peças do pé")).toMatchObject({ texto: "banca", de: "Em branco" });
     expect(v("abertura.pecas.banca", "função do orientador")?.texto).toBe("Orientador(a)");
     // Os resumos abrem como estavam: nenhum ganha rótulo próprio.

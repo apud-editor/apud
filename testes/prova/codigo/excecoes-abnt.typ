@@ -1,4 +1,5 @@
 #set document(title: "Aqui na rua, não (UNIVALI, ABNT)")
+#set super(typographic: false, baseline: -0.453em, size: 0.65em)
 #set page(
   paper: "a4",
   margin: (left: 3cm, top: 3cm, right: 2cm, bottom: 2cm),
@@ -51,7 +52,7 @@
   parbreak()
   v(1 * 1.15em)
   set par(first-line-indent: (amount: 0pt, all: true))
-  [#strong[Palavras\-chave\:] população em situação de rua\; políticas públicas\; práticas discursivas\; Psicologia\.]
+  block(width: 100%, above: 0em, below: 0.575em + 1 * 1.15em, [#strong[Palavras\-chave\:] população em situação de rua\; políticas públicas\; práticas discursivas\; Psicologia\.#parbreak()])
 }
 
 #align(center, block(below: 1.725em)[#strong[“Not here on the street”\: homeless people in the mayors’ verbal decrees in the Foz do Rio Itajaí\-Açu region]])
@@ -65,7 +66,7 @@
   parbreak()
   v(1 * 1.15em)
   set par(first-line-indent: (amount: 0pt, all: true))
-  [#strong[Keywords\:] homeless people\; public policies\; discursive practices\; Psychology\.]
+  block(width: 100%, above: 0em, below: 0.575em + 1 * 1.15em, [#strong[Keywords\:] homeless people\; public policies\; discursive practices\; Psychology\.#parbreak()])
 }
 
 #metadata("texto") <apud-texto>

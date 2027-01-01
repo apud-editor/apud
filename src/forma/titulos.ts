@@ -8,7 +8,7 @@
 
 import type { Excecoes, NivelDeTitulo, TamanhoDoEspaco } from "../documento/modelo";
 import type { ModeloResolvido } from "../modelos/tipos";
-import { numeraSozinho, vaiEmMaiusculas } from "../modelos/titulos";
+import { numeraSozinho, semNumeroEmMaiusculas, vaiEmMaiusculas } from "../modelos/titulos";
 import { Leitor, LeitorDoBloco } from "./leitor";
 import type { Destaque, Medida } from "./medidas";
 
@@ -41,8 +41,8 @@ export interface FormaDosTitulos {
   niveis: FormaDoNivel[];
   /** Um nível com as exceções "só este" de um título. */
   doNivel(nivel: NivelDeTitulo, excecoes?: Excecoes): FormaDoNivel;
-  /** O título sem número: o destaque dele (as maiúsculas valem para os rótulos do Apud) e se é centralizado. */
-  semNumero: { destaque: Destaque; centralizado: boolean };
+  /** O título sem número: o destaque dele, se os rótulos do Apud vão em maiúsculas (como `maiusculas` de um nível) e se é centralizado. */
+  semNumero: { destaque: Destaque; maiusculas: boolean; centralizado: boolean };
 }
 
 function formaDoNivel(modelo: ModeloResolvido, nivel: NivelDeTitulo, excecoes?: Excecoes): FormaDoNivel {
@@ -68,6 +68,6 @@ export function formaDosTitulos(modelo: ModeloResolvido): FormaDosTitulos {
     finalNaMesmaLinha: r.texto("titulos", "final na mesma linha") === "ponto" ? "." : "",
     niveis: NIVEIS.map((n) => formaDoNivel(modelo, n)),
     doNivel: (nivel, excecoes) => formaDoNivel(modelo, nivel, excecoes),
-    semNumero: { destaque: r.destaque("titulos.semNumero", "destaque"), centralizado: r.texto("titulos.semNumero", "alinhamento") === "centralizado" },
+    semNumero: { destaque: r.destaque("titulos.semNumero", "destaque"), maiusculas: semNumeroEmMaiusculas(modelo), centralizado: r.texto("titulos.semNumero", "alinhamento") === "centralizado" },
   };
 }

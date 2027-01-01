@@ -63,7 +63,7 @@ describe("os estilos de notas importados (14d-3)", () => {
 
   it("o Chicago: a primeira nota traz a referência completa, e as seguintes, a forma curta do estilo; o nome da narrativa fica no texto", () => {
     expect(citacoes(documento(), CHICAGO).map(comoTexto)).toEqual([
-      " | 1: João Pedro Silva, Psicologia clínica: fundamentos e prática, 2º ed. (Vozes, 2019), 15.",
+      " | 1: João Pedro Silva, Psicologia clínica: fundamentos e prática, 2ª ed. (Vozes, 2019), 15.",
       " | 2: Silva, Psicologia clínica: fundamentos e prática, 16.",
       " | 3: Ana Lima et al., Saúde mental na atenção básica (Artmed, 2018).",
       // Dentro da nota da pessoa (a 4), no lugar, sem abrir outra nota e sem o ponto do Apud.
@@ -109,7 +109,7 @@ describe("os estilos de notas importados (14d-3)", () => {
   it("no PDF, as notas do estilo saem no pé da página, com a forma e a numeração das notas da pessoa", () => {
     const n = normaComEstiloDoZotero("abnt.txt", CHICAGO);
     const typ = documentoParaTypstComLista(documento(), n.modelo, { csl: n.csl });
-    expect(typ).toContain('Texto #h(0pt, weak: true)#footnote[#"João Pedro Silva, "#emph[#"Psicologia clínica: fundamentos e prática"]#", 2º ed. (Vozes, 2019), 15"#"."]');
+    expect(typ).toContain('Texto #h(0pt, weak: true)#footnote[#"João Pedro Silva, "#emph[#"Psicologia clínica: fundamentos e prática"]#", 2ª ed. (Vozes, 2019), 15"#"."]');
     expect(typ).toContain('Segundo Lima\\, Costa e Reis#h(0pt, weak: true)#footnote[#"Lima et al., "');
     // A nota da pessoa leva a citação no lugar, sem outra nota dentro.
     expect(typ).toContain('#footnote[Como diz #"Silva, "#emph[#"Psicologia clínica: fundamentos e prática"]#", 3"]');
@@ -147,7 +147,7 @@ describe("passim, Cf. e et seq. num estilo de notas importado (14e)", () => {
   const nota = (doc: Documento) => comEspacos(pedacosDaNota(citacoes(doc, CHICAGO)[0].nota!).map((p) => p.texto).join(""));
 
   it("o estilo escreve o “Antes” na frente e o “Depois” no fim, como a pessoa pôs (o destaque é do estilo)", () => {
-    expect(nota(com({ antes: "Cf.", depois: "et seq." }, "15"))).toBe("Cf. João Pedro Silva, Psicologia clínica: fundamentos e prática, 2º ed. (Vozes, 2019), 15 et seq.");
-    expect(nota(com({ depois: "passim" }))).toBe("João Pedro Silva, Psicologia clínica: fundamentos e prática, 2º ed. (Vozes, 2019), passim.");
+    expect(nota(com({ antes: "Cf.", depois: "et seq." }, "15"))).toBe("Cf. João Pedro Silva, Psicologia clínica: fundamentos e prática, 2ª ed. (Vozes, 2019), 15 et seq.");
+    expect(nota(com({ depois: "passim" }))).toBe("João Pedro Silva, Psicologia clínica: fundamentos e prática, 2ª ed. (Vozes, 2019), passim.");
   });
 });

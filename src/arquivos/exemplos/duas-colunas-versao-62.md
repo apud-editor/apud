@@ -39,7 +39,7 @@ Este trabalho relata a experiência de estágio em um serviço de saúde mental,
 
 **Palavras-chave:** acolhimento; saúde mental; estágio; Psicologia.
 
-# Abstract
+# ABSTRACT
 
 **Apud test work: welcoming in mental health in an internship report**
 
@@ -47,7 +47,7 @@ This paper reports an internship experience in a mental health service, focusing
 
 **Keywords:** welcoming; mental health; internship; Psychology.
 
-# Resumen
+# RESUMEN
 
 **El acogimiento en salud mental: relato de una experiencia de prácticas**
 

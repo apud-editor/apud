@@ -1,5 +1,6 @@
 // Gerado pelo Apud com o modelo APA 7, revisão 38.
 #set document(title: "10 anos de \"acolhimento\" #1 & *cuidado*")
+#set super(typographic: false, baseline: -0.453em, size: 0.65em)
 #set page(
   paper: "a4",
   margin: (left: 2.54cm, top: 2.54cm, right: 2.54cm, bottom: 2.54cm),
@@ -9,7 +10,7 @@
 #set par(justify: false, leading: 1.15em, spacing: 1.15em, first-line-indent: (amount: 1.27cm, all: true))
 #let apud-subscrito(x) = sub(typographic: false, baseline: 0.16em, size: 0.65em, x)
 #let apud-sublinhado(x) = underline(evade: false, offset: 0.12em, stroke: 0.05em, x)
-#let apud-sublinhado-alto(x) = { set super(typographic: false, baseline: -0.477em); underline(evade: false, offset: 0.597em, stroke: 0.05em, x) }
+#let apud-sublinhado-alto(x) = { set super(baseline: -0.453em); underline(evade: false, offset: 0.573em, stroke: 0.05em, x) }
 #show underline.where(evade: true): it => { show underline.where(evade: false): dentro => dentro.body; it }
 #let destaque-do-titulo(n, x) = {
   if n == 1 { strong(x) }

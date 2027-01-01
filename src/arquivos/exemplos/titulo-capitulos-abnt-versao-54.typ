@@ -1,5 +1,6 @@
 // Gerado pelo Apud com o modelo ABNT 2025, revisão 40.
 #set document(title: "10 anos de \"acolhimento\" #1 & *cuidado*")
+#set super(typographic: false, baseline: -0.453em, size: 0.65em)
 #set page(
   paper: "a4",
   margin: (inside: 3cm, outside: 2cm, top: 3cm, bottom: 2cm),

@@ -181,7 +181,7 @@ describe("o Resumo em “Outro idioma…”", () => {
 
   it("os rótulos escritos pela pessoa valem; sem eles, os do modelo para o idioma", () => {
     expect(rotulosDoResumo(abnt, russo)).toEqual({ rotulo: "Резюме", rotuloDasPalavrasChave: "Ключевые слова:" });
-    expect(rotulosDoResumo(abnt, { ...russo, idioma: "en", rotulo: undefined, rotuloDasPalavrasChave: undefined })).toEqual({ rotulo: "Abstract", rotuloDasPalavrasChave: "Keywords:" });
+    expect(rotulosDoResumo(abnt, { ...russo, idioma: "en", rotulo: undefined, rotuloDasPalavrasChave: undefined })).toEqual({ rotulo: "ABSTRACT", rotuloDasPalavrasChave: "Keywords:" });
     expect(rotulosDoResumo(branco, { ...russo, idioma: "es", rotulo: undefined, rotuloDasPalavrasChave: undefined })).toEqual({ rotulo: "Resumen", rotuloDasPalavrasChave: "Palabras clave:" });
   });
 

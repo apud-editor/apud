@@ -3,7 +3,7 @@
 // depois 1, 2, 3"; "Ex.: I. Introdução"). Funções puras: leem o modelo do
 // trabalho (com as escolhas) pelas mesmas contas do PDF.
 
-import { numeracaoDasPaginas, emFrenteEVerso, type FormatoDoNumero } from "../forma/pagina";
+import { distanciasMudadas, numeracaoDasPaginas, emFrenteEVerso, type FormatoDoNumero } from "../forma/pagina";
 import { numeroNaForma, numeroRomano } from "../modelos/algarismos";
 import { formaDoNumeroDosTitulos } from "../modelos/titulos";
 import type { ModeloResolvido } from "../modelos/tipos";
@@ -20,12 +20,21 @@ export function exemploDaNumeracao(modelo: ModeloResolvido): string {
   return `Exemplo, com três páginas antes do texto: ${tres(1, antes.formato)} e depois ${doTexto}`;
 }
 
+const emCentimetros = (n: number) => `${n.toLocaleString("pt-BR", { maximumFractionDigits: 2 })} cm`;
+
 const SO_EM_FRENTE_E_VERSO = "Só vale quando a impressão é frente e verso.";
 
 /** A frase de uma seção do painel (o elemento inteiro), ou undefined. */
 export function explicacaoDaSecao(modelo: ModeloResolvido, elemento: string): string | undefined {
   if (elemento === "pagina.numero.texto") return exemploDaNumeracao(modelo);
   return undefined;
+}
+
+/** O que a linha avisa, no trabalho e no modelo: o número (ou o cabeçalho) que não cabia na margem saiu de outro lugar (R27o-2). */
+export function avisoDaLinha(modelo: ModeloResolvido, elemento: string, propriedade: string): string | undefined {
+  if (propriedade !== "distância vertical" || !elemento.startsWith("pagina.numero")) return undefined;
+  const frases = distanciasMudadas(modelo).map((d) => `${d.oQue[0].toLocaleUpperCase("pt-BR")}${d.oQue.slice(1)} sai a ${emCentimetros(d.distancia)}, para caber na margem ${d.margem} de ${emCentimetros(d.tamanhoDaMargem)}.`);
+  return frases.join(" ") || undefined;
 }
 
 /** A frase embaixo de uma linha do painel, com o valor de agora, ou undefined. */

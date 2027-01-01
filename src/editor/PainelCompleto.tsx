@@ -18,7 +18,7 @@ import type { Excecoes } from "../documento/modelo";
 import { ABAS, painelDoElemento, type LinhaDoPainel, type Painel } from "../modelos/painel";
 import type { ModeloResolvido } from "../modelos/tipos";
 import type { MudarTodos } from "./Ajustes";
-import { explicacaoDaLinha, explicacaoDaSecao } from "./exemplos-do-painel";
+import { avisoDaLinha, explicacaoDaLinha, explicacaoDaSecao } from "./exemplos-do-painel";
 import { painelDoModelo } from "./como-no-texto-do-modelo";
 import { avisoParaOModelo, useEdicaoDoModelo } from "./edicao-do-modelo";
 import { Linha } from "./LinhaNaTela";
@@ -219,6 +219,7 @@ export default function PainelCompleto({ alvo, base, modelo, aoMudarTodos, pedid
         controle={t.controle}
         valor={t.linha.valor}
         exemplo={explicacaoDaLinha(modelo, secao.elemento, t.linha.propriedade, t.linha.valor)}
+        aviso={avisoDaLinha(modelo, secao.elemento, t.linha.propriedade)}
         modo={modo}
         frase={alvo.frase}
         edicao={edicao}

@@ -1,4 +1,5 @@
 #set document(title: "Documento de prova")
+#set super(typographic: false, baseline: -0.453em, size: 0.65em)
 #set page(
   paper: "a4",
   margin: (left: 3cm, top: 3cm, right: 2cm, bottom: 2cm),
@@ -271,7 +272,7 @@ O estágio mostrou que o acolhimento é uma prática de toda a equipe #metadata(
   block(par[#"PRADO, Juliana. (2025, fevereiro 16). "#emph[#"Acolhimento na orla: nossa equipe está nas ruas"]#" [Vídeo]. Instagram. "#link("https://www.instagram.com/reel/exemplo/")[#box[#"https:"]#box[#"//"]#box[#"www"]#box[#".instagram"]#box[#".com"]#box[#"/reel"]#box[#"/exemplo"]#box[#"/"]]])
   block(par[#"RUDIO, Franz. (2002). "#emph[#"Introdução ao projeto de pesquisa"]#". Vozes."])
   block(par[#"RUDIO, Franz. (2003). "#emph[#"Orientação não diretiva"]#". Vozes."])
-  block(par[#"SILVA, João Pedro. (2019). "#emph[#"Psicologia clínica: fundamentos e prática"]#" (2º ed.). Vozes."])
+  block(par[#"SILVA, João Pedro. (2019). "#emph[#"Psicologia clínica: fundamentos e prática"]#" (2ª ed.). Vozes."])
   block(par[#"SILVA, José. (2021). "#emph[#"Psicopatologia descritiva"]#". Manole."])
   block(par[#"SILVA, Marta. (2021). "#emph[#"Psicoterapia breve"]#". Manole."])
   block(par[#"SMITH, John. (2019). "#emph[#"Clinical supervision in practice"]#". Northfield Press."])

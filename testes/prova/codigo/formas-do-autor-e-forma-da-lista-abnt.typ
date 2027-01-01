@@ -1,4 +1,5 @@
 #set document(title: "Documento de prova")
+#set super(typographic: false, baseline: -0.453em, size: 0.65em)
 #set page(
   paper: "a4",
   margin: (left: 3cm, top: 3cm, right: 2cm, bottom: 2cm),
@@ -251,6 +252,7 @@ Segundo #metadata("apud-obra")J\. Silva \(2021\) e #metadata("apud-obra")M\. Sil
 #align(center, heading(level: 1, numbering: none, outlined: true)[REFERÊNCIAS])
 #{
   set text(font: ("Arial", "Liberation Sans"), size: 10pt)
+  set super(typographic: false, baseline: -0.477em, size: 0.65em)
   set par(justify: true, first-line-indent: 0pt, hanging-indent: 0pt, leading: 0em, spacing: 1 * 1.15em)
   set block(spacing: 1 * 1.15em, width: 100%)
   show link: set text(lang: "en")

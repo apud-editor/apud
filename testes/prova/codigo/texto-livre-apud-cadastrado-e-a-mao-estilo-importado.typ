@@ -1,4 +1,5 @@
 #set document(title: "Documento de prova")
+#set super(typographic: false, baseline: -0.453em, size: 0.65em)
 #set page(
   paper: "a4",
   margin: (left: 3cm, top: 3cm, right: 2cm, bottom: 2cm),
@@ -257,7 +258,7 @@ O estágio mostrou que o acolhimento é uma prática de toda a equipe #metadata(
   block(par[#"Brasil. Lei nº 10.216, de 6 de abril de 2001. Brasília, DF: Presidência da República; 2001."])
   block(par[#"Costa H. O acolhimento no serviço de saúde mental. Em: Melo R, Nunes S, organizadores. Psicologia e saúde coletiva: práticas no SUS, Porto Alegre: Artmed; 2021, p. 9–30."])
   block(par[#"Dias E, Lopes I. Vínculo terapêutico na atenção psicossocial. Psicologia em Estudo 2025;10:1–15. "#link("https://doi.org/10.0000/pe.2025.0102")[#box[#"https:"]#box[#"//"]#box[#"doi"]#box[#".org"]#box[#"/10"]#box[#".0000"]#box[#"/pe"]#box[#".2025"]#box[#".0102"]]#"."])
-  block(par[#"Ferraz L. Grupos terapêuticos com adolescentes. Revista Brasileira de Psicoterapia 2024;26."])
+  block(par[#"Ferraz L. Grupos terapêuticos com adolescentes. Revista Brasileira de Psicoterapia 2024;26:e2024017."])
   block(par[#"Freitas LM de. A proteção social à população em situação de rua: entre o direito e a tutela. Tese (Doutorado em Serviço Social). Universidade Estadual de Londrina, 2017."])
   block(par[#"Freud S. Os instintos e seus destinos. Rio de Janeiro: Imago; 1915."])
   block(par[#"Garcia P. Terapia cognitiva. Novo Hamburgo: Sinopsys; 2015."])
@@ -273,7 +274,7 @@ O estágio mostrou que o acolhimento é uma prática de toda a equipe #metadata(
   block(par[#"Rudio F. Orientação não diretiva. Petrópolis: Vozes; 2003."])
   block(par[#"Rudio F. Introdução ao projeto de pesquisa. Petrópolis: Vozes; 2002."])
   block(par[#"Silva J. Psicopatologia descritiva. Barueri: Manole; 2021."])
-  block(par[#"Silva JP. Psicologia clínica: fundamentos e prática. 2º ed. Petrópolis: Vozes; 2019."])
+  block(par[#"Silva JP. Psicologia clínica: fundamentos e prática. 2ª ed. Petrópolis: Vozes; 2019."])
   block(par[#"Silva M. Psicoterapia breve. Barueri: Manole; 2021."])
   block(par[#"Smith J. Clinical supervision in practice. New York: Northfield Press; 2019."])
   block(par[#"Souza M. Clínica ampliada. São Paulo: Hucitec; 2020a."])

@@ -43,6 +43,10 @@
 // pergunta e sem aviso (Francisco, 25/12/2026). O valor da cópia é que fica, também quando a pessoa aceita outras
 // mudanças. Num modelo da pessoa, quem mudou o valor foi ela: aí o Apud pergunta, como em qualquer regra.
 //
+// O espaço depois das palavras-chave (R27o-2) segue a mesma regra. E os títulos que a ABNT deixou de guardar em
+// maiúsculas ("RESUMO" virou "Resumo"): num trabalho com as maiúsculas ligadas, eles entram sozinhos, porque ele sai
+// igual; num trabalho com elas desligadas, fica o título de antes.
+//
 // O que a pessoa recusou fica guardado na cópia ("recusadas", .apud versão 23),
 // com o valor recusado: o Apud não pergunta de novo, a não ser que o modelo
 // mude aquele valor outra vez (decisão do Claude contada ao Francisco).
@@ -53,10 +57,11 @@
 import type { Situacao } from "../perfis/tipos";
 import { estilosNecessarios, fichaDoEstilo, type EstiloDoModelo } from "../citacoes/estilo-importado";
 import type { Trabalho } from "../arquivos/formato";
-import { camadaDosAjustes, destinoDaEscolha } from "./ajustes";
+import { aplicarAjustes, camadaDosAjustes, destinoDaEscolha } from "./ajustes";
 import { atalho as definicaoDoAtalho, elementoPeloId, propriedade as definicaoDaPropriedade, linhagem } from "./elementos";
 import { ehCodigoDaPessoa } from "./arquivo-de-modelo";
 import { valorEfetivo } from "./herdar";
+import { emMaiusculas, maiusculasNosSemNumero } from "./titulos";
 import type { DadosDaInstituicao, IdentificacaoDoModelo, ModeloResolvido, Recusada, ValorNoModelo, ValoresPorElemento } from "./tipos";
 
 /** Um lado da mudança: o valor que vale ali (o do próprio elemento, ou o herdado de um elemento de cima). */
@@ -261,7 +266,19 @@ function naoAfetaOTrabalho(elemento: string, propriedade: string, tem: OQueOTrab
 }
 
 /** O que um modelo do Apud passou a dizer só para os trabalhos novos (R23): na cópia de um trabalho, fica o valor de antes. */
-const SO_NOS_TRABALHOS_NOVOS: ReadonlySet<string> = new Set([chaveDoValor("texto", "hifenização")]);
+const SO_NOS_TRABALHOS_NOVOS: ReadonlySet<string> = new Set([chaveDoValor("texto", "hifenização"), chaveDoValor("abertura.resumo.palavrasChave", "espaço depois")]);
+
+/**
+ * A ABNT deixou de guardar os títulos sem número em maiúsculas ("RESUMO" virou "Resumo", R27o-2): quem as põe é a opção.
+ * É o mesmo título, com outras letras.
+ */
+const soAsMaiusculas = (elemento: string, propriedade: string, antes: LadoDaMudanca | undefined, depois: LadoDaMudanca | undefined): boolean =>
+  (elemento === "referencias" || elemento.startsWith("abertura.") || elemento.startsWith("depois.")) &&
+  propriedade.startsWith("título") &&
+  !!antes &&
+  !!depois &&
+  antes.texto !== depois.texto &&
+  antes.texto === emMaiusculas(depois.texto);
 
 /** O valor vem de um modelo da pessoa, e não de um que vem no Apud. */
 const daPessoa = (m: ModeloResolvido, l: LadoDaMudanca | undefined): boolean => !!l && [m.identificacao, ...m.cadeia].some((c) => c.nome === l.de && ehCodigoDaPessoa(c.id));
@@ -323,6 +340,7 @@ function comparar(copia: ModeloResolvido, atual: ModeloResolvido, ajustes: Recor
   let jaRecusadas = 0;
 
   // Os valores, na ordem dos elementos de agora e depois os que só a cópia tem.
+  const maiusculasLigadas = maiusculasNosSemNumero(aplicarAjustes(copia, ajustes).modelo ?? copia);
   const chaves: Array<[string, string]> = [];
   const vistas = new Set<string>();
   for (const m of [atual, copia]) {
@@ -344,7 +362,13 @@ function comparar(copia: ModeloResolvido, atual: ModeloResolvido, ajustes: Recor
     const escolha = escolhaDoTrabalho(ajustes, elemento, propriedade);
     const mesmoTexto = (antes?.texto ?? null) === (depois?.texto ?? null);
     const situacaoIgual = !antes || !depois || mesmaSituacao(antes.situacao, depois.situacao);
-    if (SO_NOS_TRABALHOS_NOVOS.has(chaveDoValor(elemento, propriedade)) && !mesmoTexto && !daPessoa(copia, antes) && !daPessoa(atual, depois)) {
+    // Com as maiúsculas ligadas, o trabalho sai igual com os dois: entra sozinho. Com elas desligadas, ele fica como está.
+    const outrasLetras = soAsMaiusculas(elemento, propriedade, antes, depois) && !daPessoa(copia, antes) && !daPessoa(atual, depois);
+    if (outrasLetras && situacaoIgual && maiusculasLigadas) {
+      sozinhas++;
+      continue;
+    }
+    if (outrasLetras || (SO_NOS_TRABALHOS_NOVOS.has(chaveDoValor(elemento, propriedade)) && !mesmoTexto && !daPessoa(copia, antes) && !daPessoa(atual, depois))) {
       manter.add(chaveDoValor(elemento, propriedade));
       // Fica na cópia como uma recusa, sem pergunta: assim o "Salvar como modelo" escreve o valor de antes no modelo novo.
       recusasQueFicam.push({ elemento, propriedade, valor: depois?.texto ?? "", situacao: depois?.situacao ?? { tipo: "confirmada" } });

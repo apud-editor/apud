@@ -4,6 +4,7 @@ import { valorEfetivo } from "./herdar";
 import { IDIOMAS_DO_APUD, ehPortugues, idiomaDoApud, modeloNoIdioma, modeloOriginal, palavraNoIdioma, traduzirPalavra } from "./idiomas";
 import { PALAVRAS_DOS_IDIOMAS, PROPRIEDADES_DAS_DATAS } from "./palavras-dos-idiomas";
 import { normalizar } from "../perfis/texto";
+import { tituloSemNumeroDoModelo } from "./titulos";
 import type { ModeloResolvido } from "./tipos";
 
 const texto = (m: ModeloResolvido, el: string, p: string) => valorEfetivo(m, el, p)?.texto;
@@ -76,10 +77,12 @@ describe("o modelo no idioma", () => {
     expect(modeloNoIdioma(abnt, "xx")).toBe(abnt);
   });
 
-  it("na ABNT em inglês, as palavras saem traduzidas, em maiúsculas como o modelo as escreve", () => {
+  it("na ABNT em inglês, as palavras saem traduzidas; as maiúsculas dos títulos são da opção (R27o-2)", () => {
     const m = modeloNoIdioma(abnt, "en");
-    expect(texto(m, "abertura.sumario", "título")).toBe("CONTENTS");
-    expect(texto(m, "referencias", "título")).toBe("REFERENCES");
+    expect(texto(m, "abertura.sumario", "título")).toBe("Contents");
+    expect(texto(m, "referencias", "título")).toBe("References");
+    expect(tituloSemNumeroDoModelo(m, "abertura.sumario", "título")).toBe("CONTENTS");
+    expect(tituloSemNumeroDoModelo(m, "referencias", "título")).toBe("REFERENCES");
     expect(texto(m, "ilustracoes.fonte", "rótulo da fonte")).toBe("Source:");
     expect(texto(m, "ilustracoes.tabela", "indicações")).toBe("(continued), (continued), (concluded)");
     expect(texto(m, "abertura.errata", "colunas")).toBe("Page, Line, For, Read");
@@ -94,7 +97,7 @@ describe("o modelo no idioma", () => {
     const m = modeloNoIdioma(abnt, "en");
     expect(texto(m, "citacoes", "citação de citação, expressão")).toBe("apud");
     expect(texto(m, "citacoes", "referências, sem local")).toBe("[S. l.]");
-    expect(texto(m, "abertura.resumo", "título em português")).toBe("RESUMO");
+    expect(texto(m, "abertura.resumo", "título em português")).toBe("Resumo");
     expect(texto(m, "abertura.resumo", "título em inglês")).toBe("Abstract");
   });
 
@@ -128,7 +131,7 @@ describe("o modelo no idioma", () => {
     valores.set("idiomas.ingles", new Map([...(abnt.valores.get("idiomas.ingles") ?? [])]).set("Referências", { valor: { tipo: "texto", valor: "Bibliography" }, texto: "Bibliography", origem: "teste", situacao: { tipo: "confirmada" }, de: "teste" }));
     const m = modeloNoIdioma({ ...abnt, valores }, "en");
     expect(texto(m, "abertura.sumario", "título")).toBe("Índice geral");
-    expect(texto(m, "referencias", "título")).toBe("BIBLIOGRAPHY");
+    expect(tituloSemNumeroDoModelo(m, "referencias", "título")).toBe("BIBLIOGRAPHY");
   });
 
   it("as palavras do Apud pela tradução; o modelo de antes volta", () => {

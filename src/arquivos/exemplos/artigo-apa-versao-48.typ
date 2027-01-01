@@ -1,5 +1,6 @@
 // Gerado pelo Apud com o modelo APA 7, revisão 36.
 #set document(title: "Artigo de teste em APA")
+#set super(typographic: false, baseline: -0.453em, size: 0.65em)
 #set page(
   paper: "a4",
   margin: (left: 2.54cm, top: 2.54cm, right: 2.54cm, bottom: 2.54cm),

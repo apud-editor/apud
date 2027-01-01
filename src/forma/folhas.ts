@@ -93,6 +93,8 @@ export interface FormaDoResumo {
     separador: "ponto e vírgula" | "vírgula" | "ponto";
     final: "ponto" | "nenhum";
     espacoAntes: TamanhoDoEspaco;
+    /** O espaço depois delas (ou do texto do resumo sem elas), quando algo vem embaixo na mesma página (R27o-2). */
+    espacoDepois: TamanhoDoEspaco;
     recuo: Medida;
     destaqueDoRotulo: Destaque;
   };
@@ -144,7 +146,7 @@ export interface FormaDaAbertura {
 }
 
 function formaDaListaDeSiglas(r: Leitor, el: string): FormaDaListaDeSiglas {
-  return { titulo: r.texto(el, "título"), ordemAlfabetica: r.texto(el, "ordem") === "alfabética", destaqueDoTermo: r.destaque(el, "destaque do termo") };
+  return { titulo: r.tituloSemNumero(el), ordemAlfabetica: r.texto(el, "ordem") === "alfabética", destaqueDoTermo: r.destaque(el, "destaque do termo") };
 }
 
 /** A forma da Abertura do modelo. Cada elemento é lido na primeira vez em que é pedido: um trabalho sem errata nunca procura a forma dela. */
@@ -160,7 +162,7 @@ export function formaDaAbertura(modelo: ModeloResolvido): FormaDaAbertura {
   });
   preguicoso(forma, "dedicatoria", () => ({ posicao: r.texto("abertura.dedicatoria", "posição") }));
   preguicoso(forma, "epigrafe", () => ({ posicao: r.texto("abertura.epigrafe", "posição"), autoria: r.sim("abertura.epigrafe", "autoria") }));
-  preguicoso(forma, "agradecimentos", () => ({ titulo: r.texto("abertura.agradecimentos", "título") }));
+  preguicoso(forma, "agradecimentos", () => ({ titulo: r.tituloSemNumero("abertura.agradecimentos") }));
   preguicoso(forma, "resumo", () => {
     const el = "abertura.resumo.palavrasChave";
     return {
@@ -170,6 +172,7 @@ export function formaDaAbertura(modelo: ModeloResolvido): FormaDaAbertura {
         separador: r.texto(el, "separador") as FormaDoResumo["palavrasChave"]["separador"],
         final: r.texto(el, "final") as FormaDoResumo["palavrasChave"]["final"],
         espacoAntes: r.espaco(el, "espaço antes"),
+        espacoDepois: r.espaco(el, "espaço depois"),
         recuo: r.medida(el, "recuo da primeira linha"),
         destaqueDoRotulo: r.destaque(el, "destaque do rótulo"),
       },
@@ -185,7 +188,7 @@ export function formaDaAbertura(modelo: ModeloResolvido): FormaDaAbertura {
     }
     const entradasRecuadas = r.texto(el, "entradas") === "recuadas por nível";
     return {
-      titulo: r.texto(el, "título"),
+      titulo: r.tituloSemNumero(el),
       destaquesPorNivel,
       entradasRecuadas,
       recuoDeCadaNivel: r.medida(el, "recuo de cada nível"),
@@ -195,10 +198,10 @@ export function formaDaAbertura(modelo: ModeloResolvido): FormaDaAbertura {
   });
   preguicoso(forma, "listas", () => ({
     ligacaoPontilhada: r.texto("abertura.listas", "ligação até a página") !== "nenhuma",
-    tituloDasIlustracoes: r.texto("abertura.listas.ilustracoes", "título"),
-    tituloDasTabelas: r.texto("abertura.listas.tabelas", "título"),
+    tituloDasIlustracoes: r.tituloSemNumero("abertura.listas.ilustracoes"),
+    tituloDasTabelas: r.tituloSemNumero("abertura.listas.tabelas"),
   }));
-  preguicoso(forma, "errata", () => ({ titulo: r.texto("abertura.errata", "título"), colunas: r.lista("abertura.errata", "colunas"), todosOsFios: r.texto("abertura.errata", "fios") === "todos os fios" }));
+  preguicoso(forma, "errata", () => ({ titulo: r.tituloSemNumero("abertura.errata"), colunas: r.lista("abertura.errata", "colunas"), todosOsFios: r.texto("abertura.errata", "fios") === "todos os fios" }));
   preguicoso(forma, "siglas", () => formaDaListaDeSiglas(r, "abertura.listas.siglas"));
   preguicoso(forma, "simbolos", () => formaDaListaDeSiglas(r, "abertura.listas.simbolos"));
   preguicoso(forma, "textoEmPaginaNova", () => r.texto("abertura", "texto em página nova"));

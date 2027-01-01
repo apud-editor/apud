@@ -572,6 +572,19 @@ describe("a janela aberta", () => {
     expect(aba("mais-usadas").getAttribute("aria-selected")).toBe("true");
   });
 
+  it("a linha da distância diz quando o número da página saiu de outro lugar, e só então (R27o-2)", () => {
+    const avisoCom = (ajustes: Record<string, string>) => {
+      abrir({ ajustes });
+      digitar(document.body.querySelector<HTMLInputElement>(".cfg-busca input")!, "distância vertical");
+      const texto = document.body.querySelector('.pc-linha[data-propriedade="distância vertical"] .pc-rotulo-linha')?.textContent;
+      act(() => raiz.unmount());
+      raiz = createRoot(div);
+      return texto;
+    };
+    expect(avisoCom({ "Página › margem superior": "2 cm" })).toContain("O número sai a 1,41 cm, para caber na margem superior de 2 cm.");
+    expect(avisoCom({})).toBe("Distância vertical");
+  });
+
   it("a busca procura em todos os assuntos e mostra o caminho; clicar nele abre o assunto", () => {
     abrir();
     digitar(document.body.querySelector<HTMLInputElement>(".cfg-busca input")!, "xyzzy");

@@ -51,7 +51,7 @@ describe("as linhas da 3n-2b", () => {
       expect(linha(indice, "recuo do subcabeçalho")).toMatchObject({ valor: "0,5 cm" });
       for (const p of ["título dos assuntos", "título dos nomes", "título do índice geral", "subtítulo dos assuntos", "subtítulo dos nomes", "destaque das remissivas", "página nova"]) linha(indice, p);
     }
-    expect(linha(painelDoElemento(abnt, abnt, "depois.indice"), "título do índice geral").valor).toBe("ÍNDICE DE ASSUNTOS E NOMES");
+    expect(linha(painelDoElemento(abnt, abnt, "depois.indice"), "título do índice geral").valor).toBe("Índice de assuntos e nomes");
   });
 });
 

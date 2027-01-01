@@ -80,6 +80,20 @@ describe("a versão sem identificação não leva os nomes em nenhum formato", (
       expect(partes.pdfa).toContain('#set document(title: "Um título de teste');
     });
 
+    it(`${arquivo}: as propriedades do Word não dizem nenhuma pessoa (R27o-2)`, async () => {
+      for (const sem of [true, false]) {
+        const partes = await formatos(arquivo, sem);
+        const core = partes["docx: docProps/core.xml"];
+        // Quem modificou é o programa, e não o "Un-named" da biblioteca.
+        expect(core).toContain("<cp:lastModifiedBy>Apud Editor</cp:lastModifiedBy>");
+        if (!sem) continue;
+        expect(core).toContain("<dc:creator>Apud Editor</dc:creator>");
+        // Os campos que dizem alguém: só esses dois, e nenhum outro em docProps.
+        const docProps = Object.entries(partes).filter(([parte]) => parte.startsWith("docx: docProps/")).map(([, texto]) => texto).join("");
+        expect(docProps).not.toMatch(/Un-named|<(?:\w+:)?(?:Manager|Company|contentStatus|description|keywords)>/);
+      }
+    });
+
     it(`${arquivo}: os arquivos do Markdown não levam o nome do trabalho, que pode ter o da pessoa`, async () => {
       const anonimo = await zipDoMarkdown(arquivo, true);
       expect(achados(anonimo, PALAVRAS)).toEqual([]);

@@ -54,6 +54,7 @@ import { LINHA_SIMPLES, emPontos } from "../forma/medidas";
 import { paginaDeTituloPropria } from "../forma/abertura";
 import { tituloEmOutroIdiomaNaFolha } from "../forma/pecas";
 import { larguraDoTextoNaPagina } from "../forma/tabelas";
+import { emMaiusculas } from "../modelos/titulos";
 import { idiomaDoApud } from "../modelos/idiomas";
 import { entraNaListaDeIlustracoes, tituloDaListaNoModelo, type NumeroDaIlustracao } from "../modelos/ilustracoes";
 import { corrido, tituloNoWord, type Escrita } from "./corrido";
@@ -71,7 +72,7 @@ import {
 import { sequenciaDoRotulo } from "./ilustracoes";
 import { folhaEmFaixasNoWord, fracoesDaFolha, PIXELS_POR_CM, type ContextoDaFolha } from "./faixas";
 import { imagemNoWord, tamanhoNoArquivo } from "./imagens";
-import { entrelinha, twips, twipsDeCm, twipsDePontos } from "./medidas";
+import { entrelinha, faltaEmbaixoDaCitacao, twips, twipsDeCm, twipsDePontos } from "./medidas";
 import { semPartir } from "./hifenizacao";
 import { ehBlocoPronto, type ParagrafoDoWord } from "./secoes";
 
@@ -93,12 +94,13 @@ export interface ContextoDaAbertura extends ContextoDaFolha {
   espacos?: Map<number, number>;
   /** As figuras e tabelas numeradas (o rótulo da lista de uma espécie só). */
   numeros?: NumeroDaIlustracao[];
+  /** As posições dos elementos que têm algo embaixo na mesma página: o resumo leva o espaço depois (R27o-2). */
+  comAlgoEmbaixo?: ReadonlySet<number>;
 }
 
 /** O rótulo da norma (RESUMO, AGRADECIMENTOS) como título fora do sumário; em maiúsculas quando o título sem número as pede (como o PDF). */
 export function rotuloDeSecao(texto: string, forma: FormaResolvida): ParagrafoDoWord {
-  const maiusculas = forma.titulos.semNumero.destaque.maiusculas;
-  return { style: ESTILOS.semNumeroForaDoSumario, children: [new TextRun(maiusculas ? texto.toLocaleUpperCase("pt-BR") : texto)] };
+  return { style: ESTILOS.semNumeroForaDoSumario, children: [new TextRun(forma.titulos.semNumero.maiusculas ? emMaiusculas(texto) : texto)] };
 }
 
 /** Um parágrafo sem recuo, na entrelinha do texto (o que os elementos curtos usam). */
@@ -145,7 +147,7 @@ function conteudoDoElemento(el: ElementoDaAbertura, k: number, c: ContextoDaAber
       return { filhos: [rotuloDeSecao(abertura.agradecimentos.titulo, forma), ...comConteudo(el.bloco.paragrafos).map((p) => ({ children: corridoDe(p) }))] };
     case "resumo":
       // 3n-1b (NBR 6022): com o título em outro idioma numa folha, o resumo em outro idioma não o repete.
-      return { filhos: resumoNoWord(el.resumo, c, el.resumo.idioma !== doc.dados.idioma && tituloEmOutroIdiomaNaFolha(doc, forma.modelo, doc.dados)) };
+      return { filhos: resumoNoWord(el.resumo, c, !!c.comAlgoEmbaixo?.has(k), el.resumo.idioma !== doc.dados.idioma && tituloEmOutroIdiomaNaFolha(doc, forma.modelo, doc.dados)) };
     case "errata":
       return { filhos: errataNoWord(el.bloco, c) };
     case "listaDeSiglas":
@@ -288,7 +290,7 @@ function idiomaDasLetras(idioma: string, doTrabalho: string | undefined): IRunOp
  * e o recuo do resumo, e as palavras-chave, com o espaço antes (na linha do
  * resumo) e o rótulo com o destaque do modelo. As letras levam o idioma dele.
  */
-function resumoNoWord(resumo: Resumo, c: ContextoDaAbertura, semOTitulo: boolean): ParagrafoDoWord[] {
+function resumoNoWord(resumo: Resumo, c: ContextoDaAbertura, temAlgoEmbaixo: boolean, semOTitulo: boolean): ParagrafoDoWord[] {
   const { forma, escrita } = c;
   const f = forma.abertura.resumo;
   const { rotulo: rotuloDoResumo, rotuloDasPalavrasChave } = rotulosDoResumo(forma.modelo, resumo);
@@ -317,6 +319,10 @@ function resumoNoWord(resumo: Resumo, c: ContextoDaAbertura, semOTitulo: boolean
       children: [new TextRun({ ...marcasDoDestaque(p.destaqueDoRotulo, p.destaqueDoRotulo.maiusculas), ...idioma, text: rotuloDasPalavrasChave }), new TextRun({ ...idioma, text: comAspasCurvas(` ${palavras}`, noIdioma.idioma) })],
     });
   }
+  // R27o-2: o espaço depois, no último parágrafo do resumo. Como embaixo da citação longa, com o que falta da linha do texto.
+  const ultimo = saida[saida.length - 1];
+  const depois = temAlgoEmbaixo ? espacoEmTwips(f.palavrasChave.espacoDepois, forma, emPontos(forma.texto.tamanho) * f.entrelinha * LINHA_SIMPLES) : 0;
+  if (depois) ultimo.spacing = { ...ultimo.spacing, after: Math.max(0, depois + faltaEmbaixoDaCitacao(forma, { entrelinha: f.entrelinha, tamanho: forma.texto.tamanho })) };
   return saida;
 }
 

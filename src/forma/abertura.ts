@@ -30,6 +30,7 @@ import { comUmEspaco, temAparencia, trechosDoTitulo } from "../documento/titulo-
 import { comoArtigo, descricaoDoTipo } from "../documento/tipos-de-trabalho";
 import { MENOS_EM_ARTIGO, SO_EM_ARTIGO } from "../perfis/valores";
 import { valorNoBloco } from "../modelos/excecoes";
+import { tituloSemNumeroDoModelo } from "../modelos/titulos";
 import { valorEfetivo } from "../modelos/herdar";
 import { ehPortugues, palavraNoIdioma, type TraducaoDoModelo } from "../modelos/idiomas";
 import type { ModeloResolvido } from "../modelos/tipos";
@@ -313,7 +314,7 @@ export function rotulosDoResumo(modelo: ModeloResolvido, resumo: Resumo): { rotu
   const idioma = nomeDoIdiomaNoModelo(resumo.idioma);
   const doModelo = (el: string, prop: string) => valorEfetivo(modelo, el, prop)?.texto ?? "";
   return {
-    rotulo: resumo.rotulo?.trim() || doModelo("abertura.resumo", `título em ${idioma}`),
+    rotulo: resumo.rotulo?.trim() || (tituloSemNumeroDoModelo(modelo, "abertura.resumo", `título em ${idioma}`) ?? ""),
     rotuloDasPalavrasChave: resumo.rotuloDasPalavrasChave?.trim() || doModelo("abertura.resumo.palavrasChave", `rótulo em ${idioma}`),
   };
 }

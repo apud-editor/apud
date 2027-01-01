@@ -1,4 +1,5 @@
 #set document(title: "Documento de prova")
+#set super(typographic: false, baseline: -0.453em, size: 0.65em)
 #set page(
   paper: "a4",
   margin: (left: 3cm, top: 3cm, right: 2cm, bottom: 2cm),
@@ -251,7 +252,7 @@ O estágio mostrou que o acolhimento é uma prática de toda a equipe #metadata(
   set par(justify: false, first-line-indent: 0pt, hanging-indent: 0pt, leading: 0em, spacing: 1 * 1.15em)
   set block(spacing: 1 * 1.15em)
   show link: set text(lang: "en")
-  block(par[#"1. Silva JP. Psicologia clínica: fundamentos e prática. 2º ed. Petrópolis: Vozes; 2019."])
+  block(par[#"1. Silva JP. Psicologia clínica: fundamentos e prática. 2ª ed. Petrópolis: Vozes; 2019."])
   block(par[#"2. Lima A, Costa B, Reis C. Saúde mental na atenção básica. Porto Alegre: Artmed; 2018."])
   block(par[#"3. Brasil. Lei nº 10.216, de 6 de abril de 2001 [Internet]. Brasília, DF: Presidência da República; 2001. Disponível em: "#link("https://www.planalto.gov.br/ccivil_03/leis/leis_2001/l10216.htm")[#box[#"https:"]#box[#"//"]#box[#"www"]#box[#".planalto"]#box[#".gov"]#box[#".br"]#box[#"/ccivil"]#box[#"_03"]#box[#"/leis"]#box[#"/leis"]#box[#"_2001"]#box[#"/l10216"]#box[#".htm"]]])
   block(par[#"4. Associação Brasileira de Ensino de Psicologia. Diretrizes para o estágio em psicologia. Brasília: ABEP; 2023."])

@@ -20,7 +20,7 @@ import type { ModeloResolvido } from "../modelos/tipos";
 import { valorEfetivo } from "../modelos/herdar";
 import { ALGARISMOS_DA_PAGINA, ONDE_VAI_A_IMAGEM_DE_FUNDO, type Papel } from "../modelos/elementos";
 import { Leitor } from "./leitor";
-import type { Destaque, Medida } from "./medidas";
+import { emCm, type Destaque, type Medida } from "./medidas";
 
 export type Algarismos = (typeof ALGARISMOS_DA_PAGINA)[number];
 
@@ -43,7 +43,7 @@ export interface LugarDoNumero {
   lado: LadoDoNumero;
   /** Em cima ou embaixo. */
   vertical: "alto" | "pe";
-  /** A distância da borda de cima (ou de baixo), em cm. */
+  /** A distância da borda de cima (ou de baixo), em cm: a do modelo, ou a que cabe na margem (R27o-2; `distanciaQueCabe`). */
   distanciaVertical: number;
   /** A distância da lateral, em cm; "na margem" alinha o número à margem do texto. */
   distanciaLateral: number | "na margem";
@@ -108,16 +108,62 @@ function leitura(modelo: ModeloResolvido) {
   return { texto, cm };
 }
 
+/** O que fica sempre livre entre o número (ou o cabeçalho) e o texto da página, em cm. */
+const FOLGA_ATE_O_TEXTO = 0.25;
+
+/** Se o alto da página leva o cabeçalho (o título curto ou o da seção), e não só o número. */
+const comCabecalho = (r: Leitor): boolean => r.sim("pagina.cabecalho", "título da seção") || r.texto("pagina.cabecalho", "título curto") !== "não";
+
+/**
+ * A distância da borda em que o número e o cabeçalho saem (R27o-2), em cm. A que o modelo pede, enquanto eles couberem na
+ * margem sem encostar no texto; quando não, a maior que cabe: o número vai para mais perto da borda, e o texto continua na
+ * margem pedida. O PDF e o Word leem daqui (o Word, sozinho, empurraria o texto).
+ */
+function distanciaQueCabe(modelo: ModeloResolvido, onde: LugarDoNumero["vertical"], pedida: number): number {
+  const r = new Leitor(modelo);
+  const letra = Math.max(emCm(r.medida("pagina.numero", "tamanho")), comCabecalho(r) ? emCm(r.medida("pagina.cabecalho", "tamanho")) : 0);
+  // A altura da letra, com a perna do "g" do cabeçalho; e a linha do Word, que tem também a altura da letra do texto.
+  const altura = Math.max(0.95 * letra + FOLGA_ATE_O_TEXTO, 1.25 * Math.max(letra, emCm(r.medida("texto", "tamanho"))));
+  const cabe = emCm(r.medida("pagina", onde === "alto" ? "margem superior" : "margem inferior")) - altura;
+  // Um fio de folga na conta: 1,27 e 1,2700001 são a mesma distância.
+  return pedida <= cabe + 1e-6 ? pedida : Math.max(0, Math.floor(cabe * 100) / 100);
+}
+
+/** Uma distância que saiu diferente da pedida: a do número ou a do cabeçalho, e a margem em que ela não cabia. */
+export interface DistanciaMudada {
+  oQue: "o número" | "o cabeçalho";
+  margem: "superior" | "inferior";
+  /** O tamanho da margem e a distância que saiu, em cm. */
+  tamanhoDaMargem: number;
+  distancia: number;
+}
+
+/** As distâncias do número e do cabeçalho que não cabem na margem (R27o-2), para as Configurações dizerem. */
+export function distanciasMudadas(modelo: ModeloResolvido): DistanciaMudada[] {
+  const { cm } = leitura(modelo);
+  const numeracao = numeracaoDasPaginas(modelo);
+  const lugares = [numeracao.texto.lugar, ...(numeracao.lugarNoVerso ? [numeracao.lugarNoVerso] : [])];
+  const pedida = cm("pagina.numero", "distância vertical");
+  const mudada = (oQue: DistanciaMudada["oQue"], onde: LugarDoNumero["vertical"]): DistanciaMudada[] => {
+    const distancia = distanciaQueCabe(modelo, onde, pedida);
+    const margem = onde === "alto" ? "superior" : "inferior";
+    return distancia === pedida ? [] : [{ oQue, margem, tamanhoDaMargem: cm("pagina", `margem ${margem}`), distancia }];
+  };
+  const noAlto = lugares.some((l) => l.vertical === "alto");
+  return [...(noAlto ? mudada("o número", "alto") : comCabecalho(new Leitor(modelo)) ? mudada("o cabeçalho", "alto") : []), ...(lugares.some((l) => l.vertical === "pe") ? mudada("o número", "pe") : [])];
+}
+
 /** O lugar do número de um elemento (a parte ou o Número da página): a posição pedida e as distâncias que valem para ele. */
 function lugar(modelo: ModeloResolvido, elemento: string, propriedade: string): LugarDoNumero {
   const { texto, cm } = leitura(modelo);
   const posicao = texto(elemento, propriedade);
   const lateral = texto(elemento, "distância lateral");
+  const vertical = posicao.includes("superior") ? "alto" : "pe";
   return {
     posicao,
     lado: posicao.includes("direito") ? "direita" : posicao.includes("esquerdo") ? "esquerda" : "centro",
-    vertical: posicao.includes("superior") ? "alto" : "pe",
-    distanciaVertical: cm(elemento, "distância vertical"),
+    vertical,
+    distanciaVertical: distanciaQueCabe(modelo, vertical, cm(elemento, "distância vertical")),
     distanciaLateral: lateral === "na margem" ? "na margem" : cm(elemento, "distância lateral"),
   };
 }
@@ -216,6 +262,9 @@ export interface FormaDaPagina {
 export function formaDaPagina(modelo: ModeloResolvido): FormaDaPagina {
   const r = new Leitor(modelo);
   const duas = r.texto("pagina", "colunas") === "duas";
+  // O cabeçalho anda na altura do número, e cabe na margem como ele (R27o-2).
+  const pedida = r.medida("pagina.numero", "distância vertical");
+  const doCabecalho = distanciaQueCabe(modelo, "alto", emCm(pedida));
   return {
     impressa: paginaImpressa(modelo),
     margens: {
@@ -240,7 +289,7 @@ export function formaDaPagina(modelo: ModeloResolvido): FormaDaPagina {
       destaque: r.destaque("pagina.cabecalho", "destaque"),
       centralizado: r.texto("pagina.cabecalho", "posição") === "centralizado",
       tamanho: r.medida("pagina.cabecalho", "tamanho"),
-      distanciaVertical: r.medida("pagina.numero", "distância vertical"),
+      distanciaVertical: doCabecalho === emCm(pedida) ? pedida : { numero: doCabecalho, unidade: "cm" },
     },
   };
 }

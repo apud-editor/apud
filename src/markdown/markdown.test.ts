@@ -429,7 +429,7 @@ describe("a Abertura: o que é texto sai, as folhas não", () => {
     expect(t).toContain("# AGRADECIMENTOS");
     expect(t).toContain("# RESUMO");
     expect(t).toContain("**Palavras-chave:** acolhimento; saúde mental; estágio; Psicologia.");
-    expect(t).toContain("# Abstract");
+    expect(t).toContain("# ABSTRACT");
     expect(t).toContain("**Keywords:** welcoming; mental health; internship; Psychology.");
     expect(t).not.toMatch(/SUMÁRIO|Sumário|FOLHA DE|LISTA DE ILUSTRAÇÕES/);
     // Os resumos vêm antes do texto, na ordem da Abertura.
