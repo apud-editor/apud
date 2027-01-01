@@ -13,7 +13,7 @@ import { alvosDoEditor } from "./alvos-no-editor";
 import { buscarBlocos } from "./blocos";
 import { CitacoesNoTexto, ControleDaJanela } from "./citacoes";
 import { colarPeloMenu } from "./colar";
-import { comOuSemNumero, enunciadosDoEditor, foraDoNome, irParaONome, mudarOTipo, porEnunciado, tirarODestaque, tirarONome } from "./enunciado";
+import { comOuSemNumero, ehRotulo, enunciadosDoEditor, foraDoNome, irParaONome, mudarOTipo, porEnunciado, tirarODestaque, tirarONome } from "./enunciado";
 import { AparenciaDaNorma, ControleDaBarra, extensoesDoApud, inserirQuebra } from "./extensoes";
 import { dicaDoParagrafoVazio } from "./fluidez";
 import { desfazer, despacharComoPasso, refazer } from "./historico-unico";
@@ -693,4 +693,37 @@ it("a referência leva ao item de uma sub-lista, no lugar dele", () => {
   const alvo = alvosDoEditor(e.state.doc, { modelo: normaDosTeoremas().modelo, tipo: "disciplina", titulo: "" } as unknown as TitulosDoTrabalho).find((a) => a.id === "item-1")!;
   expect(alvo.no.textContent).toBe("este");
   expect(e.state.doc.nodeAt(alvo.pos)).toBe(alvo.no);
+});
+
+// R27l: sair do trabalho com o cursor no nome travava o programa. Ao sair, o TipTap tira os desenhos próprios dos blocos (`nodeViews`) com
+// o editor ainda vivo; o que a tela escrever num bloco à mão, dali em diante, o editor lê como mudança no texto e desenha de novo.
+describe("sair da tela com o cursor em qualquer bloco acaba", () => {
+  /** Tira os desenhos como o TipTap e espera o editor ler o HTML. Conta os desenhos refeitos; passando de 50, é o laço, e o editor fecha. */
+  async function sair(e: Editor): Promise<number> {
+    let vezes = 0;
+    e.registerPlugin(new Plugin({ view: () => ({ update: () => void (++vezes > 50 && e.destroy()) }) }));
+    vezes = 0;
+    e.view.setProps({ nodeViews: {} });
+    await new Promise((pronto) => setTimeout(pronto, 20));
+    return vezes;
+  }
+
+  it.each(["teo:Goldbach( b ) c", "teo( b ) c", "def:N( b ) c", "dem( b ) c", "lem( b L ) c", "H1 c", "T c", "L c"])("%s", async (texto) => {
+    const e = abrir(texto);
+    if (ehRotulo(e.state.doc.child(0))) e.view.dispatch(irParaONome(e.state, 0)!);
+    else cursor(e, 0);
+    expect(await sair(e)).toBeLessThan(5);
+    expect(desenho(e)).toBe(texto);
+  });
+
+  it("e o nome vazio continua mostrando o lugar dele só com o cursor nele", () => {
+    const e = abrir("teo( b ) c teo( d )");
+    const marcados = () => [...e.view.dom.querySelectorAll(".enunciado")].map((el) => el.hasAttribute("data-no-nome"));
+    e.view.dispatch(irParaONome(e.state, 0)!);
+    expect(marcados()).toEqual([true, false]);
+    e.view.dispatch(irParaONome(e.state, inicioDe(e, 3))!);
+    expect(marcados()).toEqual([false, true]);
+    cursor(e, 1);
+    expect(marcados()).toEqual([false, false]);
+  });
 });
