@@ -226,10 +226,8 @@ html[data-afastadas] :is(.na-tela > .folha :is(.texto, .campo-da-abertura), .na-
   word-spacing: 0.14em;
 }
 
-/* A linha do cursor no meio da tela: o espaço para a primeira e a última linha chegarem lá (o mesmo do modo foco). */
-html[data-linha-no-meio] .na-tela > .folha {
-  padding-top: 42vh;
-}
+/* A linha do cursor no meio da tela: o espaço para a última linha chegar lá. Em cima não há: a rolagem para na Abertura, e as
+   primeiras linhas descem até o meio enquanto se escreve (R27m). O modo foco tem o espaço dele. */
 html[data-linha-no-meio] .na-tela > .folha .texto {
   padding-bottom: 58vh;
 }
