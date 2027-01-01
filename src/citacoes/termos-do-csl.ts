@@ -4096,7 +4096,7 @@ export const TERMOS_DO_CSL: Record<string, string> = {
 
     <!-- ORDINALS -->
     <term name="ordinal">º</term>
-    <!-- Mudança do Apud (R27o-2), a repor se o arquivo for trocado: a linha de baixo e o gênero de "edition". Sem elas, "42º ed." -->
+    <!-- Mudança do Apud Editor (R27o-2), a repor se o arquivo for trocado: a linha de baixo e o gênero de "edition". Sem elas, "42º ed." -->
     <term name="ordinal" gender-form="feminine">ª</term>
     <term name="ordinal-01" gender-form="feminine" match="whole-number">ª</term>
     <term name="ordinal-01" gender-form="masculine" match="whole-number">º</term>

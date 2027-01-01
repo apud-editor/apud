@@ -53,6 +53,8 @@ describe("a tela Trabalhos", () => {
       ),
     );
     await esperar();
+    // Num computador lento, a leitura passa de 0,4 s, e a lista só entra quando o "Procurando…" acaba.
+    for (let i = 0; i < 100 && !div.querySelector(".tt-lidos"); i++) await esperar(50);
   };
 
   const semear = async () => {
