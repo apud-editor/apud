@@ -722,6 +722,13 @@
 // documento nem da cópia do modelo, e as saídas são as mesmas (os exemplos da 66
 // em src/arquivos/exemplos/). A biblioteca, pelo mesmo motivo, passou para a 8.
 //
+// Versão 68 (R27o-1): a "Lista de figuras". A lista de uma espécie só aceita
+// também a espécie "Figura": { "tipo": "listaDeIlustracoes", "especie": "Figura" }.
+// A tela já a oferecia, e a leitura a recusava: o trabalho com ela não salvava.
+// Um Apud que só conhece a 67 recusa o arquivo inteiro com "é de uma versão mais
+// nova", em vez de dizer que ele está estragado. Não há conversão, e um arquivo
+// de antes abre como está (os exemplos da 67 em src/arquivos/exemplos/).
+//
 // Os arquivos das versões 1 a 4 são da versão de testes do Apud (a versão 1 do
 // programa) e não abrem mais (decisão do Francisco, 23/11/2026): são recusados
 // com uma mensagem clara e ficam como estão no disco. Arquivo de uma versão
@@ -731,6 +738,7 @@ import {
   FORMATOS_DE_IMAGEM,
   ESPECIES_ATE_A_VERSAO_42,
   especieDaFigura,
+  especieDaLista,
   TAMANHO_DA_ESPECIE,
   ESPECIES_DA_TABELA,
   type EspecieDaTabela,
@@ -867,7 +875,7 @@ import { fimDaAbertura } from "../documento/lista";
 import type { ModeloResolvido } from "../modelos/tipos";
 import { IDIOMAS_DO_APUD } from "../modelos/palavras-dos-idiomas";
 
-export const VERSAO_DO_ARQUIVO = 67;
+export const VERSAO_DO_ARQUIVO = 68;
 
 /** A primeira versão do arquivo na versão 2 do Apud. As anteriores são da versão de testes. */
 export const PRIMEIRA_VERSAO_DA_V2 = 5;
@@ -2068,7 +2076,8 @@ function conferirConteudoDaAbertura(v: Record<string, unknown>, versao: number):
     case "listaDeIlustracoes": {
       // 3n-2a (versão 43): a lista de uma espécie só.
       if (v.especie === undefined) return { tipo: v.tipo };
-      const especie = versao >= 43 ? especieDaFigura(v.especie) : undefined;
+      // R27o-1 (versão 68): "Figura" também, que a tela oferecia e a leitura recusava.
+      const especie = versao >= 68 ? especieDaLista(v.especie) : versao >= 43 ? especieDaFigura(v.especie) : undefined;
       return especie && especie === v.especie ? { tipo: v.tipo, especie } : null;
     }
     case "listaDeTabelas":
