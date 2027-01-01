@@ -1400,6 +1400,7 @@ O pedido de origem foi do Francisco: perfis de norma configuráveis, com heranç
         | R27l, o travamento no nome do teorema: **feita em 01/01/2027** (`documentos/estado/R27l.md`) | O programa congelava ao voltar para o início com o cursor no nome de um teorema, de uma definição ou de uma demonstração. Nenhum formato muda, e o PDF, o Word e o Markdown não mudam. |
         | R27m, o vazio acima da Abertura: **feita em 01/01/2027** (`documentos/estado/R27m.md`) | Com "Linha do cursor no meio da tela" ligada, a rolagem passava da Abertura e mostrava quase meia tela vazia. Agora para nela. Nenhum formato muda, e o PDF, o Word e o Markdown também não | Opus | R20c |
         | R27n, o aviso "Não consegui abrir…" que ficava: **feita em 01/01/2027** (`documentos/estado/R27n.md`) | O aviso de que um trabalho não abriu continuava na tela depois de um trabalho abrir bem. Agora sai sozinho nessa hora. Nenhum formato muda, e o PDF, o Word e o Markdown também não | Opus | R27-uso |
+        | R27o-1, salvar, fórmulas digitadas e listas: **feita em 01/01/2027** (`documentos/estado/R27o-1.md`) | A primeira das oito subpartes da R27o. A "Lista de figuras" não impede mais de salvar (.apud 68); a fórmula digitada sem sinal a mais, sem o vão no parêntese e com a vírgula certa nos conjuntos; a letra não apaga a lista de referências; a legenda pelo teclado; o título e as listas do PDF; e seis consertos pequenos | Opus | R27n |
         | R28a | Exportar em .tex | A definir | R27a-1 |
         | R28b | Abrir o .tex | A definir | R28a |
 
