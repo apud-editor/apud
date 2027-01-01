@@ -1,4 +1,4 @@
-#set document(title: "Aqui na rua, não (Revista Psicologia Política, APA)")
+#set document(title: "“Aqui na rua, não”")
 #set page(
   paper: "a4",
   margin: (left: 2.54cm, top: 2.54cm, right: 2.54cm, bottom: 2.54cm),

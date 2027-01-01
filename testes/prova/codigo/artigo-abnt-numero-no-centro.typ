@@ -1,4 +1,4 @@
-#set document(title: "Aqui na rua, não (UNIVALI, ABNT)")
+#set document(title: "“Aqui na rua, não”")
 #set page(
   paper: "a4",
   margin: (left: 3cm, top: 3cm, right: 2cm, bottom: 2cm),

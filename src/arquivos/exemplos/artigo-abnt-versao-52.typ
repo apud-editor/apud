@@ -1,5 +1,5 @@
 // Gerado pelo Apud com o modelo ABNT 2025, revisão 39.
-#set document(title: "Artigo de teste em ABNT")
+#set document(title: "O cuidado na atenção básica")
 #set page(
   paper: "a4",
   margin: (left: 3cm, top: 3cm, right: 2cm, bottom: 2cm),

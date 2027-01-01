@@ -1,4 +1,4 @@
-#set document(title: "Documento de prova")
+#set document(title: "O acolhimento em saúde mental")
 #set page(
   paper: "a4",
   margin: (left: 3cm, top: 3cm, right: 2cm, bottom: 2cm),
@@ -130,7 +130,7 @@ Aos colegas de estágio e à equipe do serviço\, que abriram as portas para est
   let recuo = if largura == 0pt { 0pt } else { largura + 0.5em }
   show outline.entry: it => context {
     let numero = if it.element.numbering == none { [] } else { destaque-no-sumario(it.level, numbering(it.element.numbering, ..counter(heading).at(it.element.location()))) }
-    block(above: 0.575em, below: 0.575em, pad(left: (it.level - 1) * 1cm, link(it.element.location(), par(hanging-indent: recuo)[#numero#h(recuo - measure(numero).width)#destaque-no-sumario(it.level, it.body()) #box(width: 1fr, repeat(gap: 0.15em)[.]) #it.page()])))
+    block(above: 0.575em, below: 0.575em, pad(left: (it.level - 1) * 1cm, link(it.element.location(), par(hanging-indent: recuo)[#numero#h(recuo - measure(numero).width)#destaque-no-sumario(it.level, it.body()) #box(width: 1fr, repeat(gap: 0.15em)[.])#sym.wj~#it.page()])))
   }
   outline(title: none, depth: 5)
   }

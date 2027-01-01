@@ -1,4 +1,4 @@
-#set document(title: "Documento de prova")
+#set document(title: "O acolhimento em saúde mental")
 #set page(
   paper: "a4",
   margin: (left: 3cm, top: 3cm, right: 2cm, bottom: 2cm),
@@ -125,11 +125,12 @@ Aos colegas de estágio e à equipe do serviço\, que abriram as portas para est
   set par(first-line-indent: 0pt, justify: false, leading: 0.575em, spacing: 0.575em)
   let prefixos = ([Figura 1 – ], [Fotografia 1 – ], [Mapa 1 – ], [Fotografia 2 – ])
   context {
-  let largura = calc.max(0pt, ..prefixos.map(x => measure(x).width))
+  let medida(x) = measure(x + [|]).width - measure([|]).width
+  let largura = calc.max(0pt, ..prefixos.map(medida))
   let linha(etiqueta, prefixo, titulo) = context {
     let q = query(etiqueta)
     let pagina = if q.len() > 0 { str(counter(page).at(q.first().location()).first()) } else { "" }
-    let corpo = par(hanging-indent: largura)[#prefixo#h(largura - measure(prefixo).width)#titulo #box(width: 1fr, repeat(gap: 0.15em)[.]) #pagina]
+    let corpo = par(hanging-indent: largura)[#prefixo#h(largura - medida(prefixo))#titulo #box(width: 1fr, repeat(gap: 0.15em)[.])#sym.wj~#pagina]
     block(above: 0.575em, below: 0.575em, if q.len() > 0 { link(q.first().location(), corpo) } else { corpo })
   }
   linha(<apud-ilustracao-1>, prefixos.at(0), [Fluxo do acolhimento no serviço])
@@ -149,7 +150,7 @@ Aos colegas de estágio e à equipe do serviço\, que abriram as portas para est
   let recuo = if largura == 0pt { 0pt } else { largura + 0.5em }
   show outline.entry: it => context {
     let numero = if it.element.numbering == none { [] } else { destaque-do-titulo(it.level, numbering(it.element.numbering, ..counter(heading).at(it.element.location()))) }
-    block(above: 0.575em, below: 0.575em, link(it.element.location(), par(hanging-indent: recuo)[#numero#h(recuo - measure(numero).width)#destaque-do-titulo(it.level, it.body()) #box(width: 1fr, repeat(gap: 0.15em)[.]) #it.page()]))
+    block(above: 0.575em, below: 0.575em, link(it.element.location(), par(hanging-indent: recuo)[#numero#h(recuo - measure(numero).width)#destaque-do-titulo(it.level, it.body()) #box(width: 1fr, repeat(gap: 0.15em)[.])#sym.wj~#it.page()]))
   }
   outline(title: none, depth: 5)
   }

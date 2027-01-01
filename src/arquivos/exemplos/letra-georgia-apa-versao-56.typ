@@ -1,5 +1,5 @@
 // Gerado pelo Apud com o modelo APA 7, revisão 37.
-#set document(title: "Letra Georgia na APA")
+#set document(title: "10 anos de \"acolhimento\" #1 & *cuidado*")
 #set page(
   paper: "a4",
   margin: (left: 2.54cm, top: 2.54cm, right: 2.54cm, bottom: 2.54cm),
@@ -70,7 +70,7 @@ Universidade de teste]), [], [])
   let recuo = if largura == 0pt { 0pt } else { largura + 0.5em }
   show outline.entry: it => context {
     let numero = if it.element.numbering == none { [] } else { destaque-do-titulo(it.level, numbering(it.element.numbering, ..counter(heading).at(it.element.location()))) }
-    block(above: 1.15em, below: 1.15em, link(it.element.location(), par(hanging-indent: recuo)[#numero#h(recuo - measure(numero).width)#destaque-do-titulo(it.level, it.body()) #box(width: 1fr, repeat(gap: 0.15em)[.]) #it.page()]))
+    block(above: 1.15em, below: 1.15em, link(it.element.location(), par(hanging-indent: recuo)[#numero#h(recuo - measure(numero).width)#destaque-do-titulo(it.level, it.body()) #box(width: 1fr, repeat(gap: 0.15em)[.])#sym.wj~#it.page()]))
   }
   outline(title: none, depth: 5)
   }
