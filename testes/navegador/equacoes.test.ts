@@ -229,6 +229,8 @@ const PARES: Caso[] = [
   emLatex("|\\mathbf{r}|^2", "\\lvert\\mathbf{r}\\rvert^2"),
   emLatex("[\\mathbf{a},b]c", "[\\mathbf{a},b]c"),
   emLatex("f(\\frac{a}{b})+1", "f\\left(\\frac{a}{b}\\right)+1"),
+  // Depois da primeira chave, o que se escreve é código, e se guarda como está (latex-digitado.ts).
+  emLatex("S(\\mathbf{r})=f(\\frac{a}{b})+1", "S(\\mathbf{r})=f(\\frac{a}{b})+1"),
   emLatex("|f(\\mathbf{r})|=1", "\\lvert f(\\mathbf{r})\\rvert=1"),
   emLatex("((\\mathbf{a}+b)c)d", "((\\mathbf{a}+b)c)d"),
   emLatex("[(\\frac{a}{b})c]d", "\\left[\\left(\\frac{a}{b}\\right)c\\right]d"),
