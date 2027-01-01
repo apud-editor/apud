@@ -306,6 +306,17 @@ interface Desenho {
 }
 const CHAVE = new PluginKey<Desenho>("enunciadoNoTexto");
 
+/**
+ * O nome onde o cursor está mostra o lugar dele mesmo vazio. É uma decoração, e não um atributo posto à mão no bloco: ao sair da tela, o
+ * TipTap troca o VistaDoRotulo pelo desenho simples, o editor lê o atributo como uma mudança no texto, desenha o bloco de novo, e quem o
+ * põe o põe outra vez, sem fim (R27l).
+ */
+function comOCursorNoNome(estado: EditorState, marcas: DecorationSet): DecorationSet {
+  const { $from } = estado.selection;
+  if ($from.depth !== 1 || !ehRotulo($from.parent)) return marcas;
+  return marcas.add(estado.doc, [Decoration.node($from.before(1), $from.after(1), { "data-no-nome": "" })]);
+}
+
 /** O traço aparece no enunciado do mouse. */
 function marcarOMouse(view: EditorView, ordem: string | null) {
   for (const el of Array.from(view.dom.querySelectorAll<HTMLElement>(":scope > .traco-do-enunciado"))) el.toggleAttribute("data-mouse", ordem !== null && el.dataset.traco === ordem);
@@ -402,7 +413,7 @@ export const enunciadosNoTexto = ({ titulos, textoDaCitacao, ouvirAsCitacoes }: 
             },
           },
           props: {
-            decorations: (estado) => CHAVE.getState(estado)?.marcas,
+            decorations: (estado) => comOCursorNoNome(estado, CHAVE.getState(estado)?.marcas ?? DecorationSet.empty),
             handleDOMEvents: {
               mousemove: (view, ev) => {
                 const el = ev.target instanceof Element ? ev.target.closest<HTMLElement>("[data-enunciado-da-tela]") : null;
@@ -424,10 +435,6 @@ export const enunciadosNoTexto = ({ titulos, textoDaCitacao, ouvirAsCitacoes }: 
               const i = view.state.selection.$from.index(0);
               const ordem = enunciadosDoEditor(view.state.doc).findIndex((e) => e.rotulo <= i && i <= e.ultimo);
               for (const el of Array.from(view.dom.querySelectorAll<HTMLElement>(":scope > .traco-do-enunciado"))) el.toggleAttribute("data-cursor", el.dataset.traco === String(ordem));
-              const { $from } = view.state.selection;
-              const noNome = $from.depth === 1 && ehRotulo($from.parent) ? (view.nodeDOM($from.before(1)) as HTMLElement | null) : null;
-              for (const el of Array.from(view.dom.querySelectorAll<HTMLElement>(":scope > .enunciado[data-no-nome]"))) if (el !== noNome) el.removeAttribute("data-no-nome");
-              noNome?.setAttribute("data-no-nome", "");
             };
             marcarOCursor(v);
             return { update: (view) => marcarOCursor(view), destroy: () => parar.forEach((f) => f()) };
