@@ -3080,7 +3080,7 @@ function identificacao(
   e: Escrita,
   il: Ilustracoes,
   meio?: () => void,
-): { acima: string[]; abaixo: string[]; titulo: string; comANota: string; numero: string } {
+): { acima: string[]; abaixo: string[]; titulo: string; tituloSemRecuo: string; comANota: string; numero: string } {
   // O número é contado antes, na ordem do texto (modelos/ilustracoes.ts). Na APA, toda ilustração é Figura.
   const { rotulo, numeroEscrito: n } = m.numeros.get(b)!;
   // A etiqueta invisível que a lista e a referência cruzada procuram, junto do número (etapa 3g).
@@ -3119,16 +3119,17 @@ function identificacao(
   const sep = titulo || corrida ? escaparTexto(il.separador) : "";
   const tituloEscrito = il.destaqueDoTitulo(titulo + (corrida && titulo ? escaparTexto(finalQueFalta(b.titulo, ".")) : ""));
   const depoisDoTitulo = corrida && (titulo ? ` ${corrida}` : corrida);
+  const semRecuo = (depois: string) => `${numeroComMarca(!embaixo)}${sep}${tituloEscrito}${depois}`;
   const numaLinha = (depois: string) =>
     il.linhasSobOTitulo && il.alinharIdentificacao === "left" && (titulo || corrida)
       ? // A largura do número e do separador, com o espaço do fim (medido sozinho, ele se perde), como na lista de ilustrações.
         `#context { let prefixo = [${numeroComMarca(false)}${sep}]; par(hanging-indent: measure(prefixo + [|]).width - measure([|]).width)[${embaixo ? "" : marca}#{prefixo}${tituloEscrito}${depois}] }`
-      : `${numeroComMarca(!embaixo)}${sep}${tituloEscrito}${depois}`;
+      : semRecuo(depois);
   const linhas = il.tituloNaLinhaDeBaixo
     ? [linha(numeroComMarca(!embaixo), il.entreDaIdentificacao, true), linha(tituloEscrito + depoisDoTitulo, il.entreDaIdentificacao)]
     : [linha(numaLinha(depoisDoTitulo), il.entreDaIdentificacao, true)];
   const completo = (depois: string) => (il.tituloNaLinhaDeBaixo ? tituloEscrito + depois : numaLinha(depois));
-  const inteiro = { titulo: completo(""), comANota: completo(depoisDoTitulo), numero: n };
+  const inteiro = { titulo: completo(""), tituloSemRecuo: il.tituloNaLinhaDeBaixo ? tituloEscrito : semRecuo(""), comANota: completo(depoisDoTitulo), numero: n };
   if (embaixo) return { acima: marca ? [marca] : [], abaixo: [...linhas, ...daFonte], ...inteiro };
   return { acima: linhas, abaixo: daFonte, ...inteiro };
 }
@@ -3601,7 +3602,7 @@ function tabelaParaTypst(b: Tabela, m: Medidas, escrita: Escrita): string {
         if (umaVez) daCelula.set(c, partida.join(""));
       }),
     );
-  const { acima, abaixo, titulo, comANota } = identificacao(b, m, e, il, escreverAsCelulas);
+  const { acima, abaixo, titulo, tituloSemRecuo, comANota } = identificacao(b, m, e, il, escreverAsCelulas);
   const colunas = b.linhas[0]?.length ?? 1;
   const cabecalho = b.linhas.slice(0, b.cabecalho);
   const corpo = b.linhas.slice(b.cabecalho);
@@ -3847,6 +3848,9 @@ function tabelaParaTypst(b: Tabela, m: Medidas, escrita: Escrita): string {
       grade,
       `  let natural = measure(${medir}, width: espaco.width).width`,
       `  let doTitulo = measure([${titulo}], width: espaco.width).width`,
+      // Medido com o recuo das linhas de baixo, o título de uma linha só ganha a largura do número, e a tabela saía mais larga que ele (R27s).
+      // Com a nota na linha do título, a legenda quase sempre tem mais linhas, e o recuo é delas.
+      ...(titulo === tituloSemRecuo || comANota !== titulo ? [] : [`  let numaLinha = measure([${tituloSemRecuo}]).width`, `  if numaLinha <= espaco.width { doTitulo = numaLinha }`]),
       `  let largura = calc.min(calc.max(natural, doTitulo), espaco.width)`,
       // Colunas iguais poderiam ficar estreitas para os números alinhados: aí a sobra é que se divide por igual.
       ...(metades.size ? [medirCelula, `  let naturais = (${Array.from({ length: colunas }, (_, k) => naturalDaColuna(k)).join(", ")},)`, `  let sobra = (largura - naturais.sum()) / ${colunas}`] : []),
