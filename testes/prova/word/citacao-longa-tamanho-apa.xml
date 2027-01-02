@@ -594,6 +594,7 @@
           <w:p>
             <w:pPr>
               <w:pStyle w:val="TextoDaTabela"/>
+              <w:keepNext/>
               <w:jc w:val="center"/>
             </w:pPr>
             <w:r>
@@ -614,6 +615,7 @@
           <w:p>
             <w:pPr>
               <w:pStyle w:val="TextoDaTabela"/>
+              <w:keepNext/>
               <w:jc w:val="center"/>
             </w:pPr>
             <w:r>
@@ -639,6 +641,7 @@
           <w:p>
             <w:pPr>
               <w:pStyle w:val="TextoDaTabela"/>
+              <w:keepNext/>
               <w:jc w:val="left"/>
             </w:pPr>
             <w:r>
@@ -659,6 +662,7 @@
           <w:p>
             <w:pPr>
               <w:pStyle w:val="TextoDaTabela"/>
+              <w:keepNext/>
               <w:jc w:val="center"/>
             </w:pPr>
             <w:r>

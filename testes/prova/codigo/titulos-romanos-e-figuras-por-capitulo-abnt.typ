@@ -312,7 +312,9 @@ O caminho de quem chega está na #context link(query(<apud-ilustracao-1>).first(
 
 #[
 #set text(hyphenate: false)
-#block(above: 0.575em + 1 * 1.725em, below: 0.575em + 1 * 1.725em, width: 100%)[#layout(espaco => {
+#context {
+  let largura = 16cm
+  let tabela(partir) = block(breakable: partir, above: 0.575em + 1 * 1.725em, below: 0.575em + 1 * 1.725em, width: 100%)[#layout(espaco => {
 let grade(colunas, topo: true) = layout(lugar => {
   let fora = (text.size, par.leading, par.spacing)
   set text(size: 10pt)
@@ -349,6 +351,9 @@ let grade(colunas, topo: true) = layout(lugar => {
 #block(above: 0pt, below: 0pt, final)
 ])
 })]
+  let altura = measure(width: largura, tabela(false)).height
+  tabela(not (altura <= 700pt))
+}
 
 ]
 
@@ -358,7 +363,9 @@ A #context link(query(<apud-ilustracao-4>).first().location())[Tabela III\.2] te
 
 #[
 #set text(hyphenate: false)
-#block(above: 0.575em + 1 * 1.725em, below: 0.575em + 1 * 1.725em, width: 100%)[#layout(espaco => {
+#context {
+  let largura = 16cm
+  let tabela(partir) = block(breakable: partir, above: 0.575em + 1 * 1.725em, below: 0.575em + 1 * 1.725em, width: 100%)[#layout(espaco => {
 let grade(colunas, topo: true) = layout(lugar => {
   let fora = (text.size, par.leading, par.spacing)
   set par(leading: 0em, spacing: 0em)
@@ -393,6 +400,9 @@ let grade(colunas, topo: true) = layout(lugar => {
 #block(above: 0pt, below: 0pt, final)
 ])
 })]
+  let altura = measure(width: largura, tabela(false)).height
+  tabela(not (altura <= 700pt))
+}
 
 ]
 
@@ -504,7 +514,9 @@ No fim da conversa\, a pessoa podia acrescentar o que quisesse\. Este título fi
 
 #[
 #set text(hyphenate: false)
-#block(above: 0.575em + 1 * 1.725em, below: 0.575em + 1 * 1.725em, width: 100%)[#layout(espaco => {
+#context {
+  let largura = 16cm
+  let tabela(partir) = block(breakable: partir, above: 0.575em + 1 * 1.725em, below: 0.575em + 1 * 1.725em, width: 100%)[#layout(espaco => {
 let grade(colunas, topo: true) = layout(lugar => {
   let fora = (text.size, par.leading, par.spacing)
   set par(leading: 0em, spacing: 0em)
@@ -539,6 +551,9 @@ let grade(colunas, topo: true) = layout(lugar => {
 #block(above: 0pt, below: 0pt, final)
 ])
 })]
+  let altura = measure(width: largura, tabela(false)).height
+  tabela(not (altura <= 700pt))
+}
 
 ]
 

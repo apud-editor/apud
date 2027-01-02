@@ -105,7 +105,9 @@ Na região catarinense da Foz do Rio Itajaí\-Açu\, foco deste trabalho\, há e
 
 Em levantamento recente\, o Ministério Público de Santa Catarina \(MPSC\) identificou\, em 2025\, 11\.588 pessoas em situação de rua cadastradas no CadÚnico em todo o estado\. Na região da Foz do Rio Itajaí\-Açu\, foram registradas 1\.675 pessoas\, sendo que\, somente em Balneário Camboriú\, o número de cadastrados chegou a 481\, representando um aumento expressivo em relação aos 92 cadastros no levantamento de 2019 #metadata("apud-obra")\(Ministério Público de Santa Catarina\, 2025\)\. Entretanto\, pode\-se supor que a quantidade real seja consideravelmente maior\, já que a ocorrência de subnotificações pelas prefeituras e o uso limitado do CadÚnico por esses municípios\, dificultam a realização de análises precisas acerca da possível saturação do sistema CadÚnico #metadata("apud-obra")\(Dias \& Migliari\, 2022\)\.
 
-#block(above: 1.15em + 1 * 2.3em, below: 1.15em + 1 * 2.3em, width: 100%, {
+#context {
+  let largura = 15.92cm
+  let tabela(partir) = block(breakable: partir, above: 1.15em + 1 * 2.3em, below: 1.15em + 1 * 2.3em, width: 100%, {
 let grade(colunas, topo: true) = layout(lugar => {
   let fora = (text.size, par.leading, par.spacing)
   set par(leading: 1.15em, spacing: 1.15em)
@@ -129,6 +131,9 @@ let grade(colunas, topo: true) = layout(lugar => {
 #block(above: 0pt, below: 0pt, grade((auto, ..((1fr,) * 2))))
 ]
 })
+  let altura = measure(width: largura, tabela(false)).height
+  tabela(not (altura <= 697pt))
+}
 
 A subnotificação e a falta de dados consistentes sobre essa população se refletem nas políticas públicas municipais\, que frequentemente se manifestam por meio da criminalização e da repressão das pessoas em situação de rua por agentes públicos #metadata("apud-obra")\(Medeiros\, 2020\)\. Em Balneário Camboriú\, por exemplo\, há denúncias de indícios de tortura e violência durante abordagens\, que foram objeto de investigação pelo Ministério Público de Santa Catarina #metadata("apud-obra")\(Ministério Público de Santa Catarina\, 2024\)\. Segundo o Relatório da Missão do CNDH a Santa Catarina para Apurar Violações aos Direitos Humanos da População em Situação de Rua no Estado \(2024\)\:
 

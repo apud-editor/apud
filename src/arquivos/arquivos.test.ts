@@ -785,7 +785,7 @@ describe("formato do arquivo .apud", () => {
       const nome = t.modelo.identificacao.nome;
       const typst = (m: ModeloResolvido) => {
         // A hifenização da ABNT de hoje é só dos trabalhos novos (R23): aqui, a do trabalho.
-        const n = normaDoTrabalho(m, estilosEmbutidos(), { "Texto › hifenização": "não", ...t.ajustes[nome] });
+        const n = normaDoTrabalho(m, estilosEmbutidos(), { "Texto › hifenização": "não", "Ilustrações › Tabela › tabela curta": "pode se partir", ...t.ajustes[nome] });
         return documentoParaTypstComLista(t.documento, n.modelo, { titulo: t.nome, csl: n.csl }).replace(/^\/\/ Gerado pelo Apud .*\n/, "");
       };
       return [typst(t.modelo), typst(modeloEmbutido(nome))];
@@ -2043,7 +2043,7 @@ describe("o trabalho de teste da versão 45 (3n-2c), de onde parte a 3n-3a", () 
   it("em inglês, a cópia convertida traduz como a ABNT do Apud: o mesmo código", () => {
     const emIngles = { ...t.documento, dados: { ...t.documento.dados, idioma: "en" } };
     const daCopia = normaDoTrabalho(t.modelo, estilosEmbutidos(), t.ajustes.ABNT ?? {}, "en");
-    const doApud = normaDoTrabalho(modeloEmbutido("ABNT"), estilosEmbutidos(), { ...t.ajustes.ABNT, "Texto › hifenização": "não" }, "en"); // a hifenização é só dos trabalhos novos (R23)
+    const doApud = normaDoTrabalho(modeloEmbutido("ABNT"), estilosEmbutidos(), { ...t.ajustes.ABNT, "Texto › hifenização": "não", "Ilustrações › Tabela › tabela curta": "pode se partir" }, "en"); // a hifenização (R23) e a tabela inteira numa página (R27o-7) são só dos trabalhos novos
     const codigo = documentoParaTypstComLista(emIngles, daCopia.modelo, { titulo: t.nome, csl: daCopia.csl });
     expect(codigo).toContain('lang: "en"');
     expect(codigo).toMatch(/REFERENCES/);

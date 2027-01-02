@@ -82,7 +82,9 @@ Profa\. Dra\. Marta Ribeiro \
 
 As tabelas abaixo juntam células\, alinham algumas células à direita e têm um fio a mais\.
 
-#block(above: 1.15em + 1 * 2.3em, below: 1.15em + 1 * 2.3em, width: 100%, {
+#context {
+  let largura = 15.92cm
+  let tabela(partir) = block(breakable: partir, above: 1.15em + 1 * 2.3em, below: 1.15em + 1 * 2.3em, width: 100%, {
 let grade(colunas, topo: true) = layout(lugar => {
   let fora = (text.size, par.leading, par.spacing)
   set par(leading: 1.15em, spacing: 1.15em)
@@ -108,6 +110,9 @@ let grade(colunas, topo: true) = layout(lugar => {
 #block(above: 0pt, below: 0pt, grade((auto, ..((1fr,) * 2))))
 ]
 })
+  let altura = measure(width: largura, tabela(false)).height
+  tabela(not (altura <= 697pt))
+}
 
 Um parágrafo depois da tabela\.
 
