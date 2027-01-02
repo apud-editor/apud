@@ -2,6 +2,8 @@ import { Fragment, useEffect, useId, useRef, useState } from "react";
 import type { TrechoDeTexto } from "../documento/modelo";
 import CampoDeParagrafos from "../editor/CampoDeParagrafos";
 import { Botao } from "../pecas/Botao";
+import { pedirParaAvancar } from "./campos-em-ordem";
+import { letraDoClique } from "./lugar-do-clique";
 
 /**
  * Uma tabelinha da Abertura (etapa 3j-2): a errata (folha, linha, onde se lê,
@@ -15,7 +17,7 @@ import { Botao } from "../pecas/Botao";
  * cinquenta siglas não abrir cem campos de uma vez.
  *
  * Teclado: Tab anda de célula em célula; Enter também, e no fim da última
- * linha cria a linha seguinte (se a última já tem algo escrito).
+ * linha cria a linha seguinte (se a última já tem algo escrito; se não, sai da tabela).
  */
 
 export interface Coluna {
@@ -61,6 +63,7 @@ const linhaVazia = (l: Record<string, ValorDaCelula>) => Object.values(l).every(
 export default function TabelaDaAbertura(p: Props) {
   const base = useId();
   const tabela = useRef<HTMLTableElement>(null);
+  const caixaDaTabela = useRef<HTMLDivElement>(null);
   // O que está escrito agora, célula por célula: a tela de cima não se desenha de novo a cada letra, então a tabela guarda o que sabe.
   const atuais = useRef<Array<Record<string, ValorDaCelula>>>([]);
   // Uma chave para cada linha, que acompanha a linha quando outra sai: o campo de cada célula é da pessoa depois de aberto.
@@ -98,13 +101,15 @@ export default function TabelaDaAbertura(p: Props) {
   const proxima = (de: HTMLElement | null) => {
     const celulas = Array.from(tabela.current?.querySelectorAll<HTMLElement>("td.ab-celula") ?? []);
     const i = de ? celulas.findIndex((c) => c.contains(de)) : -1;
-    if (i >= 0 && i < celulas.length - 1) return celulas[i + 1].querySelector<HTMLElement>("input, .campo-da-abertura, .ab-celula-estatica")?.focus();
     const ultima = atuais.current[atuais.current.length - 1];
-    if (!ultima || !linhaVazia(ultima)) acrescentar();
+    // Enter numa linha vazia, a última: a lista acabou, e o cursor segue para o próximo campo (R27o-6).
+    if (ultima && linhaVazia(ultima) && i >= celulas.length - p.colunas.length && caixaDaTabela.current) return void pedirParaAvancar(caixaDaTabela.current);
+    if (i >= 0 && i < celulas.length - 1) return celulas[i + 1].querySelector<HTMLElement>("input, .campo-da-abertura, .ab-celula-estatica")?.focus();
+    acrescentar();
   };
 
   return (
-    <div className="ab-tabela-caixa">
+    <div className="ab-tabela-caixa" ref={caixaDaTabela}>
       {p.linhas.length === 0 ? (
         <p className="ab-montado" data-dica={p.dica}>{p.vazia}</p>
       ) : (
@@ -171,7 +176,7 @@ export default function TabelaDaAbertura(p: Props) {
         </table>
       )}
       <span className="ab-mais-linha">
-        <Botao variante="quieto" altura={28} icone="novo" onClick={acrescentar}>
+        <Botao variante="quieto" altura={28} icone="novo" data-parada="" onClick={acrescentar}>
           {p.nomeDoItem}
         </Botao>
       </span>
@@ -199,8 +204,8 @@ export function TrechosParados({ trechos }: { trechos: TrechoDeTexto[] }) {
 
 /**
  * A célula de texto com marcas. Parada, mostra o texto; ao receber o foco (um
- * clique, o Tab ou o Enter da célula de cima), vira o campo, com o cursor no
- * fim, e continua campo.
+ * clique, o Tab ou o Enter da célula de cima), vira o campo, com o cursor na
+ * letra clicada ou no fim, e continua campo.
  */
 function CelulaRica({
   id,
@@ -222,6 +227,7 @@ function CelulaRica({
   const [aberta, setAberta] = useState(autoFocar);
   const [comFoco, setComFoco] = useState(autoFocar);
   const caixa = useRef<HTMLDivElement>(null);
+  const clicada = useRef<number | null>(null);
   if (!aberta) {
     const vazio = !inicial.some((t) => t.texto);
     return (
@@ -230,6 +236,9 @@ function CelulaRica({
         tabIndex={0}
         role="textbox"
         aria-label={rotulo}
+        onMouseDown={(ev) => {
+          if (!vazio) clicada.current = letraDoClique(ev.currentTarget, ev.clientX, ev.clientY, inicial.reduce((n, t) => n + t.texto.length, 0));
+        }}
         onFocus={() => {
           setComFoco(true);
           setAberta(true);
@@ -241,7 +250,7 @@ function CelulaRica({
   }
   return (
     <div ref={caixa} className="ab-celula-campo">
-      <CampoDeParagrafos id={id} rotulo={rotulo} inicial={[inicial]} unico convite={dica ?? ""} autoFocar={comFoco} aoMudar={(ps) => aoMudar(ps[0] ?? [])} aoEnter={() => aoEnter(caixa.current)} />
+      <CampoDeParagrafos id={id} rotulo={rotulo} inicial={[inicial]} unico convite={dica ?? ""} autoFocar={comFoco && clicada.current !== null ? clicada.current + 1 : comFoco} aoMudar={(ps) => aoMudar(ps[0] ?? [])} aoEnter={() => aoEnter(caixa.current)} />
     </div>
   );
 }

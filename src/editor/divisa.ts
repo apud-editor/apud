@@ -121,8 +121,10 @@ export function largurasDeAgora(view: EditorView, posDaGrade: number): number[] 
 /** A divisa de "borda" (1 a n) no lugar dela, e o balão com os números. */
 function mostrar(g: GradeNaTela, borda: number, x: number, larguras: readonly number[] | null) {
   const caixa = g.lugar.getBoundingClientRect();
+  // Na grade que rola, o lugar conta do começo dela, e não do que está à vista.
+  const esquerda = x - caixa.left + g.lugar.scrollLeft;
   g.lugar.classList.add("com-divisa");
-  g.divisa.style.left = `${x - caixa.left}px`;
+  g.divisa.style.left = `${esquerda}px`;
   g.divisa.style.top = `${g.topo - caixa.top}px`;
   g.divisa.style.height = `${g.base - g.topo}px`;
   if (!larguras) {
@@ -135,7 +137,7 @@ function mostrar(g: GradeNaTela, borda: number, x: number, larguras: readonly nu
     borda < n
       ? `${porcentagemEscrita(larguras[borda - 1])}% | ${porcentagemEscrita(larguras[borda])}%`
       : `coluna ${porcentagemEscrita(larguras[n - 1])}% · tabela ${porcentagemEscrita(larguraDaTabela(larguras))}%`;
-  g.balao.style.left = `${x - caixa.left}px`;
+  g.balao.style.left = `${esquerda}px`;
   g.balao.style.top = `${g.topo - caixa.top}px`;
   g.lugar.classList.add("arrastando");
 }

@@ -15,8 +15,10 @@
 //   - Notas: o texto de todas as notas de rodapé (as da pessoa e as que o Apud monta), que não entram no Texto;
 //   - Glossário, Referências e cada Apêndice e Anexo: linhas à parte (o Glossário só quando existe);
 //   - Total: a soma de tudo, sem repetir os capítulos.
-// A numeração dos títulos é automática e não é texto escrito, então não conta. A Abertura (capa, sumário, listas)
-// não conta; os textos que saíram dela e ficam guardados também não.
+// A numeração dos títulos é automática e não é texto escrito, então não conta. A Abertura
+// tem uma linha só dela (R27o-6), com o que se lê nas folhas e nos textos dela, sem os resumos (que já têm a deles) e
+// sem o sumário e as listas, montados sozinhos; os textos que saíram dela e ficam guardados não contam.
+// Um título sem nada escrito embaixo dele ainda é só o esqueleto que o trabalho novo traz: não conta (R27o-6, item 54).
 
 import { ehCitacao, ehFormula, ehNota, ehReferenciaCruzada, ehTexto, textoSimples, textosDosBlocos, type Abertura, type Bloco, type Citacao, type ReferenciaCruzada, type Resumo, type Trecho } from "./modelo";
 import { formulaComoPalavra } from "../equacoes/texto";
@@ -66,6 +68,8 @@ export interface EntradaDaContagem {
   rotuloDoResumo: (r: Resumo) => string;
   /** O texto de cada referência da lista (as consultadas também); null: o texto não tem bloco de lista. */
   referencias: string[] | null;
+  /** O texto das folhas da Abertura, sem os resumos. Ausente: a linha não aparece. */
+  daAbertura?: string[];
 }
 
 class Soma implements Medida {
@@ -151,6 +155,22 @@ function textosDoBloco(b: Bloco, e: EntradaDaContagem): { paragrafos: string[]; 
 
 const tituloDe = (b: Bloco): string => (b.tipo === "titulo" || b.tipo === "apendice" || b.tipo === "anexo" ? textoSimples(b.trechos).trim() : "");
 
+/** Os títulos que já têm algo escrito embaixo, até o próximo do mesmo nível ou de um nível acima. */
+function titulosComTexto(blocos: readonly Bloco[], textos: readonly { paragrafos: string[] }[]): Set<Bloco> {
+  const saida = new Set<Bloco>();
+  let abertos: { bloco: Bloco; nivel: number }[] = [];
+  blocos.forEach((b, i) => {
+    if (b.tipo === "titulo") {
+      abertos = [...abertos.filter((t) => t.nivel < b.nivel), { bloco: b, nivel: b.nivel }];
+    } else if (b.tipo === "apendice" || b.tipo === "anexo" || b.tipo === "glossario") {
+      abertos = [];
+    } else if (textos[i].paragrafos.some((p) => p.trim())) {
+      for (const t of abertos) saida.add(t.bloco);
+    }
+  });
+  return saida;
+}
+
 export function contarTrabalho(e: EntradaDaContagem): Contagem {
   const resumos = e.abertura.blocos.flatMap((b) => (b.tipo === "resumo" ? [b] : []));
   const linhasDosResumos = resumos.map((r, i): LinhaDaContagem => {
@@ -170,8 +190,10 @@ export function contarTrabalho(e: EntradaDaContagem): Contagem {
   const doComeco = tituloDoComeco(e.blocos, e.titulo);
   let capitulo: { rotulo: string; soma: Soma } | null = null;
 
+  const textos = e.blocos.map((b) => textosDoBloco(b, e));
+  const comTexto = titulosComTexto(e.blocos, textos);
   e.blocos.forEach((b, i) => {
-    const { paragrafos, notas: dasNotas } = textosDoBloco(b, e);
+    const { paragrafos, notas: dasNotas } = textos[i];
     dasNotas.forEach((n) => notas.add(n));
     const parte = daParte[i];
     if (parte) {
@@ -197,6 +219,7 @@ export function contarTrabalho(e: EntradaDaContagem): Contagem {
       capitulo = { rotulo: tituloDe(b) || "Capítulo sem título", soma: new Soma() };
       capitulos.push(capitulo);
     }
+    if (b.tipo === "titulo" && !comTexto.has(b)) return;
     paragrafos.forEach((p) => {
       texto.add(p);
       capitulo?.soma.add(p);
@@ -206,7 +229,12 @@ export function contarTrabalho(e: EntradaDaContagem): Contagem {
   const referencias = new Soma();
   e.referencias?.forEach((r) => referencias.add(r));
 
-  const linhas: LinhaDaContagem[] = [...linhasDosResumos, { id: "texto", rotulo: "Texto", ...texto.medida() }];
+  const abertura = new Soma();
+  // Uma linha só de traços (a data da aprovação por preencher) não é palavra.
+  e.daAbertura?.forEach((t) => /[\p{L}\p{N}]/u.test(t) && abertura.add(t));
+  const daAbertura: LinhaDaContagem[] = e.daAbertura ? [{ id: "abertura", rotulo: linhasDosResumos.length ? "Abertura, sem os resumos" : "Abertura", ...abertura.medida() }] : [];
+
+  const linhas: LinhaDaContagem[] = [...daAbertura, ...linhasDosResumos, { id: "texto", rotulo: "Texto", ...texto.medida() }];
   capitulos.forEach((c, i) => linhas.push({ id: `capitulo-${i}`, rotulo: c.rotulo, recuada: true, ...c.soma.medida() }));
   linhas.push({ id: "notas", rotulo: "Notas", ...notas.medida() });
   if (temGlossario) linhas.push({ id: "glossario", rotulo: "Glossário", ...glossario.medida() });

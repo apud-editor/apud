@@ -1,4 +1,4 @@
-import { useId, useState, type ReactNode } from "react";
+import { useId, useRef, useState, type ReactNode } from "react";
 import { moverAutor, reordenarCoorientadores, tirarAutor, type DadosDoTrabalho } from "../documento/modelo";
 import { comOTitulo, trechosDoTitulo } from "../documento/titulo-com-forma";
 import CampoDoTitulo from "../editor/CampoDoTitulo";
@@ -17,6 +17,7 @@ import ListaDeAfiliacoes, { MarcasDoAutor, type FormaNaTela } from "./ListaDeAfi
 import CartaoDeLinhas from "./CartaoDeLinhas";
 import MembrosDaBanca from "./MembrosDaBanca";
 import { membrosNaTela } from "./banca";
+import { useCamposEmOrdem } from "./campos-em-ordem";
 import { dataDoCampo, dataParaCampo, lerAno } from "./trabalho";
 
 interface Props {
@@ -43,6 +44,8 @@ interface Props {
 /** Os campos dos dados do trabalho: o assistente (passo 2) e as Configurações usam os mesmos. */
 export default function CamposDosDados({ dados, aoMudar, completo = true, erros = {}, paginaDeTitulo, funcaoDoOrientador, funcaoDoCoorientador, formaDasAfiliacoes }: Props) {
   const base = useId();
+  const area = useRef<HTMLDivElement>(null);
+  const teclasDosCampos = useCamposEmOrdem(area);
   const id = (n: string) => `${base}-${n}`;
   const [textoDoAno, setTextoDoAno] = useState(dados.ano?.toString() ?? "");
   const mudar = (p: Partial<DadosDoTrabalho>) => aoMudar({ ...dados, ...p });
@@ -63,7 +66,7 @@ export default function CamposDosDados({ dados, aoMudar, completo = true, erros 
   );
 
   return (
-    <div className="dados-do-trabalho">
+    <div ref={area} className="dados-do-trabalho" onKeyDown={teclasDosCampos}>
       <CartaoDeLinhas titulo="Identificação">
         <div className="dd-grade">
           <CampoEmGrade id={id("titulo")} rotulo="Título do trabalho" erro={erros.titulo} cheio>
@@ -122,14 +125,14 @@ export default function CamposDosDados({ dados, aoMudar, completo = true, erros 
               <div key={i} className="dd-autor">
                 <CampoDoAutor numero={i + 1} value={a} outros={autores.filter((_, j) => j !== i)} aoMudar={(v) => mudar({ autores: autores.map((x, j) => (j === i ? v : x)) })} aprenderAoSair />
                 {comAfiliacoes && autores.length > 1 && <MarcasDoAutor dados={{ ...dados, autores }} autor={i} aoMudar={aoMudar} />}
-                <BotaoDeIcone nome={`Subir o autor ${i + 1}`} icone="subir" altura={28} disabled={i === 0} onClick={() => aoMudar(moverAutor({ ...dados, autores }, i, i - 1))} />
-                <BotaoDeIcone nome={`Descer o autor ${i + 1}`} icone="descer" altura={28} disabled={i === autores.length - 1} onClick={() => aoMudar(moverAutor({ ...dados, autores }, i, i + 1))} />
+                <BotaoDeIcone nome={`Subir o autor ${i + 1}`} icone="subir" altura={28} data-mover="cima" disabled={i === 0} onClick={() => aoMudar(moverAutor({ ...dados, autores }, i, i - 1))} />
+                <BotaoDeIcone nome={`Descer o autor ${i + 1}`} icone="descer" altura={28} data-mover="baixo" disabled={i === autores.length - 1} onClick={() => aoMudar(moverAutor({ ...dados, autores }, i, i + 1))} />
                 <BotaoDeIcone nome={`Tirar o autor ${i + 1}`} icone="fechar" altura={28} perigoso disabled={autores.length === 1 && !a} onClick={() => aoMudar(tirarAutor({ ...dados, autores }, i))} />
               </div>
             ))}
           </div>
           <div className="dd-botoes">
-            <Botao variante="quieto" altura={28} icone="novo" onClick={() => mudar({ autores: [...autores, ""] })}>
+            <Botao variante="quieto" altura={28} icone="novo" data-parada="" onClick={() => mudar({ autores: [...autores, ""] })}>
               Autor
             </Botao>
           </div>
@@ -155,7 +158,7 @@ export default function CamposDosDados({ dados, aoMudar, completo = true, erros 
               <div className="dd-afiliacoes-aberta">
                 <span className="dd-sub-nome">Afiliações</span>
                 <span className="pc-nota">Sem lista própria: vale o curso e a instituição.</span>
-                <Botao variante="quieto" altura={28} onClick={() => aoMudar(abrirAfiliacoes(dados))}>
+                <Botao variante="quieto" altura={28} data-parada="" onClick={() => aoMudar(abrirAfiliacoes(dados))}>
                   Várias afiliações…
                 </Botao>
               </div>
@@ -232,7 +235,7 @@ function Coorientadores({ dados, aoMudar, id }: { dados: DadosDoTrabalho; aoMuda
                 onClick={() => aoMudar(reordenarCoorientadores(dados, nomes.map((_, j) => j).filter((j) => j !== i)))}
               />
             )}
-            {i === nomes.length - 1 && <BotaoDeIcone nome="Mais um coorientador" icone="novo" altura={28} disabled={!nome.trim()} onClick={() => por([...nomes, ""])} />}
+            {i === nomes.length - 1 && <BotaoDeIcone nome="Mais um coorientador" icone="novo" altura={28} data-parada="" disabled={!nome.trim()} onClick={() => por([...nomes, ""])} />}
           </div>
         ))}
       </div>

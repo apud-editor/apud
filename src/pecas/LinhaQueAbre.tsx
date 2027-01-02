@@ -35,7 +35,7 @@ export function LinhaQueAbre({ titulo, resumo, selo, tomDoSelo = "cinza", aberta
   };
   return (
     <div className="ap-linha-que-abre" data-aberta={estaAberta ? "" : undefined}>
-      <button type="button" className="ap-linha-que-abre__cabeca" aria-expanded={estaAberta} aria-controls={idDoCorpo} onClick={alternar}>
+      <button type="button" className="ap-linha-que-abre__cabeca" data-parada="" aria-expanded={estaAberta} aria-controls={idDoCorpo} onClick={alternar}>
         <span className="ap-linha-que-abre__titulo" data-livre={resumo || selo ? undefined : ""}>
           {titulo}
         </span>

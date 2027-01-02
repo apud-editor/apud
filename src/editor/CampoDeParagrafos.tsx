@@ -10,6 +10,7 @@ import { KitDoApud } from "./kit";
 import Placeholder from "@tiptap/extension-placeholder";
 import { ehTexto, type TrechoDeTexto, type TrechoDoResumo } from "../documento/modelo";
 import { campoParaParagrafos, paragrafosParaCampo } from "./campo";
+import { pedirParaAvancar } from "../telas/campos-em-ordem";
 import { formulaNoEditor } from "./equacoes-no-texto";
 import { PELOS_ATALHOS } from "./atalhos-no-texto";
 import { TeclasDaEquacao } from "./teclas-da-equacao";
@@ -41,9 +42,9 @@ type Props = TextoDoCampo & {
   /** O texto cinza do campo vazio. */
   convite?: string;
   /** O cursor entra no campo assim que ele aparece (uma célula nova, ou a que a pessoa acabou de tocar). */
-  autoFocar?: boolean;
+  autoFocar?: boolean | number;
   /**
-   * Enter num campo de parágrafo único (`unico`): em vez de nada, avisa quem
+   * Enter num campo de parágrafo único (`unico`): em vez de seguir para o próximo campo, avisa quem
    * chamou (a tabela da errata passa para a célula de baixo). Shift+Enter não chama.
    */
   aoEnter?: () => void;
@@ -103,7 +104,7 @@ export default function CampoDeParagrafos({ id, rotulo, inicial, aoMudar, unico,
     extensions: extensoesDoCampo(convite, { unico, comFormulas, aoColar: () => avisoDoColar.current }),
     immediatelyRender: false,
     content: paragrafosParaCampo(inicial),
-    autofocus: autoFocar ? "end" : false,
+    autofocus: typeof autoFocar === "number" ? autoFocar : autoFocar ? "end" : false,
     editorProps: {
       // "Linha do cursor no meio da tela" (R20c): a mesma rolagem do texto.
       handleScrollToSelection: (view) => {
@@ -112,7 +113,7 @@ export default function CampoDeParagrafos({ id, rotulo, inicial, aoMudar, unico,
         return true;
       },
       attributes: () => ({ id, class: "campo-da-abertura", "aria-label": rotulo, lang: lang.current ?? idiomaDoTexto() }),
-      handleKeyDown: (_v, ev) => {
+      handleKeyDown: (v, ev) => {
         if (ehAtalhoDoIdioma(ev)) {
           ev.preventDefault();
           abrirIdioma.current();
@@ -120,7 +121,10 @@ export default function CampoDeParagrafos({ id, rotulo, inicial, aoMudar, unico,
         }
         if (unico && ev.key === "Enter") {
           ev.preventDefault();
-          if (!ev.shiftKey) enter.current?.();
+          // Num campo de um parágrafo só, o Enter vai ao campo seguinte (R27o-6).
+          if (ev.shiftKey || ev.ctrlKey || ev.altKey || ev.metaKey) return true;
+          if (enter.current) enter.current();
+          else pedirParaAvancar(v.dom);
           return true;
         }
         return false;

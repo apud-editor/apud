@@ -373,7 +373,7 @@ Na etapa 10, a base das sombras do claro passou de `18,40,90` (azulada) para `32
 
 ### O texto na tela (R20c; desenho decidido pelo Francisco)
 
-- **Onde:** Preferências › "Texto na tela" (ícone de linhas de texto), entre "Aparência" e "Escrever"; Exibir › "Texto na tela…". O "?" do nome diz que só muda a tela; "Voltar ao padrão" (quieto, à direita) só quando algo difere.
+- **Onde:** Preferências › "Texto na tela" (ícone de linhas de texto), entre "Aparência" e "Escrever"; Exibir › "Texto na tela…". O "?" do nome diz que só muda a tela; "Voltar às opções iniciais" (quieto, à direita) só quando algo difere.
 - **A amostra** (um parágrafo com citação, caixa de altura fixa) fica parada no alto enquanto as linhas do assunto rolam, e sai com o assunto seguinte; o que sobra se apaga embaixo.
 - **As letras** (o nome da fonte só na dica; o tamanho da linha não muda com a letra): Padrão, IBM Plex Sans (1); Livro, Literata (0,97); Nítida, Atkinson Hyperlegible Next (1,03); Máquina, IBM Plex Mono (0,92). Espaço: Justo 1,5, Normal 1,7, Folgado 2. Largura: 500, 580 e 660 px a 100%.
 - **O fundo** vale só na área do texto (com a Abertura, o modo foco, a cópia do arrasto e a amostra). O programa continua com as cores do tema. Cada fundo tem o par claro e escuro, nas variáveis `--papel-*`, `--cinza-*` e `--contraste-*` do `tema.css`:

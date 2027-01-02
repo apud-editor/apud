@@ -138,6 +138,7 @@
 .dd-campo > .ap-campo,
 .dd-campo > .cx-area {
   width: 100%;
+  field-sizing: content;
 }
 .dd-rotulo {
   display: flex;

@@ -77,7 +77,7 @@ export const GRUPOS_DE_ATALHOS: readonly GrupoDeAtalhos[] = [
       { acao: "Lista e lista em sequência", teclas: [T.lista, T.listaNumerada], comoSeMostra: `${T.lista} e 8`, buscas: ["tipo do bloco", "marcadores", "numerada"] },
       { acao: "Outro parágrafo na citação ou no item da lista", teclas: ["Shift+Enter"] },
       { acao: "Sair do bloco para o parágrafo de baixo", teclas: ["Alt+Enter"], buscas: ["tabela", "figura", "citação"] },
-      { acao: "Levar o bloco, ou o passo de um algoritmo, para cima ou para baixo", teclas: ["Alt+↑", "Alt+↓"], buscas: ["mover", "pseudocódigo", "linha"] },
+      { acao: "Levar o bloco, o passo de um algoritmo ou a linha de uma folha para cima ou para baixo", teclas: ["Alt+↑", "Alt+↓"], buscas: ["mover", "pseudocódigo", "linha"] },
       { acao: "Entrar um nível, num algoritmo (com o Shift, sai)", teclas: ["Tab"], buscas: ["pseudocódigo", "recuo", "passo"] },
       { acao: "Levar a imagem selecionada da figura para o lado", teclas: ["Alt+←", "Alt+→"], buscas: ["mover", "ordem", "letra", "partes"] },
       { acao: "Mudar a aparência do bloco do cursor (o ⚙)", teclas: [ATALHO_DOS_AJUSTES.texto], buscas: ["engrenagem", "só este", "ajustes"] },
@@ -85,7 +85,8 @@ export const GRUPOS_DE_ATALHOS: readonly GrupoDeAtalhos[] = [
       { acao: "Localizar e substituir", teclas: [ATALHOS_DO_LOCALIZAR.localizar, ATALHOS_DO_LOCALIZAR.substituir], buscas: ["procurar", "buscar", "trocar"] },
       { acao: "Ir para a próxima palavra achada", teclas: ATALHOS_DO_ACHADO.proximo, comoSeMostra: ATALHOS_DO_ACHADO.proximo.join(" ou "), buscas: ["localizar", "procurar"] },
       { acao: "Voltar à palavra achada anterior", teclas: ATALHOS_DO_ACHADO.anterior, comoSeMostra: ATALHOS_DO_ACHADO.anterior.join(" ou "), buscas: ["localizar", "procurar", "anterior"] },
-      { acao: "Sair do texto pelo teclado", teclas: ["Shift+Tab"], comoSeMostra: "Esc e depois Tab, ou Shift+Tab", buscas: ["foco", "botões", "acessibilidade"] },
+      { acao: "O campo seguinte, na Abertura, na legenda e nos dados do trabalho (com o Shift, o de antes)", teclas: ["Enter"], comoSeMostra: "Tab ou Enter", buscas: ["avançar", "próximo", "capa", "folha de rosto", "resumo", "título", "fonte"] },
+      { acao: "Sair do texto, ou de um campo da Abertura, para os botões", teclas: ["Shift+Tab"], comoSeMostra: "Esc e depois Tab", buscas: ["foco", "botões", "acessibilidade", "engrenagem", "mover", "apagar"] },
     ],
   },
   {

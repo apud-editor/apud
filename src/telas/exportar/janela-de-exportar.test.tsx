@@ -224,21 +224,24 @@ describe("a janela Exportar", () => {
   });
 
   // R8f (linha 55, pergunta 10): a linha discreta das obras com dados faltando.
-  it("com obras com dados faltando, uma linha diz quantas, com “Ver”, que não impede salvar; sem nenhuma, não há linha", async () => {
+  // R27o-6 (item 52): a linha diz o que falta, e separa o que a norma pede do que é só recomendado.
+  it("com obras com dados faltando, uma linha diz o que falta, com “Ver”, que não impede salvar; sem nenhuma, não há linha", async () => {
     const ver = vi.fn();
-    await abrir({ obrasComFalta: 5, aoVerObrasComFalta: ver });
+    await abrir({ oQueFalta: { obras: 19, pedidos: [{ nome: "o ano", quantas: 3 }, { nome: "a cidade", quantas: 18 }], recomendados: [{ nome: "“Edição”", quantas: 1 }] }, aoVerObrasComFalta: ver });
     const linha = doc().querySelector(".ex-faltam")!;
-    expect(linha.textContent).toBe("5 obras com dados faltando·Ver");
+    expect(linha.textContent).toBe("A norma pede: 3 obras sem o ano, 18 sem a cidade·Ver");
+    expect(Array.from(doc().querySelectorAll(".ex-faltam")).map((l) => l.textContent)).toContain("Recomendado: 1 obra sem “Edição”");
     await m.clicar(botao("Ver as obras com dados faltando"));
     expect(ver).toHaveBeenCalledTimes(1);
     await enviar();
     expect(salvar).toHaveBeenCalled();
-    await abrir({ obrasComFalta: 1, aoVerObrasComFalta: ver });
-    expect(doc().querySelector(".ex-faltam")!.textContent).toContain("1 obra com dados faltando");
-    await abrir({ obrasComFalta: 0, aoVerObrasComFalta: ver });
+    await abrir({ oQueFalta: { obras: 1, pedidos: [{ nome: "o ano", quantas: 1 }], recomendados: [] }, aoVerObrasComFalta: ver });
+    expect(doc().querySelector(".ex-faltam")!.textContent).toBe("A norma pede: 1 obra sem o ano·Ver");
+    expect(doc().querySelectorAll(".ex-faltam")).toHaveLength(1);
+    await abrir({ oQueFalta: { obras: 0, pedidos: [], recomendados: [] }, aoVerObrasComFalta: ver });
     expect(doc().querySelector(".ex-faltam")).toBeNull();
     // Na tela Trabalhos (o "Exportar…" do ⋯), sem a coluna Referências, a linha não aparece.
-    await abrir({ obrasComFalta: 3 });
+    await abrir({ oQueFalta: { obras: 3, pedidos: [{ nome: "o ano", quantas: 3 }], recomendados: [] } });
     expect(doc().querySelector(".ex-faltam")).toBeNull();
   });
   // R9a (W6): a linha das citações que apontam para uma obra apagada, como a das obras com dados faltando.

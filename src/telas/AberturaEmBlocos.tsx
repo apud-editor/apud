@@ -46,6 +46,7 @@ import {
 } from "../documento/modelo";
 import CampoDeParagrafos from "../editor/CampoDeParagrafos";
 import CampoDoTitulo from "../editor/CampoDoTitulo";
+import { TextoComFormulas } from "../editor/DesenhoDaFormula";
 import { comOTitulo, trechosDoTitulo } from "../documento/titulo-com-forma";
 import { enderecoDaImagem, escolherArquivo, ImagemRecusada, lerFichaDoArquivo, lerFolhaProntaDoArquivo, TIPOS_DA_FICHA } from "../editor/imagens";
 import { comecaEmPaginaNovaNaAbertura, nomeDoIdiomaNoModelo, paginaDeTituloPropria, rotulosDoResumo } from "../forma/abertura";
@@ -101,6 +102,7 @@ import {
   type CelulaDoPar,
 } from "./tabelas-da-abertura";
 import { zoomDe } from "../pecas/zoom";
+import { pedirParaAvancar, useCamposEmOrdem } from "./campos-em-ordem";
 
 interface Props {
   abertura: Abertura;
@@ -146,6 +148,8 @@ interface Props {
   titulos?: TitulosDoTrabalho;
   /** O nome da lista de referências, como a norma a chama. */
   rotuloDasReferencias?: string;
+  /** Tab ou Enter no último campo: o cursor vai para o começo do texto (R27o-6). */
+  aoSeguirParaOTexto?: () => void;
 }
 
 /** Traz `el` ao meio da folha, se ele não está inteiro à vista; o que é mais alto do que ela aparece pelo começo. */
@@ -164,8 +168,9 @@ function trazerAVista(el: HTMLElement): void {
  * a ordem é da norma. "Adicionar à abertura" põe um bloco; "Tirar da abertura",
  * no ⚙, tira e guarda o que foi escrito.
  */
-export default function AberturaEmBlocos({ abertura, dados, nomeDaNorma, modelo, aoMudar: aoMudarDeFora, aoMudarDados: aoMudarDadosDeFora, pedidoDaPeca = null, aoMudarTodos, imagens, aoAbrirPainel, lerBlocos, mudancas, abertaDeInicio = false, aoMudarAberta, pedidoDeIr, aoIrAoTitulo, titulos, rotuloDasReferencias }: Props) {
-  const [menuAberto, setMenuAberto] = useState(false);
+export default function AberturaEmBlocos({ abertura, dados, nomeDaNorma, modelo, aoMudar: aoMudarDeFora, aoMudarDados: aoMudarDadosDeFora, pedidoDaPeca = null, aoMudarTodos, imagens, aoAbrirPainel, lerBlocos, mudancas, abertaDeInicio = false, aoMudarAberta, pedidoDeIr, aoIrAoTitulo, titulos, rotuloDasReferencias, aoSeguirParaOTexto }: Props) {
+  // O "+ Adicionar" fica no alto e, com a Abertura aberta, também no fim dela (R27o-6): qual dos dois está com o menu aberto.
+  const [menuAberto, setMenuAberto] = useState<"alto" | "fim" | null>(null);
   // A Abertura se recolhe numa linha só (a seta no divisor), para escrever o texto sem ela à vista.
   const [aberta, setAberta] = useState(abertaDeInicio);
   // O trabalho lembra se ela ficou aberta ou recolhida (3m-1); o primeiro desenho não conta como mudança.
@@ -241,6 +246,7 @@ export default function AberturaEmBlocos({ abertura, dados, nomeDaNorma, modelo,
     if (acao === "desfazer") desfazer();
     else refazer();
   };
+  const teclasDosCampos = useCamposEmOrdem(secao, aoSeguirParaOTexto);
   const opcoes = opcoesDeAdicionar(abertura, modelo, dados.tipo);
   const blocos = abertura.blocos;
   // Depois de pôr um bloco, o cursor vai para o primeiro campo dele.
@@ -291,7 +297,7 @@ export default function AberturaEmBlocos({ abertura, dados, nomeDaNorma, modelo,
     setAberta(true);
     let nova: Abertura | null = null;
     aoMudar((a) => (nova = adicionarAAbertura(a, tipo, idioma, rotulos, especie, tipo === "listaDeIlustracoes" ? ordemDasListasDoModelo(modelo) : undefined)), true);
-    setMenuAberto(false);
+    setMenuAberto(null);
     if (nova) {
       const n = nova as Abertura;
       const igual = (a?: string) => (a ?? "").trim().toLocaleLowerCase("pt-BR");
@@ -307,7 +313,7 @@ export default function AberturaEmBlocos({ abertura, dados, nomeDaNorma, modelo,
 
   /** O bloco que já está na abertura (um resumo marcado no menu): o cursor vai para ele. */
   const irA = (indice: number) => {
-    setMenuAberto(false);
+    setMenuAberto(null);
     setAberta(true);
     focarDepois.current = chaveDoBloco(blocos, indice);
     irDeNovo();
@@ -334,7 +340,7 @@ export default function AberturaEmBlocos({ abertura, dados, nomeDaNorma, modelo,
     else if (p.acao === "ir") irARef.current(p.indice);
     else if (p.acao === "escolher") {
       setSegundaAoAbrir(p.segunda);
-      setMenuAberto(true);
+      setMenuAberto("alto");
     } else {
       setPedidoDoOutro((n) => n + 1);
     }
@@ -560,7 +566,10 @@ export default function AberturaEmBlocos({ abertura, dados, nomeDaNorma, modelo,
   };
 
   return (
-    <section ref={secao} className={`ab ${aberta ? "" : "recolhida"}`} aria-label="Abertura do trabalho" tabIndex={-1} onKeyDown={teclasDoHistorico}>
+    <section ref={secao} className={`ab ${aberta ? "" : "recolhida"}`} aria-label="Abertura do trabalho" tabIndex={-1} onKeyDown={(ev) => {
+        teclasDoHistorico(ev);
+        teclasDosCampos(ev);
+      }}>
       {/* A linha "Abertura" (R6c): a mesma aberta ou recolhida, com o que ela tem e o "+ Adicionar" à direita. */}
       {/* A linha é uma parada só do Tab (R8a, linha 16): as setas passam do "Abertura" ao "+ Adicionar" e de volta, como na barra de menus. */}
       <div
@@ -586,10 +595,10 @@ export default function AberturaEmBlocos({ abertura, dados, nomeDaNorma, modelo,
           <ResumoDaAbertura blocos={blocos} />
         </button>
         <MenuDeAdicionar
-          aberto={menuAberto}
+          aberto={menuAberto === "alto"}
           aoAlternar={(x) => {
             if (x) setAberta(true);
-            setMenuAberto(x);
+            setMenuAberto(x ? "alto" : null);
             // Aberto pelo botão "+ Adicionar", o menu começa na lista das peças (a segunda lista só abre a pedido da lista de inserir).
             setSegundaAoAbrir(null);
           }}
@@ -663,6 +672,20 @@ export default function AberturaEmBlocos({ abertura, dados, nomeDaNorma, modelo,
               </div>
             );
           })}
+          <div className="ab-fim">
+            <MenuDeAdicionar
+              aberto={menuAberto === "fim"}
+              aoAlternar={(x) => {
+                setMenuAberto(x ? "fim" : null);
+                setSegundaAoAbrir(null);
+              }}
+              opcoes={opcoes}
+              nomeDaNorma={nomeDaNorma}
+              aoEscolher={adicionar}
+              aoIrA={irA}
+              problemaDoOutro={(r) => problemaDoOutroIdioma(abertura, r)}
+            />
+          </div>
         </div>
       )}
       {arrasto?.linha && <div className="linha-de-soltura" aria-hidden="true" style={{ top: arrasto.linha.top, left: arrasto.linha.left, width: arrasto.linha.largura }} />}
@@ -1214,7 +1237,7 @@ export function LinhasDaLista({
       >
         {linhas.map((l, i) => (
           <li key={i}>
-            <span className="ab-prefixo">{l.prefixo}</span> {l.titulo || <span className="ab-sem-titulo">(sem título ainda)</span>}
+            <span className="ab-prefixo">{l.prefixo}</span> {l.titulo ? <TextoComFormulas trechos={l.trechos} /> : <span className="ab-sem-titulo">(sem título ainda)</span>}
           </li>
         ))}
       </ul>
@@ -1285,7 +1308,7 @@ export function SumarioNaTela({
 
 /**
  * Um campo de um valor só que cresce em altura até o texto caber todo (R18a: as palavras-chave e o título do resumo noutro
- * idioma ficavam cortados). O Enter não cria linha, e uma quebra de linha colada vira espaço.
+ * idioma ficavam cortados). O Enter vai ao campo seguinte, e uma quebra de linha colada vira espaço.
  */
 function LinhaQueCresce({ inicial, placeholder, lang, aoMudar }: { inicial: string; placeholder: string; lang: string; aoMudar: (texto: string) => void }) {
   return (
@@ -1296,7 +1319,9 @@ function LinhaQueCresce({ inicial, placeholder, lang, aoMudar }: { inicial: stri
       autoComplete="off"
       placeholder={placeholder}
       onKeyDown={(ev) => {
-        if (ev.key === "Enter") ev.preventDefault();
+        if (ev.key !== "Enter") return;
+        ev.preventDefault();
+        if (!ev.shiftKey && !ev.ctrlKey && !ev.altKey && !ev.metaKey) pedirParaAvancar(ev.currentTarget);
       }}
       onChange={(ev) => {
         const campo = ev.target;

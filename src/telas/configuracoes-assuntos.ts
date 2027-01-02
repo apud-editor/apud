@@ -133,6 +133,8 @@ export const LINHAS_COMUNS: Record<AssuntoComLinhas, readonly GrupoComum[]> = {
  */
 export const ESCOLHAS_COMUNS: readonly string[] = [
   "como citar",
+  // R27o-6: só existe no sistema numérico, e fica logo abaixo dele.
+  "citação, forma do número",
   "citação, autor na chamada",
   "autores, quatro ou mais",
   "referências, destaque do título",

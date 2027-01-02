@@ -1135,7 +1135,37 @@ export class CampoDaFormula {
     this.insere("\\mleft(#@\\mright)", { selectionMode: "after" });
   }
 
+  /** A fração que o "/" acabou de abrir, e como a fórmula estava antes dele: a segunda barra a desfaz. */
+  private barra: { antes: string; onde: number; noRamo: boolean; depois: string; cursor: number } | null = null;
+
+  /** "R//2": a segunda barra seguida troca a fração, ainda vazia, pela barra simples, na mesma linha (R27o-6, item 48). */
+  private barraSimples(): boolean {
+    const { barra } = this;
+    this.barra = null;
+    if (!barra || this.entregue !== barra.depois || this.m.position !== barra.cursor) return false;
+    this.mudar(() => {
+      this.campo.setValue(this.paraEla(this.marcados.get(barra.antes) ?? barra.antes), TROCAR);
+      this.m.position = Math.min(barra.onde, this.m.lastOffset);
+      this.insere("/", { selectionMode: "after" });
+    });
+    this.limparEscrita();
+    // Dentro de um denominador ou de um expoente, o "+" e o espaço continuam saindo dele.
+    const { parent, parentBranch } = this.aqui;
+    if (barra.noRamo && parent && parentBranch !== undefined) this.fresco = { pai: parent, ramo: parentBranch as string };
+    this.moveu();
+    return true;
+  }
+
   private fracao() {
+    if (this.barraSimples()) return;
+    const antes = this.entregue;
+    const onde = this.m.selectionIsCollapsed ? this.m.position : this.campo.selection.ranges[0][1];
+    const noRamo = this.noRamo(this.fresco);
+    this.abrirAFracao();
+    this.barra = { antes, onde, noRamo, depois: this.entregue, cursor: this.m.position };
+  }
+
+  private abrirAFracao() {
     const { fresco } = this;
     if (fresco && this.noRamo(fresco) && this.temAlgo(fresco)) {
       this.sairDoRamo(fresco);
@@ -1733,6 +1763,8 @@ export class CampoDaFormula {
   private teclaNoLatex(c: string, esperava = false) {
     const { latex } = this;
     if (!latex) return;
+    // No código, a barra já é simples: quem aprendeu o "//" não fica com duas.
+    if (c === "/" && !latex.noCru && !latex.noTexto && /(^|[^\\/])\/$/.test(latex.antes)) return;
     // A chave do expoente que a tecla `^` já abriu.
     if (!(c === "{" && esperava && latex.antes.endsWith("{"))) latex.tecla(c);
     this.mostrarOLatex();
@@ -1832,6 +1864,18 @@ export class CampoDaFormula {
       if (depois === " ") return;
     }
     this.digitar(depois);
+  }
+
+  /** Um `\nome` que não é um comando, ao sair: fica no código como foi digitado, e a fórmula leva a marca de que não se entende (R27o-6). */
+  comoFoiDigitado(texto: string) {
+    if (!this.fiel) return;
+    this.sairDoLatex();
+    const partes = this.fiel && this.divididoNoCursor();
+    if (!partes) return;
+    const [antes, depois] = semMarcas(partes.join(CURSOR), this.lerOsAtalhos()).split(CURSOR);
+    this.guardar(`${antes}${texto}${/^[a-zA-Z]/.test(depois) ? " " : ""}${depois}`, true);
+    this.conferir(this.entregue);
+    this.o.aoMudar(this.entregue, false);
   }
 
   /** `\left(` e `\begin{pmatrix}`. */

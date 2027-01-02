@@ -106,8 +106,8 @@ export default function ListaDeAfiliacoes({
             autoComplete="off"
             onChange={(v) => aoMudar(comTextoDaAfiliacao(dados, k, v))}
           />
-          <BotaoDeIcone nome={`Subir a afiliação ${k + 1}`} icone="subir" altura={28} disabled={k === 0} onClick={() => aoMudar(moverAfiliacao(dados, k, k - 1))} />
-          <BotaoDeIcone nome={`Descer a afiliação ${k + 1}`} icone="descer" altura={28} disabled={k === lista.length - 1} onClick={() => aoMudar(moverAfiliacao(dados, k, k + 1))} />
+          <BotaoDeIcone nome={`Subir a afiliação ${k + 1}`} icone="subir" altura={28} data-mover="cima" disabled={k === 0} onClick={() => aoMudar(moverAfiliacao(dados, k, k - 1))} />
+          <BotaoDeIcone nome={`Descer a afiliação ${k + 1}`} icone="descer" altura={28} data-mover="baixo" disabled={k === lista.length - 1} onClick={() => aoMudar(moverAfiliacao(dados, k, k + 1))} />
           <BotaoDeIcone nome={`Apagar a afiliação ${k + 1}`} icone="fechar" altura={28} perigoso onClick={() => aoMudar(semAfiliacao(dados, k))} />
         </div>
       ))}
@@ -115,6 +115,7 @@ export default function ListaDeAfiliacoes({
         <Botao
           variante="quieto"
           altura={28}
+          data-parada=""
           onClick={() => {
             focar.current = lista.length;
             aoMudar(comNovaAfiliacao(dados));

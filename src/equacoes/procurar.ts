@@ -283,7 +283,20 @@ export type OQueFazer =
   /** `\left\langle`, `\begin{pmatrix}`: o que abre, o que fecha e o sinal que veio depois. */
   | { faz: "abrir"; abre: string; fecha: string; depois: string }
   /** `\right)`, `\end{pmatrix}`. */
-  | { faz: "fechar"; texto: string; depois: string };
+  | { faz: "fechar"; texto: string; depois: string }
+  /** Não é um comando: fica como foi digitado. */
+  | { faz: "comoEsta"; texto: string };
+
+/**
+ * O `\nome` que estava na busca quando a pessoa saiu dela (Esc, ou um clique fora; R27o-6, item 47). Um comando inteiro entra na
+ * fórmula; o que não é comando fica como foi digitado, à vista. Nulo: não se digitou nenhum (só o `\`, ou uma palavra da busca).
+ */
+export function aoSairDaBusca(escrito: string, atalhos: readonly Atalho[] = [], naUnidade = false): OQueFazer | null {
+  const texto = escrito.trim();
+  if (!texto.startsWith("\\") || texto.length < 2) return null;
+  const o = comandoCompleto(`${texto} `, atalhos, naUnidade);
+  return !o || o.faz === "linhaNova" ? { faz: "comoEsta", texto } : o;
+}
 
 const FECHA: Readonly<Record<string, string>> = { "\\langle": "\\rangle", "\\lfloor": "\\rfloor", "\\lceil": "\\rceil", "\\lvert": "\\rvert", "\\lVert": "\\rVert", "\\{": "\\}", "\\lbrace": "\\rbrace", "\\lbrack": "\\rbrack", "\\|": "\\|", "\\vert": "\\vert", "\\Vert": "\\Vert", "(": ")", "[": "]", "<": ">" };
 

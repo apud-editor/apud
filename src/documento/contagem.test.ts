@@ -67,7 +67,7 @@ describe("contarTrabalho: o Texto", () => {
   });
 
   it("a numeração automática dos títulos não conta (não é texto escrito)", () => {
-    expect(contarTrabalho(entrada([tit(2, "Método")])).texto.palavras).toBe(1);
+    expect(contarTrabalho(entrada([tit(2, "Método"), par("Foi assim.")])).texto.palavras).toBe(3);
   });
 
   it("os textos guardados da Abertura não entram em nada", () => {

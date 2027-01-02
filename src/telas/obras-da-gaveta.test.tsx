@@ -7,7 +7,7 @@ import type { Referencia } from "../documento/modelo";
 import { montagem } from "../pecas/montar-no-teste";
 import type { EstiloDoFormulario } from "./estilo-do-formulario";
 import ObrasDaGaveta from "./ObrasDaGaveta";
-import { contarObrasComFalta } from "../referencias/faltam";
+import { resumirOQueFalta } from "../referencias/faltam";
 
 const livro = (id: string, sobrenome: string, ano: number, extra: Partial<Referencia> = {}): Referencia => ({ id, tipo: "livro", autores: [{ sobrenome, prenomes: "Ana" }], titulo: `Obra de ${sobrenome}`, data: { ano }, ...extra }) as Referencia;
 const silva = livro("silva", "Silva", 2019);
@@ -160,8 +160,8 @@ describe("a lista de obras da gaveta (R6i)", () => {
 
   it("a conta da janela Exportar é a mesma da etiqueta (R8f)", async () => {
     const editora = livro("editora", "Souza", 2021, { editora: "Ática" } as Partial<Referencia>);
-    expect(await contarObrasComFalta([silva, editora, lima], estilo)).toBe(2);
-    expect(await contarObrasComFalta([], estilo)).toBe(0);
+    expect((await resumirOQueFalta([silva, editora, lima], estilo)).obras).toBe(2);
+    expect((await resumirOQueFalta([], estilo)).obras).toBe(0);
   });
 
   it("tirar do trabalho pede confirmação antes (a confirmação de perda, com o foco em Cancelar), e só depois a obra sai", async () => {

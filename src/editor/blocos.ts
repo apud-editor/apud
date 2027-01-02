@@ -359,7 +359,9 @@ export function buscarBlocos(consulta: string, pecas: readonly PecaDaAbertura[] 
   // R8h: uma peça da Abertura que tem o nome pedido vem antes do bloco que só o acha por outra palavra ("/folha" traz a Folha de
   // rosto antes da Página em branco, que só a acha por "folha em branco"). Fora isso, a ordem é a de sempre.
   const soPorOutraPalavra = (t: TipoDeBloco) => !simplificar(t.rotulo).includes(q);
-  return [...dosBlocos.filter((t) => !soPorOutraPalavra(t)), ...dasPecas, ...dosBlocos.filter(soPorOutraPalavra)];
+  // A linha que só abre as listas de ilustrações fica no fim: "/gráfico" traz antes a Figura (R27o-6).
+  const abreAsListas = (t: TipoDeBloco) => t.peca?.pedido.acao === "escolher";
+  return [...dosBlocos.filter((t) => !soPorOutraPalavra(t)), ...dasPecas.filter((t) => !abreAsListas(t)), ...dosBlocos.filter(soPorOutraPalavra), ...dasPecas.filter(abreAsListas)];
 }
 
 /**

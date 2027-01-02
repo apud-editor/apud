@@ -41,7 +41,7 @@ import { conferirModelos, type Arquivo } from "../modelos/conferir";
 import { normaDoTrabalho } from "../modelos/norma";
 import { montarLista } from "../citacoes/lista";
 import { estiloDoFormulario } from "../telas/estilo-do-formulario";
-import { comOQueFaltaIgnorado, contarObrasComFalta, fraseDoIgnorado, listaDosDados, oQueFalta, oQueFaltaNaObra, semAsMarcas } from "./faltam";
+import { comOQueFaltaIgnorado, resumirOQueFalta, fraseDoIgnorado, listaDosDados, oQueFalta, oQueFaltaNaObra, semAsMarcas } from "./faltam";
 import { formularioParaReferencia, ignoradosQueValem, referenciaParaFormulario, trocarDeTipo } from "./formulario";
 
 const PASTA = join(import.meta.dirname, "..", "..", "modelos");
@@ -103,7 +103,7 @@ describe("o que falta e o que foi ignorado (R11b)", () => {
       expect(conta.ignorados.map((d) => d.rotulo)).toEqual(["Páginas"]);
       expect(await faltamDadosDaObra(ignorada, estilo)).toBe(false);
       // A janela Exportar conta com a mesma conta.
-      expect(await contarObrasComFalta([artigoSemPaginas, ignorada], estilo)).toBe(1);
+      expect((await resumirOQueFalta([artigoSemPaginas, ignorada], estilo)).obras).toBe(1);
       // Sem a revista também, só ela falta (a marca é por dado).
       const semRevista = { ...ignorada, publicacao: { ...ignorada.publicacao!, titulo: "" } } as Referencia;
       expect((await oQueFaltaNaObra(semRevista, estilo)).faltam.map((d) => d.chave)).toEqual(["publicacao.titulo"]);

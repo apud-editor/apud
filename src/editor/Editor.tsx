@@ -71,6 +71,7 @@ import JanelaDaPaginaDoPdf from "./JanelaDaPaginaDoPdf";
 import { inserirCronograma, ilustracaoComOId, inserirFigura, inserirFigurasNoPonto, inserirQuadro, inserirTabela, mudarIlustracao } from "./ilustracoes";
 import { seguirOBloco, seguirOTrecho } from "./lugar-que-segue";
 import type { ControlesDosNos } from "./nos";
+import { marcarAsLargas } from "./equacoes-largas";
 import type { ComandosDoEditor, ObrasDoColar, PedidoDeInsercao } from "./comandos";
 import { trocarObrasNoTexto } from "./trocar-obras-no-texto";
 import { Localizar, buscaDaSelecao, type ModoDoLocalizar } from "./TelaDoLocalizar";
@@ -1153,6 +1154,9 @@ export default function Editor({
       jaExistem: () => jaExistem(editor.state),
       contarAsDeitadas: (paginas) => {
         if (!editor.isDestroyed) contarAsPaginas(editor.view, paginas);
+      },
+      marcarAsEquacoesLargas: (lugares) => {
+        if (!editor.isDestroyed) marcarAsLargas(editor.view, lugares);
       },
       podeCitar,
       irParaBloco: (indice) => {

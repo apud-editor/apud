@@ -14,6 +14,7 @@ import { codigoInteiro } from "../equacoes/ler";
 import { PELOS_ATALHOS } from "./atalhos-no-texto";
 import { campoParaParagrafos, paragrafosParaCampo } from "./campo";
 import { colarDoCampo } from "./colar-no-campo";
+import { pedirParaAvancar } from "../telas/campos-em-ordem";
 import { equacaoAberta } from "./equacao-aberta";
 import { formulaNoEditor } from "./equacoes-no-texto";
 import { idiomaDoTexto } from "./idioma-do-texto";
@@ -31,7 +32,8 @@ export interface PropsDoCampoDoTitulo {
   marcas?: readonly Marca[];
   /** O texto cinza do campo vazio. */
   convite?: string;
-  autoFocar?: boolean;
+  /** O cursor entra no campo ao abrir: no fim, ou nesta posição. */
+  autoFocar?: boolean | number;
   /** O idioma do título, quando não é o do trabalho. Vazio: nenhum que o corretor conheça. */
   idioma?: string;
   /** Uma tecla no campo, fora de uma fórmula aberta. Verdadeiro: já foi tratada. */
@@ -108,13 +110,14 @@ export default function CampoDoTitulo({ id, rotulo, trechos, aoMudar, marcas = M
     extensions: extensoesDoTitulo(convite, marcas),
     immediatelyRender: false,
     content: noCampo(trechos),
-    autofocus: autoFocar ? "end" : false,
+    autofocus: typeof autoFocar === "number" ? autoFocar : autoFocar ? "end" : false,
     editorProps: {
       attributes: () => atributos.current,
-      handleKeyDown: (_v, ev) => {
+      handleKeyDown: (v, ev) => {
         if (agora.current.aoTeclar?.(ev)) return true;
         if (ev.key !== "Enter") return false;
         ev.preventDefault();
+        if (!ev.shiftKey && !ev.ctrlKey && !ev.altKey && !ev.metaKey) pedirParaAvancar(v.dom);
         return true;
       },
     },

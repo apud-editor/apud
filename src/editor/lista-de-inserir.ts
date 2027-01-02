@@ -249,5 +249,12 @@ export function pecasDaBarra(pecas: readonly PecaDaAbertura[], consulta: string)
   const q = simples(consulta.trim());
   if (q.length < 2) return [];
   const comecaPor = (texto: string) => simples(texto).split(/[\s()…-]+/).some((p) => p.startsWith(q)) || simples(texto).startsWith(q);
-  return pecas.filter((p) => p.onde !== "menu" && [p.rotulo, ...p.buscas].some(comecaPor));
+  const achadas = pecas.filter((p) => p.onde !== "menu" && [p.rotulo, ...p.buscas].some(comecaPor));
+  // R27o-6 (item 51): "/figura" achava onze "Lista de…". Elas viram uma linha só, no fim, que abre as escolhas. Quem escreve o nome
+  // de uma ("/lista de fig") continua indo direto a ela.
+  const daLista = achadas.filter((p) => p.id.startsWith("abertura:listaDeIlustracoes:"));
+  const todas = pecas.find((p) => p.id === "abertura:listaDeIlustracoes");
+  if (daLista.length < 2 || !todas) return achadas;
+  const peloNome = daLista.filter((p) => simples(p.rotulo).startsWith(q));
+  return [...achadas.filter((p) => !daLista.includes(p)), peloNome.length === 1 ? peloNome[0] : { ...todas, onde: "barra" }];
 }

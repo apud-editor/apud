@@ -53,9 +53,6 @@
   border-radius: var(--canto-10);
   background: var(--superficie);
 }
-.texto > div.tabela {
-  overflow-x: auto;
-}
 .figura-imagem {
   text-align: center;
   cursor: pointer;
@@ -335,6 +332,14 @@
 .texto .tabela .tableWrapper {
   position: relative;
 }
+/* A grade mais larga que o cartão rola sozinha: o título e a fonte ficam à vista (R27o-6). O balão da divisa fica dentro dela. */
+.texto .tabela .tableWrapper[data-rola] {
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+.tableWrapper[data-rola] > .balao-da-divisa {
+  transform: translate(-50%, var(--esp-4));
+}
 .divisa-da-coluna {
   display: none;
   position: absolute;
@@ -359,6 +364,7 @@
 .balao-da-divisa {
   display: none;
   position: absolute;
+  width: max-content;
   transform: translate(-50%, calc(-100% - 6px));
   padding: var(--esp-2) var(--esp-8);
   border: 1px solid var(--linha);
