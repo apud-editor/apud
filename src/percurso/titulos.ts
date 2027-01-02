@@ -102,6 +102,14 @@ export function finalQueFalta(trechos: Trecho[], final: string): string {
   return final && !termina ? final : "";
 }
 
+/** O título sem o espaço que sobrou no fim: na legenda corrida (R27o-7), o ponto vem colado na última palavra. */
+export function semEspacoNoFim(trechos: Trecho[]): Trecho[] {
+  const ultimo = trechos.at(-1);
+  if (!ultimo || !ehTexto(ultimo) || !/\s$/.test(ultimo.texto)) return trechos;
+  const texto = ultimo.texto.trimEnd();
+  return texto ? [...trechos.slice(0, -1), { ...ultimo, texto }] : semEspacoNoFim(trechos.slice(0, -1));
+}
+
 /** Quantos títulos vêm logo acima de cada tabela (R27o-7): eles ficam na página dela. */
 export function titulosAntesDasTabelas(doc: Documento): Map<Bloco, number> {
   const saida = new Map<Bloco, number>();

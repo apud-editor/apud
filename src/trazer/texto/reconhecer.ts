@@ -31,7 +31,6 @@ import { numeroEscritoNoTitulo } from "../../modelos/titulos";
 import { trazerParaOTrabalho, type ObraDaBiblioteca } from "../../biblioteca/biblioteca";
 import { comOsEnunciadosCertos } from "../../documento/enunciados";
 import { comOTitulo, comoTitulo, comUmEspaco, semEspacosNasPontas } from "../../documento/titulo-com-forma";
-import { ROTULOS_DE_ILUSTRACAO } from "./corpo-comum";
 import { comecoDoTexto, type DadosDeFora } from "./forma";
 import { PALAVRAS_CHAVE, RESUMOS, TITULOS_DAS_REFERENCIAS, paraComparar } from "./secoes";
 import { soOTexto, textoComFormulas, type LinhaDaConferencia, type PistaDoBloco, type TextoTrazido } from "./tradutor";
@@ -212,6 +211,7 @@ function letraMaior(p: Peca, corpo: number | null): boolean {
   return corpo === null ? t >= 14 : t > corpo + 0.5;
 }
 
+const ROTULOS_DE_ILUSTRACAO = String.raw`figura|figure|tabela|table|quadro|gr[aá]fico|chart|graph|imagem|fotografia|foto|mapa|ilustra[cç][aã]o|desenho|esquema|fluxograma|organograma|planta|diagrama|retrato|prancha|lâmina|lamina`;
 /** "Tabela 1 – Título", "Figura 2: Título", "Quadro 3. Título", ou só "Tabela 1" (o título vem no parágrafo de baixo, como na APA). */
 const LEGENDA = new RegExp(String.raw`^(${ROTULOS_DE_ILUSTRACAO})\s+(\d+(?:[.-]\d+)?)\s*(?:[–—:.|-]\s*)?`, "iu");
 /** O mesmo, em cima de um código (R27d-1), que muitos trabalhos também chamam de figura ou de quadro. */

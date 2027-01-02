@@ -35,7 +35,7 @@ import { ESTILO_DO_NUMERO } from "../../word/estilo-do-numero";
 import { doMarcadorDoAlgoritmo, ehMarcadorDoFim, ESTILO_DO_ALGORITMO } from "../../word/marcadores-do-algoritmo";
 import { ehPalavraDoFim } from "../../algoritmo/palavras";
 import { autoresDasPropriedades, comecoDoTexto, formatoPelosBytes, textoCorrido, type AlgoritmoDeFora, type AvisoDeFora, type BlocoDeFora, type CelulaDeFora, type CodigoDeFora, type DocumentoDeFora, type EnunciadoDeFora, type FormulaDeFora, type ImagemDeFora, type MarcaDeFora, type NotaDeFora, type PedacoDeFora } from "./forma";
-import { legendaEFonteDentroDaTabela, mesmoEndereco, montar, Saida, temConteudo, type ItemDoCorpo, type Papel } from "./corpo-comum";
+import { legendaEFonteDentroDaTabela, marcarONumero, mesmoEndereco, montar, Saida, temConteudo, type ItemDoCorpo, type Papel } from "./corpo-comum";
 import { simboloDoWord } from "./simbolos-do-word";
 import { comOsPrefixosDoWord } from "./prefixos-do-word";
 import { abrirZip, avisoDosGrandes, COM_ENTIDADES, LIMITE_ESCRITO, PARTE_DE_TEXTO } from "./zip-com-limite";
@@ -384,7 +384,7 @@ class Numeracao {
 // ---------------------------------------------------------------------------
 // Os campos do Word (o que o Zotero, o Mendeley, o sumário e os links usam)
 
-type TipoDeCampo = "citacao" | "suprimir" | "link" | "referencia" | "comum";
+type TipoDeCampo = "citacao" | "suprimir" | "link" | "referencia" | "numero" | "comum";
 
 interface Campo {
   instrucao: string;
@@ -419,7 +419,7 @@ function tipoDoCampo(instrucao: string): { tipo: TipoDeCampo; aviso?: AvisoDeFor
   if (link && !link[1]) return { tipo: "link", endereco: link[2] };
   const marcador = /^REF\s+"?([^\s"\\]+)/i.exec(i)?.[1];
   if (marcador) return { tipo: "referencia", marcador };
-  return { tipo: "comum" };
+  return { tipo: /^SEQ\b/i.test(i) ? "numero" : "comum" };
 }
 
 const AVISO_DO_SUMARIO: AvisoDeFora = { grupo: "naoVeio", rotulo: "Sumário ou lista de ilustrações (o programa monta os dele)" };
@@ -1103,6 +1103,10 @@ class LeitorDoDocx {
       c.inicio = s.partes.length;
       c.instrucao = t.marcador ?? "";
     }
+    if (t.tipo === "numero") {
+      c.saida = s;
+      c.inicio = s.partes.length;
+    }
     if (t.tipo === "link") {
       c.saida = s;
       c.inicio = s.partes.length;
@@ -1123,6 +1127,7 @@ class LeitorDoDocx {
       if (!escrito.every((p) => p.tipo === "texto")) return;
       s.partes.splice(c.inicio, escrito.length, { tipo: "referencia", marcador: c.instrucao, escrito });
     }
+    if (c.tipo === "numero" && c.saida === s) marcarONumero(s.pedacos(c.inicio));
     if (c.tipo === "link" && c.saida === s && c.inicio !== undefined) this.avisoDoLink(c.instrucao, s, c.inicio);
   }
 

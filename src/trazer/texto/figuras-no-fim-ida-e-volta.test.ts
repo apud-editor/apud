@@ -2,7 +2,7 @@
 // R27o-7: o .docx com as figuras e as tabelas no fim, o número em romanos e a legenda corrida volta a abrir com elas inteiras.
 
 import { describe, expect, it } from "vitest";
-import { artigoDeProva, fig, h, NO_FIM, tab, trabalhoCom } from "../../../scripts/figuras-e-tabelas-de-prova";
+import { apendice, artigoDeProva, fig, h, NO_FIM, p, tab, trabalhoCom } from "../../../scripts/figuras-e-tabelas-de-prova";
 import { textoSimples, type Bloco } from "../../documento/modelo";
 import { documentoParaWordComLista } from "../../word/com-lista";
 import { semORotulo } from "./corpo-comum";
@@ -34,11 +34,15 @@ describe("o .docx da R27o-7 aberto de novo", () => {
       }
   });
 
-  it("numa legenda sem número, a letra é do título: nada se perde", () => {
-    const legenda = (texto: string) => semORotulo([{ tipo: "texto", texto }]).map((p) => (p.tipo === "texto" ? p.texto : "")).join("");
-    expect(legenda("Vitamina C – níveis")).toBe("Vitamina C – níveis");
-    expect(legenda("Figura civil – estudo")).toBe("Figura civil – estudo");
-    expect(legenda("Tabela 2.IV – Dados")).toBe("Dados");
+  it("por capítulo, a figura e a tabela do apêndice (“Figura A.1”) também voltam só com o título", async () => {
+    const blocos = await volta([h("Um"), p("texto"), apendice("ROTEIRO"), fig("a"), tab("c", 2)], { "Ilustrações › numeração": "por capítulo" });
+    expect(ilustracoes(blocos)).toEqual(["figura: Desenhoa [Autoriaa]", "tabela: Dadosc [Origemc]"]);
+  });
+
+  it("numa legenda em que o Word não conta o número, a letra é do título: nada se perde", () => {
+    const legenda = (texto: string) => semORotulo([{ tipo: "texto", texto }]).map((x) => (x.tipo === "texto" ? x.texto : "")).join("");
+    for (const titulo of ["Vitamina C – níveis", "Figura civil – estudo", "Retrato D. Pedro II", "Foto A. C. Jobim", "Gráfico CD: gravação", "Mapa C", "Desenho A-B"]) expect(legenda(titulo)).toBe(titulo);
+    expect(legenda("Tabela 2.4 | Dados")).toBe("Dados");
   });
 
   it("a nota na linha do título não se perde", async () => {

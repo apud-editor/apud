@@ -67,7 +67,7 @@ import type { FormaResolvida } from "../forma";
 import { larguraDaArea, type FormaDaIlustracao } from "../forma/ilustracoes";
 import { emPontos, LINHA_SIMPLES, mesmaMedida, PONTOS_POR_CM, type Destaque } from "../forma/medidas";
 import { fiosDaTabela, larguraDasColunas } from "../forma/tabelas";
-import { finalQueFalta } from "../percurso/titulos";
+import { finalQueFalta, semEspacoNoFim } from "../percurso/titulos";
 import { arranjoDasPartes } from "../forma/figura-com-partes";
 import { letraNaFigura } from "../modelos/partes-da-figura";
 import { larguraDaFigura } from "../conversor/elementos";
@@ -223,7 +223,7 @@ function legenda(b: Ilustracao, f: FormaDaIlustracao, c: ContextoDasIlustracoes,
 
 /** O título da identificação, com o destaque dele (escrito por cima do destaque do número, que é o do estilo). */
 const tituloDaLegenda = (b: Ilustracao, c: ContextoDasIlustracoes): ParagraphChild[] =>
-  temTexto(b.titulo) ? corrido(b.titulo, semTermos(c.escrita), destaqueEscrito(c.forma.ilustracoes.destaqueDoTitulo)) : [];
+  temTexto(b.titulo) ? corrido(c.forma.ilustracoes.notaNoTitulo ? semEspacoNoFim(b.titulo) : b.titulo, semTermos(c.escrita), destaqueEscrito(c.forma.ilustracoes.destaqueDoTitulo)) : [];
 
 /**
  * A fonte e a nota, embaixo: "Fonte: ..." e depois a nota, ou "Nota. ... Fonte"

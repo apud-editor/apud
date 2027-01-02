@@ -81,7 +81,7 @@ import type { ModeloResolvido } from "../modelos/tipos";
 import { letrasDasPartes } from "../documento/partes";
 import { TrocaDeAspas } from "../percurso/aspas";
 import { citacoesDoTrabalho } from "../percurso/citacoes";
-import { blocosDentroDeParte, finalQueFalta, formasDosTitulos, numeroETexto, temConteudo } from "../percurso/titulos";
+import { blocosDentroDeParte, finalQueFalta, formasDosTitulos, numeroETexto, semEspacoNoFim, temConteudo } from "../percurso/titulos";
 import { chavesLegiveis } from "../referencias/chave";
 import { linhasDoAlgoritmo } from "../modelos/algoritmo";
 import { formaDasEquacoes, numerarEquacoes } from "../modelos/equacoes";
@@ -428,7 +428,7 @@ export function documentoParaMarkdown(original: Documento, modeloDoTrabalho: Mod
     const n = numeroDe.get(b);
     const il = forma.ilustracoes;
     const aspas = new TrocaDeAspas();
-    const tituloDaIlustracao = pecasDosTrechos(b.titulo, aspas);
+    const tituloDaIlustracao = pecasDosTrechos(il.notaNoTitulo ? semEspacoNoFim(b.titulo) : b.titulo, aspas);
     meio?.();
     const numero = n ? comDestaque([pecaDeTexto(`${n.rotulo} ${n.numeroEscrito}`)], il.destaqueDoNumero) : [];
     const fonte = b.fontePropria ? (il.fonteSua ? [pecaDeTexto(il.fonteSua)] : []) : pecasDosTrechos(b.fonte);

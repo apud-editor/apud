@@ -2,9 +2,10 @@
 // no PDF. Os testes leem o PDF que o Typst monta.
 
 import { describe, expect, it } from "vitest";
-import { lerPdf, linhas, textoDa, type PaginaDoPdf } from "../../scripts/pdf-de-teste";
+import { enunciado } from "../../scripts/prova-de-teoremas";
+import { compilador, lerPdf, linhas, textoDa, type PaginaDoPdf } from "../../scripts/pdf-de-teste";
 import { artigoDeProva, citar, CURTA, fig, FIGURAS, h, lista, NO_FIM, nota, p, QUALQUER, ref, tab, TABELAS, trabalhoCom } from "../../scripts/figuras-e-tabelas-de-prova";
-import { carregarNorma } from "../../scripts/prova-lib";
+import { carregarNorma, mapearImagens } from "../../scripts/prova-lib";
 import type { Bloco, Trecho } from "../documento/modelo";
 import { documentoParaTypstComLista as documentoParaTypst } from "./com-lista";
 
@@ -15,6 +16,12 @@ function montar(...a: Parameters<typeof trabalhoCom>) {
 const ler = async (...a: Parameters<typeof montar>) => await lerPdf(montar(...a));
 /** Em que páginas (de 1 em diante) um texto aparece. */
 const em = (paginas: PaginaDoPdf[], texto: string) => paginas.flatMap((x, i) => (textoDa(x).includes(texto) ? [i + 1] : []));
+
+/** Em que páginas está o sinal do fim da demonstração, que é um desenho. */
+function sinais({ typst }: ReturnType<typeof montar>): number[] {
+  const r = compilador.compile({ mainFileContent: typst.replace(/#apud-fim(?![-\w])/g, "#apud-fim#metadata(none)<sinal>") + "\n#context [#metadata(query(<sinal>).map(m => m.location().page())) <sonda>]\n" });
+  return (compilador.query(r.result!, { selector: "<sonda>", field: "value" }) as number[][])[0];
+}
 
 describe("a tabela curta (item 55)", () => {
   // O parágrafo deixa a tabela no pé da página.
@@ -62,6 +69,35 @@ describe("a tabela curta (item 55)", () => {
       const dela = em(paginas, "Lin01");
       expect(dela).toHaveLength(1);
       for (const x of ["Lin08", "Origem1", ...notas]) expect(em(paginas, x), `${vezes} ${x}`).toEqual(dela);
+    }
+  });
+
+  it("também com a nota no título, na última linha ou numa nota só e comprida, na página e em duas colunas", async () => {
+    const longa = (n: number) => `Rodapé${n} ${QUALQUER.repeat(3)}Fecho${n}`;
+    const comNota = (t: Bloco, onde: "titulo" | "ultima", n: number): Bloco => {
+      const copia = structuredClone(t) as unknown as { titulo: Trecho[]; linhas: Trecho[][][] };
+      (onde === "titulo" ? copia.titulo : copia.linhas.at(-1)![0]).push(nota(longa(n)));
+      return copia as unknown as Bloco;
+    };
+    const casos: [string, Bloco, number, number[], Record<string, string>][] = [
+      ["no título", comNota(tab("1", 8, {}, [longa(1), longa(2)]), "titulo", 3), 3, [15, 16, 17, 18, 19], {}],
+      ["na última", comNota(tab("1", 8, {}, [longa(1)]), "ultima", 2), 2, [17, 18, 19, 20], {}],
+      ["uma só", tab("1", 8, {}, [`Rodapé1 ${QUALQUER.repeat(10)}Fecho1`]), 1, [15, 17, 19, 20], {}],
+      ["em duas colunas", comNota(tab("1", 8, {}, [longa(1), longa(2)]), "titulo", 3), 3, [21, 22, 23, 24, 25, 26], { "Página › colunas": "duas" }],
+    ];
+    for (const [nome, t, quantas, vezes, ajustes] of casos)
+      for (const v of vezes) {
+        const paginas = await ler(noPe(t, v), ajustes);
+        const dela = em(paginas, "Lin01");
+        expect(dela).toHaveLength(1);
+        for (const x of ["Lin08", ...Array.from({ length: quantas }, (_, i) => [`Rodapé${i + 1}`, `Fecho${i + 1}`]).flat()]) expect(em(paginas, x), `${nome}, ${v}: ${x}`).toEqual(dela);
+      }
+  });
+
+  it("o sinal do fim da demonstração não se solta da tabela", async () => {
+    for (const vezes of [22, 23, 24, 25]) {
+      const montado = montar([h("CAP"), p("antes", vezes), ...enunciado("demonstracao", {}, tab("1", 5))]);
+      expect(sinais(montado), String(vezes)).toEqual(em(await lerPdf(montado), "Origem1"));
     }
   });
 
@@ -177,6 +213,38 @@ describe("as figuras e as tabelas no fim (item 56)", () => {
     }
   });
 
+  const EM_NOTAS = { "sistema de chamada": "notas", "notas, forma das seguintes": "ref. e o número da nota", ...NO_FIM };
+  /** As notas de cada página, pelo número delas no PDF. */
+  const notasDe = (paginas: PaginaDoPdf[]) => paginas.flatMap((x) => [...textoDa(x).replace(/ +([,;.])/g, "$1").matchAll(/(\d+) ?((?:SILVA|LIMA)\D*?(?:, ref\. \d+|, \p{Lu}\p{Ll}))/gu)].map((m) => `${m[1]}: ${m[2].includes("ref.") ? m[2].trim() : "completa"}`));
+
+  it("no “ref.” das notas, o número é o que a nota tem na página, também quando a primeira vez da obra foi para o fim", async () => {
+    const paginas = await ler([h("Um"), p("a", 0, citar("silva2019")), tab("t1", 2, {}, ["Rodapé"]), p("b", 0, citar("lima2018"), { texto: " e " }, citar("silva2019")), p("c", 0, citar("lima2018"))], EM_NOTAS);
+    expect(notasDe(paginas)).toEqual(["1: completa", "2: completa", "3: SILVA, ref. 1", "4: LIMA; COSTA; REIS, ref. 2"]);
+    const doTitulo = await ler([h("Um"), tab("t1", 2, { titulo: [{ texto: "ver " }, nota("x")], fonte: [{ texto: "Dados" }, citar("silva2019")] }), p("b", 0, citar("silva2019")), p("c", 0, citar("silva2019"))], EM_NOTAS);
+    expect(notasDe(doTitulo)).toEqual(["1: completa", "2: SILVA, ref. 1"]);
+    // O título que corre no parágrafo, com a tabela entre os dois: a primeira vez da obra continua a da tabela.
+    const corrido = [h("Um"), h("Corrido", 3), tab("t1", 2, { linhas: [[[{ texto: "Item" }]], [[{ texto: "Lin" }, citar("silva2019")]]] }), p("depois", 0, citar("silva2019"))];
+    expect(notasDe(await ler(corrido, { ...EM_NOTAS, "Títulos › nível 3 › texto depois": "na mesma linha" }))).toEqual(["1: SILVA, ref. 2", "2: completa"]);
+  });
+
+  it("as notas de fim delas saem depois delas, com o número seguinte aos do texto, como no Word", async () => {
+    for (const [lugar, numeracao] of [["no fim do trabalho", "contínua no trabalho todo"], ["no fim de cada capítulo", "recomeça a cada capítulo"]]) {
+      const ajustes = { ...NO_FIM, "Nota de rodapé › lugar das notas": lugar, "Nota de rodapé › numeração das notas": numeracao };
+      const paginas = await ler([h("Um"), p("a", 0, nota("PRIMEIRA")), tab("t1", 2, {}, ["DATABELA"]), fig("f1", { nota: [{ texto: "x" }, nota("DAFIGURA")] }), p("b", 0, nota("SEGUNDA")), lista], ajustes);
+      const tudo = paginas.map(textoDa).join(" ");
+      const numero = (x: string) => tudo.match(new RegExp(`(\\d+) *${x}`))?.[1];
+      expect(["PRIMEIRA", "SEGUNDA", "DATABELA", "DAFIGURA"].map(numero), lugar).toEqual(["1", "2", "3", "4"]);
+      expect(em(paginas, "DATABELA"), lugar).toEqual(em(paginas, "Desenhof1"));
+      expect(tudo.match(/notas/gi), lugar).toHaveLength(2);
+    }
+  });
+
+  it("o sinal do fim da demonstração fica no texto quando ela só tem uma figura, e a figura vai para o fim", async () => {
+    const montado = montar([h("Um"), p("a"), ...enunciado("demonstracao", {}, fig("f1")), p("b"), lista], NO_FIM);
+    mapearImagens(compilador, montado.doc);
+    expect([sinais(montado), em(await lerPdf(montado), "Desenhof1")]).toEqual([[1], [2]]);
+  });
+
   it("o texto em volta fica como se elas não estivessem ali, e “onde couber melhor” não conta", async () => {
     const com = [h("Um"), p("a", 3), fig("f1"), p("b", 3), lista];
     const sem = com.filter((b) => b.tipo !== "figura");
@@ -204,6 +272,7 @@ describe("a legenda corrida (item 57)", () => {
   it("o título que já termina em pontuação não ganha outro ponto, e sem título a nota vem depois da barra", async () => {
     const t = (titulo: string) => fig("f1", { titulo: titulo ? [{ texto: titulo }] : [], nota: [{ texto: "Explica." }], fonte: [], largura: 90 });
     expect(todas(await ler([t("Por quê?")], NA_LINHA))).toEqual(["Figura 1 | Por quê? Explica."]);
+    expect(todas(await ler([t("Geral ")], NA_LINHA))).toEqual(["Figura 1 | Geral. Explica."]);
     expect(todas(await ler([t("")], NA_LINHA))).toEqual(["Figura 1 | Explica."]);
   });
 

@@ -444,6 +444,7 @@ describe("as figuras e as tabelas da R27o-7", () => {
 
   it("a nota segue o título, depois do ponto dele, e o rótulo da nota pode ser nenhum", () => {
     expect(escrever([figura()], NA_LINHA)).toMatch(/Figura 1 \\?\| Visão geral\. A explicação segue\.\n/);
+    expect(escrever([figura({ titulo: [{ texto: "Visão geral " }] })], NA_LINHA)).toMatch(/Figura 1 \\?\| Visão geral\. A explicação segue\.\n/);
     expect(escrever([figura({ titulo: [] })], NA_LINHA)).toMatch(/Figura 1 \\?\| A explicação segue\.\n/);
     const SEM = { "Ilustrações › Fonte e nota › rótulo da nota": "nenhum" };
     expect(escrever([figura()], SEM, "apa.txt")).toMatch(/\nA explicação segue\. A autora\n/);

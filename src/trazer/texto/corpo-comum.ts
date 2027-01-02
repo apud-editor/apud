@@ -70,18 +70,24 @@ export const TITULO_DA_LISTA = /^\s*(?:\d+(?:\.\d+)*\.?\s+)?(?:refer[eê]ncias(?
 /** O começo da legenda que o modelo escreve sozinho ("Tabela 1 – ", "Figura 2: "): sai, e fica só o título. */
 const ROTULO_COM_SEPARADOR = /^\s*\p{L}[\p{L}\p{M}]*(?:\s+\p{L}[\p{L}\p{M}]*)?\s+\d+(?:[.\-–]\d+)*\s*[–—:.|\-]\s*/u;
 const ROTULO_SOZINHO = /^\s*\p{L}[\p{L}\p{M}]*(?:\s+\p{L}[\p{L}\p{M}]*)?\s+\d+(?:[.\-–]\d+)*\s*[–—:.|\-]?\s*$/u;
-/** Os nomes de uma figura ou de uma tabela numa legenda. */
-export const ROTULOS_DE_ILUSTRACAO = String.raw`figura|figure|tabela|table|quadro|gr[aá]fico|chart|graph|imagem|fotografia|foto|mapa|ilustra[cç][aã]o|desenho|esquema|fluxograma|organograma|planta|diagrama|retrato|prancha|lâmina|lamina`;
 /**
- * O mesmo, com o número em romanos ou em letras ("Tabela II | ", "Figura 2.B – "; R27o-7). Só depois de um nome conhecido: numa legenda
- * sem número, "Vitamina C – níveis" é o título.
+ * O número da legenda que o processador de texto conta (o campo SEQ do Word): com ele, o rótulo é certo também em romanos, em letras ou
+ * com a letra do apêndice ("Tabela II | ", "Figura A.1 – "; R27o-7). Sem ele, a letra é do título: "Retrato D. Pedro II".
  */
-const ROTULO_EM_LETRAS = new RegExp(String.raw`^\s*(?:${ROTULOS_DE_ILUSTRACAO})\s+((?:[\dA-Z]+[.\-–])?(?:[IVXLCDM]+|([A-Z])\2*))\s*(?:[–—:.|\-]\s*|$)`, "iu");
-/** Quantas letras tem o rótulo em romanos ou em letras (sempre maiúsculas) no começo de um texto; zero, sem ele. */
-const comecoEmLetras = (texto: string): number => {
-  const m = ROTULO_EM_LETRAS.exec(texto);
-  return m && m[1] === m[1].toLocaleUpperCase("pt-BR") ? m[0].length : 0;
-};
+const NUMEROS_DA_LEGENDA = new WeakSet<PedacoDeFora>();
+export const marcarONumero = (pedacos: readonly PedacoDeFora[]) => pedacos.forEach((p) => NUMEROS_DA_LEGENDA.add(p));
+const ANTES_DO_NUMERO = /^\s*\p{L}[\p{L}\p{M}]*(?:\s+\p{L}[\p{L}\p{M}]*)?\s+(?:[\dA-Z]+[.\-–])*$/u;
+/** Quantas letras tem o rótulo com o número contado, e o separador; zero, sem ele. */
+function comecoComONumero(pedacos: PedacoDeFora[]): number {
+  const fim = pedacos.findIndex((p) => p.tipo !== "texto");
+  const doComeco = fim < 0 ? pedacos : pedacos.slice(0, fim);
+  const primeiro = doComeco.findIndex((p) => NUMEROS_DA_LEGENDA.has(p));
+  if (primeiro < 0 || !ANTES_DO_NUMERO.test(textoDoComeco(doComeco.slice(0, primeiro)))) return 0;
+  let numero = primeiro;
+  while (numero + 1 < doComeco.length && NUMEROS_DA_LEGENDA.has(doComeco[numero + 1])) numero++;
+  const separador = /^\s*(?:[–—:.|\-]\s*|$)/.exec(textoDoComeco(doComeco.slice(numero + 1)));
+  return separador ? textoDoComeco(doComeco.slice(0, numero + 1)).length + separador[0].length : 0;
+}
 
 /**
  * A legenda sem o rótulo e o número: "Tabela 1 – Estratégias…" (ABNT, numa linha) e "Figura 1" com o título
@@ -90,9 +96,9 @@ const comecoEmLetras = (texto: string): number => {
 export function semORotulo(pedacos: PedacoDeFora[]): PedacoDeFora[] {
   const quebra = pedacos.findIndex((p) => p.tipo === "quebra");
   const naLinhaDeCima = quebra > 0 ? textoCorrido(pedacos.slice(0, quebra)) : "";
-  if (naLinhaDeCima && (ROTULO_SOZINHO.test(naLinhaDeCima) || comecoEmLetras(naLinhaDeCima) === naLinhaDeCima.length)) return pedacos.slice(quebra + 1);
+  if (naLinhaDeCima && (ROTULO_SOZINHO.test(naLinhaDeCima) || comecoComONumero(pedacos.slice(0, quebra)) === textoDoComeco(pedacos.slice(0, quebra)).length)) return pedacos.slice(quebra + 1);
   const comeco = textoDoComeco(pedacos);
-  const tamanho = comecoEmLetras(comeco) || (ROTULO_COM_SEPARADOR.exec(comeco)?.[0].length ?? 0);
+  const tamanho = comecoComONumero(pedacos) || (ROTULO_COM_SEPARADOR.exec(comeco)?.[0].length ?? 0);
   return tamanho ? cortarComeco(pedacos, tamanho) : pedacos;
 }
 

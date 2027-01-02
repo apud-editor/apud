@@ -287,8 +287,12 @@ export function documentoDoWord(
     continua: true,
     abertura,
   });
-  if (!primeira.pedeAsPaginas)
-    return montar(doc, modelo, opcoes, { abertura, final: true }).documento;
+  // R27o-7: o "ref." de uma nota que só sai no fim do trabalho, com a figura ou a tabela dela, precisa do número que ela vai ter.
+  const montarNoFim = (como: ComoMontar) => {
+    const numeros = primeira.notas.pediuAntes ? montar(doc, modelo, semAviso, como).notas.numeros : undefined;
+    return montar(doc, modelo, opcoes, { ...como, final: true, ...(numeros ? { numeros } : {}) }).documento;
+  };
+  if (!primeira.pedeAsPaginas) return montarNoFim({ abertura });
   let montado = primeira;
   let paginas: PaginasDoTexto | undefined;
   for (let vez = 0; vez < VEZES_DO_PAGINADOR; vez++) {
@@ -319,8 +323,7 @@ export function documentoDoWord(
       abertura,
     });
   }
-  return montar(doc, modelo, opcoes, { paginas, abertura, final: true })
-    .documento;
+  return montarNoFim({ paginas, abertura });
 }
 
 /**
@@ -409,6 +412,8 @@ interface ComoMontar {
   /** Só as seções da Abertura (a medição, medicao.ts). */
   soAbertura?: boolean;
   abertura?: MedidasDaAbertura;
+  /** O número de cada nota, de uma montagem de antes. */
+  numeros?: ReadonlyMap<number, number>;
   /** A montagem que vai para o arquivo: só ela calcula os números das páginas do sumário (6b-1c). */
   final?: boolean;
 }
@@ -448,7 +453,7 @@ function montar(
   const alvos = alvosDoTrabalho(original, modelo);
   const ordemDoEnunciado = new Map(enunciados.numeros.map((n, k) => [n.rotulo, k + 1]));
   const ordemDaIlustracao = new Map(numeros.map((n, k) => [n.bloco, k + 1]));
-  const notas = new NotasDoWord(forma.notas, paginas, continua);
+  const notas = new NotasDoWord(forma.notas, paginas, continua, como.numeros);
   // 6b-2b: os termos do índice remissivo, só quando o trabalho tem o bloco do índice (como no PDF).
   const termos = doTexto.some((b) => b.tipo === "indice")
     ? new TermosDoWord(etiquetasDoIndice(textoDe(original)), doc.dados.idioma)
@@ -1068,6 +1073,7 @@ function montar(
             );
         }
         const juntar = correNoParagrafo(nivel.naMesmaLinha && b !== doComeco, b, seguinte);
+        if (juntar) guardarAte(ficam[vez + 1]);
         for (const p of tituloParaWord(b, juntar ? seguinte : undefined))
           por(p);
         if (juntar) vez++;

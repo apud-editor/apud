@@ -41,13 +41,22 @@ export class NotasDoWord {
   private aparte: number[] | null = null;
   /** Se alguma expressão latina ou algum "ref." dependeu da página (o paginador faz falta). */
   pediuAPagina = false;
+  /** Algum "ref." pediu o número de uma nota que só sai mais adiante (R27o-7): o Word se monta de novo, já com os números (`numeros`). */
+  pediuAntes = false;
 
   constructor(
     readonly forma: FormaDasNotas,
     private readonly paginas?: PaginasDasNotas,
     /** Para o paginador: a numeração contínua, para cada nota ter um número só. */
     private readonly continua = false,
+    /** O número de cada nota numa montagem de antes, para o "ref." de uma nota que ainda não saiu. */
+    private readonly deAntes?: ReadonlyMap<number, number>,
   ) {}
+
+  /** O número que cada nota mostra, pelo número do motor. */
+  get numeros(): ReadonlyMap<number, number> {
+    return this.mostrados;
+  }
 
   /** Notas de fim (no fim de cada capítulo ou do trabalho). */
   get fim(): boolean {
@@ -93,7 +102,9 @@ export class NotasDoWord {
   /** O número que uma nota de antes mostra (para o "ref."; a cada página, pelo paginador). */
   mostrado(numero: number): number {
     if (this.forma.numeracao === "pagina" && !this.fim) this.pediuAPagina = true;
-    return this.mostrados.get(numero) ?? numero;
+    const mostrado = this.mostrados.get(numero);
+    if (mostrado === undefined) this.pediuAntes = true;
+    return mostrado ?? this.deAntes?.get(numero) ?? numero;
   }
 
   /**

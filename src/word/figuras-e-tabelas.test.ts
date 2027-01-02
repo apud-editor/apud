@@ -128,6 +128,27 @@ describe("as figuras e as tabelas no fim, no Word (item 56)", () => {
     expect(numeros((await montar(corpo, { ...numerico, ...NO_FIM })).documento)).toEqual(no);
   });
 
+  const comCitacao = (obra: string) => tab("t1", 2, { linhas: [[[{ texto: "Item" }]], [[{ texto: "Lin" }, citar(obra)]]] });
+  /** As notas de rodapé na ordem do arquivo, que é a das páginas: as do texto primeiro, as das tabelas do fim depois. */
+  const notasDe = async (corpo: Bloco[], ajustes: Record<string, string> = {}) => {
+    const { doc, modelo, csl } = trabalhoCom(corpo, { ...ajustes, "sistema de chamada": "notas", "notas, forma das seguintes": "ref. e o número da nota", ...NO_FIM });
+    const arquivos = unzipSync(await documentoParaWordComLista(doc, modelo, { csl }));
+    const notas = new Map([...strFromU8(arquivos["word/footnotes.xml"]).matchAll(/<w:footnote [^>]*w:id="(\d+)"[^>]*>([\s\S]*?)<\/w:footnote>/g)].map((m) => [m[1], texto(m[2]).trim()]));
+    return [...strFromU8(arquivos["word/document.xml"]).matchAll(/<w:footnoteReference [^>]*w:id="(\d+)"/g)].map((m) => notas.get(m[1])!);
+  };
+
+  it("no “ref.” das notas, o número é o que a nota mostra, também quando a primeira vez da obra foi para o fim", async () => {
+    const naOrdem = await notasDe([h("Um"), p("a", 0, citar("silva2019")), comCitacao("lima2018"), p("b", 0, citar("lima2018"), { texto: " e " }, citar("silva2019")), lista]);
+    expect(naOrdem).toHaveLength(4);
+    expect(naOrdem[1]).toMatch(/^LIMA; COSTA; REIS, ref\. 4/);
+    expect(naOrdem[2]).toMatch(/^SILVA, ref\. 1/);
+    expect(naOrdem[3]).toMatch(/^LIMA, /);
+    // O título que corre no parágrafo, com a tabela entre os dois: a primeira vez da obra continua a da tabela.
+    const corrido = await notasDe([h("Um"), h("Corrido", 3), comCitacao("silva2019"), p("depois", 0, citar("silva2019")), lista], { "Títulos › nível 3 › texto depois": "na mesma linha" });
+    expect(corrido[0]).toMatch(/^SILVA, ref\. 2/);
+    expect(corrido[1]).toMatch(/^SILVA, João/);
+  });
+
   it("as notas de rodapé e as de fim vão com elas, e nenhuma se perde", async () => {
     const corpo = [h("Um"), p("a", 1, nota("N1")), tab("t1", 2, {}, ["NT"]), p("b", 1, nota("N2")), lista];
     for (const lugar of ["no pé da página", "no fim de cada capítulo", "no fim do trabalho"]) {
@@ -161,6 +182,11 @@ describe("a legenda corrida no Word (item 57)", () => {
       expect(texto(documento)).toContain("Fonte: ");
       expect(texto(documento).match(/A explicação segue/g)).toHaveLength(1);
     }
+  });
+
+  it("o espaço que sobrou no fim do título não separa o ponto dele", async () => {
+    const { documento } = await montar([fig("x", { ...comNota, titulo: [{ texto: "Visão geral " }] })], NA_LINHA);
+    expect(paragrafos(documento).map(texto).join("")).toContain("Visão geral. A explicação segue.");
   });
 
   it("na APA, com o rótulo “nenhum”, a nota começa no texto dela, embaixo ou na linha do título", async () => {

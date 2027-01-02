@@ -42,6 +42,8 @@ export interface FormaDasNotas extends FormaDaNota {
   latinas: boolean;
   /** As notas levam uma marca com o número do motor: para as latinas e o "ref." que conta as notas (a numeração não contínua). */
   etiquetas: boolean;
+  /** A nota seguinte de uma obra traz o número da primeira nota dela ("ref. 2"), no pé da página. */
+  ref: boolean;
   /** A forma de uma nota com as exceções "só esta". */
   daNota(excecoes: Excecoes): FormaDaNota;
 }
@@ -55,7 +57,7 @@ export function formaDasNotas(modelo: ModeloResolvido): FormaDasNotas {
   const numeracao = numeracaoPorCapitulo(modelo) ? "capitulo" : n === NUMERACOES_DAS_NOTAS.pagina && lugar === "pe" ? "pagina" : "continua";
   const emNotas = notasPeloApud(perfilDeCitacoes(modelo));
   const latinas = emNotas && r.citacao("expressões latinas") === EXPRESSOES_LATINAS.emNotas;
-  const refContado = emNotas && lugar === "pe" && numeracao !== "continua" && r.citacao("notas, forma das seguintes") === FORMAS_DAS_NOTAS_SEGUINTES.ref;
+  const ref = emNotas && lugar === "pe" && r.citacao("notas, forma das seguintes") === FORMAS_DAS_NOTAS_SEGUINTES.ref;
   return {
     tamanho: r.medida("nota", "tamanho"),
     entrelinha: r.numero("nota", "entrelinha"),
@@ -65,7 +67,8 @@ export function formaDasNotas(modelo: ModeloResolvido): FormaDasNotas {
     lugar,
     titulo: r.texto("nota", "título das notas de fim") || palavraNoIdioma(modelo, "Notas"),
     latinas,
-    etiquetas: latinas || refContado,
+    etiquetas: latinas || (ref && numeracao !== "continua"),
+    ref,
     daNota(excecoes) {
       const ln = new LeitorDoBloco(modelo, ELEMENTO_DA_NOTA, excecoes);
       return { tamanho: ln.medida(ELEMENTO_DA_NOTA, "tamanho"), entrelinha: ln.numero(ELEMENTO_DA_NOTA, "entrelinha") };

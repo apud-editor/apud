@@ -102,6 +102,9 @@ export function textoDoPdf(codigo: string): string {
   let s = codigo.slice(inicio + COMECO.length);
   // A legenda e a tabela ficam inteiras no trabalho com hifenização (R23): a caixa que diz isso não é texto.
   s = s.replace(/#\[\n#set text\(hyphenate: false\)\n([\s\S]*?)\n\]\n/g, "$1\n");
+  // A tabela curta (R27o-7) vem com a conta de caber na página em volta, que não é texto; a nota dela se escreve de duas formas iguais.
+  s = s.replace(/#context \{\n  let largura = [^\n]*\n  let tabela\(partir\) = block\(breakable: partir, ([\s\S]*?)\n  let altura = measure\(width: largura, tabela\(false\)\)\.height[\s\S]*?\n  tabela\(not [^\n]*\n\}/g, (_, tabela: string) =>
+    "#block(" + tabela.replace(/#if partir \[(#footnote\[[^\n]*?\])\] else \[\1<apud-junta-[\d-]+>\]/g, "$1"));
   // A tabela (14c): a identificação, cada linha com as células entre "|" e a fonte.
   s = s.replace(/#block\(above:[^\n]*\n(?:[^\n]*\n)??let grade\(colunas(?:[^\n]*layout\(lugar =>[\s\S]*?\n\}\)(?=\n))?[\s\S]*?\n\}\)+\]?(?=\n|$)/g, (tabela) => tabelaLegivel(tabela).join("\n"));
   // A lista: o título e cada referência.
