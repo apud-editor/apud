@@ -101,6 +101,7 @@ import {
   tituloCurtoDoTrabalho,
 } from "../forma/abertura";
 import {
+  levaNumeroNasLinhas,
   elementosQueSaem,
   paginasDaAbertura,
 } from "../forma/folhas-da-abertura";
@@ -111,7 +112,7 @@ import {
 } from "../forma/blocos";
 import { paragrafosDaCitacaoNoWord } from "../forma/citacoes";
 import { dadosParaAsPropriedades, tituloDasPropriedades } from "../forma/pecas";
-import { paginaNaoContadaSai } from "../forma/pagina";
+import { lugaresDoNumero, paginaNaoContadaSai } from "../forma/pagina";
 import { larguraDaArea } from "../forma/ilustracoes";
 import { larguraDoTextoDeitado, larguraDoTextoNaPagina } from "../forma/tabelas";
 import { formaDeitada, formaDeUmaColuna } from "../forma/pagina-deitada";
@@ -576,17 +577,21 @@ function montar(
   const folhasEmFaixas: { elemento: number; secao: SecaoDoWord; fracoes: number }[] = [];
   // A ficha que não conta: o Word não tira uma página da contagem; a folha seguinte recomeça no número dela.
   let inicioDaSeguinte: number | undefined;
+  // R27o-8: as linhas numeradas desde a primeira página. A seção leva os números, e o que não é do título nem de um resumo, não.
+  const linhasDaAbertura: { secao: SecaoDoWord; filhos: SecaoDoWord["paragrafos"]; leva: boolean }[] = [];
   daAbertura.folhas.forEach((f, k) => {
     const conteudo = elementoNoWord(f.elemento, k, contexto);
+    const daFolha = (secao: SecaoDoWord) => void linhasDaAbertura.push({ secao, filhos: conteudo.filhos, leva: levaNumeroNasLinhas(f.elemento.tipo) });
     if (k > 0 && f.naMesmaPagina) {
       secoes[secoes.length - 1].paragrafos.push(...conteudo.filhos);
+      daFolha(secoes[secoes.length - 1]);
       return;
     }
     const inicio = f.recomecaEm1 ? 1 : inicioDaSeguinte;
     inicioDaSeguinte = f.seguinteEm;
     secoes.push({
       parte: "abertura",
-      paragrafos: conteudo.filhos,
+      paragrafos: [...conteudo.filhos],
       ...(conteudo.vertical ? { vertical: conteudo.vertical } : {}),
       ...(k
         ? { quebra: f.emPaginaImpar ? ("impar" as const) : ("pagina" as const) }
@@ -595,6 +600,7 @@ function montar(
       ...(f.semNumero ? { semNumero: true } : {}),
       ...(f.elemento.tipo === "capa" ? { capa: true } : {}),
     });
+    daFolha(secoes[secoes.length - 1]);
     if (conteudo.fracoes !== undefined)
       folhasEmFaixas.push({
         elemento: k,
@@ -602,6 +608,14 @@ function montar(
         fracoes: conteudo.fracoes,
       });
   });
+  if (forma.pagina.numeracaoDasLinhas?.desdeAPrimeiraPagina) {
+    // O que fica por cima das duas colunas sai sem número, como no PDF (o Typst não numera ali).
+    const porCima = forma.pagina.colunas.duas && !daAbertura.texto.paginaNova ? secoes[secoes.length - 1] : undefined;
+    for (const x of linhasDaAbertura) if (x.leva && x.secao !== porCima) x.secao.linhasNumeradas = true;
+    // O parágrafo vazio, que o Word conta e o PDF não tem, também fica sem número.
+    for (const x of linhasDaAbertura)
+      if (x.secao.linhasNumeradas) for (const p of x.filhos) if (!ehBlocoPronto(p) && (!x.leva || !p.children?.length)) p.suppressLineNumbers = true;
+  }
   // A Abertura do artigo que divide a segunda página com o texto (pendência 18): a primeira página fica com o
   // cabeçalho da Abertura.
   const ultimaDaAbertura = secoes[secoes.length - 1];
@@ -2110,11 +2124,7 @@ function paginaDoWord(doc: Documento, forma: FormaResolvida, escrita: Escrita): 
       doc.semIdentificacao,
     ),
     ...(fundo ? { fundo } : {}),
-    comRodape: [
-      numeracao.antesDoTexto.lugar,
-      numeracao.texto.lugar,
-      numeracao.lugarNoVerso,
-    ].some((l) => l?.vertical === "pe"),
+    comRodape: lugaresDoNumero(numeracao).some((l) => l.vertical === "pe"),
   };
 }
 

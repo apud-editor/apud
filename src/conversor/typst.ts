@@ -139,7 +139,7 @@ import { LATIN_MODERN, LATIN_MODERN_DE_12, letraDoApud, nomeNoTypst } from "../f
 import type { FormaDasNotas } from "../forma/notas";
 import type { FormaDaBanca, FormaDaNotaDoAutor } from "../forma/folhas";
 import { avisoDoBlocoQueNaoSai, BLOCOS_DO_TYPST, type AvisoDoConversor } from "../forma/blocos";
-import { elementosQueSaem, paginasDaAbertura } from "../forma/folhas-da-abertura";
+import { elementosQueSaem, levaNumeroNasLinhas, paginasDaAbertura } from "../forma/folhas-da-abertura";
 import { comTexto, textoDe } from "../documento/lista";
 import { ehCapitulo, tituloDoComecoDe } from "../documento/titulo-do-comeco";
 import { semEspacosNasPontas, temAparencia, tituloPorExtensoEmTrechos, trechosDoTitulo } from "../documento/titulo-com-forma";
@@ -586,6 +586,8 @@ export function documentoParaTypst(original: Documento, modeloDoTrabalho: Modelo
   // a paridade é a da folha de papel (a mesma das margens interna e externa).
   const sobrenome = sobrenomeNoCabecalho(modelo, doc.dados, doc.semIdentificacao);
   const numeroDaParte = (p: ParteDaNumeracao) => {
+    // R27o-8: a página sem número (e o verso dela também); a contagem corre, e o sumário a mostra.
+    if (p.lugar.vertical === "nenhum") return "none";
     const frente = placeDoNumero(lugarDoNumero(p.lugar, margens.direita), letraDoNumero, p.formato, sobrenome, !!opcoes.marcarBlocos);
     if (!numeracao.lugarNoVerso) return frente;
     return `if calc.odd(here().page()) { ${frente} } else { ${placeDoNumero(lugarDoNumero(numeracao.lugarNoVerso, margens.direita), letraDoNumero, p.formato, sobrenome, !!opcoes.marcarBlocos)} }`;
@@ -788,23 +790,29 @@ export function documentoParaTypst(original: Documento, modeloDoTrabalho: Modelo
   // Typst começa a página seguinte já em duas colunas, sem página em branco); o que fica no alto da primeira página
   // do texto (a página de título do artigo, os resumos sem página nova) sai em largura cheia.
   const colunas = forma.pagina.colunas.duas ? `#set page(columns: 2)\n#set columns(gutter: ${medidaTypst(forma.pagina.colunas.espaco)})\n` : "";
+  // 3n-1a (ideia 4): a numeração das linhas, do texto em diante, ou desde o título e o resumo (R27o-8).
+  const linhasNumeradas = forma.pagina.numeracaoDasLinhas;
+  const numerarAsLinhas = linhasNumeradas
+    ? `#set par.line(numbering: n => text(size: ${tamanhoDoNumero}${comODesenho(fonte.familia, tamanhoDoNumero)}, weight: "regular", style: "normal")[#n], numbering-scope: "${linhasNumeradas.aCadaPagina ? "page" : "document"}", number-margin: ${linhasNumeradas.lado === "direito" ? "right" : "left"})`
+    : "";
+  const semNumeroNasNotas = () => {
+    // As notas e o filete delas (que o Typst numeraria como uma linha) ficam sem número.
+    l(`#show footnote.entry: set par.line(numbering: none)`);
+    l(`#set footnote.entry(separator: { set par.line(numbering: none); ${separadorDasNotas(forma.notas)} })`);
+  };
+  const linhasDesdeAAbertura = !!linhasNumeradas?.desdeAPrimeiraPagina && elementos.some((el) => levaNumeroNasLinhas(el.tipo));
+  if (linhasDesdeAAbertura) semNumeroNasNotas();
   if (elementos.length) {
-    const { partes, folgaEmbaixo } = aberturaParaTypst(doc, elementos, medidas, escrita, fichaSemNumero);
+    const { partes, folgaEmbaixo } = aberturaParaTypst(doc, elementos, medidas, escrita, fichaSemNumero, linhasDesdeAAbertura ? numerarAsLinhas : undefined);
     for (const parte of colunas ? comAsColunas(partes, colunas, medidas, folgaEmbaixo) : partes) l(parte);
     // A marca do começo do texto: daqui em diante o número da página aparece (ABNT).
     l(`#metadata("texto") <apud-texto>`);
     // Etapa 3k-1a: o texto pode recomeçar a contagem em 1 (as páginas de antes, em romanos, por exemplo).
     if (numeracao.texto.contagem === "recomeça em 1") l(`#counter(page).update(1)`);
   } else if (colunas) l(colunas);
-  // 3n-1a (ideia 4): a numeração das linhas, do texto em diante (as notas de rodapé não levam número).
-  const linhasNumeradas = forma.pagina.numeracaoDasLinhas;
   if (linhasNumeradas) {
-    const escopo = linhasNumeradas.aCadaPagina ? "page" : "document";
-    const lado = linhasNumeradas.lado === "direito" ? "right" : "left";
-    l(`#set par.line(numbering: n => text(size: ${tamanhoDoNumero}${comODesenho(fonte.familia, tamanhoDoNumero)}, weight: "regular", style: "normal")[#n], numbering-scope: "${escopo}", number-margin: ${lado})`);
-    // As notas e o filete delas (que o Typst numeraria como uma linha) ficam sem número.
-    l(`#show footnote.entry: set par.line(numbering: none)`);
-    l(`#set footnote.entry(separator: { set par.line(numbering: none); ${separadorDasNotas(forma.notas)} })`);
+    l(numerarAsLinhas);
+    if (!linhasDesdeAAbertura) semNumeroNasNotas();
   }
   // Etapa 3k-1a: em frente e verso, a seção primária (e as partes depois do texto) começa numa página ímpar.
   const paginaNovaDaSecaoPrimaria = impressa.secaoPrimariaEmPaginaImpar ? PAGINA_NOVA_IMPAR : PAGINA_NOVA;
@@ -1970,7 +1978,7 @@ function paginaEmBrancoParaTypst(b: PaginaEmBranco, m: Medidas): string {
   return `#page${(b as Bloco).deitada ? "(flipped: true)" : ""}[\n${marca}${naoConta}]\n`;
 }
 
-function aberturaParaTypst(doc: Documento, elementos: ElementoDaAbertura[], m: Medidas, e: Escrita, fichaSemNumero = false): { partes: string[]; folgaEmbaixo: Map<number, string> } {
+function aberturaParaTypst(doc: Documento, elementos: ElementoDaAbertura[], m: Medidas, e: Escrita, fichaSemNumero = false, numerarAsLinhas?: string): { partes: string[]; folgaEmbaixo: Map<number, string> } {
   const abertura = m.forma.abertura;
   const justificado = m.forma.texto.alinhamento === "justificado";
   const partes: string[] = [];
@@ -2065,6 +2073,8 @@ function aberturaParaTypst(doc: Documento, elementos: ElementoDaAbertura[], m: M
         partes.push(listaDeSiglasParaTypst(el.bloco, m));
         break;
     }
+    // R27o-8: o título e os resumos levam número. A parte que sobe por cima das duas colunas, não: o Typst não numera ali.
+    if (numerarAsLinhas) partes[partes.length - 1] = `${levaNumeroNasLinhas(el.tipo) ? numerarAsLinhas : "#set par.line(numbering: none)"}\n${partes[partes.length - 1]}`;
   });
   // Um elemento sem página nova ("só este", como dois resumos na mesma página) fica logo depois do anterior: sai a
   // quebra do fim da parte anterior. O texto pode seguir o último elemento na mesma página (a página de título no
