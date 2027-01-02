@@ -79,6 +79,26 @@ describe("as linhas de baixo da legenda", () => {
     }
   });
 
+  it("o título de uma linha só não alarga a tabela: ela sai como com as linhas na margem (R27s)", async () => {
+    const ler = async (regras: Record<string, string>, b: Tabela) => {
+      const [pagina] = await lerPdf({ doc: doc([b]), modelo: abnt(regras), typst: documentoParaTypstComLista(doc([b]), abnt(regras), { titulo: "T" }) });
+      const textos = b.linhas.flat().map((c) => c.map((x) => ("texto" in x ? x.texto : "")).join(""));
+      const legenda = linhas(pagina).find((l) => l.texto.startsWith("Tabela 1"))!;
+      const celulas = pagina.pedacos.filter((p) => p.y > legenda.y + 3 && textos.includes(p.texto)).map((p) => `${p.texto} ${p.x.toFixed(1)}`);
+      expect(celulas).toHaveLength(textos.length);
+      return { celulas, legenda: legenda.texto };
+    };
+    const motivos = [["Motivo", "Responsabilidade", "Total"], ["Trabalho", "40", "12"], ["Estudo", "31", "9"]].map((l) => l.map(t));
+    // Curto, mais largo que o conteúdo, quase da largura da página, e de mais de uma linha.
+    for (const texto of ["Motivos da procura", "Motivos da procura pelo programa", "Distribuição dos entrevistados por faixa de idade e cidade", COMPRIDO])
+      for (const mais of [{}, { linhas: motivos }]) {
+        const b = tabela({ titulo: t(texto), larguras: undefined, ...mais });
+        const [margem, sob] = [await ler({}, b), await ler(SOB, b)];
+        expect(sob.celulas, texto).toEqual(margem.celulas);
+        if (texto !== COMPRIDO) expect(sob.legenda).toBe(`Tabela 1 – ${texto}`);
+      }
+  });
+
   it("no Word, o recuo é o da largura do número, somado ao da largura da tabela", async () => {
     const figura = (largura: number): Bloco => ({ tipo: "figura", imagem: "", titulo: t(COMPRIDO), fonte: [], largura });
     const recuo = async (regras: Record<string, string>, b: Bloco = tabela()) => paragrafos((await word(doc([b]), abnt(regras))).documento).find((p) => /^(Tabela|Figura) 1/.test(textoDe(p)))!.match(/<w:ind [^>]*\/>/)?.[0];
