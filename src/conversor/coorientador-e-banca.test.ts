@@ -32,8 +32,8 @@ const paragrafos = (x: string) =>
     negritos: [...w.matchAll(/<w:r>(.*?)<\/w:r>/gs)].filter(([, r]) => /<w:b\/>/.test(r)).map(([, r]) => r.match(/<w:t[^>]*>([^<]*)/)?.[1] ?? "").join(""),
   }));
 
-const ROSTO: Documento["blocos"] = [{ tipo: "folhaDeRosto" } as Bloco, p("Texto.")];
-const BANCA: Documento["blocos"] = [{ tipo: "folhaDeAprovacao" } as Bloco, p("Texto.")];
+const ROSTO: Documento["blocos"] = [{ tipo: "folhaDeRosto" } as unknown as Bloco, p("Texto.")];
+const BANCA: Documento["blocos"] = [{ tipo: "folhaDeAprovacao" } as unknown as Bloco, p("Texto.")];
 
 describe("o coorientador (item 36)", () => {
   it("sai na folha de rosto, logo abaixo do orientador, um por linha, com o rótulo dele", async () => {
@@ -97,8 +97,8 @@ describe("o destaque do nome na banca (item 37)", () => {
 
 describe("o alinhamento da epígrafe (item 38)", () => {
   const casos: [string, Documento["blocos"]][] = [
-    ["na Abertura", [{ ...EPIGRAFE } as Bloco, { tipo: "sumario" } as Bloco, { tipo: "titulo", nivel: 1, trechos: [{ texto: "Um" }] }, p("Texto.")]],
-    ["no começo de um capítulo", [{ tipo: "sumario" } as Bloco, { tipo: "titulo", nivel: 1, trechos: [{ texto: "Um" }] }, EPIGRAFE, p("Texto.")]],
+    ["na Abertura", [{ ...EPIGRAFE } as Bloco, { tipo: "sumario" } as unknown as Bloco, { tipo: "titulo", nivel: 1, trechos: [{ texto: "Um" }] }, p("Texto.")]],
+    ["no começo de um capítulo", [{ tipo: "sumario" } as unknown as Bloco, { tipo: "titulo", nivel: 1, trechos: [{ texto: "Um" }] }, EPIGRAFE, p("Texto.")]],
   ];
 
   it.each(casos)("%s: vale na frase e na autoria, no PDF e no Word", async (_, blocos) => {
