@@ -7,6 +7,7 @@
 // R27o-2: e o espaço depois das palavras-chave.
 // R27o-3: e a letra de cada título, as formas das referências, o espaço em volta das equações, o do sumário, as linhas da
 // legenda, o destaque do cabeçalho das tabelas e as seções numeradas do apêndice e do anexo.
+// R27o-4: e as da capa, da folha de rosto, da banca, da epígrafe e do lugar da figura.
 
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";

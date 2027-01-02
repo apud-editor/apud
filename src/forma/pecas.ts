@@ -39,6 +39,7 @@ import {
   type PaginaDaAbertura,
   type PecaDaFolha,
   type TrechoDoTitulo,
+  nomeDoMembro,
 } from "../documento/modelo";
 import { comUmEspaco, semEspacosNasPontas, temAparencia, trechosDoTitulo, type ComTitulo } from "../documento/titulo-com-forma";
 import { PECA_DA_LOGO, PECAS_DA_FOLHA } from "../modelos/elementos";
@@ -386,7 +387,7 @@ const QUEM_ESCREVEU: ReadonlySet<CampoDaPeca> = new Set(PECAS_DE_QUEM_ESCREVEU);
  */
 const DADOS_DE_QUEM_ESCREVEU = {
   autores: ["autores"],
-  orientador: ["orientador", "disciplina"],
+  orientador: ["orientador", "coorientadores", "disciplina"],
   notaDoAutor: ["notaDoAutor"],
   banca: ["banca"],
   afiliacao: ["afiliacoes", "curso", "instituicao"],
@@ -474,10 +475,13 @@ export function linhasDoDado(campo: CampoDaPeca, d: DadosDoTrabalho, modelo: Mod
       return titulosEmOutroIdioma(abertura, d);
     case "orientador": {
       const nome = d.orientador?.trim();
-      if (!nome) return [];
-      if (naPaginaDeTitulo) return [nome];
+      const coorientadores = (d.coorientadores ?? []).map((c) => c.trim().replace(/\s+/g, " ")).filter(Boolean);
+      if (naPaginaDeTitulo) return [...(nome ? [nome] : []), ...coorientadores];
+      // R27o-4: uma linha por coorientador, logo abaixo, com o rótulo dele.
+      const comRotulo = coorientadores.map((c) => `${textoDoModelo(modelo, "abertura.folhaDeRosto", "rótulo do coorientador")} ${c}`.trim());
+      if (!nome) return comRotulo;
       const rotulo = valorEfetivo(modelo, "abertura.folhaDeRosto", descricaoDoTipo(d.tipo).deDisciplina ? "rótulo do professor" : "rótulo do orientador")?.texto ?? "";
-      return [`${rotulo} ${nome}`.trim()];
+      return [`${rotulo} ${nome}`.trim(), ...comRotulo];
     }
     case "dataDeAprovacao": {
       const el = `${GRUPO_DAS_PECAS[folha]}.dataDeAprovacao`;
@@ -490,7 +494,7 @@ export function linhasDoDado(campo: CampoDaPeca, d: DadosDoTrabalho, modelo: Mod
     }
     case "banca":
       // Na folha, cada membro sai com a linha da assinatura (typst.ts); aqui, uma linha por membro, para mostrar.
-      return membrosDaBanca(d, modelo, folha).map((m) => [m.nome, ...m.deBaixo].join(" · "));
+      return membrosDaBanca(d, modelo, folha).map((m) => [m.nome + m.resto, ...m.deBaixo].join(" · "));
     default: {
       const v = d[campo]?.trim();
       return v ? linhasDe(v) : [];
@@ -506,8 +510,10 @@ function textoDoModelo(modelo: ModeloResolvido, elemento: string, propriedade: s
 
 /** Um membro da banca como sai embaixo da linha da assinatura. */
 export interface MembroNaFolha {
-  /** "Prof. Dr. João Silva – Orientador": a titulação e o nome, com a função e a instituição que vão na mesma linha. */
+  /** "Prof. Dr. João Silva": a titulação e o nome, com o "destaque do nome" do modelo (R27o-4). */
   nome: string;
+  /** " – Orientador": a função e a instituição que vão na mesma linha. */
+  resto: string;
   /** As linhas de baixo (3n-1b): a instituição e, se pedir, a função. Sem nada escrito, a linha não sai. */
   deBaixo: string[];
 }
@@ -532,6 +538,7 @@ export function membrosDaBanca(d: DadosDoTrabalho, modelo: ModeloResolvido, folh
   const el = `${GRUPO_DAS_PECAS[folha]}.banca`;
   const separador = SEPARADORES_DA_FUNCAO[valorEfetivo(modelo, el, "separador da função")?.texto ?? ""] ?? SEPARADORES_DA_FUNCAO["meia-risca"];
   const funcaoDoOrientador = textoDoModelo(modelo, el, "função do orientador");
+  const funcaoDoCoorientador = textoDoModelo(modelo, el, "função do coorientador");
   // 3n-1b (decisão 38, item 6): a função e a instituição, na linha do nome ou na de baixo (a de sempre: a função
   // na linha do nome, a instituição embaixo). Na linha do nome, a instituição vem depois da função, com o mesmo separador.
   const naLinhaDoNome = (p: string) => valorEfetivo(modelo, el, p)?.texto === "na linha do nome";
@@ -539,17 +546,18 @@ export function membrosDaBanca(d: DadosDoTrabalho, modelo: ModeloResolvido, folh
   const instituicaoNoNome = naLinhaDoNome("instituição");
   const limpo = (s: string | undefined) => s?.trim().replace(/\s+/g, " ") ?? "";
   return (d.banca ?? []).flatMap((m: MembroDaBanca) => {
-    const nome = limpo(m.orientador ? d.orientador : m.nome);
+    const nome = limpo(nomeDoMembro(d, m));
     const titulacao = limpo(m.titulacao);
-    const funcao = limpo(m.funcao) || (m.orientador ? funcaoDoOrientador : "");
+    const funcao = limpo(m.funcao) || (m.orientador ? funcaoDoOrientador : m.coorientador ? funcaoDoCoorientador : "");
     const instituicao = limpo(m.instituicao);
     if (!nome && !titulacao && !instituicao && !limpo(m.funcao)) return [];
     // O campo Orientador costuma vir com a titulação ("Profa. Dra. Marta Ribeiro"): ela não sai duas vezes.
     const jaTem = !!titulacao && nome.toLocaleLowerCase("pt-BR").startsWith(titulacao.toLocaleLowerCase("pt-BR"));
     const quem = [jaTem ? "" : titulacao, nome].filter(Boolean).join(" ");
     const naLinha = [funcaoNoNome ? funcao : "", instituicaoNoNome ? instituicao : ""].filter(Boolean);
-    const linha = naLinha.reduce((x, y) => (x ? x + separador(y) : y), quem);
-    return [{ nome: linha, deBaixo: [funcaoNoNome ? "" : funcao, instituicaoNoNome ? "" : instituicao].filter(Boolean) }];
+    // Sem nome nem titulação, a primeira da linha sai sem o separador.
+    const resto = naLinha.reduce((x, y) => (x || quem ? x + separador(y) : y), "");
+    return [{ nome: quem, resto, deBaixo: [funcaoNoNome ? "" : funcao, instituicaoNoNome ? "" : instituicao].filter(Boolean) }];
   });
 }
 

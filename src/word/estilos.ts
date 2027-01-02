@@ -14,6 +14,7 @@ import { nomeNoWord } from "../forma/letras";
 import { emPontos, mesmaMedida, type Destaque } from "../forma/medidas";
 import { alturaDaLinhaSimplesEmPontos, espacoEmPontos } from "../forma/texto";
 import type { FormaDoNivel } from "../forma/titulos";
+import type { FormaDaEpigrafe } from "../forma/folhas";
 import type { NivelDeTitulo, TamanhoDoEspaco } from "../documento/modelo";
 import { idiomaDoApud } from "../modelos/idiomas";
 import { estiloDoAlgoritmo } from "./algoritmo";
@@ -91,6 +92,20 @@ export function marcasDoDestaque(d: Destaque, maiusculas = false) {
 
 /** Um espaço do modelo (linhas ou pontos) em twips, com a linha que vale ali. */
 export const espacoEmTwips = (t: TamanhoDoEspaco, forma: FormaResolvida, linha?: number): number => twipsDePontos(espacoEmPontos(t, forma.modelo, linha));
+
+/** O alinhamento de um texto do modelo, no Word. */
+const ALINHAMENTO_NO_WORD: Record<string, (typeof AlignmentType)[keyof typeof AlignmentType]> = {
+  "à esquerda": AlignmentType.LEFT,
+  justificado: AlignmentType.JUSTIFIED,
+  centralizado: AlignmentType.CENTER,
+  "à direita": AlignmentType.RIGHT,
+};
+
+/** O alinhamento da frase e o da autoria da epígrafe, nos parágrafos dela (R27o-4). O da frase só quando alguém o escolheu: o do estilo é o do texto. */
+export const alinhamentoDaEpigrafe = (e: FormaDaEpigrafe) => ({
+  frase: e.alinhamento ? { alignment: ALINHAMENTO_NO_WORD[e.alinhamento] ?? AlignmentType.LEFT } : {},
+  autoria: { alignment: ALINHAMENTO_NO_WORD[e.alinhamentoDaAutoria] ?? AlignmentType.RIGHT },
+});
 
 /** A letra de um estilo, quando não é a do texto (R27o-3). */
 const letraPropria = (fonte: string, forma: FormaResolvida) => (fonte === forma.texto.fonte ? {} : { font: nomeNoWord(fonte) });

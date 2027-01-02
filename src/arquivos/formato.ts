@@ -742,6 +742,22 @@
 // (`copiaDaVersao68`): fora a Latin Modern, que passou a usar o desenho de 12 pt,
 // as saídas são as mesmas (os exemplos da 68 em src/arquivos/exemplos/).
 //
+// Versão 70 (R27o-4): duas logos numa linha, o coorientador e as escolhas de montagem.
+//   - uma linha "logo" de uma página da Abertura pode ter "aoLado": true: ela fica
+//     na mesma linha da logo de cima (ou de baixo). Duas logos seguidas sem ele, como
+//     num arquivo até a 69, continuam uma embaixo da outra;
+//   - os dados podem ter "coorientadores", uma lista de nomes, e um membro da banca
+//     pode ter "coorientador": 1, 2… (de qual deles ele traz o nome);
+//   - os dados da instituição do modelo podem ter "segundaLogo", uma imagem;
+//   - o modelo ganhou propriedades (`PROPRIEDADES_NOVAS_DA_R27O_4`). A cópia do modelo
+//     de um arquivo até a 69 as ganha com o valor de como o trabalho saía
+//     (`copiaDaVersao69`);
+//   - nas escolhas, cada uma vale por si. Até a 69, uma recusada (a montagem que a
+//     norma fixa também era) derrubava as outras: as de um trabalho assim ficam
+//     guardadas à parte, no nome do modelo com "(escolhas que não valiam)", e a pessoa
+//     decide em "O que mudou" (`ajustesDaVersao69`, em src/modelos/ajustes.ts).
+// As saídas de um trabalho de antes são as mesmas (os exemplos da 69).
+//
 // Os arquivos das versões 1 a 4 são da versão de testes do Apud (a versão 1 do
 // programa) e não abrem mais (decisão do Francisco, 23/11/2026): são recusados
 // com uma mensagem clara e ficam como estão no disco. Arquivo de uma versão
@@ -861,7 +877,7 @@ import {
   copiaDaVersao25,
   copiaDaVersao26,
   copiaDaVersao27,
-  copiaDaVersao29, copiaDaVersao34, copiaDaVersao37, copiaDaVersao38, copiaDaVersao40, copiaDaVersao41, copiaDaVersao42, copiaDaVersao43, copiaDaVersao44, copiaDaVersao45, copiaDaVersao58, copiaDaVersao59, copiaDaVersao60, copiaDaVersao61, copiaDaVersao62, copiaDaVersao63, copiaDaVersao68, copiaDaVersao15, comARegraLigadaDa14a,
+  copiaDaVersao29, copiaDaVersao34, copiaDaVersao37, copiaDaVersao38, copiaDaVersao40, copiaDaVersao41, copiaDaVersao42, copiaDaVersao43, copiaDaVersao44, copiaDaVersao45, copiaDaVersao58, copiaDaVersao59, copiaDaVersao60, copiaDaVersao61, copiaDaVersao62, copiaDaVersao63, copiaDaVersao68, copiaDaVersao69, copiaDaVersao15, comARegraLigadaDa14a,
   ajustesDaVersao24,
   ajustesDaVersao43,
   separadoresDaVersao43,
@@ -882,13 +898,13 @@ import { ELEMENTO_DA_ABERTURA } from "../forma/abertura";
 import { listaDaAbertura } from "../forma/abertura-na-lista";
 import { comOTituloQueSaia, ELEMENTO_DO_TITULO_NO_COMECO, REPETIR_NO_COMECO } from "../forma/titulo-do-comeco";
 import { elementoDaPeca } from "../forma/pecas";
-import { destinoDaEscolha, modeloComAjustes } from "../modelos/ajustes";
+import { ajustesDaVersao69, destinoDaEscolha, modeloComAjustes } from "../modelos/ajustes";
 import { semOParNasEscolhas } from "../modelos/letra-e-tamanho";
 import { fimDaAbertura } from "../documento/lista";
 import type { ModeloResolvido } from "../modelos/tipos";
 import { IDIOMAS_DO_APUD } from "../modelos/palavras-dos-idiomas";
 
-export const VERSAO_DO_ARQUIVO = 69;
+export const VERSAO_DO_ARQUIVO = 70;
 
 /** A primeira versão do arquivo na versão 2 do Apud. As anteriores são da versão de testes. */
 export const PRIMEIRA_VERSAO_DA_V2 = 5;
@@ -1122,7 +1138,9 @@ export function lerArquivo(texto: string, embutido: (nome: string) => ModeloReso
   const comAR27d2 = dados.versao < 64 ? copiaDaVersao63(comAR27d, embutido("Em branco")) : comAR27d;
   // Até a 68, sem as opções da R27o-3: também com o valor do Em branco, o de como o trabalho saía.
   const comAR27o3 = dados.versao < 69 ? copiaDaVersao68(comAR27d2, embutido("Em branco")) : comAR27d2;
-  const modelo = incompleta ? completarCopia(comAR27o3, referenciaDaCopia(comAR27o3, embutido)) : comAR27o3;
+  // Até a 69, sem as opções da R27o-4: também com o valor do Em branco.
+  const comAR27o4 = dados.versao < 70 ? copiaDaVersao69(comAR27o3, embutido("Em branco")) : comAR27o3;
+  const modelo = incompleta ? completarCopia(comAR27o4, referenciaDaCopia(comAR27o4, embutido)) : comAR27o4;
   const lidos = conferirAjustes(dados.ajustes);
   if (!lidos) return { ok: false, erro: "as escolhas do trabalho estão estragadas" };
   const estilo = modelo.valores.get("citacoes")?.get("estilo csl")?.texto ?? "";
@@ -1133,7 +1151,9 @@ export function lerArquivo(texto: string, embutido: (nome: string) => ModeloReso
   };
   // Até a R22b, a APA guardava a letra e o tamanho numa escolha só (“Georgia 11 pt”): viram duas, em todas as normas guardadas.
   const modeloDaNorma = (norma: string) => (norma === modelo.identificacao.nome ? modelo : embutido(norma));
-  const lidas = Object.fromEntries(Object.entries(lidos).map(([norma, regras]) => [norma, semOParNasEscolhas(converter(regras), modeloDaNorma(norma))]));
+  const comAsDuas = Object.fromEntries(Object.entries(lidos).map(([norma, regras]) => [norma, semOParNasEscolhas(converter(regras), modeloDaNorma(norma))]));
+  // Até a 69, uma escolha recusada derrubava as outras: as que não valiam ficam à parte, e o PDF não muda sozinho (R27o-4).
+  const lidas = dados.versao < 70 ? ajustesDaVersao69(comAsDuas, modeloDaNorma) : comAsDuas;
   // R3g-1 (versão 49): a Abertura de antes vira blocos na lista do trabalho, com as quebras pelo modelo do trabalho.
   const daNorma = modeloComAjustes(modelo, lidas);
   const conferido = conferirDocumento(dados.documento, daNorma);
@@ -1974,11 +1994,14 @@ function conferirDados(v: unknown, versao: number): DadosDoTrabalho | null {
   if (v.ano !== undefined && !(typeof v.ano === "number" && Number.isInteger(v.ano))) return null;
   if (!opcional(v.dataDeEntrega, conferirData)) return null;
   if (!opcional(v.notaDoAutor, conferirNotaDoAutor)) return null;
+  // Versão 70 (R27o-4): quem coorienta.
+  if (v.coorientadores !== undefined && !(versao >= 70 && Array.isArray(v.coorientadores) && v.coorientadores.every(texto))) return null;
+  const coorientadores = (v.coorientadores as string[] | undefined) ?? [];
   // Versão 14 (etapa 3j): a data da aprovação e a banca.
   if (!opcional(v.dataDeAprovacao, conferirData)) return null;
   // Versão 42 (3n-1b): a data de submissão do artigo (NBR 6022).
   if (!opcional(v.dataDeSubmissao, conferirData)) return null;
-  if (v.banca !== undefined && !(Array.isArray(v.banca) && v.banca.every(conferirMembroDaBanca))) return null;
+  if (v.banca !== undefined && !(Array.isArray(v.banca) && v.banca.every((m) => conferirMembroDaBanca(m, coorientadores.length)))) return null;
   // Versão 16 (etapa 3k-1b): as afiliações, cada uma com os autores dela.
   const quantos = v.autores.length;
   if (v.afiliacoes !== undefined && !(Array.isArray(v.afiliacoes) && v.afiliacoes.every((a) => conferirAfiliacao(a, quantos)))) return null;
@@ -1997,11 +2020,13 @@ function conferirAfiliacao(v: unknown, quantosAutores: number): v is Afiliacao {
 
 const CAMPOS_DO_MEMBRO = ["nome", "titulacao", "instituicao", "funcao"] as const;
 
-/** Um membro da banca (versão 14): os campos são textos; o orientador não tem nome (vem do campo Orientador). */
-function conferirMembroDaBanca(v: unknown): v is MembroDaBanca {
+/** Um membro da banca (versão 14): os campos são textos; o orientador e (versão 70) o coorientador não têm nome: ele vem dos dados. */
+function conferirMembroDaBanca(v: unknown, coorientadores: number): v is MembroDaBanca {
   if (!objeto(v) || !CAMPOS_DO_MEMBRO.every((c) => opcional(v[c], texto))) return false;
   if (v.orientador !== undefined && v.orientador !== true) return false;
-  return !(v.orientador && v.nome !== undefined);
+  const qual = v.coorientador;
+  if (qual !== undefined && !(Number.isInteger(qual) && (qual as number) >= 1 && (qual as number) <= coorientadores && !v.orientador)) return false;
+  return !((v.orientador || qual) && v.nome !== undefined);
 }
 
 /** Parágrafos só de texto (dedicatória, epígrafe, agradecimentos). */
@@ -2129,7 +2154,9 @@ function conferirConteudoDaPeca(v: Record<string, unknown>, versao: number): Pec
       return texto(v.texto) ? { tipo: "texto", texto: v.texto } : null;
     case "logo":
       // Logo com imagem que não está no arquivo não estraga o trabalho (como a figura).
-      return texto(v.imagem) && v.imagem ? { tipo: "logo", imagem: v.imagem } : null;
+      // R27o-4 (versão 70): a logo ao lado da outra.
+      if (v.aoLado !== undefined && !(versao >= 70 && v.aoLado === true)) return null;
+      return texto(v.imagem) && v.imagem ? { tipo: "logo", imagem: v.imagem, ...(v.aoLado ? { aoLado: true as const } : {}) } : null;
     default:
       return null;
   }

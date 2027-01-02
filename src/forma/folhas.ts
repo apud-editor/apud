@@ -28,6 +28,8 @@ export interface FormaDaBanca {
   /** Vazio quando o modelo não põe rótulo. */
   rotulo: string;
   destaqueDoRotulo: Destaque;
+  /** A titulação e o nome de cada membro (R27o-4). */
+  destaqueDoNome: Destaque;
   larguraDaLinha: Medida;
   espacoParaAssinatura: TamanhoDoEspaco;
 }
@@ -72,11 +74,21 @@ export function formaDaPeca(modelo: ModeloResolvido, p: PecaDaFolha, folha: Folh
   if (campo === "notaDoAutor") return { ...base, notaDoAutor: { rotulo: r.texto(el, "rótulo").trim(), destaqueDoRotulo: r.destaque(el, "destaque do rótulo") } };
   const destaque = r.destaque(el, "destaque");
   if (campo === "banca") {
-    const banca = { rotulo: r.textoOuVazio(el, "rótulo").trim(), destaqueDoRotulo: r.destaque(el, "destaque do rótulo"), larguraDaLinha: r.medida(el, "largura da linha"), espacoParaAssinatura: r.espaco(el, "espaço para a assinatura") };
+    const banca = { rotulo: r.textoOuVazio(el, "rótulo").trim(), destaqueDoRotulo: r.destaque(el, "destaque do rótulo"), destaqueDoNome: r.destaque(el, "destaque do nome"), larguraDaLinha: r.medida(el, "largura da linha"), espacoParaAssinatura: r.espaco(el, "espaço para a assinatura") };
     return { ...base, destaque, banca };
   }
   if (campo === "titulo") return { ...base, destaque, subtituloNaLinhaDeBaixo: r.texto(el, "subtítulo") === "na linha de baixo" };
   return { ...base, destaque };
+}
+
+/** A epígrafe, na folha dela e no começo de um capítulo. */
+export interface FormaDaEpigrafe {
+  posicao: string;
+  /** A autoria sai, embaixo da frase. */
+  autoria: boolean;
+  /** O alinhamento da frase: "à esquerda", "justificado", "centralizado" ou "à direita" (R27o-4). Ausente: justificada ou à esquerda, como o Texto. */
+  alinhamento?: string;
+  alinhamentoDaAutoria: string;
 }
 
 /** A ficha catalográfica (etapa 3h). */
@@ -137,7 +149,7 @@ export interface FormaDaAbertura {
   readonly ficha: FormaDaFicha;
   /** A posição da dedicatória e da epígrafe (3n-1b): "em cima", "no meio", "embaixo" ou embaixo e recuada à direita. */
   readonly dedicatoria: { posicao: string };
-  readonly epigrafe: { posicao: string; /** A autoria à direita, embaixo. */ autoria: boolean };
+  readonly epigrafe: FormaDaEpigrafe;
   readonly agradecimentos: { titulo: string };
   readonly resumo: FormaDoResumo;
   readonly sumario: FormaDoSumario;
@@ -167,7 +179,16 @@ export function formaDaAbertura(modelo: ModeloResolvido): FormaDaAbertura {
     return { contada: r.sim(el, "contada"), posicaoNaPagina: r.texto(el, "posição na página"), largura: r.medida(el, "largura") };
   });
   preguicoso(forma, "dedicatoria", () => ({ posicao: r.texto("abertura.dedicatoria", "posição") }));
-  preguicoso(forma, "epigrafe", () => ({ posicao: r.texto("abertura.epigrafe", "posição"), autoria: r.sim("abertura.epigrafe", "autoria") }));
+  preguicoso(forma, "epigrafe", () => {
+    // O alinhamento que vem do Texto é o de sempre; o que alguém escolheu na Epígrafe (ou na Abertura) vale na frase (R27o-4).
+    const proprio = deOndeVem(modelo, "abertura.epigrafe", "alinhamento") !== "texto";
+    return {
+      posicao: r.texto("abertura.epigrafe", "posição"),
+      autoria: r.sim("abertura.epigrafe", "autoria"),
+      ...(proprio ? { alinhamento: r.texto("abertura.epigrafe", "alinhamento") } : {}),
+      alinhamentoDaAutoria: r.texto("abertura.epigrafe", "alinhamento da autoria"),
+    };
+  });
   preguicoso(forma, "agradecimentos", () => ({ titulo: r.tituloSemNumero("abertura.agradecimentos") }));
   preguicoso(forma, "resumo", () => {
     const el = "abertura.resumo.palavrasChave";

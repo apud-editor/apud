@@ -130,6 +130,7 @@ interface Props {
   paginaDeTitulo?: SituacaoDaPaginaDeTitulo;
   /** A função que o modelo dá ao orientador na banca (em cinza no campo Função dele). */
   funcaoDoOrientador?: string;
+  funcaoDoCoorientador?: string;
   /** A forma das afiliações no modelo, para a prévia em Dados (etapa 3k-2). */
   formaDasAfiliacoes?: FormaNaTela;
   /** As escolhas que o trabalho guarda para este modelo ("O que mudou" conta também as que a janela não mostra). */
@@ -556,7 +557,7 @@ export default function Configuracoes(p: Props) {
           />
         ) : null;
       case "dados":
-        return <CamposDosDados dados={p.dados} aoMudar={p.aoMudarDados} paginaDeTitulo={p.paginaDeTitulo} funcaoDoOrientador={p.funcaoDoOrientador} formaDasAfiliacoes={p.formaDasAfiliacoes} />;
+        return <CamposDosDados dados={p.dados} aoMudar={p.aoMudarDados} paginaDeTitulo={p.paginaDeTitulo} funcaoDoOrientador={p.funcaoDoOrientador} funcaoDoCoorientador={p.funcaoDoCoorientador} formaDasAfiliacoes={p.formaDasAfiliacoes} />;
       default:
         return desenharAssunto(assunto as AssuntoComLinhas);
     }

@@ -5,9 +5,9 @@ import { escreverArquivo, escreverConferido, lerArquivo, TextoQueNaoAbre, VERSAO
 import { oQueMudou } from "../modelos/mudou";
 import { adicionarAAbertura, documentoVazio, FIM_DA_ABERTURA, VERSAO_DO_FORMATO, type Bloco, type Figura, type Imagem, type Referencia, type TrechoDaReferencia } from "../documento/modelo";
 import { estilosEmbutidos, modeloEmbutido } from "../modelos/embutidos";
-import { ajustesDaVersao24, modeloDoArquivo, modeloParaArquivo, REGRAS_NOVAS_DA_5C, REGRAS_NOVAS_DA_5D, PROPRIEDADES_NOVAS_DA_5D_1B, PROPRIEDADES_NOVAS_DA_5D_3, PROPRIEDADES_NOVAS_DA_R26B, PROPRIEDADES_NOVAS_DA_R27A, PROPRIEDADES_NOVAS_DA_R27A_2, PROPRIEDADES_NOVAS_DA_R27O_3, PROPRIEDADES_NOVAS_DA_R27C, PROPRIEDADES_NOVAS_DA_R27D, PROPRIEDADES_NOVAS_DA_R27D_2, PROPRIEDADES_NOVAS_DA_14A, PROPRIEDADES_NOVAS_DA_14D_1, PROPRIEDADES_NOVAS_DA_14D_2, PROPRIEDADES_NOVAS_DA_3N_1A, PROPRIEDADES_NOVAS_DA_3N_1B, PROPRIEDADES_NOVAS_DA_3N_2A, PROPRIEDADES_NOVAS_DA_3N_2B, PROPRIEDADES_NOVAS_DA_3N_3A, ESPACOS_QUE_VINHAM_DO_TEXTO, REGRAS_DE_SEPARADOR, REGRAS_LATINAS_DA_14D_2, separadoresDaVersao43, REGRA_LIGADA_NA_14A, REGRAS_QUE_VIRARAM_UMA } from "../modelos/arquivo";
+import { ajustesDaVersao24, modeloDoArquivo, modeloParaArquivo, REGRAS_NOVAS_DA_5C, REGRAS_NOVAS_DA_5D, PROPRIEDADES_NOVAS_DA_5D_1B, PROPRIEDADES_NOVAS_DA_5D_3, PROPRIEDADES_NOVAS_DA_R26B, PROPRIEDADES_NOVAS_DA_R27A, PROPRIEDADES_NOVAS_DA_R27A_2, PROPRIEDADES_NOVAS_DA_R27O_3, PROPRIEDADES_NOVAS_DA_R27O_4, PROPRIEDADES_NOVAS_DA_R27C, PROPRIEDADES_NOVAS_DA_R27D, PROPRIEDADES_NOVAS_DA_R27D_2, PROPRIEDADES_NOVAS_DA_14A, PROPRIEDADES_NOVAS_DA_14D_1, PROPRIEDADES_NOVAS_DA_14D_2, PROPRIEDADES_NOVAS_DA_3N_1A, PROPRIEDADES_NOVAS_DA_3N_1B, PROPRIEDADES_NOVAS_DA_3N_2A, PROPRIEDADES_NOVAS_DA_3N_2B, PROPRIEDADES_NOVAS_DA_3N_3A, ESPACOS_QUE_VINHAM_DO_TEXTO, REGRAS_DE_SEPARADOR, REGRAS_LATINAS_DA_14D_2, separadoresDaVersao43, REGRA_LIGADA_NA_14A, REGRAS_QUE_VIRARAM_UMA } from "../modelos/arquivo";
 import { regraDeCitacao } from "../modelos/citacoes";
-import { modeloComAjustes } from "../modelos/ajustes";
+import { modeloComAjustes, nomeDasParadas } from "../modelos/ajustes";
 import { aberturaDoTrabalho, comAberturaDoTrabalho, naListaDoTrabalho, type DocumentoDeAntes } from "../forma/abertura-na-lista";
 import { fimDaAbertura, textoDe, comTexto } from "../documento/lista";
 import { tituloDoComecoDe } from "../documento/titulo-do-comeco";
@@ -140,14 +140,19 @@ function semOCodigo(valores: Record<string, Record<string, unknown>>, novas: Rea
   return tirados;
 }
 
-/** O modelo regravado sem as opções da R27o-3 (versão 69), que têm de estar nele, todas no valor do Em branco. */
-function semAR27o3<M extends { valores: Record<string, Record<string, unknown>> }>(m: M): M {
-  expect(semOCodigo(m.valores, PROPRIEDADES_NOVAS_DA_R27O_3)).toEqual(PROPRIEDADES_NOVAS_DA_R27O_3.map(([e, n]) => `${e} › ${n}`));
+/** O modelo regravado sem as opções da R27o-4 (versão 70), que têm de estar nele, todas no valor do Em branco. */
+function semAR27o4<M extends { valores: Record<string, Record<string, unknown>> }>(m: M): M {
+  expect(semOCodigo(m.valores, PROPRIEDADES_NOVAS_DA_R27O_4)).toEqual(PROPRIEDADES_NOVAS_DA_R27O_4.map(([e, n]) => `${e} › ${n}`));
   return m;
 }
+/** E sem as da R27o-3 (versão 69), nem as de depois. */
+function semAR27o3<M extends { valores: Record<string, Record<string, unknown>> }>(m: M): M {
+  expect(semOCodigo(m.valores, PROPRIEDADES_NOVAS_DA_R27O_3)).toEqual(PROPRIEDADES_NOVAS_DA_R27O_3.map(([e, n]) => `${e} › ${n}`));
+  return semAR27o4(m);
+}
 
-/** As opções da figura com partes (R26b, versão 59) e as das equações (R27a-1, versão 60; R27a-2, versão 61) e dos teoremas (R27c, versão 62) e do código (R27d-1, versão 63) e do algoritmo (R27d-2, versão 64) e as da R27o-3 (versão 69), no valor do Em branco. */
-const DA_R26B = new Set([...PROPRIEDADES_NOVAS_DA_R26B, ...PROPRIEDADES_NOVAS_DA_R27A, ...PROPRIEDADES_NOVAS_DA_R27A_2, ...PROPRIEDADES_NOVAS_DA_R27C, ...PROPRIEDADES_NOVAS_DA_R27D, ...PROPRIEDADES_NOVAS_DA_R27D_2, ...PROPRIEDADES_NOVAS_DA_R27O_3].map(([e, n]) => `${e} › ${n}`));
+/** As opções da figura com partes (R26b, versão 59) e as das equações (R27a-1, versão 60; R27a-2, versão 61) e dos teoremas (R27c, versão 62) e do código (R27d-1, versão 63) e do algoritmo (R27d-2, versão 64) as da R27o-3 (versão 69) e as da R27o-4 (versão 70), no valor do Em branco. */
+const DA_R26B = new Set([...PROPRIEDADES_NOVAS_DA_R26B, ...PROPRIEDADES_NOVAS_DA_R27A, ...PROPRIEDADES_NOVAS_DA_R27A_2, ...PROPRIEDADES_NOVAS_DA_R27C, ...PROPRIEDADES_NOVAS_DA_R27D, ...PROPRIEDADES_NOVAS_DA_R27D_2, ...PROPRIEDADES_NOVAS_DA_R27O_3, ...PROPRIEDADES_NOVAS_DA_R27O_4].map(([e, n]) => `${e} › ${n}`));
 /** O modelo regravado sem as opções da figura com partes e das equações, que nenhum arquivo até a 58 tinha. */
 function semAR26b<M extends { valores: Record<string, Record<string, unknown>> }>(m: M): M {
   const valores: Record<string, Record<string, unknown>> = {};
@@ -4097,7 +4102,76 @@ describe("os exemplos da versão 68 (R27o-3): os trabalhos de antes do PDF como 
     const r = com(69, curto);
     if (!r.ok) throw new Error(r.erro);
     expect(r.trabalho.documento.blocos.some((x) => "tituloCurto" in x && JSON.stringify(x.tituloCurto) === JSON.stringify(curto))).toBe(true);
-    expect(lerArquivo(escreverArquivo(r.trabalho))).toEqual(r);
+    expect(lerArquivo(escreverArquivo(r.trabalho))).toEqual({ ...r, versaoDoArquivo: VERSAO_DO_ARQUIVO });
     for (const mal of ["Montagem", [], [{ texto: "" }], [{ nota: [] }], [{ texto: 3 }]]) expect(com(69, mal).ok, JSON.stringify(mal)).toBe(false);
+  });
+});
+
+describe("os exemplos da versão 69 (R27o-4): os trabalhos de antes das duas logos abrem como estão, com o mesmo PDF, Word e Markdown", () => {
+  // Gravados pelo Apud da R27o-3 (main em c77544a, 02/01/2027): os dois da 68, regravados. O da ABNT leva duas logos, uma
+  // embaixo da outra; o da APA, uma escolha de montagem que aquele Apud recusava, e com ela nenhuma das outras valia.
+  const pasta = join(import.meta.dirname, "exemplos");
+  const abrir = (nome: string) => {
+    const texto = readFileSync(join(pasta, `${nome}.apud`), "utf8");
+    const r = lerArquivo(texto);
+    if (!r.ok) throw new Error(r.erro);
+    const t = r.trabalho;
+    const n = normaDoTrabalho(t.modelo, estilosEmbutidos(), t.ajustes[t.modelo.identificacao.nome] ?? {}, t.documento.dados.idioma);
+    return { texto, r, t, n, opcoes: { titulo: t.nome, csl: n.csl } };
+  };
+  const deAntes = (nome: string, extensao: string) => readFileSync(join(pasta, `${nome}.${extensao}`), "utf8");
+
+  for (const nome of ["trabalho-de-teste-versao-69", "titulo-capitulos-apa-versao-69"]) {
+    it(`${nome}: as três saídas`, async () => {
+      const { r, t, n, opcoes } = abrir(nome);
+      expect(r.versaoDoArquivo).toBe(69);
+      expect(documentoParaTypstComLista(t.documento, n.modelo, opcoes)).toBe(deAntes(nome, "typ"));
+      expect(await gabaritoDo({ doc: t.documento, modelo: n.modelo, opcoes })).toBe(deAntes(nome, "word.xml"));
+      expect(documentoParaMarkdownComLista(t.documento, n.modelo, { csl: n.csl }).texto).toBe(deAntes(nome, "md"));
+    }, 60_000);
+
+    it(`${nome}: regravado abre igual; a cópia do modelo só ganha as opções novas, e o documento não muda`, () => {
+      const { texto, r, t } = abrir(nome);
+      const regravado = escreverArquivo(t);
+      expect(lerArquivo(regravado)).toEqual({ ...r, versaoDoArquivo: VERSAO_DO_ARQUIVO });
+      const [depois, antes] = [JSON.parse(regravado), JSON.parse(texto)];
+      expect(semAR27o4(depois.modelo)).toEqual(antes.modelo);
+      expect({ ...depois.documento, versao: 69 }).toEqual(antes.documento);
+    });
+  }
+
+  it("o da APA: as escolhas que não valiam ficam à parte, e o arquivo de antes não perde nenhuma", () => {
+    const { texto, t } = abrir("titulo-capitulos-apa-versao-69");
+    const antes = JSON.parse(texto).ajustes.APA as Record<string, string>;
+    expect(Object.keys(antes)).toContain("Ilustrações › Identificação › título na linha de baixo");
+    expect(t.ajustes).toEqual({ [nomeDasParadas("APA")]: antes });
+  });
+
+  it("o coorientador e a logo ao lado só existem desde a 70, e escritos errado são um arquivo estragado", () => {
+    const novo = escreverArquivo(abrir("trabalho-de-teste-versao-69").t);
+    const com = (versao: number, mudar: (doc: { dados: Record<string, unknown>; blocos: { linhas?: { tipo: string }[] }[] }) => void) => {
+      const j = JSON.parse(versao > 69 ? novo : readFileSync(join(pasta, "trabalho-de-teste-versao-69.apud"), "utf8"));
+      mudar(j.documento);
+      return lerArquivo(JSON.stringify(j));
+    };
+    const coorientadores = (lista: unknown, membro: unknown = 1) => (d: { dados: Record<string, unknown> }) => {
+      d.dados.coorientadores = lista;
+      d.dados.banca = [{ coorientador: membro }];
+    };
+    const r = com(70, coorientadores(["Carla Mendes"]));
+    if (!r.ok) throw new Error(r.erro);
+    expect(r.trabalho.documento.dados).toMatchObject({ coorientadores: ["Carla Mendes"], banca: [{ coorientador: 1 }] });
+    expect(lerArquivo(escreverArquivo(r.trabalho))).toEqual(r);
+    expect(com(69, coorientadores(["Carla Mendes"])).ok).toBe(false);
+    for (const [lista, membro] of [["Carla", 1], [[1], 1], [["Carla"], 2], [["Carla"], 0], [["Carla"], "1"]]) expect(com(70, coorientadores(lista, membro)).ok, JSON.stringify([lista, membro])).toBe(false);
+
+    const aoLado = (valor: unknown) => (d: { blocos: { linhas?: { tipo: string }[] }[] }) => {
+      const logos = (d.blocos[0].linhas ?? []).filter((p) => p.tipo === "logo") as { aoLado?: unknown }[];
+      expect(logos).toHaveLength(2);
+      logos[1].aoLado = valor;
+    };
+    expect(com(70, aoLado(true)).ok).toBe(true);
+    expect(com(70, aoLado("sim")).ok).toBe(false);
+    expect(com(69, aoLado(true)).ok).toBe(false);
   });
 });

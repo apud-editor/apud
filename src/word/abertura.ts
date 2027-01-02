@@ -68,6 +68,7 @@ import {
   NOME_DA_LEGENDA_DA_ILUSTRACAO,
   NOME_DA_LEGENDA_DA_TABELA,
   NOME_DO_TITULO_SEM_NUMERO,
+  alinhamentoDaEpigrafe,
 } from "./estilos";
 import { sequenciaDoRotulo } from "./ilustracoes";
 import { folhaEmFaixasNoWord, fracoesDaFolha, PIXELS_POR_CM, type ContextoDaFolha } from "./faixas";
@@ -138,9 +139,9 @@ function conteudoDoElemento(el: ElementoDaAbertura, k: number, c: ContextoDaAber
       const vertical: AlinhamentoVertical = posicao === "em cima" ? "top" : posicao === "no meio" ? "center" : "bottom";
       const recuada = !["em cima", "no meio", "embaixo"].includes(posicao);
       const recuo = recuada ? { indent: { left: twipsDeCm(larguraDoTextoNaPagina(forma.modelo) / 2), firstLine: 0 } } : {};
-      const filhos: ParagrafoDoWord[] = comConteudo(el.bloco.paragrafos).map((p) => ({ style: ESTILOS.epigrafe, ...recuo, children: corridoDe(p) }));
+      const filhos: ParagrafoDoWord[] = comConteudo(el.bloco.paragrafos).map((p) => ({ style: ESTILOS.epigrafe, ...recuo, ...(el.tipo === "epigrafe" ? alinhamentoDaEpigrafe(abertura.epigrafe).frase : {}), children: corridoDe(p) }));
       const autoria = el.tipo === "epigrafe" && abertura.epigrafe.autoria ? el.bloco.autoria.trim() : "";
-      if (autoria) filhos.push({ style: ESTILOS.epigrafe, ...recuo, alignment: AlignmentType.RIGHT, children: [new TextRun(comAspasCurvas(autoria, escrita.idioma))] });
+      if (autoria) filhos.push({ style: ESTILOS.epigrafe, ...recuo, ...alinhamentoDaEpigrafe(abertura.epigrafe).autoria, children: [new TextRun(comAspasCurvas(autoria, escrita.idioma))] });
       return { filhos: filhos.length ? filhos : [{ children: [] }], vertical };
     }
     case "agradecimentos":

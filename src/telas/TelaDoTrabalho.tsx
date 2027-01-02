@@ -2348,6 +2348,7 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAb
           aoMudarTodos={mudarTodos}
           paginaDeTitulo={situacaoDaPaginaDeTitulo(lerNorma.current().modelo, dados.current, abertura.current)}
           funcaoDoOrientador={funcaoPadraoDoOrientador(lerNorma.current().modelo)}
+          funcaoDoCoorientador={funcaoPadraoDoOrientador(lerNorma.current().modelo, "coorientador")}
           formaDasAfiliacoes={formaDasAfiliacoes(lerNorma.current().modelo, abertura.current)}
           ajustes={ajustes.current[modeloAtual.current.identificacao.nome] ?? {}}
           lerForaDaNorma={() => {

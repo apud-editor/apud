@@ -2,7 +2,7 @@ import { useEffect, useId, useRef } from "react";
 import type { DadosDoTrabalho } from "../documento/modelo";
 import { Botao, BotaoDeIcone } from "../pecas/Botao";
 import { CampoDeTexto } from "../pecas/Campo";
-import { comMembroNovo, comOrientadorNaBanca, comParteDoMembro, haOrientadorNaBanca, membrosNaTela, moverMembro, PARTES_DO_MEMBRO, ROTULO_DA_PARTE, semMembro } from "./banca";
+import { comCoorientadorNaBanca, comMembroNovo, comOrientadorNaBanca, coorientadoresForaDaBanca, comParteDoMembro, haOrientadorNaBanca, membrosNaTela, moverMembro, PARTES_DO_MEMBRO, ROTULO_DA_PARTE, semMembro, type MembroNaTela } from "./banca";
 
 interface Props {
   dados: DadosDoTrabalho;
@@ -10,6 +10,8 @@ interface Props {
   aoMudar: (d: DadosDoTrabalho) => void;
   /** A função que o modelo dá ao orientador quando a pessoa não escreve outra: aparece em cinza no campo Função. */
   funcaoDoOrientador?: string;
+  /** E a que ele dá ao coorientador (R27o-4). */
+  funcaoDoCoorientador?: string;
   /** O primeiro campo pega o cursor ao abrir (a peça da folha de aprovação). */
   focarAoAbrir?: boolean;
   /** Em Configurações › Dados (R6m-1, polimento): os membros numa tabela, uma linha por pessoa (Nome, Titulação, Instituição, Função). Na Abertura, a lista de sempre. */
@@ -22,16 +24,16 @@ interface Props {
  * peça da folha e em Configurações › Dados: os dois escrevem nos mesmos dados.
  * O orientador é o membro que usa o nome do campo Orientador.
  */
-export default function MembrosDaBanca({ dados, aoMudar, funcaoDoOrientador = "", focarAoAbrir, emTabela }: Props) {
+export default function MembrosDaBanca({ dados, aoMudar, funcaoDoOrientador = "", funcaoDoCoorientador = "", focarAoAbrir, emTabela }: Props) {
   const base = useId();
   const membros = membrosNaTela(dados);
   const temOrientador = haOrientadorNaBanca(dados);
   // R27o-1: "+ Membro" e "+ Orientador" levam o cursor ao nome de quem entrou.
   const lista = useRef<HTMLDivElement>(null);
-  const entrou = useRef<"membro" | "orientador" | null>(null);
+  const entrou = useRef<"membro" | "orientador" | number | null>(null);
   useEffect(() => {
     if (!entrou.current) return;
-    const i = entrou.current === "membro" ? membros.length - 1 : membros.findIndex((m) => m.orientador);
+    const i = entrou.current === "membro" ? membros.length - 1 : membros.findIndex((m) => (entrou.current === "orientador" ? m.orientador : m.coorientador === entrou.current));
     entrou.current = null;
     lista.current?.querySelectorAll<HTMLInputElement>("input[data-nome]")[i]?.focus();
   }, [membros]);
@@ -43,6 +45,14 @@ export default function MembrosDaBanca({ dados, aoMudar, funcaoDoOrientador = ""
     entrou.current = "orientador";
     aoMudar(comOrientadorNaBanca(dados));
   };
+  const [coorientador] = coorientadoresForaDaBanca(dados);
+  const porCoorientador = () => {
+    entrou.current = coorientador;
+    aoMudar(comCoorientadorNaBanca(dados));
+  };
+  const nomeDe = (m: MembroNaTela, i: number) => (m.orientador ? "Orientador(a)" : m.coorientador ? "Coorientador(a)" : `Membro ${i + 1}`);
+  const dicaDoNome = (m: MembroNaTela) => (m.orientador ? "É o nome do campo Orientador: escrever aqui muda lá." : m.coorientador ? "É o nome do campo Coorientador: escrever aqui muda lá." : undefined);
+  const exemploDa = (parte: string, m: MembroNaTela, exemplo: string) => (parte !== "funcao" ? exemplo : (m.orientador ? funcaoDoOrientador : m.coorientador ? funcaoDoCoorientador : "") || exemplo);
   if (emTabela) {
     return (
       <div ref={lista} className="mb mb--tabela" role="group" aria-label="Membros da banca examinadora">
@@ -58,7 +68,7 @@ export default function MembrosDaBanca({ dados, aoMudar, funcaoDoOrientador = ""
           </div>
         )}
         {membros.map((m, i) => {
-          const nome = m.orientador ? "Orientador(a)" : `Membro ${i + 1}`;
+          const nome = nomeDe(m, i);
           return (
             <div key={i} className="mb-linha" role="group" aria-label={nome}>
               {PARTES_DO_MEMBRO.map((parte) => {
@@ -70,8 +80,8 @@ export default function MembrosDaBanca({ dados, aoMudar, funcaoDoOrientador = ""
                       value={m[parte]}
                       autoComplete="off"
                       {...(parte === "nome" ? { spellCheck: false, "data-nome": "" } : {})}
-                      data-dica={parte === "nome" && m.orientador ? "É o nome do campo Orientador: escrever aqui muda lá." : undefined}
-                      placeholder={parte === "funcao" && m.orientador ? funcaoDoOrientador || exemplo : exemplo}
+                      data-dica={parte === "nome" ? dicaDoNome(m) : undefined}
+                      placeholder={exemploDa(parte, m, exemplo)}
                       onChange={(texto) => aoMudar(comParteDoMembro(dados, i, parte, texto))}
                     />
                   </span>
@@ -81,7 +91,7 @@ export default function MembrosDaBanca({ dados, aoMudar, funcaoDoOrientador = ""
                 <BotaoDeIcone nome={`Subir ${nome.toLowerCase()}`} icone="subir" altura={28} disabled={i === 0} onClick={() => aoMudar(moverMembro(dados, i, "cima"))} />
                 <BotaoDeIcone nome={`Descer ${nome.toLowerCase()}`} icone="descer" altura={28} disabled={i === membros.length - 1} onClick={() => aoMudar(moverMembro(dados, i, "baixo"))} />
                 <BotaoDeIcone
-                  nome={m.orientador ? "Tirar o orientador da banca (o nome continua no campo Orientador)" : `Tirar o membro ${i + 1}`}
+                  nome={m.orientador ? "Tirar o orientador da banca (o nome continua no campo Orientador)" : m.coorientador ? "Tirar o coorientador da banca (o nome continua no campo Coorientador)" : `Tirar o membro ${i + 1}`}
                   icone="fechar"
                   altura={28}
                   perigoso
@@ -100,6 +110,11 @@ export default function MembrosDaBanca({ dados, aoMudar, funcaoDoOrientador = ""
               + Orientador
             </Botao>
           )}
+          {!!coorientador && (
+            <Botao variante="quieto" altura={28} data-dica="O nome vem do campo Coorientador" onClick={porCoorientador}>
+              + Coorientador
+            </Botao>
+          )}
         </div>
       </div>
     );
@@ -108,7 +123,7 @@ export default function MembrosDaBanca({ dados, aoMudar, funcaoDoOrientador = ""
     <div ref={lista} className="mb" role="group" aria-label="Membros da banca examinadora">
       {membros.length === 0 && <p className="mb-vazio">Nenhum membro ainda. Ponha o orientador e os outros, na ordem em que devem sair.</p>}
       {membros.map((m, i) => {
-        const nome = m.orientador ? "Orientador(a)" : `Membro ${i + 1}`;
+        const nome = nomeDe(m, i);
         return (
           <fieldset key={i} className="mb-membro">
             <legend className="ap-so-leitor">{nome}</legend>
@@ -123,8 +138,8 @@ export default function MembrosDaBanca({ dados, aoMudar, funcaoDoOrientador = ""
                 ↓
               </Botao>
               <BotaoDeIcone
-                nome={m.orientador ? "Tirar o orientador da banca" : `Tirar o membro ${i + 1}`}
-                data-dica={m.orientador ? "Tira só da banca: o nome continua no campo Orientador." : undefined}
+                nome={m.orientador ? "Tirar o orientador da banca" : m.coorientador ? "Tirar o coorientador da banca" : `Tirar o membro ${i + 1}`}
+                data-dica={m.orientador || m.coorientador ? `Tira só da banca: o nome continua no campo ${m.orientador ? "Orientador" : "Coorientador"}.` : undefined}
                 icone="fechar"
                 altura={24}
                 perigoso
@@ -147,10 +162,10 @@ export default function MembrosDaBanca({ dados, aoMudar, funcaoDoOrientador = ""
                       autoComplete="off"
                       {...(parte === "nome" ? { spellCheck: false, "data-nome": "" } : {})}
                       autoFocus={!!focarAoAbrir && i === 0 && j === 0}
-                      placeholder={parte === "funcao" && m.orientador ? funcaoDoOrientador || exemplo : exemplo}
+                      placeholder={exemploDa(parte, m, exemplo)}
                       onChange={(texto) => aoMudar(comParteDoMembro(dados, i, parte, texto))}
                     />
-                    {parte === "nome" && m.orientador && <span className="mb-dica">É o nome do campo Orientador: escrever aqui muda lá.</span>}
+                    {parte === "nome" && dicaDoNome(m) && <span className="mb-dica">{dicaDoNome(m)}</span>}
                   </div>
                 );
               })}
@@ -165,6 +180,11 @@ export default function MembrosDaBanca({ dados, aoMudar, funcaoDoOrientador = ""
         {!temOrientador && (
           <Botao altura={28} data-dica="O nome vem do campo Orientador" onClick={porOrientador}>
             + Orientador
+          </Botao>
+        )}
+        {!!coorientador && (
+          <Botao altura={28} data-dica="O nome vem do campo Coorientador" onClick={porCoorientador}>
+            + Coorientador
           </Botao>
         )}
       </div>

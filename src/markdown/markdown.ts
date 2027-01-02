@@ -737,6 +737,9 @@ function metadados(doc: Documento, bib: string | undefined, semCitar: string[] =
     ["cidade", d.cidade],
   ] as const) {
     if (valor?.trim()) linhas.push(`${chave}: ${texto(valor.trim())}`);
+    // R27o-4: os coorientadores, um por linha, como os autores.
+    const coorientadores = chave === "orientador" ? (d.coorientadores ?? []).map((c) => c.trim()).filter(Boolean) : [];
+    if (coorientadores.length) linhas.push("coorientador:", ...coorientadores.map((c) => `  - ${texto(c)}`));
   }
   if (bib) linhas.push(`bibliography: ${texto(bib)}`);
   // As obras da lista que nenhuma citação do texto chama: o `nocite` faz o Pandoc listá-las.

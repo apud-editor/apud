@@ -17,6 +17,7 @@ import {
   documentoVazio,
   ordenarAbertura,
   reordenarAutores,
+  reordenarCoorientadores,
   PARTES_DA_NOTA_DO_AUTOR,
   type Abertura,
   type Bloco,
@@ -97,7 +98,8 @@ const limpo = (s: string | undefined): string | undefined => {
 export function limparDados(d: DadosDoTrabalho): DadosDoTrabalho {
   // Os autores em branco saem; as afiliações acompanham a nova posição de cada autor (etapa 3k-1b).
   const ficam = d.autores.flatMap((a, i) => (limpo(a) ? [i] : []));
-  const comAutores = reordenarAutores(d, ficam);
+  // R27o-4: os coorientadores em branco também, com a banca acompanhando.
+  const comAutores = reordenarCoorientadores(reordenarAutores(d, ficam), (d.coorientadores ?? []).flatMap((c, i) => (limpo(c) ? [i] : [])));
   const saida: DadosDoTrabalho = {
     tipo: d.tipo,
     idioma: d.idioma,
@@ -125,6 +127,7 @@ export function limparDados(d: DadosDoTrabalho): DadosDoTrabalho {
     const trechos = comUmEspaco(trechosDoTitulo(d, campo));
     if (temAparencia(trechos)) Object.assign(saida, comOTitulo(saida, campo, trechos));
   }
+  if (comAutores.coorientadores?.length) saida.coorientadores = comAutores.coorientadores.map((c) => limpo(c)!);
   if (d.ano !== undefined && Number.isInteger(d.ano)) saida.ano = d.ano;
   if (d.dataDeEntrega) saida.dataDeEntrega = d.dataDeEntrega;
   const natureza = d.natureza?.trim();
@@ -142,9 +145,10 @@ export function limparDados(d: DadosDoTrabalho): DadosDoTrabalho {
   // Etapa 3j: a data da aprovação e a banca. Um membro sem nada escrito sai; o orientador fica (o nome vem do campo Orientador).
   if (d.dataDeAprovacao) saida.dataDeAprovacao = d.dataDeAprovacao;
   if (d.dataDeSubmissao) saida.dataDeSubmissao = d.dataDeSubmissao;
-  const banca = (d.banca ?? []).flatMap((m): MembroDaBanca[] => {
+  const banca = (comAutores.banca ?? []).flatMap((m): MembroDaBanca[] => {
     const membro: MembroDaBanca = {};
     if (m.orientador) membro.orientador = true;
+    else if (m.coorientador) membro.coorientador = m.coorientador;
     else if (limpo(m.nome)) membro.nome = limpo(m.nome);
     for (const campo of ["titulacao", "instituicao", "funcao"] as const) {
       const v = limpo(m[campo]);

@@ -55,7 +55,7 @@ const PROPRIEDADES_COM_EXCECAO: Record<string, readonly string[]> = {
   // numa tabela ou numa nota só. (As bordas linha a linha da tabela são da 3f.)
   // R6k-3: e o tamanho de uma lista só (o marcador, as sub-listas e os parágrafos seguintes de um item vão junto).
   listas: ["marcador em sequência", "marcador sem sequência", "marcador da sub-lista", "recuo à esquerda", "recuo a mais da sub-lista", "entrelinha", "alinhamento", "tamanho"],
-  "ilustracoes.figura": ["posição", "espaço antes", "espaço depois", ...DA_LEGENDA],
+  "ilustracoes.figura": ["posição", "lugar na página", "espaço antes", "espaço depois", ...DA_LEGENDA],
   "ilustracoes.tabela": ["posição", "espaço antes", "espaço depois", "fios", "alinhamento das células", "destaque do cabeçalho", "largura", "entrelinha", "tamanho", ...DA_LEGENDA],
   // Etapa 3l-1: o quadro feito como tabela aceita o mesmo "só este" da tabela.
   "ilustracoes.tabela.quadro": ["posição", "espaço antes", "espaço depois", "fios", "alinhamento das células", "destaque do cabeçalho", "largura", "entrelinha", "tamanho", ...DA_LEGENDA],

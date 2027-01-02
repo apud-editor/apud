@@ -35,6 +35,7 @@ import {
   type TipoDeTrabalho,
   type TrechoDoResumo,
   type TrechoDoTitulo,
+  nomeDoMembro,
 } from "../documento/modelo";
 import {
   afiliacaoDoTrabalho,
@@ -567,6 +568,11 @@ export function faixasDaFolha(
       case "ano":
         return p("ano", "Ano", { dica: "Com quatro números, como 2026." });
       case "orientador":
+        // R27o-4: com coorientador, a linha mostra todos, como no PDF; o campo dela é o do orientador.
+        if (dados.coorientadores?.some((c) => c.trim())) {
+          const linhas = linhasDoDado("orientador", dados, modelo, tipo);
+          return p("orientador", rotuloDoOrientador(), { valor: linhas.join("; "), valorEmLinhas: linhas, dica: "Os coorientadores ficam em Configurações › Dados.", ...escondida });
+        }
         return p("orientador", rotuloDoOrientador(), escondida);
       case "natureza":
         return p("natureza", "Natureza do trabalho", {
@@ -670,8 +676,8 @@ const ROTULO_DO_CAMPO: Record<CampoDaPeca, string> = {
  * A função que o modelo dá ao orientador na folha de aprovação quando a pessoa
  * não escreveu outra ("Orientador(a)"): o campo Função dele a mostra em cinza.
  */
-export function funcaoPadraoDoOrientador(modelo: ModeloResolvido): string {
-  const v = valorEfetivo(modelo, `${GRUPO_DAS_PECAS.folhaDeAprovacao}.banca`, "função do orientador")?.valor;
+export function funcaoPadraoDoOrientador(modelo: ModeloResolvido, qual: "orientador" | "coorientador" = "orientador"): string {
+  const v = valorEfetivo(modelo, `${GRUPO_DAS_PECAS.folhaDeAprovacao}.banca`, `função do ${qual}`)?.valor;
   return v?.tipo === "texto" ? v.valor : "";
 }
 
@@ -697,7 +703,7 @@ function valorDaPeca(campo: CampoDaPeca, d: DadosDoTrabalho, modelo: ModeloResol
     case "dataDeAprovacao":
       return { valor: d.dataDeAprovacao ? dataDoModelo(d.dataDeAprovacao, modelo) : "", editavel: dataParaCampo(d.dataDeAprovacao) };
     case "banca": {
-      const nomes = (d.banca ?? []).map((m) => (m.orientador ? d.orientador : m.nome)?.trim() ?? "").filter(Boolean);
+      const nomes = (d.banca ?? []).map((m) => nomeDoMembro(d, m)?.trim() ?? "").filter(Boolean);
       return { valor: nomes.join(" · "), editavel: nomes.join("\n") };
     }
     case "natureza":

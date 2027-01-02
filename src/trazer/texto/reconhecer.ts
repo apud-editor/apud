@@ -280,9 +280,11 @@ const SUMARIOS = new Set(["sumario", "indice", "contents", "table of contents", 
 /** Uma linha de sumário: o texto e, no fim, a página (depois de pontos, de reticências ou de espaço). */
 const LINHA_DO_SUMARIO = /^(.*\p{L}.*?)\s*(?:\.{2,}|…+|_{2,}|\s)\s*\.*\s*(\d{1,4}|[ivxlc]{1,6})$/iu;
 const AGRADECIMENTOS = new Set(["agradecimentos", "agradecimento", "acknowledgments", "acknowledgements"]);
+const COORIENTADOR = /^(?:prof(?:essor|essora)?\.?(?:\(a\))?\s+)?co-?orientador(?:a|\(a\))?\s*:\s*(.+)$/iu;
 const ROTULOS_DOS_DADOS: Array<[RegExp, keyof DadosDeFora]> = [
   [/^(?:autor(?:a|es|as)?|alun[oa]s?|discentes?|acad[eê]mic[oa]s?|estudantes?|author|authors)\s*:\s*(.+)$/iu, "autores"],
   [/^(?:prof(?:essor|essora)?\.?(?:\(a\))?\s+)?orientador(?:a|\(a\))?\s*:\s*(.+)$/iu, "orientador"],
+  [COORIENTADOR, "coorientadores"],
   [/^(?:t[ií]tulo|title)\s*:\s*(.+)$/iu, "titulo"],
   [/^curso\s*:\s*(.+)$/iu, "curso"],
   [/^(?:institui[cç][aã]o|universidade|faculdade)\s*:\s*(.+)$/iu, "instituicao"],
@@ -524,19 +526,28 @@ function comecoDoCorpo(pecas: readonly Peca[], corpo: number | null): number {
 
 /** Os dados com o rótulo ("Autora: …", "Orientador: …"): preenchem o assistente, se o arquivo não disse antes. O bloco fica (é da capa). */
 function dadosComRotulo(pecas: readonly Peca[], dados: DadosDeFora) {
+  const jaTinhaCoorientador = !!dados.coorientadores?.length;
+  const coorientadores: string[] = [];
   for (const p of pecas) {
     if (!ehParagrafo(p.bloco)) continue;
-    const texto = textoLido(p.bloco);
-    for (const [re, campo] of ROTULOS_DOS_DADOS) {
-      const m = re.exec(texto);
-      if (!m) continue;
-      const valor = umEspaco(m[1]).replace(/[.;]$/, "");
-      if (campo === "autores") {
-        if (!dados.autores?.length) dados.autores = valor.split(/\s*;\s*|\s+e\s+/u).map((a) => a.trim()).filter(Boolean);
-      } else if (!dados[campo]) (dados as Record<string, unknown>)[campo] = valor;
-      break;
+    // O orientador e os coorientadores saem do Apud num parágrafo só, um por linha (R27o-4).
+    const linhas = textoSimples(p.bloco.trechos).split("\n").map(umEspaco);
+    for (const texto of linhas.some((l) => COORIENTADOR.test(l)) ? linhas : [textoLido(p.bloco)]) {
+      for (const [re, campo] of ROTULOS_DOS_DADOS) {
+        const m = re.exec(texto);
+        if (!m) continue;
+        const valor = umEspaco(m[1]).replace(/[.;]$/, "");
+        if (campo === "autores") {
+          if (!dados.autores?.length) dados.autores = valor.split(/\s*;\s*|\s+e\s+/u).map((a) => a.trim()).filter(Boolean);
+        } else if (campo === "coorientadores") {
+          if (!jaTinhaCoorientador) coorientadores.push(valor);
+        } else if (!dados[campo]) (dados as Record<string, unknown>)[campo] = valor;
+        break;
+      }
     }
   }
+  // A mesma pessoa na folha de rosto e em outra folha conta uma vez.
+  if (coorientadores.length) dados.coorientadores = [...new Set(coorientadores)];
 }
 
 // --- As sugestões

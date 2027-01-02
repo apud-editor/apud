@@ -2,7 +2,7 @@
 // Obsidian mostra como propriedades e que o Pandoc lê como o título e os autores.
 //
 // Volta para os dados do trabalho (o título, o subtítulo, os autores, a data, o idioma, a instituição, o
-// curso, a disciplina, o orientador, a cidade), que preenchem o assistente do trabalho novo. O que o arquivo
+// curso, a disciplina, o orientador, os coorientadores, a cidade), que preenchem o assistente do trabalho novo. O que o arquivo
 // guarda e o Apud não tem (as tags do Obsidian, por exemplo) fica na conferência, em "não veio".
 // Lê o YAML com a js-yaml (MIT); como o resto do leitor, só é carregada quando a pessoa traz um Markdown.
 
@@ -19,7 +19,7 @@ export function separarOCabecalho(texto: string): { yaml: string | null; resto: 
 }
 
 /** Os nomes que cada dado do trabalho pode ter no cabeçalho (os do Apud, os do Pandoc e os mais comuns em português). */
-const NOMES: Record<keyof Omit<DadosDeFora, "formaDoTitulo" | "formaDoSubtitulo" | "ano" | "dataDeEntrega" | "autores">, string[]> = {
+const NOMES: Record<keyof Omit<DadosDeFora, "formaDoTitulo" | "formaDoSubtitulo" | "ano" | "dataDeEntrega" | "autores" | "coorientadores">, string[]> = {
   titulo: ["title", "titulo", "título"],
   subtitulo: ["subtitle", "subtitulo", "subtítulo"],
   idioma: ["lang", "language", "idioma"],
@@ -30,6 +30,7 @@ const NOMES: Record<keyof Omit<DadosDeFora, "formaDoTitulo" | "formaDoSubtitulo"
   cidade: ["cidade", "city", "local"],
 };
 const NOMES_DOS_AUTORES = ["author", "authors", "autor", "autores", "autora"];
+const NOMES_DOS_COORIENTADORES = ["coorientador", "coorientadora", "coorientadores", "co-advisor", "co-supervisor", "coadvisor"];
 const NOMES_DA_DATA = ["date", "data"];
 const NOMES_DA_BIBLIOGRAFIA = ["bibliography", "bibliografia", "bib"];
 /** Os que o Pandoc usa para montar o texto e que não são do trabalho: não vale avisar que ficaram de fora. */
@@ -172,6 +173,8 @@ export function lerOCabecalho(yaml: string): CabecalhoLido {
   }
   const autores = comoLista(tirar(NOMES_DOS_AUTORES));
   if (autores.length) saida.dados.autores = autores;
+  const coorientadores = comoLista(tirar(NOMES_DOS_COORIENTADORES));
+  if (coorientadores.length) saida.dados.coorientadores = coorientadores;
   const data = dataDoCabecalho(tirar(NOMES_DA_DATA));
   if (data) {
     saida.dados.ano = data.ano;

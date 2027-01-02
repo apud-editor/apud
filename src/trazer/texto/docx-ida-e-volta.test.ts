@@ -13,8 +13,10 @@ import { pedidoDoApud } from "../../../scripts/word-lib";
 import { documentoParaWordComLista } from "../../word/com-lista";
 import { textoDe } from "../../documento/lista";
 import { tituloDoComecoDe } from "../../documento/titulo-do-comeco";
-import { ehNota, textoSimples, type Bloco, type Imagem, type Trecho } from "../../documento/modelo";
+import { documentoVazio, ehNota, textoSimples, type Bloco, type Imagem, type Trecho } from "../../documento/modelo";
+import { carregarNorma } from "../../../scripts/prova-lib";
 import { lerDocx } from "./docx";
+import { reconhecer } from "./reconhecer";
 import { traduzir } from "./tradutor";
 
 
@@ -76,4 +78,16 @@ describe("ida e volta: os trabalhos do marco exportados pelo Apud em .docx volta
       expect(volta.conferencia.naoVeio.map((l) => l.rotulo)).not.toContain("Imagem (insira pela Figura)");
     });
   }
+});
+
+it("o coorientador volta da folha de rosto com o orientador, mesmo com a banca e mais de um (R27o-4)", async () => {
+  const { modelo } = carregarNorma("abnt.txt");
+  const vazio = documentoVazio();
+  const doc = {
+    ...vazio,
+    dados: { ...vazio.dados, tipo: "tcc" as const, titulo: "Um trabalho", autores: ["Ana Souza"], instituicao: "Universidade", orientador: "Marta Ribeiro", coorientadores: ["Carla Mendes", "Rui Prado"], banca: [{ orientador: true as const }, { coorientador: 1 }] },
+    blocos: [{ tipo: "folhaDeRosto" }, { tipo: "folhaDeAprovacao" }, { tipo: "titulo", nivel: 1, trechos: [{ texto: "Introdução" }] }, { tipo: "paragrafo", trechos: [{ texto: "Um parágrafo do texto." }] }] as typeof vazio.blocos,
+  };
+  const r = reconhecer(await traduzir((await lerDocx(await documentoParaWordComLista(doc, modelo, { titulo: "T" }))).documento), {}, false);
+  expect(r.dados).toMatchObject({ orientador: "Marta Ribeiro", coorientadores: ["Carla Mendes", "Rui Prado"] });
 });

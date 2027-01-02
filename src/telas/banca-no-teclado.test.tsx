@@ -10,7 +10,7 @@ import MembrosDaBanca from "./MembrosDaBanca";
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 function Banca({ emTabela }: { emTabela: boolean }) {
-  const [dados, setDados] = useState({ tipo: "tcc", idioma: "pt-BR", titulo: "", autores: [], orientador: "Rui Prado", banca: [{ nome: "Caio Matos" }] } as unknown as DadosDoTrabalho);
+  const [dados, setDados] = useState({ tipo: "tcc", idioma: "pt-BR", titulo: "", autores: [], orientador: "Rui Prado", coorientadores: ["", "Carla Mendes"], banca: [{ nome: "Caio Matos" }] } as unknown as DadosDoTrabalho);
   return <MembrosDaBanca dados={dados} aoMudar={setDados} emTabela={emTabela} focarAoAbrir={!emTabela} />;
 }
 
@@ -32,6 +32,11 @@ it.each([["na folha", false], ["em Configurações", true]])("%s", async (_, emT
   await clicar("+ Orientador");
   expect(nomes()[0].value).toBe("Rui Prado");
   expect(document.activeElement).toBe(nomes()[0]);
+  // E o coorientador (R27o-4), logo depois dele: o primeiro com nome. O botão some quando todos estão na banca.
+  await clicar("+ Coorientador");
+  expect(nomes().map((n) => n.value)).toEqual(["Rui Prado", "Carla Mendes", "Caio Matos", ""]);
+  expect(document.activeElement).toBe(nomes()[1]);
+  expect([...onde.querySelectorAll("button")].some((b) => b.textContent === "+ Coorientador")).toBe(false);
   await act(async () => raiz.unmount());
   onde.remove();
 });

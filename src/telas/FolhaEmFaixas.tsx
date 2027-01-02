@@ -142,6 +142,7 @@ export default function FolhaEmFaixas(p: Props) {
   // A página de título monta as peças por outras regras (os campos de cada modo): lá, só a forma de cada peça.
   const noModelo = !!edicao && tipo !== "paginaDeTitulo";
   const funcaoDoOrientador = tipo === "folhaDeAprovacao" ? funcaoPadraoDoOrientador(modelo) : "";
+  const funcaoDoCoorientador = tipo === "folhaDeAprovacao" ? funcaoPadraoDoOrientador(modelo, "coorientador") : "";
   const formaDaAfiliacao = formaDasAfiliacoes(modelo, tipo);
   // A linha do cabeçalho só existe na página de título (o título curto é da APA).
   const cabecalho = tipo === "paginaDeTitulo" ? linhaDoCabecalho(modelo, dados) : null;
@@ -468,7 +469,7 @@ export default function FolhaEmFaixas(p: Props) {
             {f.chave && campoDoTextoNovo(f.chave, 0)}
             {f.pecas.map((peca, i) => {
               const lugar = peca.lugar;
-              if (!lugar || !arrumavel) return <PecaNaTela key={peca.campo ?? i} aoPassar={passar} peca={peca} dados={dados} aoMudarDados={p.aoMudarDados} funcaoDoOrientador={funcaoDoOrientador} formaDasAfiliacoes={formaDaAfiliacao} />;
+              if (!lugar || !arrumavel) return <PecaNaTela key={peca.campo ?? i} aoPassar={passar} peca={peca} dados={dados} aoMudarDados={p.aoMudarDados} funcaoDoOrientador={funcaoDoOrientador} funcaoDoCoorientador={funcaoDoCoorientador} formaDasAfiliacoes={formaDaAfiliacao} />;
               const original = pecaEm(lugar)!;
               return (
                 <div
@@ -507,7 +508,7 @@ export default function FolhaEmFaixas(p: Props) {
                     peca={peca}
                     dados={dados}
                     aoMudarDados={p.aoMudarDados}
-                    funcaoDoOrientador={funcaoDoOrientador}
+                    funcaoDoOrientador={funcaoDoOrientador} funcaoDoCoorientador={funcaoDoCoorientador}
                     formaDasAfiliacoes={formaDaAfiliacao}
                     aoEscrever={(texto) => {
                       const nova = escreverNaPeca(original, texto);
@@ -589,13 +590,14 @@ interface PropsDaPeca {
   imagem?: Imagem | null;
   /** A função que o modelo dá ao orientador na banca (em cinza no campo Função dele). */
   funcaoDoOrientador?: string;
+  funcaoDoCoorientador?: string;
   /** A forma das afiliações (para a prévia da lista, na peça Afiliação). */
   formaDasAfiliacoes?: FormaNaTela;
   /** Tab e Enter no campo aberto: passar à linha vizinha (R14b). */
   aoPassar?: Passar;
 }
 
-export function PecaNaTela({ peca, dados, aoMudarDados, aoEscrever, soAqui, aoFimDoSoAqui, aoAbrirAjustes, abrirAgora, imagem, funcaoDoOrientador, formaDasAfiliacoes, aoPassar }: PropsDaPeca) {
+export function PecaNaTela({ peca, dados, aoMudarDados, aoEscrever, soAqui, aoFimDoSoAqui, aoAbrirAjustes, abrirAgora, imagem, funcaoDoOrientador, funcaoDoCoorientador, formaDasAfiliacoes, aoPassar }: PropsDaPeca) {
   // A banca (um cartão por membro) e a lista de afiliações editam ao vivo: cada letra já muda os dados, e "Pronto" fecha.
   const porMembros = !!peca.membros && !peca.soAqui;
   const porAfiliacoes = !!peca.afiliacoes && !peca.soAqui;
@@ -769,7 +771,7 @@ export function PecaNaTela({ peca, dados, aoMudarDados, aoEscrever, soAqui, aoFi
         onKeyDown={teclasDoGrupo}
       >
         <span className="ab-peca-rotulo">{peca.rotulo}</span>
-        <MembrosDaBanca dados={dados} aoMudar={aoMudarDados} funcaoDoOrientador={funcaoDoOrientador} focarAoAbrir />
+        <MembrosDaBanca dados={dados} aoMudar={aoMudarDados} funcaoDoOrientador={funcaoDoOrientador} funcaoDoCoorientador={funcaoDoCoorientador} focarAoAbrir />
         <span className="ab-nota">Cada letra já vale para o trabalho: são dados do trabalho (também em Configurações › Dados). Em branco, o membro não sai.</span>
         <div className="ab-banca-botoes">
           <Botao altura={28} onClick={() => fechar()}>

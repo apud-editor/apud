@@ -110,12 +110,15 @@ export const EXTENSAO_DO_MODELO = ".apudmodelo";
  * elemento Algoritmo, igual (R27d-2); 27: a letra de cada título, "Eq. (3)",
  * "Fig. 2", "Tab. 1" e "Sec. 2.1" nas referências, o espaço das equações como
  * no LaTeX, as linhas da legenda sob o título, o espaço no sumário, o destaque
- * do cabeçalho das tabelas e as seções numeradas dos apêndices (R27o-3).
- * Um arquivo das versões 4 a 26 abre como está (o modelo da pessoa só
+ * do cabeçalho das tabelas e as seções numeradas dos apêndices (R27o-3); 28: a
+ * segunda logo nos dados da instituição, as logos perto da beira da folha, o
+ * coorientador, a letra do nome na banca, a autoria da epígrafe e o lugar da
+ * figura na página (R27o-4).
+ * Um arquivo das versões 4 a 27 abre como está (o modelo da pessoa só
  * guarda as diferenças: as regras novas vêm do modelo de cima); um Apud de
  * antes recusa o mais novo, com o aviso de sempre (os valores novos não valem nele).
  */
-export const VERSAO_DO_ARQUIVO_DE_MODELO = 27;
+export const VERSAO_DO_ARQUIVO_DE_MODELO = 28;
 
 /** O código de um modelo da pessoa: "m-" e 12 letras e números. */
 const CODIGO = /^m-[a-z0-9]{6,32}$/;

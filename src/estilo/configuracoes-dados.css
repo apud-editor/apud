@@ -75,6 +75,15 @@
   flex: 1;
   min-width: 0;
 }
+.dd-coorientadores {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-8);
+}
+.dd-coorientadores .cx-campo {
+  flex: 1;
+  min-width: 0;
+}
 /* O título curto e a conta de letras ao lado. */
 .dd-com-conta {
   display: flex;

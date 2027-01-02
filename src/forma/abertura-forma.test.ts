@@ -59,6 +59,7 @@ describe("as peças das folhas", () => {
       destaqueDoRotulo: { ...semDestaque, negrito: true },
       larguraDaLinha: cm(10),
       espacoParaAssinatura: { linhas: 2 },
+      destaqueDoNome: semDestaque,
     });
   });
 
@@ -83,7 +84,7 @@ describe("os elementos antes do texto", () => {
 
   it("a dedicatória e a epígrafe: embaixo, recuadas à direita; a epígrafe com a autoria", () => {
     expect(abnt.dedicatoria.posicao).toBe("embaixo, recuada à direita");
-    expect(abnt.epigrafe).toEqual({ posicao: "embaixo, recuada à direita", autoria: true });
+    expect(abnt.epigrafe).toEqual({ posicao: "embaixo, recuada à direita", autoria: true, alinhamentoDaAutoria: "à direita" });
   });
 
   it("o resumo: ABNT simples, palavras-chave com ponto e vírgula, ponto no fim e o rótulo em negrito; APA dupla, vírgula, sem ponto, rótulo em itálico e recuado", () => {

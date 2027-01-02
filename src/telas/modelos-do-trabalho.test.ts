@@ -72,11 +72,12 @@ describe("Salvar como modelo", () => {
     expect(semComentarios(depois)).toBe(semComentarios(antes));
   });
 
-  it("sem levar os dados, o modelo não tem a instituição; uma escolha que não vale para tudo", () => {
+  it("sem levar os dados, o modelo não tem a instituição; uma escolha que não vale fica de fora, e as outras vão (R27o-4)", () => {
     const t = umTrabalho(abnt);
     const r = modeloParaSalvar(abnt, {}, t.documento, "Sem dados", false);
     expect("modelo" in r && r.modelo.dadosDaInstituicao).toBeFalsy();
-    expect(modeloParaSalvar(abnt, { "Texto › tamanho": "99 pt" }, t.documento, "X", true)).toMatchObject({ erro: expect.any(String) });
+    const comUmaRuim = modeloParaSalvar(abnt, { "Texto › tamanho": "99 pt", "Texto › fonte": "Arial" }, t.documento, "X", true);
+    expect("modelo" in comUmaRuim && [...comUmaRuim.modelo.diferencas].map(([el, v]) => [el, [...v.keys()]])).toEqual([["texto", ["fonte"]]]);
   });
 
   it("as escolhas guardadas para outro modelo ficam", () => {

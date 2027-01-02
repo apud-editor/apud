@@ -214,7 +214,13 @@ export function folhaEmFaixasNoWord(folha: FolhaEmFaixas, arrumada: FolhaArrumad
     }
     const assinatura = espacoEmTwips(b.espacoParaAssinatura, forma);
     p.membros.forEach((m, k) => {
-      const linhas = [m.nome, ...m.deBaixo].filter(Boolean);
+      // R27o-4: a titulação e o nome com o destaque deles; a função e a instituição da mesma linha, não.
+      const doNome: IRunOptions = { ...marcasDoDestaque(b.destaqueDoNome, b.destaqueDoNome.maiusculas), ...letra };
+      const normal = JSON.stringify(doNome) === JSON.stringify(letra);
+      const primeira = normal
+        ? [{ ...letra, text: curvas(m.nome + m.resto) }]
+        : [...(m.nome ? [{ ...doNome, text: curvas(m.nome) }] : []), ...(m.resto ? [{ ...letra, text: curvas(m.resto) }] : [])];
+      const linhas: IRunOptions[][] = [primeira, ...m.deBaixo.map((l) => [{ ...letra, text: curvas(l) }])].filter((l) => l.some((r) => r.text));
       const antes = k === 0 && !b.rotulo ? (espaco.before ?? 0) + assinatura : assinatura;
       // O espaço para a assinatura num parágrafo vazio, sem borda, de um ponto: o Word junta as bordas de dois
       // parágrafos iguais seguidos numa caixa só, e a linha do segundo membro sumiria.
@@ -230,7 +236,7 @@ export function folhaEmFaixasNoWord(folha: FolhaEmFaixas, arrumada: FolhaArrumad
         spacing: { before: 0, ...entrelinha(p.entrelinha) },
         border: { top: { style: BorderStyle.SINGLE, size: 4, space: 4, color: "auto" } },
         keepLines: true,
-        children: linhas.flatMap((l, i) => [...(i ? [new TextRun({ break: 1 })] : []), new TextRun({ ...letra, text: curvas(l) })]),
+        children: linhas.flatMap((l, i) => [...(i ? [new TextRun({ break: 1 })] : []), ...l.map((r) => new TextRun(r))]),
       });
     });
     return saida;

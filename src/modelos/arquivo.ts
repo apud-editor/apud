@@ -899,6 +899,23 @@ export const PROPRIEDADES_NOVAS_DA_R27O_3: ReadonlyArray<readonly [string, strin
   ["depois.anexo", "numerar as seções"],
 ];
 
+/** As opções da R27o-4 (versão 70 do .apud): as logos, o coorientador, a banca, a autoria da epígrafe e o lugar da figura na página. */
+export const PROPRIEDADES_NOVAS_DA_R27O_4: ReadonlyArray<readonly [string, string]> = [
+  ...["abertura.pecas", "abertura.paginaDeTitulo.pecas"].flatMap((g) => [
+    ...["largura da segunda logo", "lugar das logos", "distância da beira"].map((p) => [`${g}.logo`, p] as const),
+    ...["função do coorientador", "destaque do nome"].map((p) => [`${g}.banca`, p] as const),
+  ]),
+  ["abertura.folhaDeRosto", "rótulo do coorientador"],
+  ["abertura.epigrafe", "alinhamento da autoria"],
+  ["ilustracoes.figura", "lugar na página"],
+  ...IDIOMAS_DO_APUD.flatMap((i) => (i.elemento ? [[i.elemento, "Coorientador(a)"] as const] : [])),
+];
+
+/** A cópia de um trabalho até a versão 69, com essas opções no valor do Em branco: o de como o trabalho já saía. */
+export function copiaDaVersao69(copia: ModeloResolvido, emBranco: ModeloResolvido | undefined): ModeloResolvido {
+  return comAsDoEmBranco(copia, emBranco, PROPRIEDADES_NOVAS_DA_R27O_4);
+}
+
 /** A cópia de um trabalho até a versão 68, com essas opções no valor do Em branco: o de como o trabalho já saía. */
 export function copiaDaVersao68(copia: ModeloResolvido, emBranco: ModeloResolvido | undefined): ModeloResolvido {
   return comAsDoEmBranco(copia, emBranco, PROPRIEDADES_NOVAS_DA_R27O_3);

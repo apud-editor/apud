@@ -1516,7 +1516,9 @@ function bancaParaTypst(membros: MembroNaFolha[], banca: FormaDaBanca, peca: { p
   const itens: string[] = [`set text(size: ${peca.tamanho}${comODesenho(m.forma.texto.fonte, peca.tamanho)})`, `set par(leading: ${peca.entre}, spacing: ${peca.entre}, justify: false, first-line-indent: 0pt)`];
   if (rotulo) itens.push(noLugar(`[${aplicarDestaque(d, d.maiusculas ? `#upper[${escaparTexto(rotulo)}]` : escaparTexto(rotulo))}]`));
   for (const membro of membros) {
-    const linhas = [membro.nome, ...membro.deBaixo].filter(Boolean).map(escaparTexto).join(" \\\n");
+    // R27o-4: a titulação e o nome com o destaque deles; a função e a instituição da mesma linha, não.
+    const nome = aplicarDestaque(banca.destaqueDoNome, banca.destaqueDoNome.maiusculas && membro.nome ? `#upper[${escaparTexto(membro.nome)}]` : escaparTexto(membro.nome));
+    const linhas = [`${membro.nome ? nome : ""}${escaparTexto(membro.resto)}`, ...membro.deBaixo.map(escaparTexto)].filter(Boolean).join(" \\\n");
     if (!semEspaco(espaco)) itens.push(`v(${espacoTypst(espaco, m.passo)})`);
     itens.push(noLugar(`block(width: ${largura}, {\n    set align(${lado})\n    block(below: 0.4em, line(length: 100%, stroke: 0.5pt))\n    [${linhas}]\n  })`));
   }
@@ -1726,6 +1728,17 @@ function posicaoDaFolhaCurta(posicao: string): { vertical: "top" | "horizon" | "
   return { vertical: "bottom", recuada: true };
 }
 
+/** O alinhamento da frase da epígrafe (o que alguém escolheu nela ou, sem escolha, o do texto) e o lado da autoria (R27o-4). */
+function alinhamentoDaEpigrafe(m: Medidas): { justificado: boolean; alinhar: string; lado: string } {
+  const { alinhamento, alinhamentoDaAutoria } = m.forma.abertura.epigrafe;
+  const lado = alinhamento && ALINHAMENTO_DO_TEXTO[alinhamento];
+  return {
+    justificado: (alinhamento ?? m.forma.texto.alinhamento) === "justificado",
+    alinhar: lado === "center" || lado === "right" ? `  set align(${lado})\n` : "",
+    lado: ALINHAMENTO_DO_TEXTO[alinhamentoDaAutoria] ?? "right",
+  };
+}
+
 /**
  * A epígrafe no começo de um capítulo (3n-1b, decisão 38 item 8): na ordem do
  * texto, sem página própria, recuada como a da Abertura (a posição "recuada à
@@ -1736,9 +1749,9 @@ function epigrafeNoTextoParaTypst(b: Epigrafe, m: Medidas, e: Escrita): string {
   const ps = b.paragrafos.filter((p) => p.some((t) => t.texto.trim()));
   if (!ps.length && !b.autoria.trim()) return "";
   const epigrafe = m.forma.abertura.epigrafe;
-  const justificado = m.forma.texto.alinhamento === "justificado";
-  const autoria = epigrafe.autoria && b.autoria.trim() ? `\n\n#align(right)[${escaparTexto(b.autoria.trim())}]` : "";
-  const corpo = `{\n  set par(justify: ${justificado}, leading: ${m.entre}, spacing: ${m.entre}, first-line-indent: 0pt)\n  [${ps.map((p) => trechosParaTypst(p, e)).join("\n\n")}${autoria}]\n}`;
+  const { justificado, alinhar, lado } = alinhamentoDaEpigrafe(m);
+  const autoria = epigrafe.autoria && b.autoria.trim() ? `\n\n#align(${lado})[${escaparTexto(b.autoria.trim())}]` : "";
+  const corpo = `{\n  set par(justify: ${justificado}, leading: ${m.entre}, spacing: ${m.entre}, first-line-indent: 0pt)\n${alinhar}  [${ps.map((p) => trechosParaTypst(p, e)).join("\n\n")}${autoria}]\n}`;
   const { recuada } = posicaoDaFolhaCurta(epigrafe.posicao);
   return `#block(width: 100%, below: ${m.entre}, ${recuada ? `pad(left: 50%, ${corpo})` : corpo})\n`;
 }
@@ -1818,8 +1831,9 @@ function aberturaParaTypst(doc: Documento, elementos: ElementoDaAbertura[], m: M
         // NBR 14724: no pé da página, do meio para a direita, sem título. Desde a 3n-1b (ideia 17), a posição é
         // regra: em cima, no meio, embaixo, ou embaixo e recuada à direita (a de sempre).
         const el2 = el.bloco;
-        const autoria = el.tipo === "epigrafe" && abertura.epigrafe.autoria && el.bloco.autoria.trim() ? `\n\n#align(right)[${escaparTexto(el.bloco.autoria.trim())}]` : "";
-        const corpo = `{\n  set par(justify: ${justificado}, leading: ${m.entre}, spacing: ${m.entre})\n  [${paragrafos(el2.paragrafos)}${autoria}]\n}`;
+        const daEpigrafe = el.tipo === "epigrafe" ? alinhamentoDaEpigrafe(m) : { justificado, alinhar: "", lado: "" };
+        const autoria = el.tipo === "epigrafe" && abertura.epigrafe.autoria && el.bloco.autoria.trim() ? `\n\n#align(${daEpigrafe.lado})[${escaparTexto(el.bloco.autoria.trim())}]` : "";
+        const corpo = `{\n  set par(justify: ${daEpigrafe.justificado}, leading: ${m.entre}, spacing: ${m.entre})\n${daEpigrafe.alinhar}  [${paragrafos(el2.paragrafos)}${autoria}]\n}`;
         const { vertical, recuada } = posicaoDaFolhaCurta(abertura[el.tipo].posicao);
         partes.push(folha(`align(${vertical}, ${recuada ? `pad(left: 50%, ${corpo})` : corpo})`));
         break;

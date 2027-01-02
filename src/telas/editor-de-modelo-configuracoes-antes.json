@@ -1120,7 +1120,19 @@
   "ilustracoes.algoritmo/ilustracoes.identificacao/linhas seguintes",
   "equacoes/equacoes/espaço em volta",
   "depois.apendice/depois.apendice/numerar as seções",
-  "depois.anexo/depois.anexo/numerar as seções"
+  "depois.anexo/depois.anexo/numerar as seções",
+  "abertura.epigrafe/abertura.epigrafe/alinhamento",
+  "abertura.epigrafe/abertura.epigrafe/alinhamento da autoria",
+  "abertura.folhaDeRosto/abertura.folhaDeRosto/rótulo do coorientador",
+  "b-instituicao/abertura.pecas.logo/distância da beira",
+  "b-instituicao/abertura.pecas.logo/largura da segunda logo",
+  "b-instituicao/abertura.pecas.logo/lugar das logos",
+  "idiomas.alemao/Coorientador(a)",
+  "idiomas.espanhol/Coorientador(a)",
+  "idiomas.frances/Coorientador(a)",
+  "idiomas.ingles/Coorientador(a)",
+  "idiomas.italiano/Coorientador(a)",
+  "ilustracoes.figura/ilustracoes.figura/lugar na página"
  ],
  "APA": [
   "a-fundo/pagina/imagem de fundo",
@@ -2243,6 +2255,18 @@
   "ilustracoes.algoritmo/ilustracoes.identificacao/linhas seguintes",
   "equacoes/equacoes/espaço em volta",
   "depois.apendice/depois.apendice/numerar as seções",
-  "depois.anexo/depois.anexo/numerar as seções"
+  "depois.anexo/depois.anexo/numerar as seções",
+  "abertura.epigrafe/abertura.epigrafe/alinhamento",
+  "abertura.epigrafe/abertura.epigrafe/alinhamento da autoria",
+  "abertura.folhaDeRosto/abertura.folhaDeRosto/rótulo do coorientador",
+  "b-instituicao/abertura.pecas.logo/distância da beira",
+  "b-instituicao/abertura.pecas.logo/largura da segunda logo",
+  "b-instituicao/abertura.pecas.logo/lugar das logos",
+  "idiomas.alemao/Coorientador(a)",
+  "idiomas.espanhol/Coorientador(a)",
+  "idiomas.frances/Coorientador(a)",
+  "idiomas.ingles/Coorientador(a)",
+  "idiomas.italiano/Coorientador(a)",
+  "ilustracoes.figura/ilustracoes.figura/lugar na página"
  ]
 }
