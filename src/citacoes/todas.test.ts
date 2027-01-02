@@ -118,7 +118,7 @@ describe("avisos no texto: a lista de referências", () => {
   it("a lista aparece mais de uma vez", () => {
     const avisos = avisosDoTexto([comCitacao, lista, lista]);
     expect(avisos.map((a) => a.tipo)).toEqual(["lista-repetida"]);
-    expect(avisos[0].mensagem).toContain("2 vezes");
+    expect(avisos[0].mensagem).toContain("2 blocos");
   });
   it("tudo certo: uma lista só, ou sem citações, ou só falas sem referência", () => {
     expect(avisosDoTexto([comCitacao, lista])).toEqual([]);
