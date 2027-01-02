@@ -27,6 +27,8 @@ import { MARCA_DO_FECHAR } from "../telas/foco-na-peca";
 
 import { Botao, BotaoDeIcone } from "../pecas/Botao";
 import { EscolhaEntrePoucas } from "../pecas/Escolha";
+import { LinhaQueAbre } from "../pecas/LinhaQueAbre";
+import VoltarTudoAoEstilo from "./VoltarTudoAoEstilo";
 import type { Escrita } from "./janelinha";
 import {
   cartoesDoPainel,
@@ -35,6 +37,7 @@ import {
   escritaDaLinha,
   linhaSoParaLer,
   linhasNaTela,
+  valorDoModeloNaLinha,
   voltarNaLinha,
   type ModoDoPainel,
 } from "./painel-controles";
@@ -54,6 +57,8 @@ export interface AlvoDoPainel {
   linha?: string;
   /** Só estas linhas, nesta ordem (uma parte das regras de citação, no Editor de modelo, 4b-6b). Sem abas. */
   linhas?: readonly string[];
+  /** Destas linhas, as que aparecem logo; as outras, em "Mostrar todas" (R27o-5: a forma das referências). */
+  aVista?: readonly string[];
   /**
    * Um grupo de linhas de mais de um elemento, com um título (14e, "Notas" na parte "Como citar" do Editor de
    * modelo): as regras de citação e as da Nota de rodapé juntas. Vem depois das linhas do alvo.
@@ -103,6 +108,7 @@ export default function PainelCompleto({ alvo, base, modelo, aoMudarTodos, pedid
   const modo: ModoDoPainel = edicao ? "todos" : modoEscolhido;
   const [avisos, setAvisos] = useState<string[]>([]);
   const [erro, setErro] = useState<string | null>(null);
+  const [todasAbertas, setTodasAbertas] = useState(false);
   const chave = alvo?.chave ?? "";
 
   // Outro bloco: recomeça (abre em "Só este" quando o bloco já tem exceção).
@@ -148,6 +154,9 @@ export default function PainelCompleto({ alvo, base, modelo, aoMudarTodos, pedid
 
   // Uma linha pedida pela busca do Editor de modelo: a aba dela, e a linha à vista.
   const linhaPedida = alvo?.linha;
+  useEffect(() => {
+    if (linhaPedida && alvo?.aVista && !alvo.aVista.includes(linhaPedida)) setTodasAbertas(true);
+  }, [chave, linhaPedida]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (!linhaPedida || (!painel && !alvo?.tabela)) return;
     requestAnimationFrame(() => {
@@ -228,6 +237,12 @@ export default function PainelCompleto({ alvo, base, modelo, aoMudarTodos, pedid
         aoVoltar={() => voltar(t.linha)}
       />
     ));
+  const recolhida = (l: LinhaDoPainel) => !!alvo.aVista && !alvo.aVista.includes(l.propriedade);
+  const voltarTudo = (mudadas: readonly LinhaDoPainel[]) => {
+    const r = aoMudarTodos(mudadas[0].todosEm, mudadas.flatMap((l) => escritaDaLinha(l, valorDoModeloNaLinha(base, l) ?? l.valor)));
+    setErro(r.ok ? null : r.erro);
+    setAvisos([]);
+  };
   const avisosNasLinhas = new Set(
     [...cartoes.flatMap((c) => c.linhas), ...painelDoGrupo.flatMap((g) => g.linhas)]
       .filter((l) => l.foraDaNorma && !linhaSoParaLer(l, modo))
@@ -275,7 +290,15 @@ export default function PainelCompleto({ alvo, base, modelo, aoMudarTodos, pedid
         {cartoes.map((c) => (
           <Fragment key={c.chave}>
             {edicao && c.primeiroDaSecao && explicacaoDaSecao(modelo, c.secao.elemento) ? <p className="pc-nota pc-exemplo">{explicacaoDaSecao(modelo, c.secao.elemento)}</p> : null}
-            <CartaoDeLinhas titulo={c.titulo} nivel={3}>{desenharLinhas(c.secao, c.linhas)}</CartaoDeLinhas>
+            <CartaoDeLinhas titulo={c.titulo} nivel={3}>
+              {desenharLinhas(c.secao, c.linhas.filter((l) => !recolhida(l)))}
+              {c.linhas.some(recolhida) && (
+                <LinhaQueAbre titulo={`Mostrar todas (${c.linhas.filter(recolhida).length})`} aberta={todasAbertas} aoAlternar={setTodasAbertas}>
+                  {todasAbertas && desenharLinhas(c.secao, c.linhas.filter(recolhida))}
+                </LinhaQueAbre>
+              )}
+            </CartaoDeLinhas>
+            {alvo.aVista && <VoltarTudoAoEstilo linhas={c.linhas} aoVoltar={voltarTudo} />}
           </Fragment>
         ))}
         {alvo.grupo && painelDoGrupo.length > 0 && (

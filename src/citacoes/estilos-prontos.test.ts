@@ -260,3 +260,29 @@ describe("a referência escrita à mão num estilo numérico de revista (14b-1)"
     expect(listas!.ordem?.numerica).toBeUndefined();
   });
 });
+
+describe("as datas do Vancouver na língua do trabalho (R27o-5, item 43)", () => {
+  const artigo: Referencia = {
+    id: "artigo", tipo: "artigo", autores: [pessoa("Lima, Bruno")], titulo: "O cuidado", publicacao: { titulo: "Revista X", volume: "47", numero: "4" }, paginas: "1-10",
+    data: { ano: 2016, mes: 3, dia: 23 }, url: "https://exemplo.org/a", acesso: { ano: 2020, mes: 2, dia: 14 },
+  };
+  const pagina: Referencia = { id: "pagina", tipo: "site", autores: [pessoa("Silva, Ana")], titulo: "Uma página", url: "https://exemplo.org/b", data: { ano: 2016, mes: 5 }, acesso: { ano: 2020, mes: 2, dia: 14 } };
+  const lista = (idioma: string) => {
+    const { modelo } = modeloComEstiloPronto("abnt.txt", "vancouver-nlm.csl", "ABNT com Vancouver", {});
+    const n = normaDoTrabalho(modelo, doApud, {}, idioma);
+    const doc = documento([paragrafo(par(obra("artigo")), par(obra("pagina"))), { tipo: "referencias" }], { referencias: [artigo, pagina] });
+    return textosDaLista(doProcessador(doc, n.modelo, n.csl).listas);
+  };
+
+  it("em português e em espanhol: o ano, o mês abreviado sem ponto e o dia", () => {
+    const pt = lista("pt");
+    expect(pt[0]).toContain("[Internet]. 2016 mar 23 [citado 2020 fev 14];47(4):1");
+    expect(pt[1]).toContain("2016 [citado 2020 fev 14]");
+    const es = lista("es");
+    expect(es[0]).toContain("2016 mar 23 [citado 2020 feb 14];47(4):1");
+  });
+
+  it("em inglês, como sempre saiu", () => {
+    expect(lista("en")[0]).toContain("2016 Mar 23 [cited 2020 Feb 14];47(4):1");
+  });
+});

@@ -7,6 +7,7 @@
 // norma fixa. Uma linha que o modelo do trabalho não usa não aparece (a página de título só existe em alguns modelos).
 
 import type { BlocoDaAbertura } from "../documento/modelo";
+import { FORMA_A_VISTA, FORMA_RECOLHIDA } from "../citacoes/forma-na-tela";
 import { linhasNaTela } from "../editor/painel-controles";
 import { ELEMENTO_DA_ABERTURA } from "../forma/abertura";
 import { ABAS, painelDoElemento, type LinhaDoPainel, type SecaoDoPainel } from "../modelos/painel";
@@ -98,6 +99,9 @@ interface GrupoComum {
 
 const DOS_NIVEIS = ["destaque", "posição", "tamanho", "página nova"] as const;
 
+/** O cartão da forma das referências (R27o-5), à vista e em "Todas as configurações de referências". */
+export const TITULO_DA_FORMA = "Forma das referências";
+
 /** As linhas comuns de cada assunto (seção 5.4 da revisão), na ordem em que aparecem. */
 export const LINHAS_COMUNS: Record<AssuntoComLinhas, readonly GrupoComum[]> = {
   "pagina-e-texto": [
@@ -124,7 +128,11 @@ export const LINHAS_COMUNS: Record<AssuntoComLinhas, readonly GrupoComum[]> = {
   // R27c: o mesmo.
   enunciados: [{ elemento: "enunciados", linhas: ["contagem", "numeração", "tipos sem número", "texto do teorema", "depois do número", "fim da demonstração"] }],
   notas: [{ elemento: "nota", linhas: ["tamanho", "lugar das notas", "numeração das notas"] }],
-  referencias: [{ elemento: "referencias", linhas: ["título", "listas"] }],
+  referencias: [
+    { elemento: "referencias", linhas: ["título", "listas"] },
+    // R27o-5: as três mudanças de forma mais usadas; as outras, em "Todas as configurações de referências".
+    { elemento: "citacoes", titulo: TITULO_DA_FORMA, linhas: FORMA_A_VISTA },
+  ],
 };
 
 /**
@@ -137,7 +145,6 @@ export const ESCOLHAS_COMUNS: readonly string[] = [
   "citação, forma do número",
   "citação, autor na chamada",
   "autores, quatro ou mais",
-  "referências, destaque do título",
   "estilo, prenomes",
   "citação, primeira vez com três a cinco autores",
   "referências, cidade da editora",
@@ -147,7 +154,7 @@ export const ESCOLHAS_COMUNS: readonly string[] = [
  * As escolhas comuns que falam da lista de referências, e não da citação no texto (R6m-1, polimento; o Francisco aprovou em
  * 18/12/2026): moram em Referências, e não em Citações.
  */
-export const ESCOLHAS_DE_REFERENCIAS: readonly string[] = ["referências, destaque do título", "estilo, prenomes", "referências, cidade da editora"];
+export const ESCOLHAS_DE_REFERENCIAS: readonly string[] = ["estilo, prenomes", "referências, cidade da editora"];
 
 /** As escolhas comuns da citação no texto (Citações). */
 export const escolhasComuns = (escolhas: readonly EscolhaDoAutor[]) => escolhas.filter((e) => ESCOLHAS_COMUNS.includes(e.chave) && !ESCOLHAS_DE_REFERENCIAS.includes(e.chave));
@@ -205,7 +212,7 @@ export function linhasDosAssuntos(base: ModeloResolvido, modelo: ModeloResolvido
  * como título pequeno quando "Mostrar todas" abre o resto. A Abertura é à parte (as folhas ligadas, `folhasLigadas`); a Citação
  * longa mora em Citações (decisão 1 da 17d-1). As regras de citação do painel e as palavras de cada idioma ficam só no Editor de modelo.
  */
-const ELEMENTOS_DO_RESTO: Record<Exclude<AssuntoComLinhas, "abertura">, readonly { elemento: string; titulo: string }[]> = {
+const ELEMENTOS_DO_RESTO: Record<Exclude<AssuntoComLinhas, "abertura">, readonly { elemento: string; titulo: string; /** Só estas linhas, nesta ordem. */ so?: readonly string[] }[]> = {
   "pagina-e-texto": [
     { elemento: "texto", titulo: "Texto" },
     { elemento: "paragrafo", titulo: "Parágrafo" },
@@ -225,7 +232,10 @@ const ELEMENTOS_DO_RESTO: Record<Exclude<AssuntoComLinhas, "abertura">, readonly
   equacoes: [{ elemento: "equacoes", titulo: "Equações" }],
   enunciados: [{ elemento: "enunciados", titulo: "Teoremas e definições" }],
   notas: [{ elemento: "nota", titulo: "Nota de rodapé" }],
-  referencias: [{ elemento: "referencias", titulo: "Lista de referências" }],
+  referencias: [
+    { elemento: "citacoes", titulo: TITULO_DA_FORMA, so: FORMA_RECOLHIDA },
+    { elemento: "referencias", titulo: "Lista de referências" },
+  ],
 };
 
 /** A identificação e a fonte da figura valem para a figura, a tabela e o quadro: aparecem uma vez só (na Figura). */
@@ -239,7 +249,7 @@ const ehComum = (elemento: string, propriedade: string) => CHAVES_COMUNS.has(`${
  * As linhas de um elemento do painel, uma parte por seção dele. No "resto", sem as comuns; na folha da Abertura ("tudo"),
  * todas, as comuns primeiro. Sem o elemento no modelo (ou sem linha nenhuma), nada.
  */
-function lerElemento(base: ModeloResolvido, modelo: ModeloResolvido, elemento: string, titulo: string, como: "resto" | "tudo", pular?: ReadonlySet<string>): GrupoLido[] {
+function lerElemento(base: ModeloResolvido, modelo: ModeloResolvido, elemento: string, titulo: string, como: "resto" | "tudo", pular?: ReadonlySet<string>, so?: readonly string[]): GrupoLido[] {
   let secoes: SecaoDoPainel[];
   try {
     secoes = painelDoElemento(base, modelo, elemento).secoes;
@@ -249,7 +259,8 @@ function lerElemento(base: ModeloResolvido, modelo: ModeloResolvido, elemento: s
   return secoes.flatMap((secao, i) => {
     if (i > 0 && pular?.has(secao.elemento)) return [];
     // O Parágrafo mostra a fonte, o tamanho e a hifenização do Texto (valem para o texto todo): a casa delas é o Texto, e só ela as mostra.
-    const todas = ABAS.flatMap((a) => secao.abas[a]).filter((l) => !(l.doTrabalho && l.todosEm !== secao.elemento));
+    const doElemento = ABAS.flatMap((a) => secao.abas[a]).filter((l) => !(l.doTrabalho && l.todosEm !== secao.elemento));
+    const todas = so ? so.flatMap((nome) => doElemento.find((l) => l.propriedade === nome) ?? []) : doElemento;
     const comum = (l: LinhaDoPainel) => ehComum(secao.elemento, l.propriedade);
     const linhas = como === "resto" ? todas.filter((l) => !comum(l)) : [...todas.filter(comum), ...todas.filter((l) => !comum(l))];
     if (linhas.length === 0) return [];
@@ -292,7 +303,7 @@ export interface ConteudoDoResto {
 export function linhasDoResto(base: ModeloResolvido, modelo: ModeloResolvido, ligadas: LigadasNoTrabalho): ConteudoDoResto {
   const resto = {} as Record<AssuntoComLinhas, GrupoLido[]>;
   for (const [assunto, itens] of Object.entries(ELEMENTOS_DO_RESTO) as [Exclude<AssuntoComLinhas, "abertura">, (typeof ELEMENTOS_DO_RESTO)[keyof typeof ELEMENTOS_DO_RESTO]][]) {
-    resto[assunto] = itens.flatMap((item, i) => lerElemento(base, modelo, item.elemento, item.titulo, "resto", i > 0 ? PARTES_DE_TODAS_AS_ILUSTRACOES : undefined));
+    resto[assunto] = itens.flatMap((item, i) => lerElemento(base, modelo, item.elemento, item.titulo, "resto", i > 0 ? PARTES_DE_TODAS_AS_ILUSTRACOES : undefined, item.so));
   }
   const folhas: FolhaLida[] = ligadas.folhas.flatMap((elemento) => {
     const nome = nomeNoIndice(elemento);

@@ -16,6 +16,7 @@ import type { PerfilResolvido } from "../perfis/tipos";
 import type { ItemCsl } from "./csl-json";
 import { idiomaDoEstilo } from "./idioma-do-estilo";
 import { textoDaReferencia, type CitacoesDoEstilo, type ListaPronta, type ObraNaChamada } from "./lista";
+import { OBRAS_DA_FORMA, pedacosNoEstilo, type PedacoDaForma } from "./forma-na-tela";
 import { aplicarMudancasPorCima } from "./por-cima";
 import { pedeONumerico } from "./numerico";
 import { RECUO_DO_ESTILO_EM_CM } from "../modelos/valores";
@@ -28,6 +29,8 @@ export interface ValorNoEstilo {
   naLista?: string;
   /** O resto, para a dica do nome ("Saem os 19 primeiros…"). */
   detalhe?: string;
+  /** O destaque do pedaço de referência (R27o-5: o título do livro em negrito). */
+  destaque?: PedacoDaForma["destaque"];
 }
 
 /** Os valores pelo nome da regra ("estilo, prenomes"; na lista de referências, "ordem" e "recuo das linhas seguintes"). */
@@ -117,7 +120,7 @@ const exemplo = (texto: string | undefined): ValorNoEstilo | undefined => (texto
 /** Lê do estilo o valor de cada regra. `csl` é o estilo sem as mudanças do modelo (NormaDoTrabalho.cslDoEstilo). */
 export async function valoresDoEstilo(csl: string, motor: MotorDoEstilo): Promise<Map<string, ValorNoEstilo>> {
   const idioma = idiomaDoEstilo(csl);
-  const obras = [...COM_AUTORES, DUPLA, PAGINA, SEM_DATA, CAPITULO, ...NO_MES, ...NOTICIAS, ...PAGINAS];
+  const obras = [...COM_AUTORES, DUPLA, PAGINA, SEM_DATA, CAPITULO, ...NO_MES, ...NOTICIAS, ...PAGINAS, ...OBRAS_DA_FORMA];
   const comMarcas = aplicarMudancasPorCima(csl, { palavras: { ...MARCA }, meses: MARCA_DO_MES }, idioma);
   const [normal, marcada, ordenada, citada] = await Promise.all([
     motor.montar(csl, obras),
@@ -154,7 +157,8 @@ export async function valoresDoEstilo(csl: string, motor: MotorDoEstilo): Promis
   const comAcesso = ["pagina", "sem-data"].find((o) => m.get(o)?.toLowerCase().includes(MARCA.accessed.toLowerCase())) ?? ["pagina", "sem-data"].find((o) => t.get(o)?.includes("2003"));
   if (!comAcesso) por("estilo, rótulo do acesso", { campo: "a data do acesso não sai" });
   else if (m.get(comAcesso)?.toLowerCase().includes(MARCA.accessed.toLowerCase())) palavra("estilo, rótulo do acesso", comAcesso, MARCA.accessed, "nenhum");
-  else por("estilo, rótulo do acesso", exemplo(/[^.;[(]*2003/.exec(t.get(comAcesso)!)?.[0]));
+  // A data vai inteira também quando o ano vem antes: "citado 2003 mar 10".
+  else por("estilo, rótulo do acesso", exemplo(/[^.;[(]*2003(?:[ -]\p{L}{3,}\.?[ -]\d{1,2}\b)?/u.exec(t.get(comAcesso)!)?.[0]));
   palavra("estilo, in", "capitulo", MARCA.in, "nenhum");
 
   const artigo = t.get("mes-1") ?? "";
@@ -173,6 +177,9 @@ export async function valoresDoEstilo(csl: string, motor: MotorDoEstilo): Promis
     }
   }
   if (!valores.has("estilo, meses")) por("estilo, meses", { campo: "o mês não sai" });
+
+  // A forma das peças na lista (R27o-5): o pedaço que o estilo escreve.
+  for (const [regra, p] of pedacosNoEstilo(normal)) por(regra, { campo: p.texto, ...(p.destaque ? { destaque: p.destaque } : {}) });
 
   por("recuo das linhas seguintes", { campo: normal.recuoDoEstilo ? `${String(RECUO_DO_ESTILO_EM_CM).replace(".", ",")} cm` : "nenhum" });
   const ordem = ordenada.referencias.map((r) => r.id[0]).join("");

@@ -333,7 +333,7 @@ describe("a lista única e os estilos", () => {
     const nomes = REGRAS_DE_CITACAO.map((r) => r.nome);
     expect(new Set(nomes).size).toBe(nomes.length);
     expect(REGRAS_COM_VALOR_NEUTRO).not.toContain("estilo csl");
-    expect(REGRAS_COM_VALOR_NEUTRO.length).toBe(71);
+    expect(REGRAS_COM_VALOR_NEUTRO.length).toBe(81);
   });
 
   it("cada marca de um estilo do Apud tem ligação, e cada ligação tem marca", () => {

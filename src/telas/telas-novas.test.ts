@@ -121,7 +121,7 @@ describe("Configurações do trabalho", () => {
 
   it("Citações: as escolhas do autor mais usadas, com o padrão marcado; as de expressão ficam para “Mostrar todas”", () => {
     const abnt = configuracoes("citacoes");
-    // R6m-1, polimento: o destaque do título e os prenomes (da lista de referências) moram em Referências.
+    // R6m-1, polimento: os prenomes da lista de referências moram em Referências.
     expect(abnt).not.toContain("Prenomes na lista de referências");
     expect(configuracoes("referencias")).toContain("Prenomes na lista de referências");
     expect(abnt).toContain("Citação no texto");

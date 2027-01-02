@@ -1,0 +1,83 @@
+{
+  "formato": "apud-modelo",
+  "versao": 28,
+  "modelo": {
+    "id": "m-3a2a3a2a3a2a",
+    "nome": "ABNT da turma",
+    "revisao": 1,
+    "dataDaRevisao": "30/12/2026",
+    "notaDaRevisao": "Feito a partir de ABNT 2025 (revisão 46).",
+    "herdaDe": {
+      "id": "abnt",
+      "nome": "ABNT",
+      "versao": "2025",
+      "revisao": 46
+    },
+    "valores": {
+      "ilustracoes.figura": {
+        "letra das partes": {
+          "valor": "A maiúscula",
+          "origem": "Manual da faculdade (teste)"
+        },
+        "lugar da letra e da legenda": {
+          "valor": "em cima",
+          "origem": "Manual da faculdade (teste)"
+        }
+      },
+      "texto": {
+        "fonte": {
+          "valor": "Arial",
+          "origem": "Manual da faculdade (teste)"
+        }
+      },
+      "equacoes": {
+        "forma do número": {
+          "valor": "[1]",
+          "origem": "Manual da faculdade (teste)"
+        },
+        "na referência": {
+          "valor": "equação (3)",
+          "origem": "Manual da faculdade (teste)"
+        },
+        "parágrafo depois da equação": {
+          "valor": "sempre sem recuo",
+          "origem": "Manual da faculdade (teste)"
+        }
+      },
+      "enunciados": {
+        "numeração": {
+          "valor": "por capítulo",
+          "origem": "Manual da faculdade (teste)"
+        },
+        "tipos sem número": {
+          "valor": "Exemplo, Observação",
+          "origem": "Manual da faculdade (teste)"
+        },
+        "fim da demonstração": {
+          "valor": "C.Q.D.",
+          "origem": "Manual da faculdade (teste)"
+        }
+      },
+      "ilustracoes.codigo": {
+        "destaque do código": {
+          "valor": "colorido",
+          "origem": "Manual da faculdade (teste)"
+        }
+      },
+      "citacoes": {
+        "referências, destaque do título": {
+          "valor": "sublinhado",
+          "origem": "ABNT da turma",
+          "situacao": {
+            "escolha": [
+              "negrito",
+              "itálico",
+              "sublinhado"
+            ]
+          }
+        }
+      }
+    },
+    "atalhos": {}
+  }
+}

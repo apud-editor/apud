@@ -2,7 +2,7 @@
 // (modelos/estilos/abnt.csl e apa.csl).
 //
 // No arquivo .csl, uma marca como
-//     <!-- apud: referências, destaque do título -->
+//     <!-- apud: referências, sem local -->
 // fica logo antes do elemento que a regra comanda. Antes de montar a lista, o
 // Apud troca os atributos desse elemento conforme o valor da regra no modelo.
 //
@@ -43,14 +43,7 @@ export const LIGACOES_DOS_ESTILOS: Readonly<Record<EstiloDoApud, Readonly<Record
     // estilo (citacoes/por-cima.ts), as mesmas em qualquer estilo. O sobrenome
     // em maiúsculas continua escrito pelo Apud nos estilos dele
     // (citacoes/preparar.ts), por causa da entidade subordinada.
-    "referências, destaque do título": {
-      tipo: "atributos",
-      porValor: {
-        negrito: { "font-weight": "bold", "font-style": null, "text-decoration": null },
-        itálico: { "font-weight": null, "font-style": "italic", "text-decoration": null },
-        sublinhado: { "font-weight": null, "font-style": null, "text-decoration": "underline" },
-      },
-    },
+    // O destaque do título saiu na R27o-5: vale em qualquer estilo (citacoes/forma-da-lista.ts).
     "referências, sem local": { tipo: "valor" },
     "referências, sem editora": { tipo: "valor" },
     "referências, sem local e editora": { tipo: "valor" },
@@ -105,6 +98,22 @@ function ajustarAtributos(etiqueta: string, mudancas: Record<string, string | nu
 }
 
 /**
+ * O texto que entra no lugar de uma marca ("[S. l.]"); "nenhum" é vazio, e o processador não escreve nada. Com a cidade e a
+ * editora faltando, a expressão junta as duas: se a pessoa tirou uma delas, fica só a outra (R27o-5).
+ */
+function textoDaMarca(chave: string, perfil: PerfilResolvido): string {
+  const de = (nome: string) => {
+    const r = perfil.regras.get(nome);
+    return r?.valor.tipo === "texto" ? r.valor.valor : (r?.texto ?? "");
+  };
+  if (chave === "referências, sem local e editora") {
+    const [local, editora] = [de("referências, sem local"), de("referências, sem editora")];
+    if (!local || !editora) return local || editora;
+  }
+  return de(chave);
+}
+
+/**
  * Devolve uma cópia do estilo ajustada com os valores das regras do modelo,
  * pelas ligações do estilo. Lança um erro se uma marca não puder ser aplicada
  * (uma marca sem ligação, uma regra sem valor ou um valor sem ajuste).
@@ -131,7 +140,7 @@ export function aplicarRegrasNoCsl(csl: string, perfil: PerfilResolvido, ligacoe
     const [, espaco, abertura] = etiqueta;
 
     if (ligacao.tipo === "valor") {
-      resultado += espaco + ajustarAtributos(abertura, { value: regra.texto });
+      resultado += espaco + ajustarAtributos(abertura, { value: textoDaMarca(chave, perfil) });
       cursor += etiqueta[0].length;
     } else if (ligacao.tipo === "atributos") {
       const todas = ligacao.porValor[regra.texto];

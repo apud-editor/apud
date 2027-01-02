@@ -7,6 +7,7 @@
 
 import { createContext, useContext, useEffect, useState } from "react";
 import { motorDaLista } from "../citacoes/lista-no-worker";
+import { ehDaForma, motivoNaTela } from "../citacoes/forma-na-tela";
 import { valoresDoEstilo, valoresNoEstiloDoApud, type MotorDoEstilo, type ValoresDoEstilo, type ValorNoEstilo } from "../citacoes/valor-do-estilo";
 import { tituloDoEstiloImportado } from "../modelos/galeria";
 import type { NormaDoTrabalho } from "../modelos/norma";
@@ -86,6 +87,18 @@ export function useComoNoEstilo(l: LinhaDoPainel): ComoNoEstilo | null {
   if (valores === undefined) return { frase, valor: "lendo", nome };
   if (valores === null) return { frase, valor: undefined, nome };
   return { frase, valor: (norma.estiloImportado ? valores : valoresNoEstiloDoApud(valores, norma.perfil)).get(l.propriedade), nome };
+}
+
+/** Uma opção da forma da lista (R27o-5): por que o estilo não a deixa mudar, se não deixa. Null: a linha é de outra coisa. */
+export function useFormaDaLista(l: LinhaDoPainel): { motivo?: string } | null {
+  const tela = useContext(EstiloDaTelaContexto);
+  if (l.todosEm !== "citacoes" || !ehDaForma(l.propriedade)) return null;
+  const norma = tela?.lerNorma();
+  if (!norma) return {};
+  const prenomes = norma.perfil.regras.get("estilo, prenomes")?.texto;
+  const porExtenso = (prenomes === COMO_NO_ESTILO ? lidos.get(norma.cslDoEstilo)?.get("estilo, prenomes")?.campo : prenomes) === "por extenso";
+  const motivo = motivoNaTela(l.propriedade, norma, porExtenso);
+  return motivo ? { motivo } : {};
 }
 
 /** O texto do campo quando o valor é a frase. */

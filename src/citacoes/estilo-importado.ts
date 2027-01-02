@@ -85,6 +85,20 @@ export function estiloPronto(nome: string, doApud: readonly EstiloDoModelo[]): E
   return r.ok ? r.estilo : r.erro;
 }
 
+/**
+ * O Vancouver em português e em espanhol (R27o-5, item 43): o arquivo só diz como escrever a data em inglês ("2016 Mar 23"), e
+ * nas outras línguas o processador usava a data por extenso do idioma ("23 de março de 2016;47(4)"). Aqui entra a mesma
+ * forma nas duas: o ano, o mês abreviado sem ponto e o dia. É ao montar, e não no arquivo, porque os trabalhos levam uma cópia
+ * dele; em inglês, e em outro estilo, nada muda.
+ */
+export function comAsDatasDoVancouver(csl: string, idioma: string): string {
+  const lingua = idioma.slice(0, 2);
+  if (!["pt", "es"].includes(lingua) || !/<id>http:\/\/www\.zotero\.org\/styles\/nlm-citation-sequence<\/id>/.test(csl)) return csl;
+  if (new RegExp(`<locale\\b[^>]*\\bxml:lang="${lingua}`).test(csl)) return csl;
+  const data = `<date form="text" delimiter=" "><date-part name="year"/><date-part name="month" form="short" strip-periods="true"/><date-part name="day"/></date>`;
+  return csl.replace("</info>", () => `</info>\n  <locale xml:lang="${lingua}">\n    ${data}\n  </locale>`);
+}
+
 /** O nome de um arquivo de estilo: letras, números, ponto, hífen e sublinhado, terminado em .csl. */
 export const NOME_DE_ESTILO = /^[\w.-]+\.csl$/i;
 

@@ -37,6 +37,7 @@ import { IDIOMAS_DO_APUD, PALAVRAS_DOS_IDIOMAS, PROPRIEDADES_DAS_DATAS } from ".
 import type { Situacao } from "../perfis/tipos";
 import { FORMATOS_DE_IMAGEM, type Imagem } from "../documento/modelo";
 import { lerEstilosDoArquivo } from "../citacoes/estilo-importado";
+import { REGRA_DA_FORMA } from "../citacoes/forma-da-lista";
 import { MESMO_SOBRENOME, ORDEM_DAS_LETRAS, regraDeCitacao } from "./citacoes";
 import { ELEMENTOS, NIVEIS_DO_SUMARIO, atalho, propriedade } from "./elementos";
 import { deOndeVem, valorEfetivo } from "./herdar";
@@ -920,6 +921,59 @@ export const PROPRIEDADES_NOVAS_DA_R27O_4: ReadonlyArray<readonly [string, strin
   ["ilustracoes.figura", "lugar na página"],
   ...IDIOMAS_DO_APUD.flatMap((i) => (i.elemento ? [[i.elemento, "Coorientador(a)"] as const] : [])),
 ];
+
+/**
+ * As opções da forma das referências que entraram na R27o-5 (versão 71 do .apud), todas "como no estilo" no Em branco: a
+ * lista de um trabalho da 70 ou anterior sai igual.
+ */
+export const PROPRIEDADES_NOVAS_DA_R27O_5: ReadonlyArray<readonly [string, string]> = Object.values(REGRA_DA_FORMA).map((regra) => ["citacoes", regra]);
+
+/** A cópia de um trabalho até a versão 70, com essas opções no valor do Em branco. */
+export function copiaDaVersao70(copia: ModeloResolvido, emBranco: ModeloResolvido | undefined): ModeloResolvido {
+  return comAsDoEmBranco(copia, emBranco, PROPRIEDADES_NOVAS_DA_R27O_5);
+}
+
+/** O destaque do título, que até a R27o-4 era uma regra só e mudava o título da obra e o nome da revista, só no estilo da ABNT do Apud. */
+export const DESTAQUE_ATE_A_70 = "referências, destaque do título";
+/** O fim da origem de um valor que veio dele: o destaque antigo só mudava a lista no estilo da ABNT do Apud. */
+export const SO_NO_ESTILO_DA_ABNT = "(só no estilo da ABNT)";
+/** As duas que ficaram no lugar dele (R27o-5: uma opção por assunto). */
+export const NO_LUGAR_DO_DESTAQUE = [REGRA_DA_FORMA.tituloDoLivro, REGRA_DA_FORMA.destaqueDaRevista];
+
+/**
+ * Até a 70 (no .apud) e a 28 (no .apudmodelo), os valores de Citações e referências em JSON com o destaque do título: as duas
+ * opções novas levam o valor dele. No estilo que não o lia (`estilo`, quando o próprio JSON não o diz), ele só sai; e como ele
+ * nunca valeu fora do estilo da ABNT, a origem o diz, e com outro estilo ele continua sem valer (norma.ts). `copia`: o
+ * modelo inteiro de um trabalho, em que o negrito é o do próprio estilo ("como no estilo"); num modelo da pessoa, que pode
+ * herdar outro destaque, o negrito fica escrito. Na cópia, sem local e sem editora, que a ABNT
+ * deixava fixas, passam a ajustáveis: o trabalho pode tirá-las da lista.
+ */
+export function regrasDaVersao70(citacoes: Record<string, unknown> | undefined, estilo: string | undefined, copia: boolean): void {
+  if (!citacoes) return;
+  const doEstilo = citacoes["estilo csl"];
+  const qual = (objeto(doEstilo) && typeof doEstilo.valor === "string" ? doEstilo.valor : undefined) ?? estilo ?? "abnt.csl";
+  const antiga = citacoes[DESTAQUE_ATE_A_70];
+  delete citacoes[DESTAQUE_ATE_A_70];
+  if (objeto(antiga) && typeof antiga.valor === "string" && antiga.situacao !== "desligada" && qual === "abnt.csl" && !(copia && antiga.valor === "negrito")) {
+    // A escolha entre três valores vira ajustável: as opções agora são mais. O que o modelo fixou continua fixo.
+    const nova = { ...antiga, origem: `${typeof antiga.origem === "string" ? antiga.origem : ""} ${SO_NO_ESTILO_DA_ABNT}`.trim(), ...(objeto(antiga.situacao) ? { situacao: "ajustável" } : {}) };
+    for (const regra of NO_LUGAR_DO_DESTAQUE) citacoes[regra] ??= { ...nova };
+  }
+  if (!copia) return;
+  for (const regra of ["referências, sem local", "referências, sem editora"]) {
+    const v = citacoes[regra];
+    // Um modelo da pessoa que as fixou continua mandando.
+    if (objeto(v) && v.situacao === undefined && ["ABNT", "APA", "Em branco"].includes(v.de as string)) citacoes[regra] = { ...v, situacao: "ajustável" };
+  }
+}
+
+/** As escolhas do trabalho (de um modelo com esse estilo) com o destaque do título: a mesma conta de regrasDaVersao70. */
+export function ajustesDaVersao70(regras: Record<string, string>, estilo: string): Record<string, string> {
+  const { [DESTAQUE_ATE_A_70]: destaque, ...resto } = regras;
+  // Com um estilo pronto escolhido em "Como citar", o destaque não mudava nada.
+  if (destaque === undefined || (regras["estilo csl"] ?? estilo) !== "abnt.csl") return resto;
+  return { ...resto, ...Object.fromEntries(NO_LUGAR_DO_DESTAQUE.map((regra) => [regra, resto[regra] ?? destaque])) };
+}
 
 /** A cópia de um trabalho até a versão 69, com essas opções no valor do Em branco: o de como o trabalho já saía. */
 export function copiaDaVersao69(copia: ModeloResolvido, emBranco: ModeloResolvido | undefined): ModeloResolvido {

@@ -1066,7 +1066,7 @@ Texto^{1}.
 --- ABNT com o Vancouver
 Texto (1).
 == REFERÊNCIAS ==
-- 1. Abrigo municipal amplia vagas no inverno. Jornal do Litoral [Internet]. 3 de julho de 2024 [citado 3 de julho de 2024]. Disponível em: https://jornaldolitoral.example.org/abrigo
+- 1. Abrigo municipal amplia vagas no inverno. Jornal do Litoral [Internet]. 2024 jul 3 [citado 2024 jul 3]. Disponível em: https://jornaldolitoral.example.org/abrigo
 --- ABNT com o Vancouver, no Word
 (o mesmo texto do PDF)
 --- ABNT com o IEEE

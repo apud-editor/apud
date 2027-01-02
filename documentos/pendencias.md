@@ -459,6 +459,11 @@ A etapa 7 não mudou código: entregou a lista dos problemas, com a prioridade. 
   - **"Destaque do nome" da banca** só aparece em Opções avançadas, no alcance "Iguais";
   - **a miniatura do trabalho na tela inicial** corta as margens da folha, e com elas um pedaço das logos perto da beira;
   - **na tela da escrita, a legenda fica sempre embaixo da figura,** mesmo com "em cima" no modelo. É de antes.
+- **O que a R27o-5 deixou** (`documentos/estado/R27o-5.md`):
+  - **três estilos do catálogo param o processador** quando a lista tem um verbete sem autor: `organon`, `etudes-chinoises` e `sophiahemmet-hogskola`. É de antes, e acontece sem opção nenhuma mudada;
+  - **estilos com defeito próprio:** o `german-journal-of-agricultural-economics` já escreve "ed.,." e continua com um ponto a mais; num estilo francês (`centre-de-recherche-sur-les-civilisations-de-l-asie-orientale-auteur-date`), a data provável fica com uma vírgula sobrando;
+  - **o modelo de cima com a forma mudada:** um modelo novo com outro estilo, feito a partir dele, leva junto essas onze opções; os prenomes e o sobrenome, não;
+  - **no Editor de modelo, clicar numa regra das referências** não leva à lista de exemplo, que fica no fim da página. É de antes.
 - **O que a R27o-6 deixou** (`documentos/estado/R27o-6.md`):
   - **a Abertura pelo teclado com um leitor de tela de verdade** (o NVDA, no Windows): os nomes dos campos são os de antes, mas a ordem nova não foi ouvida;
   - **numa fórmula selecionada com uma vírgula colada,** no fim da linha, a vírgula ainda pode descer enquanto ela está selecionada.

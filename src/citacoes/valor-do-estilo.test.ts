@@ -3,6 +3,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { carregarNorma } from "../../scripts/prova-lib";
+import { normaEmbutida } from "../modelos/embutidos";
 import { montarCitacoes, montarLista } from "./lista";
 import { valoresDoEstilo, valoresNoEstiloDoApud, type MotorDoEstilo } from "./valor-do-estilo";
 
@@ -27,6 +28,16 @@ describe("o valor de cada regra no estilo", () => {
       meses: "por extenso",
       "recuo das linhas seguintes": "1,27 cm",
       ordem: "alfabética",
+      // R27o-5: um pedaço de referência em cada opção da forma.
+      "título do artigo": "Equidade na saúde",
+      "título do livro": "Ecodesenvolvimento",
+      "nome da revista, destaque": "Dados",
+      ano: "Sachs, I. (1986)",
+      "volume e páginas": "25(3), 275-296",
+      páginas: "275-296",
+      "data do artigo": "2016",
+      "endereço entre < >": "https://exemplo.org",
+      "partículas nas iniciais": "Pelegrini, M. de L.",
     });
   });
 
@@ -44,7 +55,25 @@ describe("o valor de cada regra no estilo", () => {
       meses: "por extenso",
       "recuo das linhas seguintes": "nenhum",
       ordem: "pela ordem em que aparecem no texto",
+      "título do artigo": "Equidade na saúde",
+      "título do livro": "Ecodesenvolvimento",
+      "nome da revista, destaque": "Dados",
+      ano: "São Paulo: Vértice; 1986",
+      "volume e páginas": "25(3):275-96",
+      páginas: "275-96",
+      "data do artigo": "23 de março de 2016",
+      "entre a cidade e a editora": "São Paulo: Vértice",
+      "data do acesso": "14 de fevereiro de 2020",
+      "endereço entre < >": "https://exemplo.org",
+      "partículas nas iniciais": "Pelegrini M de L",
     });
+  });
+
+  it("o Vancouver do Apud em português: a tela mostra a data na ordem do estilo (R27o-5)", async () => {
+    const v = await valoresDoEstilo(normaEmbutida("ABNT", { "estilo csl": "vancouver-nlm.csl" }).cslDoEstilo, direto);
+    expect(v.get("estilo, rótulo do acesso")?.campo).toBe("Ex.: citado 2003 mar 10");
+    expect(v.get("estilo, data do artigo")?.campo).toBe("2016 mar 23");
+    expect(v.get("estilo, data do acesso")?.campo).toBe("2020 fev 14");
   });
 
   it("um estilo importado em português, com sobrenome em maiúsculas e meses abreviados (UFRGS)", async () => {
