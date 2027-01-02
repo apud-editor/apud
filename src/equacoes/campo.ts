@@ -161,6 +161,7 @@ const TROCAR = { silenceNotifications: true, selectionMode: "after", mode: "math
 const ESTILO = `
 .ML__text{font-family:inherit;background:none!important}
 .apud-negrito-inclinado,.apud-negrito-inclinado *,.apud-negrito-inclinado-bm,.apud-negrito-inclinado-bm *{font-weight:700}
+.ML__center[style*="margin-left"]:has(> span > span > .ML__stretchy){margin-left:0!important}
 [part=menu-toggle],[part=virtual-keyboard-toggle]{display:none!important}
 [part=container]{overflow:visible;padding:0}
 [part=content]{padding:0;overflow:visible;justify-content:center}

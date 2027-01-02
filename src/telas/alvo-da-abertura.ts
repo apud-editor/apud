@@ -5,7 +5,7 @@
 // norma (modelos/excecoes.ts); aqui só se acha o bloco e se devolve a abertura
 // com as exceções dele trocadas.
 
-import { ehFolhaMontada, type Abertura, type DadosDoTrabalho, type Excecoes, type NomeDaFaixa, type PecaDaFolha } from "../documento/modelo";
+import { ehFolhaMontada, FAIXAS, type Abertura, type DadosDoTrabalho, type Excecoes, type NomeDaFaixa, type PecaDaFolha } from "../documento/modelo";
 import { elementoDaPeca } from "../forma/pecas";
 import { ELEMENTO_DA_ABERTURA } from "../forma/abertura";
 import type { ModeloResolvido } from "../modelos/tipos";
@@ -48,6 +48,16 @@ export function alvoNaAbertura(abertura: Abertura, modelo: ModeloResolvido, luga
   const peca = copiaDasFaixas(modelo, b.tipo, b.faixas, dados)[lugar.faixa][lugar.peca];
   if (!peca) return null;
   return { elemento: elementoDaPeca(peca, b.tipo), nome: `${nomeDoBlocoDaAbertura(b)} · ${nomeDaPeca(peca, b.tipo)}`, frase: "esta peça", excecoes: peca.excecoes };
+}
+
+/** Todas as peças das folhas do trabalho, na ordem da tela: as que a pessoa arrumou ou as do modelo. */
+export function pecasDoTrabalho(abertura: Abertura, modelo: ModeloResolvido, dados?: DadosDoTrabalho): { elemento: string; nome: string; bloco: number }[] {
+  return abertura.blocos.flatMap((b, bloco) => {
+    if (!ehFolhaMontada(b) || !ehFolhaEmFaixas(b.tipo)) return [];
+    const { tipo } = b;
+    const faixas = copiaDasFaixas(modelo, tipo, b.faixas, dados);
+    return FAIXAS.flatMap((f) => faixas[f].map((p) => ({ elemento: elementoDaPeca(p, tipo), nome: nomeDaPeca(p, tipo), bloco })));
+  });
 }
 
 function comExcecoes<T extends { excecoes?: Excecoes }>(x: T, excecoes: Excecoes | undefined): T {

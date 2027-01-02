@@ -31,6 +31,7 @@ import type { ModeloResolvido } from "../modelos/tipos";
 import type { EscolhaDoAutor } from "../referencias/escolhas";
 import type { SituacaoDaPaginaDeTitulo } from "./abertura";
 import { resumoDaAbertura } from "./abertura";
+import { pecasDoTrabalho } from "./alvo-da-abertura";
 import CamposDosDados from "./CamposDosDados";
 import {
   ASSUNTOS,
@@ -40,6 +41,8 @@ import {
   contarLinhas,
   ehFolha,
   entradasDaBusca,
+  entradasDasPecas,
+  entradasDaTabela,
   escolhasComuns,
   escolhasDeReferencias,
   escolhasDoResto,
@@ -194,9 +197,17 @@ export default function Configuracoes(p: Props) {
   /** "Ir à configuração": a linha que a página deve mostrar, com o foco nela (pela chave da mudança ou pelo lugar dela). */
   const [destino, setDestino] = useState<{ chave: string } | { lugar: string } | { primeira: true } | null>(null);
   const temAtalhos = !!p.atalhos;
+  const podeIrAoTexto = !!p.aoIrAoBloco;
+  const podeIrAAbertura = !!p.aoEditarNaAbertura;
   const entradas = useMemo(
-    () => [...entradasDaBusca(lido, p.escolhas, !!p.lerForaDaNorma, doResto), ...(temAtalhos ? [ATALHOS_NA_BUSCA] : [])],
-    [lido, p.escolhas, p.lerForaDaNorma, doResto, temAtalhos],
+    () => [
+      ...entradasDaBusca(lido, p.escolhas, !!p.lerForaDaNorma, doResto),
+      ...(temAtalhos ? [ATALHOS_NA_BUSCA] : []),
+      ...(podeIrAoTexto ? entradasDaTabela((p.tiposNoTexto ?? []).indexOf("tabela")) : []),
+      // Por último: são muitas, e as configurações do trabalho todo vêm antes.
+      ...(podeIrAAbertura ? entradasDasPecas(p.modelo, modeloAgora, pecasDoTrabalho(p.abertura, modeloAgora, p.dados)) : []),
+    ],
+    [lido, p.escolhas, p.lerForaDaNorma, doResto, temAtalhos, podeIrAoTexto, podeIrAAbertura, chaveDoTexto, p.modelo, modeloAgora, p.abertura, p.dados], // eslint-disable-line react-hooks/exhaustive-deps
   );
   const procurando = consulta.trim().length > 0;
   const resultados = useMemo(() => buscar(consulta, entradas), [consulta, entradas]);
@@ -439,6 +450,12 @@ export default function Configuracoes(p: Props) {
   /** A linha achada só aparece com "Mostrar todas" aberto: o caminho abre o assunto já com ele aberto. */
   const soEstaNoResto = (r: ReturnType<typeof buscar>[number]) =>
     r.tipo === "linha" && !ehFolha(r.assunto) ? doResto.resto[r.assunto].includes(r.grupo) : r.tipo === "escolha" ? escolhasDoResto(p.escolhas).includes(r.escolha) : false;
+  /** O caminho de um resultado leva aonde a opção mora: quase sempre um assunto daqui; a de uma peça, à Abertura; a de uma tabela, ao texto. */
+  const destinoDoResultado = (r: ResultadoDaBusca): { dica: string; ir: () => void } => {
+    if (r.tipo === "linha" && r.naAbertura !== undefined) return { dica: "Editar na Abertura", ir: () => p.aoEditarNaAbertura?.(r.naAbertura) };
+    if (r.tipo === "assunto" && r.noTexto !== undefined) return { dica: "Ir à primeira tabela", ir: () => p.aoIrAoBloco?.({ parte: "texto", bloco: r.noTexto! }) };
+    return { dica: `Abrir ${nomeDoAssunto(r.assunto)}`, ir: () => (r === ATALHOS_NA_BUSCA ? irA("equacoes", { lugar: "atalhos" })() : abrirAssunto(r.assunto, soEstaNoResto(r))) };
+  };
   const desenharResultados = () => (
     <>
       <p className={resultados.length === 0 ? "cfg-contagem ap-so-leitor" : "cfg-contagem"} role="status">
@@ -471,7 +488,7 @@ export default function Configuracoes(p: Props) {
         <div key={`${r.caminho.join("/")}-${i}`} className="cfg-resultado">
           {/* Os resultados seguidos do mesmo lugar (as quatro linhas do Nível 2) dividem um caminho só. */}
           {(i === 0 || caminhoAteOGrupo(resultados[i - 1]) !== caminhoAteOGrupo(r)) && (
-            <button type="button" className="cfg-caminho" onClick={() => (r === ATALHOS_NA_BUSCA ? irA("equacoes", { lugar: "atalhos" })() : abrirAssunto(r.assunto, soEstaNoResto(r)))} data-dica={`Abrir ${nomeDoAssunto(r.assunto)}`}>
+            <button type="button" className="cfg-caminho" onClick={() => destinoDoResultado(r).ir()} data-dica={destinoDoResultado(r).dica}>
               {caminhoAteOGrupo(r)}
             </button>
           )}

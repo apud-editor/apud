@@ -450,7 +450,6 @@ A etapa 7 não mudou código: entregou a lista dos problemas, com a prioridade. 
   - **as notas que recomeçam a cada capítulo** recomeçam também a cada título de nível 1 dentro de um apêndice. É de antes;
   - **o espaço antes e depois dos títulos é um só para todos os níveis;** o LaTeX tem um para cada;
   - **no Word, com a Latin Modern, as linhas são mais altas** que no PDF (a medida vem da própria letra): a capa cheia pode passar para a segunda página. É da R22;
-  - **a busca das Configurações não acha** as opções do apêndice, do anexo e do glossário; elas estão em "Mostrar todas";
   - **no Word, "Atualizar o índice inteiro"** troca o título curto pelo inteiro na lista de ilustrações: o Word refaz a lista pelas legendas;
   - **no Markdown,** a seção de um apêndice escrita no nível 1 sai com o mesmo "#" do título do apêndice.
 - **O que a R27o-4 deixou** (`documentos/estado/R27o-4.md`):
@@ -480,6 +479,7 @@ A etapa 7 não mudou código: entregou a lista dos problemas, com a prioridade. 
 - **O que a R27p deixou** (`documentos/estado/R27p.md`), os dois de antes dela:
   - **várias listas seguidas na mesma página da Abertura,** sem quebra entre elas: no Word recém-exportado, as páginas do sumário e das listas saem 1 a mais, porque a conta prevê uma folha que não existe. Atualizar corrige. Com cada lista na página dela, como o programa as põe, a conta bate;
   - **na APA, com o título na linha de baixo,** atualizar a lista no Word troca "Figura 1 – O caminho" por "Figura 1 O caminho": o Word copia a legenda, que não tem o traço.
+- **O que a R27s deixou** (`documentos/estado/R27s.md`), de antes dela: o chapéu e o til comuns (`\hat{ABC}`, `\tilde{ABC}`) sobre várias letras saem, na tela, um pouco à direita do meio. É a conta da MathLive; no PDF saem certos.
 - **O que a R27q deixou** (`documentos/estado/R27q.md`), de antes dela, achado na revisão:
   - **uma imagem em pé na largura toda da folha comum** (numa coluna só) pode ficar mais alta que a página: no Word, a legenda fica sozinha na página anterior. A medida que limita a altura só existe na folha deitada e no fim de um trabalho em duas colunas. Ver também a figura com partes na folha deitada, que tem outra conta.
 

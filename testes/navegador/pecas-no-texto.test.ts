@@ -61,6 +61,17 @@ describe.skipIf(!CHROME && !process.env.CI)("as peças e as legendas no texto, n
     });
   }
 
+  // R27s: o cursor chegava à definição vazia, e o navegador punha as letras no fim do termo.
+  it("no glossário, o Enter no termo leva à definição, e o que se escreve fica nela", async () => {
+    await por({ tipo: "glossario", termos: [{ termo: [], definicao: [] }] });
+    await p.rodar(`cursorEm("")`);
+    for (const t of ["CAPS", "Centro", "SUS", "Sistema"]) {
+      await p.digitar(t);
+      await p.tecla("Enter");
+    }
+    expect((await blocos())[0]).toMatchObject({ termos: [{ termo: [{ texto: "CAPS" }], definicao: [{ texto: "Centro" }] }, { termo: [{ texto: "SUS" }], definicao: [{ texto: "Sistema" }] }] });
+  });
+
   // A revisão de fora: o texto ia para dentro do título que vinha logo depois.
   for (const [nome, titulo] of [
     ["um título", { tipo: "titulo", nivel: 1, trechos: [{ texto: "Roteiro" }] }],

@@ -335,9 +335,11 @@ export const escolhaMudou = (e: EscolhaDoAutor) => e.atual !== e.padrao;
 
 /** O que a busca acha: uma linha do painel, uma Escolha do autor ou um assunto inteiro (os que só têm conteúdo próprio). */
 export type ResultadoDaBusca =
-  | { tipo: "linha"; assunto: AssuntoComLinhas | FolhaDaLista; caminho: string[]; grupo: GrupoLido; linha: LinhaDoPainel }
+  /** `naAbertura`: a linha é de uma peça de uma folha (a logo da capa) e mora na própria peça, neste bloco da Abertura. */
+  | { tipo: "linha"; assunto: AssuntoComLinhas | FolhaDaLista; caminho: string[]; grupo: GrupoLido; linha: LinhaDoPainel; naAbertura?: number }
   | { tipo: "escolha"; assunto: "citacoes" | "referencias"; caminho: string[]; escolha: EscolhaDoAutor }
-  | { tipo: "assunto"; assunto: AssuntoDasConfiguracoes; caminho: string[] };
+  /** `palavras`: outros nomes por que se procura. `noTexto`: a opção é de cada tabela, e o resultado leva a ela (o número do bloco no texto). */
+  | { tipo: "assunto"; assunto: AssuntoDasConfiguracoes; caminho: string[]; palavras?: string; noTexto?: number };
 
 /** Minúsculas e sem acento: "margem" acha "Margem superior" e "numeracao" acha "Numeração". */
 export const paraBuscar = (t: string) =>
@@ -377,15 +379,41 @@ export function entradasDaBusca(
     for (const e of escolhasOrdenadas) if (assuntoDaEscolha(e) === assunto) saida.push({ tipo: "escolha", assunto, caminho: [doAssunto, e.nome], escolha: e });
     for (const grupo of lido[assunto]) daLinha(assunto, grupo);
     // A Abertura: o resto fica nas folhas (abaixo), para cada linha aparecer uma vez só.
-    if (assunto !== "abertura") for (const grupo of doResto?.resto[assunto] ?? []) daLinha(assunto, grupo);
+    // O apêndice, o anexo, o glossário e o índice não são folhas: o lugar deles é o resto mesmo (R27s).
+    for (const grupo of doResto?.resto[assunto] ?? []) if (assunto !== "abertura" || grupo.secao.elemento.startsWith("depois.")) daLinha(assunto, grupo);
   }
   for (const folha of doResto?.folhas ?? []) {
     for (const grupo of folha.grupos) daLinha(folha.id, { ...grupo, linhas: grupo.linhas.filter((l) => !ehComum(grupo.secao.elemento, l.propriedade)) });
   }
   if (temForaDaNorma) saida.push({ tipo: "assunto", assunto: "fora-da-norma", caminho: ["O que mudou"] });
   saida.push({ tipo: "assunto", assunto: "dados", caminho: ["Dados do trabalho"] });
+  // Quem procura "seções" quer os títulos delas.
+  saida.push({ tipo: "assunto", assunto: "titulos", caminho: ["Títulos"], palavras: "seção seções" });
   return saida;
 }
+
+/** Uma peça das folhas da Abertura (a logo, a banca), e o bloco em que ela está. */
+export interface PecaDoTrabalho {
+  elemento: string;
+  nome: string;
+  bloco: number;
+}
+
+/**
+ * As linhas das peças que o trabalho tem, para a busca (R27s). A página delas é a da própria peça, na Abertura: na janela, só
+ * a busca as mostra. A mesma peça em duas folhas (o autor na capa e na folha de rosto) tem as mesmas linhas, e entra uma vez.
+ */
+export function entradasDasPecas(base: ModeloResolvido, modelo: ModeloResolvido, pecas: readonly PecaDoTrabalho[]): ResultadoDaBusca[] {
+  const umaVez = pecas.filter((p, i) => pecas.findIndex((x) => x.elemento === p.elemento) === i);
+  return umaVez.flatMap(({ elemento, nome, bloco }) =>
+    lerElemento(base, modelo, elemento, nome, "tudo").flatMap((grupo) =>
+      linhasNaTela(grupo.linhas).map((t): ResultadoDaBusca => ({ tipo: "linha", assunto: "abertura", caminho: ["Abertura", nome, t.rotulo], grupo, linha: t.linha, naAbertura: bloco })),
+    ),
+  );
+}
+
+/** O que se escolhe em cada tabela, nas "Propriedades da tabela", e não aqui: a busca leva à primeira do texto. */
+export const entradasDaTabela = (primeira: number): ResultadoDaBusca[] => (primeira < 0 ? [] : [{ tipo: "assunto", assunto: "ilustracoes", caminho: ["Propriedades da tabela", "Linhas do cabeçalho"], noTexto: primeira }]);
 
 /** Uma palavra curta (“2”) só vale no caminho: no valor, “2” acharia “12 pt” em toda parte. */
 const PALAVRA_MINIMA_NO_VALOR = 3;
@@ -395,7 +423,7 @@ export function buscar(consulta: string, entradas: readonly ResultadoDaBusca[]):
   const palavras = paraBuscar(consulta).split(" ").filter(Boolean);
   if (palavras.length === 0) return [];
   return entradas.filter((e) => {
-    const caminho = paraBuscar(e.caminho.join(" "));
+    const caminho = paraBuscar([...e.caminho, (e.tipo === "assunto" && e.palavras) || ""].join(" "));
     const valor = paraBuscar(e.tipo === "linha" ? e.linha.valor : e.tipo === "escolha" ? e.escolha.atual : "");
     return palavras.every((p) => caminho.includes(p) || (p.length >= PALAVRA_MINIMA_NO_VALOR && valor.includes(p)));
   });

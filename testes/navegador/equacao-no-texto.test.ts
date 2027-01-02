@@ -568,6 +568,39 @@ describe.skipIf(!CHROME && !process.env.CI)("a equação no texto, num Chrome de
     expect(await p.rodar("document.querySelectorAll('.eq-larga').length")).toBe(0);
   });
 
+  // R27s: no fim da tela, a linha de ferramentas cortava a marca.
+  it("a marca que chega com a equação aberta no fim da tela aparece inteira", async () => {
+    await por(par("x"), eq("a = b"), ...Array.from({ length: 40 }, () => par("y")));
+    // As duas medidas são do tema, que esta página não carrega.
+    await p.rodar(`void document.getElementById("a").setAttribute("style", "height: 200px; overflow: auto; --altura-32: 32px; --esp-4: 4px")`);
+    await abrir(".equacao");
+    await p.rodar("new Promise((f) => setTimeout(f, 150))");
+    const sobra = `(() => { const a = document.getElementById("a"), e = document.querySelector(".equacao"); return e.getBoundingClientRect().bottom - a.getBoundingClientRect().bottom; })()`;
+    await p.rodar(`void (() => { const a = document.getElementById("a"); a.style.height = a.clientHeight + ${sobra} + "px"; a.scrollTop = 0; })()`);
+    expect(Math.abs(await p.rodar<number>(sobra))).toBeLessThan(2);
+    await p.rodar("void marcarAsLargas([1])");
+    await folego();
+    const [marca, barra] = await p.rodar<number[]>(`[document.querySelector(".eq-larga").getBoundingClientRect().bottom, document.querySelector(".eq-ferramentas-lugar").getBoundingClientRect().top]`);
+    expect(marca).toBeLessThanOrEqual(barra + 0.5);
+    await p.tecla("Escape");
+    await p.rodar(`void document.getElementById("a").removeAttribute("style")`);
+  });
+
+  // R27s: a peça os começava no meio da conta.
+  it("o til e o chapéu largos cobrem todas as letras, na equação fechada e na aberta", async () => {
+    const medidas = (raiz: string) =>
+      p.rodar<number[][]>(`[...${raiz}.querySelectorAll(".ML__stretchy")].map((t) => { const c = t.closest(".ML__vlist").getBoundingClientRect(), r = t.getBoundingClientRect(); return [r.left - c.left, c.right - r.right]; })`);
+    await por(eq("\\widehat{ABC} + \\widetilde{xyz}"));
+    const conferir = (m: number[][]) => {
+      expect(m).toHaveLength(2);
+      for (const lado of m.flat()) expect(Math.abs(lado)).toBeLessThan(1);
+    };
+    conferir(await medidas(`document.querySelector(".eq-desenho")`));
+    await abrir(".equacao");
+    conferir(await medidas(`document.querySelector("math-field").shadowRoot`));
+    await p.tecla("Escape");
+  });
+
   // A R27o-1 viu: a vírgula depois de uma fórmula caía sozinha para a linha de baixo.
   it("a vírgula e o parêntese colados numa fórmula ficam na linha dela, e uma fórmula larga com vírgula ainda rola", async () => {
     const enche = (k: number) => `Umas palavras para encher a linha ${"i".repeat(k)}`;

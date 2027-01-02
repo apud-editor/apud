@@ -1013,3 +1013,4 @@ A R20a, a R20b e a R20c ele deu por certas no uso. A pinça do touchpad não faz
 - **A contagem da Abertura** (item 8, da 17c): a janela da contagem tem a linha dela.
 - **"Lugar na página" da figura** (da R27o-4): fica entre as opções à vista de Ilustrações.
 - **A vírgula depois de uma fórmula** (vista na R27o-1) não cai mais sozinha na linha de baixo.
+- **A busca das Configurações** (da R27o-3) acha as opções do apêndice, do anexo, do glossário e do índice, e as das peças das folhas (R27s).
