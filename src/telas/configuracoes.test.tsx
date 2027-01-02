@@ -678,6 +678,12 @@ describe("a janela aberta", () => {
     expect(document.body.querySelector(".fora-da-norma-lista")?.textContent).not.toContain("Em todo o trabalho");
   });
 
+  it("o lugar da figura e o da tabela dizem de quem são: cada um volta ao modelo sozinho (R27o-7)", () => {
+    abrir({ assunto: "fora-da-norma", ajustes: { ...escrita("ilustracoes.figura", [["lugar no trabalho", "no fim do trabalho"]]), ...escrita("ilustracoes.tabela", [["lugar no trabalho", "no fim do trabalho"]]) } });
+    const rotulos = Array.from(document.body.querySelectorAll("[data-voltar]")).map((b) => b.getAttribute("aria-label"));
+    expect(rotulos).toEqual(["Voltar ao modelo: Figura · Lugar no trabalho, Ilustrações", "Voltar ao modelo: Tabela · Lugar no trabalho, Ilustrações"]);
+  });
+
   const irAConfiguracao = () => act(() => Array.from(document.body.querySelectorAll("button")).find((x) => x.textContent === "Ir à configuração")!.click());
 
   it("“Ir à configuração” abre a página do assunto e põe o foco na linha mudada, sem a tirar do lugar", () => {

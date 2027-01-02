@@ -6,7 +6,8 @@
 //
 // O que o Chrome daqui não diz: o arquivo arrastado e o arquivo colado do próprio Windows (o que chega ao programa é do WebView2); o
 // gráfico desenhado pelo programa montado, na tela e para o PDF/A e o Word; o arquivo no disco; e os três exportados. No fim, a capa
-// com duas logos e a figura "onde couber melhor" (R27o-4), que o motor do programa monta mais de uma vez.
+// com duas logos e a figura "onde couber melhor" (R27o-4), que o motor do programa monta mais de uma vez, e um artigo com as figuras e as
+// tabelas no texto, no fim do trabalho e de volta (R27o-7).
 // As teclas e o mouse são do Windows (scripts/prova-do-zoom.ps1), o que se arrasta é de scripts/prova-arrastar.ps1, e a janela "Salvar
 // como" também é do Windows (scripts/prova-das-anotacoes.ps1).
 import { existsSync, mkdirSync, readFileSync, renameSync, statSync, writeFileSync } from "node:fs";
@@ -19,6 +20,7 @@ if (!exe || process.platform !== "win32") throw new Error("uso, só no Windows d
 const FOTOS = resolve(pastaDasFotos);
 const NOME = "Trabalho com gráficos";
 const DA_CAPA = "Trabalho com duas logos";
+const DO_FIM = "Figuras e tabelas";
 let falhas = 0;
 const conferir = (oQue, certo, mais = "") => {
   if (!certo) falhas++;
@@ -231,13 +233,53 @@ async function prova() {
   await teclar(T.ctrl, T.virgula);
   await clicarEm(botao("O que mudou", NA_JANELA));
   await espera(500);
-  await clicarEm(botao("Voltar ao modelo: Lugar na página", NA_JANELA));
+  await clicarEm(botao("Voltar ao modelo: Figura · Lugar na página", NA_JANELA));
   conferir("“Voltar ao modelo” tira a escolha do arquivo", await ate("o arquivo", () => !JSON.stringify(JSON.parse(readFileSync(trabalho, "utf8")).ajustes).includes("onde couber melhor"), 12_000).catch(() => false));
   await foto("6-o-que-mudou");
   await teclar(T.esc);
   await espera(500);
   const noTexto = await exportar("PDF", join(FOTOS, "Figura onde esta no texto.pdf"));
   conferir("onde couber melhor, uma página a menos", paginas(couber) >= 8 && paginas(noTexto) === paginas(couber) + 1, `${paginas(couber)} e ${paginas(noTexto)}`);
+  await fechar();
+
+  // R27o-7: as figuras e as tabelas vão para o fim do trabalho e voltam, e o arquivo fica como era (figuras-e-tabelas.apud).
+  passo("As figuras e as tabelas no fim do trabalho, e de volta");
+  trabalho = join(raiz, `${DO_FIM}.apud`);
+  writeFileSync(trabalho, JSON.stringify({ ...JSON.parse(readFileSync(join(GRAFICOS, "figuras-e-tabelas.apud"), "utf8")), nome: DO_FIM }));
+  await abrir(DO_FIM);
+  const ajustes = () => JSON.parse(readFileSync(trabalho, "utf8")).ajustes.ABNT ?? {};
+  const ajustesAte = (oQue, certo) => ate(oQue, () => certo(ajustes()), 15_000).then(() => conferir(oQue, true), () => conferir(oQue, false, JSON.stringify(ajustes())));
+  const emOrdem = (v) => (Array.isArray(v) ? v.map(emOrdem) : v && typeof v === "object" ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, emOrdem(v[k])])) : v);
+  const oTexto = () => JSON.stringify(emOrdem([documento().blocos, documento().imagens.map((i) => i.id), documento().referencias.map((r) => r.id)]));
+  const deAntes = oTexto();
+  const pdfNoTexto = await exportar("PDF", join(FOTOS, "Figuras e tabelas no texto.pdf"));
+  await teclar(T.ctrl, T.virgula);
+  await clicarEm(botao("Ilustrações", NA_JANELA));
+  await espera(500);
+  await clicarEm(`${NA_JANELA}.querySelector('[data-lugar="ilustracoes.figura/lugar no trabalho"] input')`);
+  await clicarEm(`[...document.querySelectorAll("[role=option]")].find((o) => o.offsetWidth && o.textContent.trim() === "no fim do trabalho")`);
+  await pagina(`void ${NA_JANELA}.querySelector('[data-lugar="ilustracoes.tabela/lugar no trabalho"]').scrollIntoView({ block: "center" })`);
+  await espera(500);
+  await clicarEm(`[...${NA_JANELA}.querySelectorAll('[data-lugar="ilustracoes.tabela/lugar no trabalho"] [role=radio]')].at(-1)`);
+  await foto("7-no-fim-do-trabalho");
+  await teclar(T.esc);
+  await ajustesAte("as duas escolhas no arquivo", (a) => Object.values(a).filter((v) => v === "no fim do trabalho").length === 2);
+  const pdfNoFim = await exportar("PDF", join(FOTOS, "Figuras e tabelas no fim.pdf"));
+  conferir("no fim, cada uma na sua página", paginas(pdfNoTexto) === 6 && paginas(pdfNoFim) === 8, `${paginas(pdfNoTexto)} e ${paginas(pdfNoFim)}`);
+  const wordNoFim = await exportar("Word", join(FOTOS, "Figuras e tabelas no fim.docx"));
+  conferir("no Word, as quatro imagens", new Set(wordNoFim.match(/word\/media\/\w+\.png/g) ?? []).size === 4);
+  await teclar(T.ctrl, T.virgula);
+  await clicarEm(botao("O que mudou", NA_JANELA));
+  await espera(500);
+  for (const dela of ["Figura", "Tabela"]) {
+    await clicarEm(botao(`Voltar ao modelo: ${dela} · Lugar no trabalho`, NA_JANELA));
+    await espera(500);
+  }
+  await teclar(T.esc);
+  await ajustesAte("“Voltar ao modelo” tira as duas do arquivo", (a) => !Object.keys(a).length);
+  conferir("o texto, as imagens e as obras ficam como eram", oTexto() === deAntes);
+  const pdfDeVolta = await exportar("PDF", join(FOTOS, "Figuras e tabelas de volta no texto.pdf"));
+  conferir("de volta no texto, as páginas de antes", paginas(pdfDeVolta) === paginas(pdfNoTexto), String(paginas(pdfDeVolta)));
   await fechar();
 }
 
