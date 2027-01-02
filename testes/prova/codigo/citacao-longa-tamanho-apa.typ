@@ -111,7 +111,9 @@ O serviço atende adultos com sofrimento psíquico intenso e segue as diretrizes
 
 #destaque-do-titulo(4, [Encaminhamento\.]) A rede de atenção psicossocial depende da articulação entre serviços #metadata("apud-obra")\(Costa\, 2021\, p\. 12\)\. A avaliação inicial pode usar instrumentos padronizados #metadata("apud-obra")\(Alves et al\.\, 2022\)\, com cuidado para não reduzir o sujeito ao diagnóstico\, como lembram #metadata("apud-obra")Alves et al\. \(2022\, p\. 40\)\.
 
-#block(above: 1.15em + 1 * 2.3em, below: 1.15em + 1 * 2.3em, width: 100%, {
+#context {
+  let largura = 15.92cm
+  let tabela(partir) = block(breakable: partir, above: 1.15em + 1 * 2.3em, below: 1.15em + 1 * 2.3em, width: 100%, {
 let grade(colunas, topo: true) = layout(lugar => {
   let fora = (text.size, par.leading, par.spacing)
   set text(size: 10pt)
@@ -136,6 +138,9 @@ let grade(colunas, topo: true) = layout(lugar => {
 #block(above: 0pt, below: 0pt, grade((auto, ..((1fr,) * 1))))
 ]
 })
+  let altura = measure(width: largura, tabela(false)).height
+  tabela(not (altura <= 697pt))
+}
 
 #heading(level: 2, numbering: none)[O acolhimento como prática clínica]
 

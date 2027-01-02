@@ -13,12 +13,12 @@ const pelaVirgula = (linhas: number, ...colunas: number[]): AlinhamentoNaCelula[
 const txt = (texto: string) => [{ texto }];
 const tabela = (linhas: string[][], mais: Partial<Tabela> = {}): Tabela => ({ tipo: "tabela", titulo: tx("Medidas"), fonte: tx("Dados da pesquisa."), linhas: linhas.map((l) => l.map(tx)), cabecalho: 1, ...mais });
 
-function montar(blocos: Bloco[], norma = "abnt.txt", idioma = "pt-BR") {
+function montar(blocos: Bloco[], norma = "abnt.txt", idioma = "pt-BR", ajustes: Record<string, string> = {}) {
   const doc = structuredClone(documentoDeProva().documento) as unknown as Documento;
   doc.blocos = blocos;
   doc.referencias = [];
   doc.dados.idioma = idioma;
-  const n = carregarNorma(norma, {}, idioma);
+  const n = carregarNorma(norma, ajustes, idioma);
   return { doc, modelo: n.modelo, typst: documentoParaTypstComLista(doc, n.modelo, { csl: n.csl }) };
 }
 const pedacos = async (...de: Parameters<typeof montar>) => (await lerPdf(montar(...de))).map((p) => p.pedacos);
@@ -143,7 +143,7 @@ describe("a fonte presa à última linha", () => {
       ...Array.from({ length: 12 + k }, (_, i): Bloco => ({ tipo: "paragrafo", trechos: [{ texto: `Parágrafo ${i}.` }] })),
       // A linha coberta por uma junção que vem de cima não tem a célula dela.
       tabela([["A", "B"], ...Array.from({ length: linhas }, (_, i) => [mais.juncoes?.some((j) => i + 1 > j.linha && i + 1 < j.linha + j.linhas) ? "" : `linha ${i}`, `valor ${i}`])], mais),
-    ]).map((blocos) => pedacos(blocos, norma));
+    ]).map((blocos) => pedacos(blocos, norma, "pt-BR", { "Ilustrações › Tabela › tabela curta": "pode se partir" }));
 
   for (const [nome, norma, mais, fonte] of [
     ["ABNT", "abnt.txt", {}, "Fonte: Dados da pesquisa."],

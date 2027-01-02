@@ -213,7 +213,7 @@ function letraMaior(p: Peca, corpo: number | null): boolean {
 
 const ROTULOS_DE_ILUSTRACAO = String.raw`figura|figure|tabela|table|quadro|gr[aá]fico|chart|graph|imagem|fotografia|foto|mapa|ilustra[cç][aã]o|desenho|esquema|fluxograma|organograma|planta|diagrama|retrato|prancha|lâmina|lamina`;
 /** "Tabela 1 – Título", "Figura 2: Título", "Quadro 3. Título", ou só "Tabela 1" (o título vem no parágrafo de baixo, como na APA). */
-const LEGENDA = new RegExp(String.raw`^(${ROTULOS_DE_ILUSTRACAO})\s+(\d+(?:[.-]\d+)?)\s*(?:[–—:.-]\s*)?`, "iu");
+const LEGENDA = new RegExp(String.raw`^(${ROTULOS_DE_ILUSTRACAO})\s+(\d+(?:[.-]\d+)?)\s*(?:[–—:.|-]\s*)?`, "iu");
 /** O mesmo, em cima de um código (R27d-1), que muitos trabalhos também chamam de figura ou de quadro. */
 const LEGENDA_DO_CODIGO = new RegExp(String.raw`^(${ROTULOS_DE_ILUSTRACAO}|c[oó]digo(?:[ -]fonte)?|code|listagem|listing|programa|script)\s+(\d+(?:[.-]\d+)?)\s*(?:[–—:.-]\s*)?`, "iu");
 /** "Fonte: …", "Fontes: …", "Source: …", "Nota: …" (a nota da tabela vai junto com a fonte, como no .docx). */

@@ -6,5 +6,6 @@ Gráficos nossos, com dados fictícios, que saem de um programa de cálculo em P
 - `energia.svg` e `teia.svg`: os mesmos desenhos em SVG.
 - `quatro-paginas.pdf`: os quatro num arquivo só. A página 2 está virada, a 3, recortada, e a 4 tem um link; o arquivo leva um comando e um anexo, que não podem passar para o trabalho.
 - `capa-e-figura.apud`: um TCC de exemplo, feito pelas telas do programa (R27o-4), com duas logos na capa, coorientadores, a banca e uma figura "onde couber melhor". Não é regravado: fica na versão 70.
+- `figuras-e-tabelas.apud`: o artigo de prova da R27o-7, com três figuras (uma na folha deitada, outra com partes) e duas tabelas, para levar ao fim do trabalho e trazer de volta. Quem o grava é `npx tsx scripts/prova-das-figuras-e-tabelas.ts --gravar`; sem nada, o mesmo programa monta o PDF, o Word e o Markdown nas três formas.
 
 Quem os usa: `scripts/prova-de-tabelas.ts`, os testes da figura em PDF e a prova no Windows.

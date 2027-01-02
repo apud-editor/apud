@@ -192,7 +192,9 @@ Este parágrafo está com entrelinha simples só aqui\, como uma nota de método
 
 O caminho de quem chega está na #context link(query(<apud-ilustracao-1>).first().location())[Figura 1]\, e as demandas mais comuns aparecem no #context link(query(<apud-ilustracao-2>).first().location())[Figura 2]\. A #context link(query(<apud-ilustracao-3>).first().location())[Tabela 1] resume os atendimentos de acolhimento nos dois primeiros meses\, e o #context link(query(<apud-ilustracao-6>).first().location())[Figura 3] mostra os seis meses do estágio\.
 
-#block(above: 1.15em + 1 * 2.3em, below: 1.15em + 1 * 2.3em, width: 100%, {
+#context {
+  let largura = 15.92cm
+  let tabela(partir) = block(breakable: partir, above: 1.15em + 1 * 2.3em, below: 1.15em + 1 * 2.3em, width: 100%, {
 let grade(colunas, topo: true) = layout(lugar => {
   let fora = (text.size, par.leading, par.spacing)
   set text(size: 10pt)
@@ -219,8 +221,13 @@ let grade(colunas, topo: true) = layout(lugar => {
 #block(above: 0pt, below: 0pt, grade((auto, ..((1fr,) * 2))))
 ]
 })
+  let altura = measure(width: largura, tabela(false)).height
+  tabela(not (altura <= 697pt))
+}
 
-#block(above: 1.15em + 1 * 2.3em, below: 1.15em + 1 * 2.3em, width: 100%, {
+#context {
+  let largura = 15.92cm
+  let tabela(partir) = block(breakable: partir, above: 1.15em + 1 * 2.3em, below: 1.15em + 1 * 2.3em, width: 100%, {
 let grade(colunas, topo: true) = {
   set par(leading: 1.15em, spacing: 1.15em)
 
@@ -239,12 +246,17 @@ let grade(colunas, topo: true) = {
 #block(above: 0pt, below: 0pt, grade((30fr, 70fr,)))
 ]
 })
+  let altura = measure(width: largura, tabela(false)).height
+  tabela(not (altura <= 697pt))
+}
 
 #pagebreak(weak: true)
 
 A #context link(query(<apud-ilustracao-5>).first().location())[Tabela 3] tem uma linha por semana do estágio e ocupa mais de uma página\: no PDF\, o título e o cabeçalho se repetem em cada página\. \(Esta referência aponta para uma tabela que foi apagada\: \[ilustração apagada\]\.\)
 
-#block(above: 1.15em + 1 * 2.3em, below: 1.15em + 1 * 2.3em, width: 100%, {
+#context {
+  let largura = 15.92cm
+  let tabela(partir) = block(breakable: partir, above: 1.15em + 1 * 2.3em, below: 1.15em + 1 * 2.3em, width: 100%, {
 let grade(colunas, topo: true) = layout(lugar => {
   let fora = (text.size, par.leading, par.spacing)
   set par(leading: 1.15em, spacing: 1.15em)
@@ -271,6 +283,9 @@ let grade(colunas, topo: true) = layout(lugar => {
 #block(above: 0pt, below: 0pt, pad(left: 7.5%, right: 7.5%)[#grade((15fr, 9fr, 21fr, 18fr, 22fr,))])
 ]
 })
+  let altura = measure(width: largura, tabela(false)).height
+  tabela(not (altura <= 697pt))
+}
 
 #heading(level: 1, numbering: none)[Resultados e discussão]
 
@@ -376,7 +391,9 @@ O roteiro abaixo foi usado nas primeiras conversas com as pessoas que chegavam a
 
 No fim da conversa\, a pessoa podia acrescentar o que quisesse\. Este título fica sem número automático e fora do sumário \(o número escrito à mão fica\)\.
 
-#block(above: 1.15em + 1 * 2.3em, below: 1.15em + 1 * 2.3em, width: 100%, {
+#context {
+  let largura = 15.92cm
+  let tabela(partir) = block(breakable: partir, above: 1.15em + 1 * 2.3em, below: 1.15em + 1 * 2.3em, width: 100%, {
 let grade(colunas, topo: true) = {
   set par(leading: 1.15em, spacing: 1.15em)
 
@@ -396,6 +413,9 @@ let grade(colunas, topo: true) = {
 #block(above: 0pt, below: 0pt, grade((auto, ..((1fr,) * 1))))
 ]
 })
+  let altura = measure(width: largura, tabela(false)).height
+  tabela(not (altura <= 697pt))
+}
 
 #pagebreak(weak: true)
 #align(center, heading(level: 1, numbering: none, outlined: true)[Apêndice B \ Modelo do diário de campo])

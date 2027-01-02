@@ -92,7 +92,7 @@ export const ALINHAMENTOS_DA_LEGENDA = ["à esquerda", "centralizado", "à direi
  * do modelo e os ajustes dos arquivos antigos passam a "meia-risca"
  * (modelos/arquivo.ts, separadoresDaVersao43), e o PDF deles sai igual.
  */
-export const SINAIS_DOS_SEPARADORES: Readonly<Record<string, string>> = { travessão: " — ", "meia-risca": " – ", hífen: " - ", ponto: ". ", "dois-pontos": ": " };
+export const SINAIS_DOS_SEPARADORES: Readonly<Record<string, string>> = { travessão: " — ", "meia-risca": " – ", hífen: " - ", ponto: ". ", "dois-pontos": ": ", barra: " | " };
 
 /** Entre "APÊNDICE A" e o título, quando o título vem na mesma linha. */
 export const SEPARADORES_DA_PARTE = ["travessão", "meia-risca", "hífen", "ponto", "dois-pontos"] as const;
@@ -119,7 +119,7 @@ export const NIVEIS_DO_SUMARIO = [1, 2, 3, 4, 5] as const;
 export const ENTRADAS_DO_SUMARIO = ["alinhadas pelo número mais longo", "recuadas por nível"] as const;
 
 /** Entre "Figura 1" e o título, na identificação das ilustrações. */
-export const SEPARADORES_DA_IDENTIFICACAO = ["travessão", "meia-risca", "hífen", "ponto", "dois-pontos"] as const;
+export const SEPARADORES_DA_IDENTIFICACAO = ["travessão", "meia-risca", "hífen", "ponto", "dois-pontos", "barra"] as const;
 /** Entre o termo do glossário e a definição. */
 export const SEPARADORES_DO_TERMO = ["dois-pontos", "travessão", "meia-risca", "ponto"] as const;
 
@@ -281,6 +281,13 @@ export const LUGARES_DAS_LOGOS = ["na margem do texto", "mais perto da beira"] a
 export const ALINHAMENTOS_DA_AUTORIA = ["à esquerda", "centralizado", "à direita"] as const;
 /** R27o-4: a figura fica onde está no texto, ou vai para o alto ou o pé de uma página, onde couber melhor. */
 export const LUGARES_DA_FIGURA = ["onde está no texto", "onde couber melhor"] as const;
+/** R27o-7: as figuras saem no texto, todas no fim (depois das referências), ou só as legendas delas no fim, sem as imagens. */
+export const LUGARES_DAS_FIGURAS_NO_TRABALHO = ["no texto", "no fim do trabalho", "só as legendas no fim"] as const;
+export const LUGARES_DAS_TABELAS_NO_TRABALHO = ["no texto", "no fim do trabalho"] as const;
+/** R27o-7: a tabela que cabe numa página fica inteira nela, ou se parte onde a página acabar. */
+export const TABELAS_CURTAS = ["inteira numa página", "pode se partir"] as const;
+/** R27o-7: a nota vem embaixo da figura ou da tabela, ou logo depois do título, na mesma linha (a legenda corrida). */
+export const LUGARES_DA_NOTA = ["na linha de baixo", "na linha do título"] as const;
 
 /** O elemento de cada peça: os dados, mais a logo e o texto a mais. */
 const ELEMENTOS_DAS_PECAS: { chave: string; nome: string; descricao: string; propriedades?: DefinicaoDePropriedade[] }[] = [
@@ -778,6 +785,9 @@ export const ELEMENTOS: readonly DefinicaoDeElemento[] = [
       montagem("na referência", opcao(...FORMAS_NA_REFERENCIA_DA_FIGURA)),
       // R27o-4: a figura que se ajeita na página, com "só esta". No Word e na tela, ela fica onde está no texto.
       opcoes("lugar na página", opcao(...LUGARES_DA_FIGURA)),
+      // R27o-7: todas as figuras do trabalho no fim, ou só as legendas. É do trabalho inteiro (sem "só esta"), como a forma do número.
+      opcoes("lugar no trabalho", opcao(...LUGARES_DAS_FIGURAS_NO_TRABALHO)),
+      montagem("forma do número", opcao(...FORMAS_DO_NUMERO_DO_TITULO)),
     ],
   },
   {
@@ -790,12 +800,16 @@ export const ELEMENTOS: readonly DefinicaoDeElemento[] = [
       opcoes("fios", opcao("todos os fios", "acima e abaixo do cabeçalho e no fim, sem fios nas laterais")),
       opcoes("alinhamento das células", opcao("à esquerda", "cabeçalho ao centro, primeira coluna à esquerda, demais ao centro")),
       opcoes("largura", opcao("largura do texto", "largura do conteúdo")),
+      // R27o-7: com "só esta". A tabela que não cabe numa página se parte sempre.
+      opcoes("tabela curta", opcao(...TABELAS_CURTAS)),
       opcoes("em mais de uma página", opcao("só o cabeçalho se repete", "número, título e cabeçalho repetidos em cada página")),
       montagem("indicações", lista(undefined, { quantidadeExata: 3 })),
       opcoes("posição das indicações", opcao("à direita", "à esquerda")),
       // R27o-3: a letra do cabeçalho, igual na tela, no PDF e no Word.
       aparencia("destaque do cabeçalho", opcao(...DESTAQUES_DO_CABECALHO)),
       montagem("na referência", opcao(...FORMAS_NA_REFERENCIA_DA_TABELA)),
+      opcoes("lugar no trabalho", opcao(...LUGARES_DAS_TABELAS_NO_TRABALHO)),
+      montagem("forma do número", opcao(...FORMAS_DO_NUMERO_DO_TITULO)),
       ...daNorma("tabelas, desenho"),
     ],
   },
@@ -848,9 +862,11 @@ export const ELEMENTOS: readonly DefinicaoDeElemento[] = [
     propriedades: [
       montagem("rótulo da fonte", texto()),
       montagem("fonte quando é sua", textoOuNenhum()),
-      montagem("rótulo da nota", texto()),
+      montagem("rótulo da nota", textoOuNenhum("nenhum")),
       montagem("destaque do rótulo da nota", destaque()),
       montagem("fonte dentro da nota", simNao()),
+      // R27o-7: a legenda corrida ("Figura 1 | Título. A explicação segue na mesma linha").
+      montagem("lugar da nota", opcao(...LUGARES_DA_NOTA)),
     ],
   },
   {

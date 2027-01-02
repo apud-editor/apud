@@ -47,8 +47,8 @@ describe("as linhas de cada assunto (a seção 5.4 da revisão)", () => {
       for (const g of lido.titulos) expect(g.linhas.map((l) => l.rotulo)).toEqual(["Destaque", "Posição", "Tamanho", "Página nova"]);
       expect(rotulos("citacoes")).toEqual(["Tamanho", "Recuo à esquerda"]);
       // R6k-4: o tamanho da "Fonte:", o da nota e o do número da página ficam à vista (não estão no menu da barra).
-      expect(rotulos("ilustracoes")).toEqual(["Numeração", "Lugar na página", "Letra das partes", "Lugar da letra e da legenda", "Destaque do código", "Fim dos blocos", "Tamanho"]);
-      expect(lido.ilustracoes.map((g) => g.titulo)).toEqual(["Figura", "Código", "Algoritmo", "Fonte e nota"]);
+      expect(rotulos("ilustracoes")).toEqual(["Numeração", "Lugar na página", "Lugar no trabalho", "Letra das partes", "Lugar da letra e da legenda", "Lugar no trabalho", "Tabela curta", "Destaque do código", "Fim dos blocos", "Tamanho"]);
+      expect(lido.ilustracoes.map((g) => g.titulo)).toEqual(["Figura", "Tabela", "Código", "Algoritmo", "Fonte e nota"]);
       expect(rotulos("notas")).toEqual(["Tamanho", "Lugar das notas", "Numeração das notas"]);
       expect(lido["pagina-e-texto"].find((g) => g.titulo === "Número da página")!.linhas.map((l) => l.rotulo)).toEqual(["Posição", "Tamanho"]);
       // R27o-5: da forma das referências, as três mais usadas.
@@ -676,6 +676,12 @@ describe("a janela aberta", () => {
     act(() => botoes()[0].click());
     expect(gravacoes).toEqual([["texto", [["tamanho", "12 pt"]]]]);
     expect(document.body.querySelector(".fora-da-norma-lista")?.textContent).not.toContain("Em todo o trabalho");
+  });
+
+  it("o lugar da figura e o da tabela dizem de quem são: cada um volta ao modelo sozinho (R27o-7)", () => {
+    abrir({ assunto: "fora-da-norma", ajustes: { ...escrita("ilustracoes.figura", [["lugar no trabalho", "no fim do trabalho"]]), ...escrita("ilustracoes.tabela", [["lugar no trabalho", "no fim do trabalho"]]) }, lerForaDaNorma: comBloco, aoTirarExcecaoDoBloco: vi.fn() });
+    const rotulos = Array.from(document.body.querySelectorAll("[data-voltar]")).map((b) => b.getAttribute("aria-label")).slice(0, 2);
+    expect(rotulos).toEqual(["Voltar ao modelo: Figura · Lugar no trabalho, Ilustrações", "Voltar ao modelo: Tabela · Lugar no trabalho, Ilustrações"]);
   });
 
   const irAConfiguracao = () => act(() => Array.from(document.body.querySelectorAll("button")).find((x) => x.textContent === "Ir à configuração")!.click());

@@ -436,3 +436,23 @@ describe("a Abertura: o que é texto sai, as folhas não", () => {
     expect(t.indexOf("# RESUMO")).toBeLessThan(t.indexOf("# 1 Introdução"));
   });
 });
+
+describe("as figuras e as tabelas da R27o-7", () => {
+  const figura = (resto: object = {}): Bloco => ({ tipo: "figura", imagem: "x", titulo: [{ texto: "Visão geral" }], fonte: [{ texto: "A autora" }], nota: [{ texto: "A explicação segue." }], ...resto }) as unknown as Bloco;
+  const escrever = (blocos: Bloco[], ajustes: Record<string, string>, arquivo = "abnt.txt") => md(blocos, {}, carregarNorma(arquivo, ajustes)).texto;
+  const NA_LINHA = { "Ilustrações › Fonte e nota › lugar da nota": "na linha do título", "Ilustrações › Identificação › separador": "barra" };
+
+  it("a nota segue o título, depois do ponto dele, e o rótulo da nota pode ser nenhum", () => {
+    expect(escrever([figura()], NA_LINHA)).toMatch(/Figura 1 \\?\| Visão geral\. A explicação segue\.\n/);
+    expect(escrever([figura({ titulo: [{ texto: "Visão geral " }] })], NA_LINHA)).toMatch(/Figura 1 \\?\| Visão geral\. A explicação segue\.\n/);
+    expect(escrever([figura({ titulo: [] })], NA_LINHA)).toMatch(/Figura 1 \\?\| A explicação segue\.\n/);
+    const SEM = { "Ilustrações › Fonte e nota › rótulo da nota": "nenhum" };
+    expect(escrever([figura()], SEM, "apa.txt")).toMatch(/\nA explicação segue\. A autora\n/);
+    expect(escrever([figura()], { ...SEM, ...NA_LINHA }, "apa.txt")).toMatch(/Visão geral\.\*? A explicação segue\. A autora\n/);
+  });
+
+  it("no fim do trabalho, nada muda de lugar: o Markdown não tem páginas", () => {
+    const blocos = [figura(), { tipo: "paragrafo", trechos: [{ texto: "depois" }] } as Bloco];
+    expect(escrever(blocos, { "Ilustrações › Figura › lugar no trabalho": "só as legendas no fim" })).toBe(escrever(blocos, {}));
+  });
+});

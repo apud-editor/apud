@@ -108,7 +108,7 @@ describe("a biblioteca da versão 7 e a forma do título de uma obra", () => {
   if (!lida.ok) throw new Error(lida.erro);
 
   it("abre como está, e a gravação seguinte só muda o número da versão", () => {
-    expect([lida.versaoDoArquivo, VERSAO_DA_BIBLIOTECA, VERSAO_DO_ARQUIVO]).toEqual([7, 8, 71]);
+    expect([lida.versaoDoArquivo, VERSAO_DA_BIBLIOTECA, VERSAO_DO_ARQUIVO]).toEqual([7, 8, 72]);
     expect(JSON.parse(escreverBiblioteca(lida.biblioteca))).toEqual({ ...JSON.parse(texto), versao: 8 });
   });
 

@@ -115,12 +115,14 @@ export const EXTENSAO_DO_MODELO = ".apudmodelo";
  * segunda logo nos dados da instituição, as logos perto da beira da folha, o
  * coorientador, a letra do nome na banca, a autoria da epígrafe e o lugar da
  * figura na página (R27o-4); 29: a forma das referências, com o destaque do
- * título virando a opção do livro e a da revista (R27o-5, regrasDaVersao70).
- * Fora essa troca, um arquivo das versões 4 a 28 abre como está (o modelo da pessoa só
+ * título virando a opção do livro e a da revista (R27o-5, regrasDaVersao70); 30:
+ * a tabela curta, as figuras e as tabelas no fim, a forma do número delas, a nota
+ * na linha do título ou sem rótulo, e a barra entre o número e o título (R27o-7).
+ * Fora a troca da 29, um arquivo das versões 4 a 29 abre como está (o modelo da pessoa só
  * guarda as diferenças: as regras novas vêm do modelo de cima); um Apud de
  * antes recusa o mais novo, com o aviso de sempre (os valores novos não valem nele).
  */
-export const VERSAO_DO_ARQUIVO_DE_MODELO = 29;
+export const VERSAO_DO_ARQUIVO_DE_MODELO = 30;
 
 /** O código de um modelo da pessoa: "m-" e 12 letras e números. */
 const CODIGO = /^m-[a-z0-9]{6,32}$/;

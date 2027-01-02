@@ -2440,6 +2440,7 @@
           <w:p>
             <w:pPr>
               <w:pStyle w:val="LegendaDaTabela"/>
+              <w:keepNext/>
               <w:jc w:val="left"/>
             </w:pPr>
             <w:bookmarkStart w:name="_Toc13" w:id="15"/>
@@ -2496,6 +2497,7 @@
           <w:p>
             <w:pPr>
               <w:pStyle w:val="TextoDaTabela"/>
+              <w:keepNext/>
               <w:jc w:val="center"/>
               <w:rPr>
                 <w:sz w:val="20"/>
@@ -2525,6 +2527,7 @@
           <w:p>
             <w:pPr>
               <w:pStyle w:val="TextoDaTabela"/>
+              <w:keepNext/>
               <w:jc w:val="center"/>
               <w:rPr>
                 <w:sz w:val="20"/>
@@ -2560,6 +2563,7 @@
           <w:p>
             <w:pPr>
               <w:pStyle w:val="TextoDaTabela"/>
+              <w:keepNext/>
               <w:jc w:val="center"/>
               <w:rPr>
                 <w:sz w:val="20"/>
@@ -2581,6 +2585,7 @@
           <w:p>
             <w:pPr>
               <w:pStyle w:val="TextoDaTabela"/>
+              <w:keepNext/>
               <w:jc w:val="center"/>
               <w:rPr>
                 <w:sz w:val="20"/>
@@ -2609,6 +2614,7 @@
           <w:p>
             <w:pPr>
               <w:pStyle w:val="TextoDaTabela"/>
+              <w:keepNext/>
               <w:jc w:val="center"/>
               <w:rPr>
                 <w:sz w:val="20"/>
@@ -2642,6 +2648,7 @@
           <w:p>
             <w:pPr>
               <w:pStyle w:val="TextoDaTabela"/>
+              <w:keepNext/>
               <w:jc w:val="left"/>
               <w:rPr>
                 <w:sz w:val="20"/>
@@ -2670,6 +2677,7 @@
           <w:p>
             <w:pPr>
               <w:pStyle w:val="TextoDaTabela"/>
+              <w:keepNext/>
               <w:jc w:val="right"/>
               <w:rPr>
                 <w:sz w:val="20"/>
@@ -2698,6 +2706,7 @@
           <w:p>
             <w:pPr>
               <w:pStyle w:val="TextoDaTabela"/>
+              <w:keepNext/>
               <w:jc w:val="right"/>
               <w:rPr>
                 <w:sz w:val="20"/>
@@ -2731,6 +2740,7 @@
           <w:p>
             <w:pPr>
               <w:pStyle w:val="TextoDaTabela"/>
+              <w:keepNext/>
               <w:jc w:val="left"/>
               <w:rPr>
                 <w:sz w:val="20"/>
@@ -2759,6 +2769,7 @@
           <w:p>
             <w:pPr>
               <w:pStyle w:val="TextoDaTabela"/>
+              <w:keepNext/>
               <w:jc w:val="right"/>
               <w:rPr>
                 <w:sz w:val="20"/>
@@ -2787,6 +2798,7 @@
           <w:p>
             <w:pPr>
               <w:pStyle w:val="TextoDaTabela"/>
+              <w:keepNext/>
               <w:jc w:val="right"/>
               <w:rPr>
                 <w:sz w:val="20"/>
@@ -2820,6 +2832,7 @@
           <w:p>
             <w:pPr>
               <w:pStyle w:val="TextoDaTabela"/>
+              <w:keepNext/>
               <w:jc w:val="left"/>
               <w:rPr>
                 <w:sz w:val="20"/>
@@ -2850,6 +2863,7 @@
           <w:p>
             <w:pPr>
               <w:pStyle w:val="TextoDaTabela"/>
+              <w:keepNext/>
               <w:jc w:val="right"/>
               <w:rPr>
                 <w:sz w:val="20"/>
@@ -2880,6 +2894,7 @@
           <w:p>
             <w:pPr>
               <w:pStyle w:val="TextoDaTabela"/>
+              <w:keepNext/>
               <w:jc w:val="right"/>
               <w:rPr>
                 <w:sz w:val="20"/>
@@ -3007,6 +3022,7 @@
           <w:p>
             <w:pPr>
               <w:pStyle w:val="LegendaDaIlustracao"/>
+              <w:keepNext/>
               <w:jc w:val="left"/>
             </w:pPr>
             <w:bookmarkStart w:name="_Toc14" w:id="17"/>
@@ -3062,6 +3078,7 @@
           <w:p>
             <w:pPr>
               <w:pStyle w:val="TextoDaTabela"/>
+              <w:keepNext/>
               <w:jc w:val="left"/>
             </w:pPr>
             <w:r>
@@ -3082,6 +3099,7 @@
           <w:p>
             <w:pPr>
               <w:pStyle w:val="TextoDaTabela"/>
+              <w:keepNext/>
               <w:jc w:val="left"/>
             </w:pPr>
             <w:r>
@@ -3107,6 +3125,7 @@
           <w:p>
             <w:pPr>
               <w:pStyle w:val="TextoDaTabela"/>
+              <w:keepNext/>
               <w:jc w:val="left"/>
             </w:pPr>
             <w:r>
@@ -3127,6 +3146,7 @@
           <w:p>
             <w:pPr>
               <w:pStyle w:val="TextoDaTabela"/>
+              <w:keepNext/>
               <w:jc w:val="left"/>
             </w:pPr>
             <w:r>
@@ -3152,6 +3172,7 @@
           <w:p>
             <w:pPr>
               <w:pStyle w:val="TextoDaTabela"/>
+              <w:keepNext/>
               <w:jc w:val="left"/>
             </w:pPr>
             <w:r>
@@ -3172,6 +3193,7 @@
           <w:p>
             <w:pPr>
               <w:pStyle w:val="TextoDaTabela"/>
+              <w:keepNext/>
               <w:jc w:val="left"/>
             </w:pPr>
             <w:r>
@@ -3197,6 +3219,7 @@
           <w:p>
             <w:pPr>
               <w:pStyle w:val="TextoDaTabela"/>
+              <w:keepNext/>
               <w:jc w:val="left"/>
             </w:pPr>
             <w:r>
@@ -3217,6 +3240,7 @@
           <w:p>
             <w:pPr>
               <w:pStyle w:val="TextoDaTabela"/>
+              <w:keepNext/>
               <w:jc w:val="left"/>
             </w:pPr>
             <w:r>
@@ -8899,6 +8923,7 @@
           <w:p>
             <w:pPr>
               <w:pStyle w:val="LegendaDaTabela"/>
+              <w:keepNext/>
               <w:jc w:val="left"/>
             </w:pPr>
             <w:bookmarkStart w:name="_Toc25" w:id="31"/>
@@ -8954,6 +8979,7 @@
           <w:p>
             <w:pPr>
               <w:pStyle w:val="TextoDaTabela"/>
+              <w:keepNext/>
               <w:jc w:val="center"/>
             </w:pPr>
             <w:r>
@@ -8974,6 +9000,7 @@
           <w:p>
             <w:pPr>
               <w:pStyle w:val="TextoDaTabela"/>
+              <w:keepNext/>
               <w:jc w:val="center"/>
             </w:pPr>
             <w:r>
@@ -8999,6 +9026,7 @@
           <w:p>
             <w:pPr>
               <w:pStyle w:val="TextoDaTabela"/>
+              <w:keepNext/>
               <w:jc w:val="left"/>
             </w:pPr>
             <w:r>
@@ -9019,6 +9047,7 @@
           <w:p>
             <w:pPr>
               <w:pStyle w:val="TextoDaTabela"/>
+              <w:keepNext/>
               <w:jc w:val="right"/>
             </w:pPr>
             <w:r>
@@ -9044,6 +9073,7 @@
           <w:p>
             <w:pPr>
               <w:pStyle w:val="TextoDaTabela"/>
+              <w:keepNext/>
               <w:jc w:val="left"/>
             </w:pPr>
             <w:r>
@@ -9064,6 +9094,7 @@
           <w:p>
             <w:pPr>
               <w:pStyle w:val="TextoDaTabela"/>
+              <w:keepNext/>
               <w:jc w:val="right"/>
             </w:pPr>
             <w:r>

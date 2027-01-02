@@ -21,7 +21,7 @@
 //     da primeira seção primária leva o 0 ("Figura 0.1"), como o Word faz.
 
 import { ehIlustracao, type Bloco, type Ilustracao, type Tabela } from "../documento/modelo";
-import { numeroEmLetra, numeroNaForma } from "./algarismos";
+import { numeroEmLetra, numeroNaForma, type FormaDoNumeroDoTitulo } from "./algarismos";
 import { valorEfetivo } from "./herdar";
 import { modeloOriginal, palavraNoIdioma } from "./idiomas";
 import { formaDoNumeroDosTitulos, numeraSozinho } from "./titulos";
@@ -152,6 +152,8 @@ export interface NumeroDaIlustracao {
   numero: number;
   /** O número como se escreve: "2" na sequência, "2.1" por capítulo (capítulo 2, segunda... primeira figura). */
   numeroEscrito: string;
+  /** A forma do número na contagem, quando não é em arábicos (R27o-7): o campo do Word a pede. */
+  forma?: FormaDoNumeroDoTitulo;
   lista: ListaDaIlustracao;
 }
 
@@ -164,8 +166,8 @@ export const especieDoBloco = (b: Ilustracao) => (temElemento(b) ? COM_ELEMENTO[
 export interface ContagemPorCapitulo {
   /** Anda pelo texto: chamada em cada bloco, na ordem, antes de contar o que há nele. */
   passar(b: Bloco): void;
-  /** O próximo número da contagem `chave`, dentro do capítulo de agora quando a numeração é por capítulo. */
-  proximo(chave: string): { numero: number; escrito: string };
+  /** O próximo número da contagem `chave`, dentro do capítulo de agora quando a numeração é por capítulo; `forma`: em romanos ou letras (R27o-7), sem mudar o do capítulo. */
+  proximo(chave: string, forma?: FormaDoNumeroDoTitulo): { numero: number; escrito: string };
 }
 
 /** A contagem das ilustrações e, à parte, das equações (R27a-1): em sequência ou, por capítulo, com o número da seção primária ou a letra do apêndice. */
@@ -189,15 +191,27 @@ export function contagemPorCapitulo(modelo: ModeloResolvido, porCapitulo: boolea
         parte = undefined;
       }
     },
-    proximo(chave) {
+    proximo(chave, forma = "arábicos") {
       // Cada capítulo e cada apêndice ou anexo tem a contagem dele, e quem volta a um capítulo continua a dele.
       const daVez = porCapitulo ? `${parte ? `${parte.tipo} ${parte.letra}` : capitulo} ${chave}` : chave;
       const numero = (contagem.get(daVez) ?? 0) + 1;
       contagem.set(daVez, numero);
       const prefixo = parte?.letra ?? (capitulo === 0 ? "0" : numeroNaForma(capitulo, formaDoCapitulo));
-      return { numero, escrito: porCapitulo ? `${prefixo}.${numero}` : String(numero) };
+      return { numero, escrito: porCapitulo ? `${prefixo}.${numeroNaForma(numero, forma)}` : numeroNaForma(numero, forma) };
     },
   };
+}
+
+/**
+ * A forma do número de uma contagem (R27o-7): a da Tabela nas tabelas, a da Figura em todas as espécies dela (o Quadro também,
+ * feito como imagem ou como tabela). O código e o algoritmo ficam em arábicos, menos quando contam junto com elas.
+ */
+function formaDoNumeroDaContagem(modelo: ModeloResolvido, chave: string): FormaDoNumeroDoTitulo {
+  const especies = especiesDoModelo(modeloOriginal(modelo));
+  const deFigura = (especies.length ? especies : ["Figura"]).some((e) => semAcento(e) === chave);
+  const elemento = chave === "tabela" ? "ilustracoes.tabela" : deFigura ? "ilustracoes.figura" : undefined;
+  const forma = elemento && valorEfetivo(modelo, elemento, "forma do número")?.texto;
+  return forma === "romanos" || forma === "letras" ? forma : "arábicos";
 }
 
 /** O número de cada figura e tabela, na ordem do texto. */
@@ -206,12 +220,15 @@ export function numerarIlustracoes(blocos: Bloco[], modelo: ModeloResolvido): Nu
   const noModelo = modelo.traducao ? rotulosDasIlustracoes(modeloOriginal(modelo)) : undefined;
   const contagem = contagemPorCapitulo(modelo, numeracaoPorCapitulo(modelo));
   const saida: NumeroDaIlustracao[] = [];
+  const formas = new Map<string, FormaDoNumeroDoTitulo>();
   blocos.forEach((b, indice) => {
     contagem.passar(b);
     if (!ehIlustracao(b)) return;
     const especie = especieDoBloco(b);
     const chave = r.chave(especie, b.tipo === "tabela");
-    const { numero, escrito } = contagem.proximo(chave);
+    if (!formas.has(chave)) formas.set(chave, formaDoNumeroDaContagem(modelo, chave));
+    const forma = formas.get(chave)!;
+    const { numero, escrito } = contagem.proximo(chave, forma);
     saida.push({
       bloco: b,
       indice,
@@ -219,6 +236,7 @@ export function numerarIlustracoes(blocos: Bloco[], modelo: ModeloResolvido): Nu
       ...(noModelo ? { rotuloNoModelo: noModelo.rotulo(temElemento(b) ? especie : chave) } : {}),
       numero,
       numeroEscrito: escrito,
+      ...(forma !== "arábicos" ? { forma } : {}),
       lista: chave === "tabela" && !temElemento(b) ? "tabelas" : "ilustracoes",
     });
   });

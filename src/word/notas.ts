@@ -37,15 +37,26 @@ export class NotasDoWord {
   private contagem = 0;
   /** As notas da seção que está sendo montada (as notas de fim saem no fim dela). */
   naSecao = 0;
+  /** As notas do que se escreve agora e só sai mais adiante (`guardarAsDe`). */
+  private aparte: number[] | null = null;
   /** Se alguma expressão latina ou algum "ref." dependeu da página (o paginador faz falta). */
   pediuAPagina = false;
+  /** Algum "ref." pediu o número de uma nota que só sai mais adiante (R27o-7): o Word se monta de novo, já com os números (`numeros`). */
+  pediuAntes = false;
 
   constructor(
     readonly forma: FormaDasNotas,
     private readonly paginas?: PaginasDasNotas,
     /** Para o paginador: a numeração contínua, para cada nota ter um número só. */
     private readonly continua = false,
+    /** O número de cada nota numa montagem de antes, para o "ref." de uma nota que ainda não saiu. */
+    private readonly deAntes?: ReadonlyMap<number, number>,
   ) {}
+
+  /** O número que cada nota mostra, pelo número do motor. */
+  get numeros(): ReadonlyMap<number, number> {
+    return this.mostrados;
+  }
 
   /** Notas de fim (no fim de cada capítulo ou do trabalho). */
   get fim(): boolean {
@@ -57,8 +68,22 @@ export class NotasDoWord {
     return this.forma.etiquetas && !this.fim && this.forma.numeracao !== "continua";
   }
 
+  /** Escreve agora uma figura ou uma tabela que sai no fim do trabalho (R27o-7): as notas dela só entram na conta quando ela sair (`registrar`). */
+  guardarAsDe<T>(escrever: () => T): { saida: T; guardadas: number[] } {
+    const guardadas: number[] = (this.aparte = []);
+    try {
+      return { saida: escrever(), guardadas };
+    } finally {
+      this.aparte = null;
+    }
+  }
+
   /** Uma nota a mais (pelo número do motor): o número que ela mostra. */
   registrar(numero: number): number {
+    if (this.aparte) {
+      this.aparte.push(numero);
+      return numero;
+    }
     this.ordem.push(numero);
     this.naSecao++;
     const mostrado = !this.continua && this.forma.numeracao === "pagina" ? (this.paginas?.naPagina.get(numero) ?? ++this.contagem) : ++this.contagem;
@@ -77,7 +102,9 @@ export class NotasDoWord {
   /** O número que uma nota de antes mostra (para o "ref."; a cada página, pelo paginador). */
   mostrado(numero: number): number {
     if (this.forma.numeracao === "pagina" && !this.fim) this.pediuAPagina = true;
-    return this.mostrados.get(numero) ?? numero;
+    const mostrado = this.mostrados.get(numero);
+    if (mostrado === undefined) this.pediuAntes = true;
+    return mostrado ?? this.deAntes?.get(numero) ?? numero;
   }
 
   /**

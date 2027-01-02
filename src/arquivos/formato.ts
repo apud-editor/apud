@@ -767,6 +767,14 @@
 //   - "referências, sem local" e "referências, sem editora" podem ser "nenhum".
 // As saídas de um trabalho de antes são as mesmas (os exemplos da 70).
 //
+// Versão 72 (R27o-7): mais formas para as tabelas e as figuras.
+//   - o modelo ganhou propriedades (`PROPRIEDADES_NOVAS_DA_R27O_7`): a tabela curta
+//     inteira numa página, as figuras e as tabelas no fim do trabalho, a forma do
+//     número delas e a nota na linha do título. A cópia do modelo de um arquivo até a
+//     71 as ganha com o valor de como o trabalho saía (`copiaDaVersao71`);
+//   - "rótulo da nota" pode ser "nenhum", e o separador da identificação, "barra".
+// As saídas de um trabalho de antes são as mesmas (os exemplos da 71).
+//
 // Os arquivos das versões 1 a 4 são da versão de testes do Apud (a versão 1 do
 // programa) e não abrem mais (decisão do Francisco, 23/11/2026): são recusados
 // com uma mensagem clara e ficam como estão no disco. Arquivo de uma versão
@@ -886,7 +894,7 @@ import {
   copiaDaVersao25,
   copiaDaVersao26,
   copiaDaVersao27,
-  copiaDaVersao29, copiaDaVersao34, copiaDaVersao37, copiaDaVersao38, copiaDaVersao40, copiaDaVersao41, copiaDaVersao42, copiaDaVersao43, copiaDaVersao44, copiaDaVersao45, copiaDaVersao58, copiaDaVersao59, copiaDaVersao60, copiaDaVersao61, copiaDaVersao62, copiaDaVersao63, copiaDaVersao68, copiaDaVersao69, copiaDaVersao70, copiaDaVersao15, comARegraLigadaDa14a,
+  copiaDaVersao29, copiaDaVersao34, copiaDaVersao37, copiaDaVersao38, copiaDaVersao40, copiaDaVersao41, copiaDaVersao42, copiaDaVersao43, copiaDaVersao44, copiaDaVersao45, copiaDaVersao58, copiaDaVersao59, copiaDaVersao60, copiaDaVersao61, copiaDaVersao62, copiaDaVersao63, copiaDaVersao68, copiaDaVersao69, copiaDaVersao70, copiaDaVersao71, copiaDaVersao15, comARegraLigadaDa14a,
   ajustesDaVersao24,
   ajustesDaVersao43,
   separadoresDaVersao43,
@@ -913,7 +921,7 @@ import { fimDaAbertura } from "../documento/lista";
 import type { ModeloResolvido } from "../modelos/tipos";
 import { IDIOMAS_DO_APUD } from "../modelos/palavras-dos-idiomas";
 
-export const VERSAO_DO_ARQUIVO = 71;
+export const VERSAO_DO_ARQUIVO = 72;
 
 /** A primeira versão do arquivo na versão 2 do Apud. As anteriores são da versão de testes. */
 export const PRIMEIRA_VERSAO_DA_V2 = 5;
@@ -1152,7 +1160,9 @@ export function lerArquivo(texto: string, embutido: (nome: string) => ModeloReso
   const comAR27o4 = dados.versao < 70 ? copiaDaVersao69(comAR27o3, embutido("Em branco")) : comAR27o3;
   // Até a 70, sem a forma das referências da R27o-5: também com o valor do Em branco, o do estilo.
   const comAR27o5 = dados.versao < 71 ? copiaDaVersao70(comAR27o4, embutido("Em branco")) : comAR27o4;
-  const modelo = incompleta ? completarCopia(comAR27o5, referenciaDaCopia(comAR27o5, embutido)) : comAR27o5;
+  // Até a 71, sem as opções da R27o-7: com o valor do Em branco, menos a tabela curta, que continua a se partir.
+  const comAR27o7 = dados.versao < 72 ? copiaDaVersao71(comAR27o5, embutido("Em branco")) : comAR27o5;
+  const modelo = incompleta ? completarCopia(comAR27o7, referenciaDaCopia(comAR27o7, embutido)) : comAR27o7;
   const lidos = conferirAjustes(dados.ajustes);
   if (!lidos) return { ok: false, erro: "as escolhas do trabalho estão estragadas" };
   const estilo = modelo.valores.get("citacoes")?.get("estilo csl")?.texto ?? "";

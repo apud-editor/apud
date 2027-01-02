@@ -467,6 +467,13 @@ A etapa 7 não mudou código: entregou a lista dos problemas, com a prioridade. 
 - **O que a R27o-6 deixou** (`documentos/estado/R27o-6.md`):
   - **a Abertura pelo teclado com um leitor de tela de verdade** (o NVDA, no Windows): os nomes dos campos são os de antes, mas a ordem nova não foi ouvida;
   - **numa fórmula selecionada com uma vírgula colada,** no fim da linha, a vírgula ainda pode descer enquanto ela está selecionada.
+- **O que a R27o-7 deixou** (`documentos/estado/R27o-7.md`):
+  - **exportar cada figura num arquivo,** com o nome "Figura 1", para a revista que pede as imagens à parte. Com "só as legendas no fim", a pessoa ainda precisa mandar as imagens por conta dela;
+  - **uma nota de rodapé na legenda de uma tabela de várias páginas** se repete a cada página, com outro número. É de antes, com a nota no título; vale agora também para a nota na linha do título;
+  - **na tabela curta, a nota de rodapé com "só esta nota" ou com uma expressão latina** ("Ibid.") não se junta às outras e, no PDF, pode ir para a página seguinte;
+  - **uma tabela sem nenhuma linha** no arquivo derruba o PDF. É de antes;
+  - **o índice remissivo com um termo dentro de uma tabela que foi para o fim:** a ordem das páginas não foi conferida;
+  - **trazer um texto simples ou um Markdown** com "Tabela II – …": o número em romanos fica no título, porque ali não dá para saber se é número.
 
 ## A conferir no Windows pelo Francisco
 O que só dá para testar no instalador. **Se você já conferiu algum, diga, e ele vai para as resolvidas.**
@@ -804,3 +811,8 @@ O que só dá para testar no instalador. **Se você já conferiu algum, diga, e 
 105. **As duas logos e a folha de aprovação no Word (R27o-4)** (`documentos/estado/R27o-4.md`). O Claude faz no seu computador, junto com os outros, quando você pedir, com o .docx de prova:
     1. As duas logos estão na mesma linha, uma em cada lado, à mesma distância da beira, e a capa cabe numa página?
     2. O orientador e os coorientadores saem um por linha, sem espaços esticados, e os nomes da banca, em negrito?
+106. **As tabelas e as figuras no Word (R27o-7)** (`documentos/estado/R27o-7.md`). O Claude faz no seu computador, junto com os outros, quando você pedir, com os .docx de prova:
+    1. Na legenda corrida, a nota segue na mesma linha do título, e a lista de figuras mostra só o título?
+    2. Ctrl+A e F9: os números em romanos continuam em romanos, na legenda, na lista e nas referências cruzadas?
+    3. A tabela curta passa inteira para a página seguinte, com o título e a fonte?
+    4. Com as figuras e as tabelas no fim, há uma por página, a deitada numa folha deitada, e as referências cruzadas levam até elas?

@@ -129,7 +129,7 @@ import { espacosDosParagrafos as espacosDaForma, formaDoParagrafo, linhasEmVolta
 import { NIVEIS, type FormaDoNivel } from "../forma/titulos";
 import type { FormaDaCitacaoLonga } from "../forma/citacoes";
 import { larguraDaArea, type FormaDaLegenda, type FormaDasIlustracoes, type FormaDaTabela } from "../forma/ilustracoes";
-import { formaDeitada } from "../forma/pagina-deitada";
+import { formaDeitada, formaDeUmaColuna } from "../forma/pagina-deitada";
 import type { FormaDaLista } from "../forma/listas";
 import { AJUDA_DO_ALGORITMO, ajudasDoAlgoritmo, alturaPorCima, NUMEROS_DOS_PASSOS, passosDoAlgoritmo } from "../algoritmo/typst";
 import { linhasDoAlgoritmo } from "../modelos/algoritmo";
@@ -146,7 +146,7 @@ import { semEspacosNasPontas, temAparencia, tituloPorExtensoEmTrechos, trechosDo
 import { folhaArrumada, tituloESubtitulo, type PecaVisivel, type TrechoDaFolha } from "../forma/folha-em-faixas";
 import { paginaImpressa, paginaNaoContadaSai, type LugarDoNumero, type ParteDaNumeracao } from "../forma/pagina";
 import { emMaiusculas, type FormaDoTitulo } from "../modelos/titulos";
-import { blocosDentroDeParte, correNoParagrafo, finalQueFalta, formasDosTitulos, numeroETexto as numeroDoTituloNoPercurso, semAsSecoesNumeradas, semOFinal, temConteudo } from "../percurso/titulos";
+import { blocosDentroDeParte, correNoParagrafo, finalQueFalta, formasDosTitulos, titulosAntesDasTabelas, numeroETexto as numeroDoTituloNoPercurso, semAsSecoesNumeradas, semEspacoNoFim, semOFinal, temConteudo } from "../percurso/titulos";
 import { perfilDeCitacoes } from "../modelos/ponte";
 import { idiomaDoApud, palavraNoIdioma } from "../modelos/idiomas";
 import {
@@ -159,6 +159,7 @@ import {
 } from "../modelos/ilustracoes";
 import { alvosDoTrabalho, semOAlvo, type BlocoApontado } from "../modelos/alvos";
 import { fechoDoRotulo, nomePedeParenteses, type NumeroDoEnunciado } from "../modelos/enunciados";
+import { noFimDoTrabalho } from "../percurso/no-fim";
 import { prepararEnunciados, ultimoTextoDaLista, ultimoTextoDoBloco, type PapelNoEnunciado } from "../percurso/enunciados";
 import { formaDasEquacoes, numerarEquacoes, numeroNaEquacao, paragrafoAntesDaEquacao, semRecuoDepoisDaEquacao, type FormaDasEquacoes, type NumeroDaEquacao } from "../modelos/equacoes";
 import { codigoInteiro, formulaVazia, lerFormula, semCifroes, type FormulaEscrita, type FormulaLida } from "../equacoes/ler";
@@ -424,6 +425,8 @@ interface Medidas {
   antesDaEquacao: Map<Bloco, string>;
   /** O sinal decimal do idioma do trabalho: por ele se alinha a célula "Pela vírgula" (R27e-2). */
   sinalDecimal: SinalDecimal;
+  /** Quantos títulos há logo acima de cada tabela (R27o-7): eles ficam na página dela. */
+  titulosAntesDaTabela: Map<Bloco, number>;
   /** O nome da marca de cada tabela, sem repetir (`marcasDasTabelas`). */
   marcasDasTabelas: Map<Bloco, string>;
   /**
@@ -466,13 +469,18 @@ interface Ilustracoes {
   separador: string;
   rotuloDaFonte: string;
   fonteSua: string;
+  /** Vazio, a nota começa direto no texto dela (R27o-7). */
   rotuloDaNota: string;
+  /** A nota segue o título, na mesma linha (R27o-7). */
+  notaNoTitulo: boolean;
   /** Espaço antes e depois da figura ou tabela. */
   fora: string;
   foraDepois: string;
   centralizada: boolean;
   /** O tamanho da letra dentro da tabela, só quando é diferente do Texto (etapa 3d). */
   tamanhoDaTabela?: string;
+  /** A tabela que cabe numa página não se parte (R27o-7). */
+  curtaInteira: boolean;
   /** Tamanho e espaço da fonte e da nota (ABNT: fonte menor, espaço simples). */
   tamanhoDoRodape: string;
   entreDoRodape: string;
@@ -517,7 +525,7 @@ export function documentoParaTypst(original: Documento, modeloDoTrabalho: Modelo
   const forma = formaResolvida(modeloDoTrabalho, original.dados.idioma);
   const modelo = forma.modelo;
   // R27c: o rótulo de cada enunciado é, daqui em diante, um parágrafo; quem segue a ordem das citações lê o original.
-  const enunciados = prepararEnunciados(textoDe(original), modelo);
+  const enunciados = prepararEnunciados(textoDe(original), modelo, noFimDoTrabalho(textoDe(original), modelo)?.todas);
   const doc = enunciados.numeros.length || original.blocos.some((b) => b.tipo === "enunciado") ? comTexto(original, enunciados.blocos) : original;
   const idioma = idiomaDoApud(doc.dados.idioma);
   const k = forma.texto.entrelinha;
@@ -536,6 +544,10 @@ export function documentoParaTypst(original: Documento, modeloDoTrabalho: Modelo
   const l = (s = "") => linhas.push(s);
   // R3g-1: o texto (a lista do trabalho depois da Abertura); os índices dos blocos são os do texto, como no editor.
   const doTexto = textoDe(doc);
+  // R27o-7: as figuras e as tabelas que saem no fim do trabalho. O texto em volta se escreve como se elas não estivessem ali.
+  const noFim = noFimDoTrabalho(doTexto, modelo);
+  const docSemElas = noFim ? comTexto(doc, doTexto.filter((b) => !noFim.todas.has(b))) : doc;
+  const originalSemElas = noFim ? textoDe(original).filter((b) => !noFim.todas.has(b)) : textoDe(original);
   // Figuras e tabelas: o número de cada uma, na ordem do texto (etapa 3g). Uma lista sem nada não sai.
   const numeros = numerarIlustracoes(doTexto, modelo);
   // As equações em linha própria (R27a-1): o número e a marca de cada uma.
@@ -555,7 +567,8 @@ export function documentoParaTypst(original: Documento, modeloDoTrabalho: Modelo
   // Página e número de página
   const impressa = forma.pagina.impressa;
   const numeracao = forma.pagina.numeracao;
-  const formaDasNotas = forma.notas;
+  // R27o-7: com figuras e tabelas no fim, o número do “ref.” também é o que o Typst conta.
+  const formaDasNotas = noFim && forma.notas.ref ? { ...forma.notas, etiquetas: true } : forma.notas;
   l(`#set page(`);
   l(`  paper: ${impressa.papel === "Carta" ? '"us-letter"' : '"a4"'},`);
   if (impressa.invertidasNoVerso) {
@@ -661,8 +674,8 @@ export function documentoParaTypst(original: Documento, modeloDoTrabalho: Modelo
     forma,
     formaDoTexto: forma.texto,
     formasDosTitulos: formasDosTitulosDoTexto,
-    espacosDosParagrafos: espacosDosParagrafos(doc, modelo, entre, passo),
-    linhasEmVolta: linhasEmVolta(doc, modelo),
+    espacosDosParagrafos: espacosDosParagrafos(docSemElas, modelo, entre, passo),
+    linhasEmVolta: linhasEmVolta(docSemElas, modelo),
     // As etiquetas só servem ao sumário: sem ele, os títulos saem como antes.
     titulosComDestaque: comDestaque,
     // Um título só aceita uma etiqueta: o que já tem a do sumário é achado por ela.
@@ -671,12 +684,13 @@ export function documentoParaTypst(original: Documento, modeloDoTrabalho: Modelo
     numeros: new Map(numeros.map((n) => [n.bloco, n])),
     equacoes,
     formaDasEquacoes: formaDasEquacoes(modelo),
-    semRecuo: semRecuoDepoisDaEquacao(textoDe(original), modelo),
-    antesDaEquacao: new Map(formaDasEquacoes(modelo).comoNoLatex ? [...paragrafoAntesDaEquacao(textoDe(original))].map(([equacao, p]) => [p, equacoes.get(equacao)!.marca]) : []),
+    semRecuo: semRecuoDepoisDaEquacao(originalSemElas, modelo),
+    antesDaEquacao: new Map(formaDasEquacoes(modelo).comoNoLatex ? [...paragrafoAntesDaEquacao(originalSemElas)].map(([equacao, p]) => [p, equacoes.get(equacao)!.marca]) : []),
     enunciados: enunciados.papeis,
     linhasDosCodigos: new Map([...alvos.linhasApontadas].map(([b, quais], k) => [b, new Map([...quais].map((i) => [i, `apud-linha-${k + 1}-${i + 1}`]))])),
     etiquetasDosEnunciados: new Map([...alvos.enunciadosApontados].map(([alvo, k]) => [alvo, `apud-enunciado-${k}`])),
     sinalDecimal: sinalDecimalDoIdioma(doc.dados.idioma),
+    titulosAntesDaTabela: titulosAntesDasTabelas(docSemElas),
     marcasDasTabelas: marcasDasTabelas(numeros),
     etiquetas,
     letras: letrasDasPartes(doTexto),
@@ -688,6 +702,7 @@ export function documentoParaTypst(original: Documento, modeloDoTrabalho: Modelo
   };
   escreverTitulos(l, medidas, doTexto.filter((b): b is Titulo => b.tipo === "titulo"));
   escreverNotas(l, formaDasNotas, justificado, medidas.notasComExcecao, forma.texto.entrelinha, forma.texto.hifenizacao, fonte.familia);
+  const fimDasRegrasDasNotas = linhas.length;
 
   // Itens de lista: o marcador numa coluna, o texto alinhado ao lado.
   l(`#let alinea(recuo, marcador, corpo) = block(above: ${entre}, below: ${entre}, pad(left: recuo, grid(columns: (auto, 1fr), column-gutter: 0.25em, marcador, {`);
@@ -696,7 +711,7 @@ export function documentoParaTypst(original: Documento, modeloDoTrabalho: Modelo
   l(`})))`);
   l();
 
-  const flutuam = figurasQueFlutuam(doTexto, medidas, (r) => alvos.daReferencia(r).alvo?.bloco as Bloco | undefined, (b) => ehCapitulo(b, doComeco) || ehDepoisDoTexto(b));
+  const flutuam = figurasQueFlutuam(doTexto, medidas, (r) => alvos.daReferencia(r).alvo?.bloco as Bloco | undefined, (b) => ehCapitulo(b, doComeco) || ehDepoisDoTexto(b), noFim?.todas);
 
   // As citações são montadas na ordem do texto (algumas regras dependem da primeira citação).
   // Num estilo importado (4a-3b), elas chegam prontas do processador, e cada uma é achada pela própria citação.
@@ -730,7 +745,7 @@ export function documentoParaTypst(original: Documento, modeloDoTrabalho: Modelo
     enfase: forma.citacoes.enfase,
     notas: medidas.notasComExcecao,
     formaDasNotas,
-    notasDeFim: { contagem: 0, numeros: new Map(), entradas: [] },
+    notasDeFim: { contagem: 0, numeros: new Map(), entradas: [], foraDeOrdem: !!noFim },
     formulasDosTitulos: [],
     ...(doTexto.some((b) => b.tipo === "indice") ? { termos: etiquetasDoIndice(textoDe(original)) } : {}),
     referencia: (r) => {
@@ -857,12 +872,66 @@ export function documentoParaTypst(original: Documento, modeloDoTrabalho: Modelo
     if (flutuou) l(SAIAM_AS_FIGURAS);
     flutuou = false;
   };
-  for (let i = 0; i < doTexto.length; i++) {
+  // R27o-7: as figuras e as tabelas que saem no fim. Cada uma se escreve aqui, na vez dela (as citações e as notas de fim se montam na
+  // ordem do texto), e fica guardada até o lugar delas, uma por página.
+  const medidasNoFim = noFim && medidas.duasColunas ? medidasDeUmaColuna(medidas) : medidas;
+  const guardadas = new Map<Bloco, { codigo: string; notas: number[]; entradas: string[] }>();
+  const naVezDelas = [...(noFim?.todas ?? [])].map((b) => doTexto.indexOf(b)).sort((a, b) => a - b);
+  const guardarAte = (i: number) => {
+    while (naVezDelas.length && naVezDelas[0] < i) {
+      const daVez = naVezDelas.shift()!;
+      const b = doTexto[daVez];
+      const suas = b.deitada && !(noFim!.soAsLegendas && b.tipo === "figura") ? medidasDeitadas : medidasNoFim;
+      const fim = escrita.notasDeFim;
+      const doTextoAteAqui = fim.entradas;
+      const notas: number[] = (fim.guardadas = []);
+      fim.entradas = [];
+      const s = noFim!.soAsLegendas && b.tipo === "figura" ? legendaSozinha(b, suas, escrita) : blocoParaTypst(b, suas, escrita);
+      if (s) guardadas.set(b, { codigo: `${opcoes.marcarBlocos ? `#metadata(${enunciados.indices[daVez]}) <${MARCA_DO_BLOCO}>\n` : ""}${s.trimEnd()}`, notas, entradas: fim.entradas });
+      fim.entradas = doTextoAteAqui;
+      delete fim.guardadas;
+      // A demonstração que só tem o que foi para o fim: o sinal fica no texto.
+      const papel = enunciados.papeis.get(b);
+      if (papel?.ultimo && papel.e.fim) escreverNaFolha(undefined, () => l(sinalEmbaixo(medidas)));
+    }
+  };
+  /** As notas de fim de uma delas entram na conta quando ela sai, depois das do texto. */
+  const contarAsNotasDe = (b: Bloco) => {
+    const { notas, entradas } = guardadas.get(b) ?? { notas: [], entradas: [] };
+    for (const n of notas) escrita.notasDeFim.numeros.set(n, ++escrita.notasDeFim.contagem);
+    escrita.notasDeFim.entradas.push(...entradas);
+  };
+  const escreverNoFim = () => {
+    if (!noFim) return;
+    guardarAte(Infinity);
+    fecharAFolha();
+    fecharAsFiguras();
+    if (formaDasNotas.lugar === "capitulo" || (fimDoTrabalho && !notasDoTrabalhoSairam)) fecharAsNotasDeFim();
+    const emPagina = (conteudo: string | undefined, deitada?: true) => conteudo && l(`#page(${deitada ? "flipped: true, " : ""}columns: 1)[\n${conteudo}\n]`);
+    const folhas: { conteudo: string; deitada?: true }[] = noFim.tabelas.flatMap((b) => (guardadas.has(b) ? [{ conteudo: guardadas.get(b)!.codigo, deitada: b.deitada }] : []));
+    if (noFim.soAsLegendas && noFim.figuras.length) folhas.push({ conteudo: noFim.figuras.flatMap((b) => guardadas.get(b)?.codigo ?? []).join("\n") });
+    else folhas.push(...noFim.figuras.flatMap((b) => (guardadas.has(b) ? [{ conteudo: guardadas.get(b)!.codigo, deitada: b.deitada }] : [])));
+    [...noFim.tabelas, ...noFim.figuras].forEach(contarAsNotasDe);
+    // As notas de fim que elas chamam vão embaixo da última, como no Word; com página nova antes das notas, na página seguinte.
+    const suas = escrita.notasDeFim.entradas.splice(0);
+    const dasNotas = suas.length ? notasDeFimParaTypst(suas, formaDasNotas.titulo, medidasNoFim, !fimDoTrabalho) : "";
+    const notasEmPaginaNova = fimDoTrabalho && forma.depois.comecaEmPaginaNova({ tipo: "referencias" }, doc.dados.tipo);
+    if (dasNotas && !notasEmPaginaNova && folhas.length) folhas[folhas.length - 1].conteudo += `\n${dasNotas}`;
+    for (const f of folhas) emPagina(f.conteudo, f.deitada);
+    if (dasNotas && notasEmPaginaNova) emPagina(dasNotas);
+    espacos = [];
+    depoisDaFolha = true;
+  };
+  const ficam = [...doTexto.keys()].filter((i) => !noFim?.todas.has(doTexto[i]));
+  for (let k = 0; k < ficam.length; k++) {
+    const i = ficam[k];
     const b = doTexto[i];
+    guardarAte(i);
+    if (i === noFim?.lugar) escreverNoFim();
     if (!b.deitada) fecharAFolha();
     soltarAte(i - 1);
     // O que esperava num lado da beirada não passa para o outro.
-    if (b.deitada !== doTexto[i - 1]?.deitada) espacos = [];
+    if (b.deitada !== doTexto[ficam[k - 1]]?.deitada) espacos = [];
     // 6a-1 (decisão 33): um tipo de bloco que este conversor não sabe escrever (as equações, depois da V2)
     // não sai, e a exportação continua; quem exporta recebe o aviso.
     if (!BLOCOS_DO_TYPST.has(b.tipo)) {
@@ -905,15 +974,16 @@ export function documentoParaTypst(original: Documento, modeloDoTrabalho: Modelo
     // A marca do capítulo fica na página do título: antes de uma quebra, ela seguraria uma página em branco.
     const doCapitulo = flutuam && (capitulo || depoisDoTexto) ? marcaDoCapitulo(++capitulos) : "";
     // Título na mesma linha do texto (APA, níveis 4 e 5): junta com o parágrafo seguinte.
-    const seguinte = doTexto[i + 1];
+    const seguinte = doTexto[ficam[k + 1]];
     if (b.tipo === "titulo" && correNoParagrafo(medidas.naMesmaLinha.has(b.nivel) && b !== doComeco, b, seguinte)) {
+      guardarAte(ficam[k + 1]);
       escreverNaFolha(b.deitada, () => {
         if (doCapitulo) l(doCapitulo);
         marcar(i);
-        marcar(i + 1);
+        marcar(ficam[k + 1]);
         l(tituloNaMesmaLinha(b, seguinte, medidas, escrita));
       });
-      i++;
+      k++;
       continue;
     }
     const s = comOFimEmbaixo(blocoParaTypst(b, b.deitada ? medidasDeitadas : medidas, escrita), b, medidas);
@@ -955,7 +1025,10 @@ export function documentoParaTypst(original: Documento, modeloDoTrabalho: Modelo
   }
   fecharAFolha();
   fecharAsFiguras();
+  if (noFim?.lugar === doTexto.length) escreverNoFim();
   fecharAsNotasDeFim();
+  // Antes das outras ajudas, que empurram as linhas.
+  if (linhas.some((x) => x.includes(`<${NOTAS_JUNTAS}-`))) linhas.splice(fimDasRegrasDasNotas, 0, ...regraDasNotasJuntas(entreLinhas(formaDasNotas.entrelinha)));
   if (flutuam) {
     l(MEDIDA_DOS_LUGARES);
     linhas.splice(depoisDasRegrasDoTexto, 0, ...ajudasDasFiguras(flutuam.quais.size));
@@ -998,7 +1071,8 @@ export function documentoParaTypst(original: Documento, modeloDoTrabalho: Modelo
   if (usa("apud-codigo") || usa("apud-trecho")) {
     linhas.splice(1, 0, ...ajudasDoCodigo({ latinModern: letraDoApud(fonte.familia) === LATIN_MODERN, tamanho: tamanhoDoCodigo(emPontos(forma.texto.tamanho)), comNumeros: comLinhasNumeradas }));
   }
-  return linhas.join("\n") + "\n";
+  const codigo = linhas.join("\n") + "\n";
+  return noFim ? comOsNumerosDasNotas(codigo, escrita.notasDeFim.numeros) : codigo;
 }
 
 /** O bloco fecha o texto: a lista de referências, o glossário, o índice, os apêndices e os anexos. */
@@ -1007,6 +1081,12 @@ const ehDepoisDoTexto = (b: Bloco): boolean => b.tipo === "referencias" || b.tip
 /** As medidas de quem está numa página deitada (R26a): a largura do texto da página virada, numa coluna só. */
 function medidasDaDeitada(m: Medidas): Medidas {
   const forma = formaDeitada(m.forma);
+  return { ...m, forma, duasColunas: false, ilustracoes: ilustracoesTypst(forma.ilustracoes, m.entre, m.passo) };
+}
+
+/** As medidas das figuras e das tabelas no fim de um trabalho em duas colunas (R27o-7): cada uma na página inteira, numa coluna só. */
+function medidasDeUmaColuna(m: Medidas): Medidas {
+  const forma = formaDeUmaColuna(m.forma);
   return { ...m, forma, duasColunas: false, ilustracoes: ilustracoesTypst(forma.ilustracoes, m.entre, m.passo) };
 }
 
@@ -1032,21 +1112,22 @@ interface FigurasQueFlutuam {
 
 /**
  * As figuras com "onde couber melhor". A de uma página deitada, a de um teorema e a que já ocupa as duas colunas ficam como
- * sempre. A referência que vem depois do capítulo da figura não a segura: ela não pode passar dele.
+ * sempre, e as que vão para o fim do trabalho (`noFim`, R27o-7) não contam. A referência que vem depois do capítulo da figura não a
+ * segura: ela não pode passar dele.
  */
-function figurasQueFlutuam(doTexto: readonly Bloco[], m: Medidas, alvoDe: (r: ReferenciaCruzada) => Bloco | undefined, ehLimite: (b: Bloco) => boolean): FigurasQueFlutuam | null {
+function figurasQueFlutuam(doTexto: readonly Bloco[], m: Medidas, alvoDe: (r: ReferenciaCruzada) => Bloco | undefined, ehLimite: (b: Bloco) => boolean, noFim?: ReadonlySet<Bloco>): FigurasQueFlutuam | null {
   const ordem = new Map<Bloco, number>();
-  for (const b of doTexto) if (b.tipo === "figura") ordem.set(b, ordem.size);
+  for (const b of doTexto) if (b.tipo === "figura" && !noFim?.has(b)) ordem.set(b, ordem.size);
   const quais: FigurasQueFlutuam["quais"] = new Map();
   doTexto.forEach((b, i) => {
-    if (b.tipo !== "figura" || b.deitada || (b.duasColunas && m.duasColunas) || m.enunciados.has(b) || !m.forma.ilustracoes.doBloco(b).ondeCouber) return;
+    if (b.tipo !== "figura" || noFim?.has(b) || b.deitada || (b.duasColunas && m.duasColunas) || m.enunciados.has(b) || !m.forma.ilustracoes.doBloco(b).ondeCouber) return;
     quais.set(b, { qual: quais.size, citadaEm: i });
   });
   if (!quais.size) return null;
   const citadas: FigurasQueFlutuam["citadas"] = new Map();
   const vistas = new Set<Bloco>();
   doTexto.forEach((b, i) => {
-    if (b.tipo === "figura") return;
+    if (b.tipo === "figura" || noFim?.has(b)) return;
     for (const { trecho, naNota } of textosDosBlocos([b]).flatMap((ts) => trechosNaOrdemDeLeitura(ts))) {
       const alvo = ehReferenciaCruzada(trecho) ? alvoDe(trecho.referenciaCruzada) : undefined;
       const figura = alvo && quais.get(alvo);
@@ -1056,7 +1137,7 @@ function figurasQueFlutuam(doTexto: readonly Bloco[], m: Medidas, alvoDe: (r: Re
       // Citada numa página deitada, ela sai depois dessa página.
       let onde = i;
       while (doTexto[onde].deitada && doTexto[onde + 1]?.deitada) onde++;
-      if (onde > dela && doTexto.slice(dela + 1, onde + 1).some((x) => ehLimite(x) || (x.tipo === "figura" && !quais.has(x)))) continue;
+      if (onde > dela && doTexto.slice(dela + 1, onde + 1).some((x) => ehLimite(x) || (x.tipo === "figura" && !quais.has(x) && !noFim?.has(x)))) continue;
       // Dentro de uma nota, a página é a da chamada: a nota pode sair só no fim do capítulo ou do trabalho.
       const quem = naNota ?? (trecho as { referenciaCruzada: ReferenciaCruzada }).referenciaCruzada;
       citadas.set(quem, [...(citadas.get(quem) ?? []), ordem.get(alvo)!]);
@@ -1295,12 +1376,13 @@ function aplicarDestaque(d: { negrito: boolean; italico: boolean; sublinhado: bo
 }
 
 /** O corpo de uma tabela (forma/ilustracoes.ts) para o Typst: a entrelinha e o respiro das células. */
-function tabelaTypst(t: FormaDaTabela): Pick<Ilustracoes, "fios" | "alinhar" | "cabecalhoEmNegrito" | "tabelaNaLarguraDoConteudo" | "continuidade" | "entreDoCorpo" | "respiroDaCelula"> {
+function tabelaTypst(t: FormaDaTabela): Pick<Ilustracoes, "fios" | "alinhar" | "cabecalhoEmNegrito" | "curtaInteira" | "tabelaNaLarguraDoConteudo" | "continuidade" | "entreDoCorpo" | "respiroDaCelula"> {
   return {
     fios: t.fiosDoIBGE,
     alinhar: t.alinharCelulas,
     cabecalhoEmNegrito: t.cabecalhoEmNegrito,
     tabelaNaLarguraDoConteudo: t.naLarguraDoConteudo,
+    curtaInteira: t.curtaInteira,
     continuidade: t.continuidade,
     entreDoCorpo: entreLinhas(t.entrelinha),
     respiroDaCelula: `${numero(((t.entrelinha - 1) * LINHA_SIMPLES) / 2 + 0.15)}em`,
@@ -1322,6 +1404,7 @@ function ilustracoesTypst(f: FormaDasIlustracoes, entre: string, passo: string):
     rotuloDaFonte: f.rotuloDaFonte,
     fonteSua: f.fonteSua,
     rotuloDaNota: f.rotuloDaNota,
+    notaNoTitulo: f.notaNoTitulo,
     fora: comEspaco(entre, passo, f.espacoAntes),
     foraDepois: comEspaco(entre, passo, f.espacoDepois),
     centralizada: f.centralizada,
@@ -2487,6 +2570,8 @@ interface Escrita {
   indicesComoEscritos?: boolean;
   /** Por fórmula de título, na ordem: a regra que a desenha no lugar do texto legível. */
   formulasDosTitulos: string[];
+  /** Dentro de uma tabela (R27o-7): o texto de cada nota de rodapé que ela chama, para medir se cabem na página dela. */
+  corposDasNotas?: string[];
 }
 
 /** As notas de fim (14d-2): o conversor as numera e junta até o fim do capítulo ou do trabalho. */
@@ -2496,6 +2581,10 @@ interface NotasDeFim {
   numeros: Map<number, number>;
   /** As notas que ainda não saíram, já em Typst. */
   entradas: string[];
+  /** Há figuras ou tabelas que saem no fim do trabalho (R27o-7): a ordem das notas na página não é a do motor. */
+  foraDeOrdem: boolean;
+  /** Enquanto se escreve uma delas: as notas dela, pelo número do motor. */
+  guardadas?: number[];
 }
 
 /** Os pedaços de uma citação no formato do Typst (num estilo importado, também o negrito, o sobrescrito e o versalete). */
@@ -2659,7 +2748,7 @@ function blocoParaTypst(b: Bloco, m: Medidas, e: Escrita): string {
     case "enunciado":
       return "";
     case "tabela":
-      return nasDuasColunas(b, semPartir(tabelaParaTypst(b, m, e), m), m);
+      return nasDuasColunas(b, semPartir(tabelaInteira(b, m, e), m), m);
     case "codigo":
       return codigoParaTypst(b, m, e);
     case "algoritmo":
@@ -2760,8 +2849,10 @@ function rotuloParaTypst(n: NumeroDoEnunciado, m: Medidas, e: Escrita): string {
 function comOFimEmbaixo(s: string, b: Bloco, m: Medidas): string {
   const papel = m.enunciados.get(b);
   if (!s || !papel?.ultimo || !papel.e.fim || b.tipo === "equacao" || ultimoTextoDoBloco(b)) return s;
-  return `${s.replace("#block(above: ", "#block(sticky: true, above: ")}#block(width: 100%, above: ${m.entre}, below: ${m.entre}, align(right)[${FIM_DA_DEMONSTRACAO}])\n`;
+  // A tabela curta (R27o-7) já vem com a medida dela em volta.
+  return `${s.replace(/#block\(above: |block\(breakable: partir, /, (x) => x.replace("block(", "block(sticky: true, "))}${sinalEmbaixo(m)}`;
 }
+const sinalEmbaixo = (m: Medidas) => `#block(width: 100%, above: ${m.entre}, below: ${m.entre}, align(right)[${FIM_DA_DEMONSTRACAO}])\n`;
 
 /** A fórmula na frase (R27a-1): desenhada, ou o código dela quando o Apud não a entende. */
 function formulaNaFraseParaTypst(t: TrechoDeFormula): string {
@@ -2962,6 +3053,8 @@ const ALINHAMENTO_TYPST: Record<string, string> = { "à esquerda": "left", centr
  *   ABNT: "Figura 1 – Título"; embaixo, "Fonte: ..." e a nota, em fonte menor e espaço simples.
  *   APA:  "Figura 1" em negrito; o título em itálico na linha de baixo; embaixo, "Nota." em itálico,
  *         com a nota e a fonte (a atribuição) dentro dela.
+ *   Com a nota na linha do título (a legenda corrida, R27o-7): "Fig. 1 | Título. A nota segue aqui". O ponto que falta ao título é
+ *   dele; a nota vai sem o destaque do título. `titulo`, que mede a tabela e que se repete nas páginas dela, a traz em `comANota`.
  *
  * As citações são montadas na ordem de leitura, a mesma do editor (textosDosBlocos):
  * o título, o `meio` (as células da tabela, as legendas das partes da figura), a fonte e a nota. Uma regra que depende
@@ -2973,7 +3066,7 @@ function identificacao(
   e: Escrita,
   il: Ilustracoes,
   meio?: () => void,
-): { acima: string[]; abaixo: string[]; titulo: string; numero: string } {
+): { acima: string[]; abaixo: string[]; titulo: string; comANota: string; numero: string } {
   // O número é contado antes, na ordem do texto (modelos/ilustracoes.ts). Na APA, toda ilustração é Figura.
   const { rotulo, numeroEscrito: n } = m.numeros.get(b)!;
   // A etiqueta invisível que a lista e a referência cruzada procuram, junto do número (etapa 3g).
@@ -2981,7 +3074,8 @@ function identificacao(
   const marca = etiqueta ? `#metadata(none) <${etiqueta}>` : "";
   // A identificação também sai na lista de ilustrações: a citação do sistema de notas fica no lugar (14d).
   const semNota: Escrita = { ...e, semNota: true };
-  const titulo = trechosParaTypst(b.titulo, semNota);
+  // Na legenda corrida (R27o-7), o ponto e a nota vêm colados no título: sem o espaço que sobrou no fim dele.
+  const titulo = trechosParaTypst(il.notaNoTitulo ? semEspacoNoFim(b.titulo) : b.titulo, semNota);
   meio?.();
   const fonte = b.fontePropria ? escaparTexto(il.fonteSua) : trechosParaTypst(b.fonte, semNota);
   const nota = b.nota ? trechosParaTypst(b.nota, semNota) : "";
@@ -3001,26 +3095,41 @@ function identificacao(
     `#block(above: ${il.entreDoRodape} + 0.3em, below: 0pt${largura(il.alinharFonte)})[#set text(size: ${il.tamanhoDoRodape}${comODesenho(m.forma.texto.fonte, il.tamanhoDoRodape)}); #set par(leading: ${il.entreDoRodape}, spacing: ${il.entreDoRodape}); ${alinhar(il.alinharFonte)}${conteudo}]`;
   // Embaixo: "Nota. ... Fonte" (a fonte dentro da nota), ou "Fonte: ..." e depois a nota.
   const corpoDaNota = [nota, fonte].filter(Boolean).join(" ");
-  const daFonte = il.fonteDentroDaNota
-    ? corpoDaNota
-      ? [rodape(`${il.destaqueDoRotuloDaNota(escaparTexto(il.rotuloDaNota))} ${corpoDaNota}`)]
-      : []
-    : [...(fonte ? [rodape(`${escaparTexto(il.rotuloDaFonte)} ${fonte}`)] : []), ...(nota ? [rodape(nota)] : [])];
+  const comORotulo = [il.rotuloDaNota && il.destaqueDoRotuloDaNota(escaparTexto(il.rotuloDaNota)), corpoDaNota].filter(Boolean).join(" ");
+  const notaInteira = il.fonteDentroDaNota ? corpoDaNota && comORotulo : nota;
+  const corrida = il.notaNoTitulo ? notaInteira : "";
+  const daFonte = [...(fonte && !il.fonteDentroDaNota ? [rodape(`${escaparTexto(il.rotuloDaFonte)} ${fonte}`)] : []), ...(notaInteira && !corrida ? [rodape(notaInteira)] : [])];
   // "Figura 1" e o título na linha de baixo, ou "Figura 1 – Título" numa linha só. Embaixo
   // da ilustração, a etiqueta fica no começo dela (a página da lista é a do começo da tabela longa).
   const numeroComMarca = (comMarca: boolean) => `${comMarca ? marca : ""}${il.destaqueDoNumero(escaparTexto(`${rotulo} ${n}`))}`;
-  const sep = titulo ? escaparTexto(il.separador) : "";
-  const numaLinha =
-    il.linhasSobOTitulo && il.alinharIdentificacao === "left" && titulo
+  const sep = titulo || corrida ? escaparTexto(il.separador) : "";
+  const tituloEscrito = il.destaqueDoTitulo(titulo + (corrida && titulo ? escaparTexto(finalQueFalta(b.titulo, ".")) : ""));
+  const depoisDoTitulo = corrida && (titulo ? ` ${corrida}` : corrida);
+  const numaLinha = (depois: string) =>
+    il.linhasSobOTitulo && il.alinharIdentificacao === "left" && (titulo || corrida)
       ? // A largura do número e do separador, com o espaço do fim (medido sozinho, ele se perde), como na lista de ilustrações.
-        `#context { let prefixo = [${numeroComMarca(false)}${sep}]; par(hanging-indent: measure(prefixo + [|]).width - measure([|]).width)[${embaixo ? "" : marca}#{prefixo}${il.destaqueDoTitulo(titulo)}] }`
-      : `${numeroComMarca(!embaixo)}${sep}${il.destaqueDoTitulo(titulo)}`;
+        `#context { let prefixo = [${numeroComMarca(false)}${sep}]; par(hanging-indent: measure(prefixo + [|]).width - measure([|]).width)[${embaixo ? "" : marca}#{prefixo}${tituloEscrito}${depois}] }`
+      : `${numeroComMarca(!embaixo)}${sep}${tituloEscrito}${depois}`;
   const linhas = il.tituloNaLinhaDeBaixo
-    ? [linha(numeroComMarca(!embaixo), il.entreDaIdentificacao, true), linha(il.destaqueDoTitulo(titulo), il.entreDaIdentificacao)]
-    : [linha(numaLinha, il.entreDaIdentificacao, true)];
-  const completo = il.tituloNaLinhaDeBaixo ? il.destaqueDoTitulo(titulo) : numaLinha;
-  if (embaixo) return { acima: marca ? [marca] : [], abaixo: [...linhas, ...daFonte], titulo: completo, numero: n };
-  return { acima: linhas, abaixo: daFonte, titulo: completo, numero: n };
+    ? [linha(numeroComMarca(!embaixo), il.entreDaIdentificacao, true), linha(tituloEscrito + depoisDoTitulo, il.entreDaIdentificacao)]
+    : [linha(numaLinha(depoisDoTitulo), il.entreDaIdentificacao, true)];
+  const completo = (depois: string) => (il.tituloNaLinhaDeBaixo ? tituloEscrito + depois : numaLinha(depois));
+  const inteiro = { titulo: completo(""), comANota: completo(depoisDoTitulo), numero: n };
+  if (embaixo) return { acima: marca ? [marca] : [], abaixo: [...linhas, ...daFonte], ...inteiro };
+  return { acima: linhas, abaixo: daFonte, ...inteiro };
+}
+
+/** A figura que sai no fim do trabalho só com a legenda (R27o-7): o número, o título, a legenda de cada parte, a fonte e a nota, como uma lista. */
+function legendaSozinha(b: Figura, m: Medidas, e: Escrita): string {
+  const il: Ilustracoes = { ...ilustracaoDoBloco(b, m), identificacaoEmbaixo: false, alinharIdentificacao: "left", alinharFonte: "left" };
+  const partes: string[] = [];
+  const escrever = () =>
+    b.partes?.forEach((p, i) => {
+      const legenda = p.legenda ? trechosParaTypst(p.legenda, { ...e, semNota: true }) : "";
+      if (legenda) partes.push(`#block(above: 0pt, below: ${il.entreDaIdentificacao})[${escaparTexto(letraNaFigura(m.forma.ilustracoes.partes, i))} ${legenda}]`);
+    });
+  const { acima, abaixo } = identificacao(b, m, e, il, escrever);
+  return semPartir([`#block(above: ${m.passo}, below: ${m.passo}, width: 100%)[`, `#set par(first-line-indent: 0pt, justify: false)`, ...acima, ...partes, ...abaixo, `]`, ""].join("\n"), m);
 }
 
 /** A página do PDF que a figura mostra (R27e-2), quando não é a primeira. */
@@ -3102,8 +3211,7 @@ function codigoParaTypst(b: Codigo, m: Medidas, e: Escrita): string {
     );
   // O que sai por cima das duas colunas não passa de uma página para a outra: o resto do código sumiria. O que não cabe numa página (com
   // uma folga para o título, a fonte e a nota) fica na coluna, e continua nas seguintes.
-  const { tamanho: papel, margens } = m.forma.pagina.impressa;
-  const altura = (papel.altura - margens.superior - margens.inferior) * PONTOS_POR_CM;
+  const altura = alturaDaPagina(m);
   let codigo = montar(!!b.duasColunas);
   const noAlto = !!b.duasColunas && m.duasColunas && codigo.linhas * tamanho * ALTURA_DA_LINHA < altura * 0.85;
   if (b.duasColunas && m.duasColunas && !noAlto) codigo = montar(false);
@@ -3121,8 +3229,7 @@ function algoritmoParaTypst(b: Algoritmo, m: Medidas, e: Escrita): string {
   const corpos: string[] = [];
   const { acima, abaixo } = identificacao(b, m, e, il, () => corpos.push(...linhas.map((l) => trechosParaTypst(l.trechos, e))));
   const tamanho = emPontos(m.forma.texto.tamanho);
-  const { tamanho: papel, margens } = m.forma.pagina.impressa;
-  const altura = (papel.altura - margens.superior - margens.inferior) * PONTOS_POR_CM;
+  const altura = alturaDaPagina(m);
   const medida = (naLarguraToda: boolean) => ({ linhas, corpos, numerar: !b.semNumeros, largura: larguraDaArea(naLarguraToda ? { duasColunas: true } : {}, m.forma) * PONTOS_POR_CM, tamanho, marcas: m.linhasDosCodigos.get(b) });
   // Por cima das duas colunas, o que passa da página sumiria (como no código): o que pode não caber fica na coluna.
   const noAlto = !!b.duasColunas && m.duasColunas && alturaPorCima(medida(true)) < altura * 0.75;
@@ -3211,6 +3318,78 @@ function formulasAltasDoComeco(linha: Trecho[][], e: Escrita): string[] {
 }
 
 /**
+ * A tabela que cabe numa página não se parte (R27o-7). A medida é a da tabela inteira, com o título, a fonte e a nota, na largura de
+ * onde ela fica, mais as notas de rodapé que ela chama; a que não cabe se parte como sempre. O Typst olha só o começo da primeira nota
+ * para decidir se um bloco cabe na página, e mandaria as outras para a página seguinte: na tabela inteira, as notas vão juntas no pé
+ * (`NOTAS_JUNTAS`).
+ */
+function tabelaInteira(b: Tabela, m: Medidas, e: Escrita): string {
+  const notas: string[] = [];
+  const il = ilustracaoDoBloco(b, m);
+  const escrito = tabelaParaTypst(b, m, { ...e, corposDasNotas: notas });
+  // A nota com uma etiqueta dela ("só esta nota") e a que troca de forma pela página não se juntam. A do título e a da última linha
+  // aparecem mais de uma vez no código (o que se mede e o que sai), sempre com a mesma vez.
+  const juntar = notas.length > 0 && new Set([...escrito.matchAll(NOTA_DA_TABELA)].map(([, vez]) => vez)).size === notas.length;
+  const comAsNotas = (escrever: (nota: string, vez: string) => string) => escrito.replace(NOTA_DA_TABELA, (_, vez: string, corpo: string) => escrever(`#footnote[${corpo}]`, vez));
+  const codigo = comAsNotas((nota) => nota);
+  const altura = alturaDaPagina(m);
+  const umaLinha = emPontos(m.forma.ilustracoes.doBloco(b).tabela!.tamanho);
+  // A que ocupa as duas colunas já não se parte, e a que tem linhas de mais para uma página não precisa de medida.
+  if (!il.curtaInteira || (b.duasColunas && m.duasColunas) || b.linhas.length * umaLinha > altura) return codigo;
+  const inicio = "#block(";
+  const presa = juntar ? comAsNotas((nota, vez) => `#if partir [${nota}] else [${nota}<${NOTAS_JUNTAS}-${m.numeros.get(b)!.indice}-${vez}-${notas.length}>]`) : codigo;
+  if (!presa.startsWith(inicio)) throw new Error("a tabela não começa por um bloco");
+  // Os títulos logo acima vão junto: com eles, ela também tem de caber.
+  const dosTitulos = m.titulosAntesDaTabela.get(b) ?? 0;
+  const disponivel = `${numero(Math.floor(altura))}pt${dosTitulos ? ` - ${dosTitulos} * 3 * (${m.passo}).to-absolute()` : ""}`;
+  const deNota = m.forma.notas;
+  const medirNotas = notas.length
+    ? [
+        `  let nota(corpo) = measure(width: largura, { set text(size: ${medidaTypst(deNota.tamanho)}); set par(leading: ${entreLinhas(deNota.entrelinha)}, spacing: ${entreLinhas(deNota.entrelinha)}); [#super[00] #corpo] }).height + (${entreLinhas(deNota.entrelinha)}).to-absolute()`,
+        `  let notas = ${notas.map((n) => `nota([${n}])`).join(" + ")} + 2em.to-absolute()`,
+      ]
+    : [];
+  const soma = notas.length ? "altura + notas" : "altura";
+  return [
+    `#context {`,
+    `  let largura = ${numero(Math.round(larguraDaArea(b, m.forma) * 1000) / 1000)}cm`,
+    `  let tabela(partir) = block(breakable: partir, ${presa.slice(inicio.length).trimEnd()}`,
+    `  let altura = measure(width: largura, tabela(false)).height`,
+    ...medirNotas,
+    `  tabela(not (${soma} <= ${disponivel}))`,
+    `}`,
+    "",
+  ].join("\n");
+}
+
+/** Uma nota de rodapé de uma tabela, enquanto não se sabe se a tabela vai ficar inteira: a vez e o corpo dela entre dois sinais que nenhum texto tem. */
+const NOTA_DA_TABELA = /\u0001(\d+) ([^\u0001\u0002]*)\u0002/g;
+/** O começo da etiqueta das notas que vão juntas: a tabela, a vez da nota e quantas são. */
+const NOTAS_JUNTAS = "apud-junta";
+/**
+ * As notas de uma tabela inteira, no pé da página, são um bloco só que não se parte, no lugar da primeira: se ele não cabe, a tabela vai
+ * para a página seguinte com todas. Cada uma continua com o número e a forma dela; as outras entradas ficam vazias.
+ */
+const regraDasNotasJuntas = (entre: string): string[] => [
+  `#show footnote.entry: it => {`,
+  `  let nome = if it.note.has("label") { str(it.note.label) } else { "" }`,
+  `  if it.indent != 0pt or not nome.starts-with("${NOTAS_JUNTAS}-") { return it }`,
+  `  let (.., tabela, _, quantas) = nome.split("-")`,
+  `  let notas = range(int(quantas)).map(k => query(label("${NOTAS_JUNTAS}-" + tabela + "-" + str(k) + "-" + quantas))).join()`,
+  `  if notas.len() == 0 { return it }`,
+  `  let em-ordem = notas.sorted(key: n => counter(footnote).at(n.location()).first())`,
+  `  if em-ordem.first().location() != it.note.location() { return v(-(${entre})) }`,
+  `  block(breakable: false, stack(spacing: ${entre}, ..em-ordem.map(n => footnote.entry(n, indent: 0.01pt))))`,
+  `}`,
+];
+
+/** A altura do texto na página, em pontos. */
+function alturaDaPagina(m: Medidas): number {
+  const { tamanho, margens } = m.forma.pagina.impressa;
+  return (tamanho.altura - margens.superior - margens.inferior) * PONTOS_POR_CM;
+}
+
+/**
  * Tabela. ABNT (IBGE): a largura do conteúdo, no meio da página, com o título
  * e a fonte na largura da tabela. APA: a largura do texto. Nas duas: fios só
  * no topo, embaixo do cabeçalho e no fim; o cabeçalho se repete quando a
@@ -3247,7 +3426,7 @@ function tabelaParaTypst(b: Tabela, m: Medidas, escrita: Escrita): string {
         if (umaVez) daCelula.set(c, partida.join(""));
       }),
     );
-  const { acima, abaixo, titulo } = identificacao(b, m, e, il, escreverAsCelulas);
+  const { acima, abaixo, titulo, comANota } = identificacao(b, m, e, il, escreverAsCelulas);
   const colunas = b.linhas[0]?.length ?? 1;
   const cabecalho = b.linhas.slice(0, b.cabecalho);
   const corpo = b.linhas.slice(b.cabecalho);
@@ -3353,7 +3532,7 @@ function tabelaParaTypst(b: Tabela, m: Medidas, escrita: Escrita): string {
     topo = il.identificacaoEmbaixo
       ? // 3n-2a: com a identificação embaixo, só a indicação se repete no alto de cada página.
         `..if topo { (table.cell(colspan: ${colunas}, align: left, inset: 0pt, stroke: none)[${letraDoTitulo}#${indicacao}],${fimDoTopo}) } else { () },`
-      : `..if topo { (table.cell(colspan: ${colunas}, align: left, inset: (x: 0pt, top: 0pt, bottom: ${m.entre})${semMoldura})[${letraDoTitulo}#set par(leading: ${m.entre}, spacing: ${m.entre}); ${titulo} #${indicacao}],${fimDoTopo}) } else { () },`;
+      : `..if topo { (table.cell(colspan: ${colunas}, align: left, inset: (x: 0pt, top: 0pt, bottom: ${m.entre})${semMoldura})[${letraDoTitulo}#set par(leading: ${m.entre}, spacing: ${m.entre}); ${comANota} #${indicacao}],${fimDoTopo}) } else { () },`;
   }
   const fiosDoCabecalho = daGrade ? `${fiosDasLinhas(0, b.cabecalho - 1)} ` : "";
   // As contas que a grade faz antes de se desenhar: as metades dos números de cada coluna, e a haste de cada linha com fórmula alta.
@@ -3727,9 +3906,15 @@ function notaDoApudParaTypst(nota: NotaMontada, e: Escrita): string {
  */
 const NUMEROS_QUE_O_TYPST_CONTA = new WeakMap<PedacoDaLista, number>();
 
+/** O número que sai de uma nota de fim, enquanto não se sabe (`comOsNumerosDasNotas`): o do motor entre dois sinais que nenhum texto tem. */
+const numeroASaber = (n: number) => `\u0003${n}\u0003`;
+/** Num texto entre aspas do Typst, o sinal sai escrito `\u{3}`. */
+const comOsNumerosDasNotas = (codigo: string, numeros: ReadonlyMap<number, number>) => codigo.replace(/(?:\u0003|\\u\{3\})(\d+)(?:\u0003|\\u\{3\})/g, (_, n: string) => String(numeros.get(Number(n)) ?? n));
+
 function numeroDeOutraNota(n: number, e: Escrita): PedacoDaLista {
-  if (e.formaDasNotas.lugar !== "pe") return { texto: String(e.notasDeFim.numeros.get(n) ?? n) };
-  if (e.formaDasNotas.numeracao === "continua") return { texto: String(n) };
+  // R27o-7: com figuras e tabelas no fim, o número de uma nota de fim só se sabe depois de tudo escrito.
+  if (e.formaDasNotas.lugar !== "pe") return { texto: e.notasDeFim.foraDeOrdem ? numeroASaber(n) : String(e.notasDeFim.numeros.get(n) ?? n) };
+  if (!e.formaDasNotas.etiquetas || (e.formaDasNotas.numeracao === "continua" && !e.notasDeFim.foraDeOrdem)) return { texto: String(n) };
   const pedaco = { texto: String(n) };
   NUMEROS_QUE_O_TYPST_CONTA.set(pedaco, n);
   return pedaco;
@@ -3758,14 +3943,17 @@ function notaParaTypst(numero: number, conteudo: string, e: Escrita, extra: { pr
   const comALatina = (funcao: string) =>
     `#${funcao}(<${etiquetaDaNota(latina!.depende)}>, (${latina!.outras.map((o) => `<${etiquetaDaNota(o)}>, `).join("")}), [${latina!.conteudo}], [${conteudo}])`;
   if (forma.lugar === "pe") {
-    const nota = latina ? comALatina("apud-latina-nota") : `#footnote[${conteudo}]${extra.propria ? `<${extra.propria}>` : ""}`;
+    e.corposDasNotas?.push(conteudo);
+    const nota = latina ? comALatina("apud-latina-nota") : e.corposDasNotas && !extra.propria ? `\u0001${e.corposDasNotas.length - 1} ${conteudo}\u0002` : `#footnote[${conteudo}]${extra.propria ? `<${extra.propria}>` : ""}`;
     return `${nota}${marca}`;
   }
   const fim = e.notasDeFim;
-  const n = ++fim.contagem;
-  fim.numeros.set(numero, n);
+  // As de uma figura ou de uma tabela que sai no fim só contam quando ela sai.
+  const n = fim.guardadas ? numeroASaber(numero) : String(++fim.contagem);
+  if (fim.guardadas) fim.guardadas.push(numero);
+  else fim.numeros.set(numero, fim.contagem);
   const corpo = latina ? comALatina("apud-latina") : conteudo;
-  fim.entradas.push(`#apud-nota-de-fim(${texto(String(n))}, ${extra.propria ? texto(extra.propria) : "none"}, [${corpo}${marca}])`);
+  fim.entradas.push(`#apud-nota-de-fim(${texto(n)}, ${extra.propria ? texto(extra.propria) : "none"}, [${corpo}${marca}])`);
   return `#super[${n}]`;
 }
 

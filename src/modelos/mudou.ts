@@ -265,7 +265,7 @@ function naoAfetaOTrabalho(elemento: string, propriedade: string, tem: OQueOTrab
 }
 
 /** O que um modelo do Apud passou a dizer só para os trabalhos novos (R23): na cópia de um trabalho, fica o valor de antes. */
-const SO_NOS_TRABALHOS_NOVOS: ReadonlySet<string> = new Set([chaveDoValor("texto", "hifenização"), chaveDoValor("abertura.resumo.palavrasChave", "espaço depois")]);
+const SO_NOS_TRABALHOS_NOVOS: ReadonlySet<string> = new Set([chaveDoValor("texto", "hifenização"), chaveDoValor("abertura.resumo.palavrasChave", "espaço depois"), chaveDoValor("ilustracoes.tabela", "tabela curta")]);
 
 /**
  * A ABNT deixou de guardar os títulos sem número em maiúsculas ("RESUMO" virou "Resumo", R27o-2): quem as põe é a opção.

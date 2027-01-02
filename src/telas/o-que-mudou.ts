@@ -163,9 +163,9 @@ export function mudancasDoTrabalho(
     // Os algarismos e a contagem são de "Antes do texto" e "No texto": o nome da parte diz mais.
     const daParte = elemento.startsWith(`${NUMERO_DA_PAGINA}.`) ? grupo.secao.nome : "";
     deValor(a.chave, elemento, l.propriedade, a.assunto, a.pagina, a.noResto, daParte || rotulo, elemento.startsWith(NUMERO_DA_PAGINA) ? "número da página" : undefined);
-    // O nome do nível ou da folha, onde a mesma propriedade existe em vários.
+    // O nome do nível, da folha ou da ilustração (R27o-7), onde a mesma propriedade existe em vários.
     const nova = saida.at(-1);
-    if (nova?.chave === a.chave && (a.assunto === "titulos" || a.assunto === "abertura")) {
+    if (nova?.chave === a.chave && (a.assunto === "titulos" || a.assunto === "abertura" || a.assunto === "ilustracoes")) {
       const dono = elemento === grupo.secao.elemento ? (grupo.titulo ?? "") : (elementoPeloId(elemento)?.nome ?? "");
       if (dono) nova.rotulo = `${dono} · ${nova.rotulo}`;
     }

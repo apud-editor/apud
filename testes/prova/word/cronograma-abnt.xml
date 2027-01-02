@@ -937,6 +937,7 @@
           <w:p>
             <w:pPr>
               <w:pStyle w:val="LegendaDaIlustracao"/>
+              <w:keepNext/>
               <w:jc w:val="left"/>
             </w:pPr>
             <w:bookmarkStart w:name="_apud_ilustracao_1" w:id="2"/>
@@ -990,6 +991,7 @@
           <w:p>
             <w:pPr>
               <w:pStyle w:val="TextoDaTabela"/>
+              <w:keepNext/>
               <w:jc w:val="left"/>
             </w:pPr>
             <w:r>
@@ -1010,6 +1012,7 @@
           <w:p>
             <w:pPr>
               <w:pStyle w:val="TextoDaTabela"/>
+              <w:keepNext/>
               <w:jc w:val="center"/>
             </w:pPr>
             <w:r>
@@ -1030,6 +1033,7 @@
           <w:p>
             <w:pPr>
               <w:pStyle w:val="TextoDaTabela"/>
+              <w:keepNext/>
               <w:jc w:val="center"/>
             </w:pPr>
             <w:r>
@@ -1050,6 +1054,7 @@
           <w:p>
             <w:pPr>
               <w:pStyle w:val="TextoDaTabela"/>
+              <w:keepNext/>
               <w:jc w:val="center"/>
             </w:pPr>
             <w:r>
@@ -1070,6 +1075,7 @@
           <w:p>
             <w:pPr>
               <w:pStyle w:val="TextoDaTabela"/>
+              <w:keepNext/>
               <w:jc w:val="center"/>
             </w:pPr>
             <w:r>
@@ -1090,6 +1096,7 @@
           <w:p>
             <w:pPr>
               <w:pStyle w:val="TextoDaTabela"/>
+              <w:keepNext/>
               <w:jc w:val="center"/>
             </w:pPr>
             <w:r>
@@ -1110,6 +1117,7 @@
           <w:p>
             <w:pPr>
               <w:pStyle w:val="TextoDaTabela"/>
+              <w:keepNext/>
               <w:jc w:val="center"/>
             </w:pPr>
             <w:r>
@@ -1135,6 +1143,7 @@
           <w:p>
             <w:pPr>
               <w:pStyle w:val="TextoDaTabela"/>
+              <w:keepNext/>
               <w:jc w:val="left"/>
             </w:pPr>
             <w:r>
@@ -1155,6 +1164,7 @@
           <w:p>
             <w:pPr>
               <w:pStyle w:val="TextoDaTabela"/>
+              <w:keepNext/>
               <w:jc w:val="center"/>
             </w:pPr>
             <w:r>
@@ -1175,6 +1185,7 @@
           <w:p>
             <w:pPr>
               <w:pStyle w:val="TextoDaTabela"/>
+              <w:keepNext/>
               <w:jc w:val="center"/>
             </w:pPr>
             <w:r>
@@ -1195,6 +1206,7 @@
           <w:p>
             <w:pPr>
               <w:pStyle w:val="TextoDaTabela"/>
+              <w:keepNext/>
               <w:jc w:val="center"/>
             </w:pPr>
           </w:p>
@@ -1212,6 +1224,7 @@
           <w:p>
             <w:pPr>
               <w:pStyle w:val="TextoDaTabela"/>
+              <w:keepNext/>
               <w:jc w:val="center"/>
             </w:pPr>
           </w:p>
@@ -1229,6 +1242,7 @@
           <w:p>
             <w:pPr>
               <w:pStyle w:val="TextoDaTabela"/>
+              <w:keepNext/>
               <w:jc w:val="center"/>
             </w:pPr>
           </w:p>
@@ -1246,6 +1260,7 @@
           <w:p>
             <w:pPr>
               <w:pStyle w:val="TextoDaTabela"/>
+              <w:keepNext/>
               <w:jc w:val="center"/>
             </w:pPr>
           </w:p>
@@ -1268,6 +1283,7 @@
           <w:p>
             <w:pPr>
               <w:pStyle w:val="TextoDaTabela"/>
+              <w:keepNext/>
               <w:jc w:val="left"/>
             </w:pPr>
             <w:r>
@@ -1288,6 +1304,7 @@
           <w:p>
             <w:pPr>
               <w:pStyle w:val="TextoDaTabela"/>
+              <w:keepNext/>
               <w:jc w:val="center"/>
             </w:pPr>
           </w:p>
@@ -1305,6 +1322,7 @@
           <w:p>
             <w:pPr>
               <w:pStyle w:val="TextoDaTabela"/>
+              <w:keepNext/>
               <w:jc w:val="center"/>
             </w:pPr>
           </w:p>
@@ -1322,26 +1340,7 @@
           <w:p>
             <w:pPr>
               <w:pStyle w:val="TextoDaTabela"/>
-              <w:jc w:val="center"/>
-            </w:pPr>
-            <w:r>
-              <w:t xml:space="preserve">X</w:t>
-            </w:r>
-          </w:p>
-        </w:tc>
-        <w:tc>
-          <w:tcPr>
-            <w:tcW w:type="dxa" w:w="907"/>
-            <w:tcBorders>
-              <w:top w:val="single" w:color="auto" w:sz="4"/>
-              <w:left w:val="single" w:color="auto" w:sz="4"/>
-              <w:bottom w:val="single" w:color="auto" w:sz="4"/>
-              <w:right w:val="single" w:color="auto" w:sz="4"/>
-            </w:tcBorders>
-          </w:tcPr>
-          <w:p>
-            <w:pPr>
-              <w:pStyle w:val="TextoDaTabela"/>
+              <w:keepNext/>
               <w:jc w:val="center"/>
             </w:pPr>
             <w:r>
@@ -1362,6 +1361,28 @@
           <w:p>
             <w:pPr>
               <w:pStyle w:val="TextoDaTabela"/>
+              <w:keepNext/>
+              <w:jc w:val="center"/>
+            </w:pPr>
+            <w:r>
+              <w:t xml:space="preserve">X</w:t>
+            </w:r>
+          </w:p>
+        </w:tc>
+        <w:tc>
+          <w:tcPr>
+            <w:tcW w:type="dxa" w:w="907"/>
+            <w:tcBorders>
+              <w:top w:val="single" w:color="auto" w:sz="4"/>
+              <w:left w:val="single" w:color="auto" w:sz="4"/>
+              <w:bottom w:val="single" w:color="auto" w:sz="4"/>
+              <w:right w:val="single" w:color="auto" w:sz="4"/>
+            </w:tcBorders>
+          </w:tcPr>
+          <w:p>
+            <w:pPr>
+              <w:pStyle w:val="TextoDaTabela"/>
+              <w:keepNext/>
               <w:jc w:val="center"/>
             </w:pPr>
           </w:p>
@@ -1379,6 +1400,7 @@
           <w:p>
             <w:pPr>
               <w:pStyle w:val="TextoDaTabela"/>
+              <w:keepNext/>
               <w:jc w:val="center"/>
             </w:pPr>
           </w:p>
@@ -1401,6 +1423,7 @@
           <w:p>
             <w:pPr>
               <w:pStyle w:val="TextoDaTabela"/>
+              <w:keepNext/>
               <w:jc w:val="left"/>
             </w:pPr>
             <w:r>
@@ -1421,6 +1444,7 @@
           <w:p>
             <w:pPr>
               <w:pStyle w:val="TextoDaTabela"/>
+              <w:keepNext/>
               <w:jc w:val="center"/>
             </w:pPr>
           </w:p>
@@ -1438,6 +1462,7 @@
           <w:p>
             <w:pPr>
               <w:pStyle w:val="TextoDaTabela"/>
+              <w:keepNext/>
               <w:jc w:val="center"/>
             </w:pPr>
           </w:p>
@@ -1455,6 +1480,7 @@
           <w:p>
             <w:pPr>
               <w:pStyle w:val="TextoDaTabela"/>
+              <w:keepNext/>
               <w:jc w:val="center"/>
             </w:pPr>
           </w:p>
@@ -1472,26 +1498,7 @@
           <w:p>
             <w:pPr>
               <w:pStyle w:val="TextoDaTabela"/>
-              <w:jc w:val="center"/>
-            </w:pPr>
-            <w:r>
-              <w:t xml:space="preserve">X</w:t>
-            </w:r>
-          </w:p>
-        </w:tc>
-        <w:tc>
-          <w:tcPr>
-            <w:tcW w:type="dxa" w:w="907"/>
-            <w:tcBorders>
-              <w:top w:val="single" w:color="auto" w:sz="4"/>
-              <w:left w:val="single" w:color="auto" w:sz="4"/>
-              <w:bottom w:val="single" w:color="auto" w:sz="4"/>
-              <w:right w:val="single" w:color="auto" w:sz="4"/>
-            </w:tcBorders>
-          </w:tcPr>
-          <w:p>
-            <w:pPr>
-              <w:pStyle w:val="TextoDaTabela"/>
+              <w:keepNext/>
               <w:jc w:val="center"/>
             </w:pPr>
             <w:r>
@@ -1512,6 +1519,28 @@
           <w:p>
             <w:pPr>
               <w:pStyle w:val="TextoDaTabela"/>
+              <w:keepNext/>
+              <w:jc w:val="center"/>
+            </w:pPr>
+            <w:r>
+              <w:t xml:space="preserve">X</w:t>
+            </w:r>
+          </w:p>
+        </w:tc>
+        <w:tc>
+          <w:tcPr>
+            <w:tcW w:type="dxa" w:w="907"/>
+            <w:tcBorders>
+              <w:top w:val="single" w:color="auto" w:sz="4"/>
+              <w:left w:val="single" w:color="auto" w:sz="4"/>
+              <w:bottom w:val="single" w:color="auto" w:sz="4"/>
+              <w:right w:val="single" w:color="auto" w:sz="4"/>
+            </w:tcBorders>
+          </w:tcPr>
+          <w:p>
+            <w:pPr>
+              <w:pStyle w:val="TextoDaTabela"/>
+              <w:keepNext/>
               <w:jc w:val="center"/>
             </w:pPr>
             <w:r>
@@ -1910,6 +1939,7 @@
           <w:p>
             <w:pPr>
               <w:pStyle w:val="LegendaDaTabela"/>
+              <w:keepNext/>
               <w:jc w:val="left"/>
             </w:pPr>
             <w:bookmarkStart w:name="_apud_ilustracao_3" w:id="10"/>
@@ -1963,6 +1993,7 @@
           <w:p>
             <w:pPr>
               <w:pStyle w:val="TextoDaTabela"/>
+              <w:keepNext/>
               <w:jc w:val="center"/>
             </w:pPr>
             <w:r>
@@ -1983,6 +2014,7 @@
           <w:p>
             <w:pPr>
               <w:pStyle w:val="TextoDaTabela"/>
+              <w:keepNext/>
               <w:jc w:val="center"/>
             </w:pPr>
             <w:r>
@@ -2008,6 +2040,7 @@
           <w:p>
             <w:pPr>
               <w:pStyle w:val="TextoDaTabela"/>
+              <w:keepNext/>
               <w:jc w:val="left"/>
             </w:pPr>
             <w:r>
@@ -2028,6 +2061,7 @@
           <w:p>
             <w:pPr>
               <w:pStyle w:val="TextoDaTabela"/>
+              <w:keepNext/>
               <w:jc w:val="center"/>
             </w:pPr>
             <w:r>
@@ -2053,6 +2087,7 @@
           <w:p>
             <w:pPr>
               <w:pStyle w:val="TextoDaTabela"/>
+              <w:keepNext/>
               <w:jc w:val="left"/>
             </w:pPr>
             <w:r>
@@ -2073,6 +2108,7 @@
           <w:p>
             <w:pPr>
               <w:pStyle w:val="TextoDaTabela"/>
+              <w:keepNext/>
               <w:jc w:val="center"/>
             </w:pPr>
             <w:r>

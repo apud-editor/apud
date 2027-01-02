@@ -81,7 +81,7 @@ import type { ModeloResolvido } from "../modelos/tipos";
 import { letrasDasPartes } from "../documento/partes";
 import { TrocaDeAspas } from "../percurso/aspas";
 import { citacoesDoTrabalho } from "../percurso/citacoes";
-import { blocosDentroDeParte, formasDosTitulos, numeroETexto, temConteudo } from "../percurso/titulos";
+import { blocosDentroDeParte, finalQueFalta, formasDosTitulos, numeroETexto, semEspacoNoFim, temConteudo } from "../percurso/titulos";
 import { chavesLegiveis } from "../referencias/chave";
 import { linhasDoAlgoritmo } from "../modelos/algoritmo";
 import { formaDasEquacoes, numerarEquacoes } from "../modelos/equacoes";
@@ -428,21 +428,22 @@ export function documentoParaMarkdown(original: Documento, modeloDoTrabalho: Mod
     const n = numeroDe.get(b);
     const il = forma.ilustracoes;
     const aspas = new TrocaDeAspas();
-    const tituloDaIlustracao = pecasDosTrechos(b.titulo, aspas);
+    const tituloDaIlustracao = pecasDosTrechos(il.notaNoTitulo ? semEspacoNoFim(b.titulo) : b.titulo, aspas);
     meio?.();
     const numero = n ? comDestaque([pecaDeTexto(`${n.rotulo} ${n.numeroEscrito}`)], il.destaqueDoNumero) : [];
-    const separador = temTexto(tituloDaIlustracao) ? il.separador : "";
-    const identificacao = il.tituloNaLinhaDeBaixo
-      ? [numero, comDestaque(tituloDaIlustracao, il.destaqueDoTitulo)]
-      : [[...numero, ...(separador ? [pecaDeTexto(separador)] : []), ...comDestaque(tituloDaIlustracao, il.destaqueDoTitulo)]];
     const fonte = b.fontePropria ? (il.fonteSua ? [pecaDeTexto(il.fonteSua)] : []) : pecasDosTrechos(b.fonte);
     const nota = b.nota ? pecasDosTrechos(b.nota) : [];
     const juntas = (...partes: Peca[][]) => partes.filter(temTexto).flatMap((p, k) => (k ? [pecaDeTexto(" "), ...p] : p));
-    const rodape: Peca[][] = il.fonteDentroDaNota
-      ? temTexto(fonte) || temTexto(nota)
-        ? [[...comDestaque([pecaDeTexto(il.rotuloDaNota)], il.destaqueDoRotuloDaNota), pecaDeTexto(" "), ...juntas(nota, fonte)]]
-        : []
-      : [...(temTexto(fonte) ? [[pecaDeTexto(`${il.rotuloDaFonte} `), ...fonte]] : []), ...(temTexto(nota) ? [nota] : [])];
+    // R27o-7: o rótulo da nota pode ser nenhum, e a nota pode seguir o título, depois do ponto dele.
+    const rotuloDaNota = il.rotuloDaNota ? comDestaque([pecaDeTexto(il.rotuloDaNota)], il.destaqueDoRotuloDaNota) : [];
+    const notaInteira = il.fonteDentroDaNota ? (temTexto(fonte) || temTexto(nota) ? juntas(rotuloDaNota, nota, fonte) : []) : nota;
+    const corrida = il.notaNoTitulo && temTexto(notaInteira) ? notaInteira : [];
+    const temTitulo = temTexto(tituloDaIlustracao);
+    const tituloEscrito = comDestaque(corrida.length && temTitulo && finalQueFalta(b.titulo, ".") ? [...tituloDaIlustracao, pecaDeTexto(".")] : tituloDaIlustracao, il.destaqueDoTitulo);
+    const comANota = corrida.length ? juntas(temTitulo ? tituloEscrito : [], corrida) : tituloEscrito;
+    const separador = temTitulo || corrida.length ? il.separador : "";
+    const identificacao = il.tituloNaLinhaDeBaixo ? [numero, comANota] : [[...numero, ...(separador ? [pecaDeTexto(separador)] : []), ...comANota]];
+    const rodape: Peca[][] = [...(temTexto(fonte) && !il.fonteDentroDaNota ? [[pecaDeTexto(`${il.rotuloDaFonte} `), ...fonte]] : []), ...(temTexto(notaInteira) && !corrida.length ? [notaInteira] : [])];
     return {
       identificacao: identificacao.filter(temTexto).map((p) => escrever(p)),
       rodape: rodape.map((p) => escrever(p)),

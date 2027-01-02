@@ -75,6 +75,7 @@ import {
   type NaPaginaDeitada,
   type Excecoes,
   type Ilustracao,
+  type Figura,
   type Glossario,
   type Indice,
   type ParteDepoisDoTexto,
@@ -84,6 +85,7 @@ import {
   type Titulo,
   type Trecho,
   termosEmOrdem,
+  type Tabela,
 } from "../documento/modelo";
 import { linhasDoCodigo } from "../documento/equacao";
 import { formulaEmTexto } from "../equacoes/texto";
@@ -112,7 +114,7 @@ import { dadosParaAsPropriedades, tituloDasPropriedades } from "../forma/pecas";
 import { paginaNaoContadaSai } from "../forma/pagina";
 import { larguraDaArea } from "../forma/ilustracoes";
 import { larguraDoTextoDeitado, larguraDoTextoNaPagina } from "../forma/tabelas";
-import { formaDeitada } from "../forma/pagina-deitada";
+import { formaDeitada, formaDeUmaColuna } from "../forma/pagina-deitada";
 import {
   alturaDaLinhaSimplesEmPontos,
   espacoDaEntrelinhaEmPontos,
@@ -139,6 +141,7 @@ import {
   numeracaoPorCapitulo,
   numerarIlustracoes,
   textoDaReferencia,
+  type NumeroDaIlustracao,
 } from "../modelos/ilustracoes";
 import type { ModeloResolvido } from "../modelos/tipos";
 import { semEspaco } from "../modelos/valores";
@@ -153,6 +156,7 @@ import {
   numeroETexto,
   semOFinal,
   temConteudo,
+  titulosAntesDasTabelas,
 } from "../percurso/titulos";
 import {
   corrido,
@@ -170,6 +174,7 @@ import {
 } from "./corrido";
 import { estiloDoEnunciado, estilosDosEnunciados, marcadorDoEnunciado, marcadorDoFim, marcadorDoItem, marcadorDoNumeroDoEnunciado, porOSinalDoFim, rotuloNoWord, sequenciasDosEnunciados, sinalNoWord, type SinalDoFim } from "./enunciados";
 import { formaDosEnunciados, type NumeroDoEnunciado } from "../modelos/enunciados";
+import { noFimDoTrabalho } from "../percurso/no-fim";
 import { prepararEnunciados, ultimoTextoDaLista, ultimoTextoDoBloco, type PapelNoEnunciado } from "../percurso/enunciados";
 import { campoDoNumero, equacaoNoWord, EquacoesDoWord, marcadorDaEquacao, sequenciaDasEquacoes } from "./equacoes";
 import {
@@ -229,7 +234,7 @@ import { numeracaoDoAlgoritmo } from "./algoritmo";
 import { temPelaVirgula } from "./numeros-da-tabela";
 import { numeracaoDoCodigo } from "./codigo";
 import { marcadorDaLinha } from "./marcadores-do-codigo";
-import { algoritmoNoWord, codigoNoWord, espacador, figuraNoWord, sequenciaDoRotulo, tabelaNoWord, type CapituloDaIlustracao, type ContextoDasIlustracoes, type PecaDaIlustracao } from "./ilustracoes";
+import { algoritmoNoWord, codigoNoWord, espacador, figuraNoWord, legendaSozinhaNoWord, sequenciaDoRotulo, tabelaNoWord, type CapituloDaIlustracao, type ContextoDasIlustracoes, type PecaDaIlustracao } from "./ilustracoes";
 import {
   ehBlocoPronto,
   quebraMaisForte,
@@ -282,8 +287,12 @@ export function documentoDoWord(
     continua: true,
     abertura,
   });
-  if (!primeira.pedeAsPaginas)
-    return montar(doc, modelo, opcoes, { abertura, final: true }).documento;
+  // R27o-7: o "ref." de uma nota que só sai no fim do trabalho, com a figura ou a tabela dela, precisa do número que ela vai ter.
+  const montarNoFim = (como: ComoMontar) => {
+    const numeros = primeira.notas.pediuAntes ? montar(doc, modelo, semAviso, como).notas.numeros : undefined;
+    return montar(doc, modelo, opcoes, { ...como, final: true, ...(numeros ? { numeros } : {}) }).documento;
+  };
+  if (!primeira.pedeAsPaginas) return montarNoFim({ abertura });
   let montado = primeira;
   let paginas: PaginasDoTexto | undefined;
   for (let vez = 0; vez < VEZES_DO_PAGINADOR; vez++) {
@@ -314,8 +323,7 @@ export function documentoDoWord(
       abertura,
     });
   }
-  return montar(doc, modelo, opcoes, { paginas, abertura, final: true })
-    .documento;
+  return montarNoFim({ paginas, abertura });
 }
 
 /**
@@ -404,6 +412,8 @@ interface ComoMontar {
   /** Só as seções da Abertura (a medição, medicao.ts). */
   soAbertura?: boolean;
   abertura?: MedidasDaAbertura;
+  /** O número de cada nota, de uma montagem de antes. */
+  numeros?: ReadonlyMap<number, number>;
   /** A montagem que vai para o arquivo: só ela calcula os números das páginas do sumário (6b-1c). */
   final?: boolean;
 }
@@ -420,9 +430,12 @@ function montar(
   const forma = formaResolvida(modeloDoTrabalho, original.dados.idioma);
   const modelo = forma.modelo;
   // R27c: o rótulo de cada enunciado é, daqui em diante, um parágrafo; quem segue a ordem das citações lê o original.
-  const enunciados = prepararEnunciados(textoDe(original), modelo);
+  const enunciados = prepararEnunciados(textoDe(original), modelo, noFimDoTrabalho(textoDe(original), modelo)?.todas);
   const doc = original.blocos.some((b) => b.tipo === "enunciado") ? comTexto(original, enunciados.blocos) : original;
   const doTexto = textoDe(doc);
+  // R27o-7: as figuras e as tabelas que saem no fim do trabalho. O texto em volta se escreve como se elas não estivessem ali.
+  const noFim = noFimDoTrabalho(doTexto, modelo);
+  const semElas = (blocos: Bloco[]) => (noFim ? blocos.filter((b) => !noFim.todas.has(b)) : blocos);
   const citacoes = citacoesDoTrabalho(original, modelo, opcoes.citacoes);
   const prontas = opcoes.listas;
   if (citacoes.notasPedemReferencias && !prontas)
@@ -435,12 +448,12 @@ function montar(
   const equacoes = new Map(numerarEquacoes(textoDe(original), modelo).map((n, k) => [n.bloco, { ...n, ordem: k + 1 }]));
   const equacoesDoWord = new EquacoesDoWord(emPontos(forma.texto.tamanho), (larguraDaArea({}, forma) * 72) / 2.54);
   const formaDasEquacoesDoModelo = formaDasEquacoes(modelo);
-  const semRecuo = semRecuoDepoisDaEquacao(textoDe(original), modelo);
-  const antesDasEquacoes = formaDasEquacoesDoModelo.comoNoLatex ? paragrafoAntesDaEquacao(textoDe(original)) : new Map<Bloco, Extract<Bloco, { tipo: "paragrafo" }>>();
+  const semRecuo = semRecuoDepoisDaEquacao(semElas(textoDe(original)), modelo);
+  const antesDasEquacoes = formaDasEquacoesDoModelo.comoNoLatex ? paragrafoAntesDaEquacao(semElas(textoDe(original))) : new Map<Bloco, Extract<Bloco, { tipo: "paragrafo" }>>();
   const alvos = alvosDoTrabalho(original, modelo);
   const ordemDoEnunciado = new Map(enunciados.numeros.map((n, k) => [n.rotulo, k + 1]));
   const ordemDaIlustracao = new Map(numeros.map((n, k) => [n.bloco, k + 1]));
-  const notas = new NotasDoWord(forma.notas, paginas, continua);
+  const notas = new NotasDoWord(forma.notas, paginas, continua, como.numeros);
   // 6b-2b: os termos do índice remissivo, só quando o trabalho tem o bloco do índice (como no PDF).
   const termos = doTexto.some((b) => b.tipo === "indice")
     ? new TermosDoWord(etiquetasDoIndice(textoDe(original)), doc.dados.idioma)
@@ -544,8 +557,10 @@ function montar(
     soPeloNumero: alvos.soPeloNumero,
     linhasApontadas: alvos.linhasApontadas,
     capitulos: numeracaoPorCapitulo(modelo)
-      ? capitulosDosNumerados(doc, forma, dentroDeParte)
+      ? capitulosDosNumerados(doc, forma, dentroDeParte, noFim?.todas)
       : new Map(),
+    foraDaConta: noFim ? foraDaContaDoWord([...semElas(doTexto.slice(0, noFim.lugar)), ...noFim.tabelas, ...noFim.figuras, ...doTexto.slice(noFim.lugar)], numeros, numeracaoPorCapitulo(modelo)) : new Set(),
+    titulosAntes: titulosAntesDasTabelas(comTexto(doc, semElas(doTexto))),
   };
   // R27b: as equações têm a contagem delas, e o modelo pode numerá-las por capítulo sem numerar assim as figuras.
   const capitulosDasEquacoes = formaDasEquacoesDoModelo.porCapitulo ? capitulosDosNumerados(doc, forma, dentroDeParte) : new Map<Numerado, CapituloDaIlustracao>();
@@ -553,6 +568,8 @@ function montar(
   const capitulosDosEnunciados = enunciados.numeros.length && formaDosEnunciados(modelo).porCapitulo ? capitulosDosNumerados(original, forma, dentroDeParte) : new Map<Numerado, CapituloDaIlustracao>();
   const sequencias = sequenciasDosEnunciados(enunciados.numeros);
   const marcadores = new Map(enunciados.numeros.map((n, k) => [n, new Bookmark({ id: marcadorDoEnunciado(k + 1), children: [] })]));
+  // R27o-7: as que saem no fim ficam na largura da página, mesmo com o texto em duas colunas.
+  const ilustracoesNoFim: ContextoDasIlustracoes = forma.pagina.colunas.duas ? { ...ilustracoes, forma: formaDeUmaColuna(forma) } : ilustracoes;
   // R26a: as da página deitada cabem na largura dela.
   const ilustracoesDeitadas: ContextoDasIlustracoes = { ...ilustracoes, forma: formaDeitada(forma) };
   // A seção de cada folha em faixas e a soma das frações dela (para a medição).
@@ -602,7 +619,7 @@ function montar(
         ? documentoDasSecoes(
             [
               ...secoes.map((x) => ({ ...x, paragrafos: x.paragrafos.map((y) => (ehBlocoPronto(y) ? y : { ...y })) })),
-              { parte: "texto", quebra: "continua", paragrafos: sondaDoTexto(doComeco && doTexto[0] === doComeco ? doTexto[1] : doTexto[0]) },
+              { parte: "texto", quebra: "continua", paragrafos: sondaDoTexto(doComeco && doTexto[0] === doComeco ? semElas(doTexto)[1] : semElas(doTexto)[0]) },
             ],
             {},
           )
@@ -637,7 +654,7 @@ function montar(
   // seção em que a página começa: o campo já vale desde o título. Com algo entre os dois, a página não se sabe. Na folha
   // deitada, ou no artigo que segue a Abertura na mesma página, o campo pegaria páginas sem capítulo, e nelas o Word mostraria o título do trabalho.
   const lugarDoComeco = doComeco ? doTexto.indexOf(doComeco) : -1;
-  const abaixoDoTitulo = lugarDoComeco < 0 ? undefined : doTexto.slice(lugarDoComeco + 1).find((b) => !(b.tipo === "paragrafo" || b.tipo === "titulo") || temConteudo(b.trechos));
+  const abaixoDoTitulo = lugarDoComeco < 0 ? undefined : semElas(doTexto.slice(lugarDoComeco + 1)).find((b) => !(b.tipo === "paragrafo" || b.tipo === "titulo") || temConteudo(b.trechos));
   const capituloJunto =
     comTituloDaSecao && (!comAbertura || daAbertura.texto.paginaNova) && !doTexto[lugarDoComeco]?.deitada && abaixoDoTitulo?.tipo === "titulo" && ehCapitulo(abaixoDoTitulo, doComeco) && !dentroDeParte.has(abaixoDoTitulo) && !abaixoDoTitulo.deitada && !formasDosTitulosDoTexto.get(abaixoDoTitulo)?.paginaNova
       ? abaixoDoTitulo
@@ -677,7 +694,7 @@ function montar(
   let deitar = false;
   /** Já saiu algum texto (ou figura, ou tabela) na folha de agora: uma linha vazia ou uma página em branco não contam. */
   let folhaComecada = false;
-  const temFolhaDeitada = doTexto.some((b) => b.deitada);
+  const temFolhaDeitada = semElas(doTexto).some((b) => b.deitada);
   const deitarOuNao = (deitada: boolean) => {
     if (deitar === deitada) return;
     deitar = deitada;
@@ -933,7 +950,70 @@ function montar(
     secoes.push(saida);
   }
 
-  for (let i = 0; i < doTexto.length; i++) {
+  // R27o-7: as que saem no fim. Cada uma se escreve aqui, na vez dela (as citações se montam na ordem do texto), e fica guardada até o
+  // lugar delas, uma por página. As notas que ela chama só contam lá, onde o Word as numera.
+  const guardadas = new Map<Bloco, { pecas: PecaDaIlustracao[]; notas: number[] }>();
+  const naVezDelas = [...(noFim?.todas ?? [])].map((b) => doTexto.indexOf(b)).sort((x, y) => x - y);
+  const guardarAte = (i: number) => {
+    while (naVezDelas.length && naVezDelas[0] < i) {
+      const b = doTexto[naVezDelas.shift()!] as (Figura | Tabela) & Bloco;
+      const soALegenda = noFim!.soAsLegendas && b.tipo === "figura";
+      const contexto = b.deitada && !soALegenda ? ilustracoesDeitadas : ilustracoesNoFim;
+      const { saida: pecas, guardadas: suas } = notas.guardarAsDe(() => (b.tipo === "tabela" ? tabelaNoWord(b, contexto) : soALegenda ? legendaSozinhaNoWord(b, contexto) : figuraNoWord(b, contexto)));
+      guardadas.set(b, { pecas, notas: suas });
+      const papel = enunciados.papeis.get(b);
+      if (papel?.ultimo) fecharOEnunciado(b, papel.e);
+    }
+  };
+  /** Uma seção nova, numa página nova, para as do fim ou para o que vem depois delas. */
+  const emPaginaNova = (propriedades: Pick<SecaoDoWord, "umaColuna" | "deitada">) => {
+    quebraPendente = false;
+    espacoPendente = 0;
+    deitar = !!propriedades.deitada;
+    if (saida.paragrafos.length) {
+      saida = { parte: "texto", paragrafos: [], quebra: "pagina", continuaAsNotas: true, ...(saida.secao ? { secao: saida.secao } : {}) };
+      secoes.push(saida);
+    } else if (saida.quebra || secoes.length > 1) saida.quebra = quebraMaisForte(saida.quebra ?? "continua", "pagina");
+    delete saida.deitada;
+    Object.assign(saida, propriedades);
+  };
+  const escreverNoFim = () => {
+    if (!noFim) return;
+    guardarAte(Infinity);
+    deitarOuNao(false);
+    // As notas de fim do texto saem antes delas, como no PDF.
+    if (forma.notas.lugar === "capitulo" || (fimDoTrabalho && !notasDoTrabalhoSairam)) {
+      fecharAsNotasDeFim();
+      notasDoTrabalhoSairam = fimDoTrabalho;
+      cortar("continua", undefined, true);
+    }
+    const folhas = [...noFim.tabelas.map((b) => [b]), ...(noFim.soAsLegendas ? [noFim.figuras] : noFim.figuras.map((b) => [b]))].filter((f) => f.length);
+    const naFolha = (f: Bloco[]) => !!f[0].deitada && !(noFim.soAsLegendas && f[0].tipo === "figura");
+    folhas.forEach((folha, k) => {
+      const deitada = naFolha(folha);
+      if (!k || deitada !== naFolha(folhas[k - 1])) {
+        if (k && notas.fim) saida.semNotasDeFim = true;
+        emPaginaNova({ ...(forma.pagina.colunas.duas && !deitada ? { umaColuna: true } : {}), ...(deitada ? { deitada } : {}) });
+      } else quebraPendente = true;
+      for (const b of folha) {
+        const { pecas, notas: suas } = guardadas.get(b)!;
+        suas.forEach((n) => notas.registrar(n));
+        porAsPecas(pecas);
+      }
+    });
+    // As notas de fim que elas chamam vão no fim da última página delas: o Word não as leva de volta para o texto.
+    if (notas.fim && notas.naSecao) {
+      fecharAsNotasDeFim();
+      notas.novaSecao(true, false);
+    }
+    emPaginaNova({});
+    delete saida.umaColuna;
+  };
+  const ficam = [...doTexto.keys()].filter((i) => !noFim?.todas.has(doTexto[i]));
+  for (let vez = 0; vez < ficam.length; vez++) {
+    const i = ficam[vez];
+    guardarAte(i);
+    if (i === noFim?.lugar) escreverNoFim();
     const b = doTexto[i];
     // Onde o PDF fecha as notas de fim (typst.ts): antes de cada capítulo e do que vem depois do texto (no fim de
     // cada capítulo), ou antes do primeiro elemento depois do texto (no fim do trabalho). A numeração do rodapé
@@ -972,7 +1052,7 @@ function montar(
     switch (b.tipo) {
       case "titulo": {
         if (!temConteudo(b.trechos)) break;
-        const seguinte = doTexto[i + 1];
+        const seguinte = doTexto[ficam[vez + 1]];
         const nivel = forma.titulos.doNivel(b.nivel, b.excecoes);
         // O capítulo (6b-1a): em frente e verso, na página ímpar (uma seção nova do Word); com o título da seção
         // no cabeçalho, uma seção com o campo, a partir do primeiro capítulo.
@@ -993,9 +1073,10 @@ function montar(
             );
         }
         const juntar = correNoParagrafo(nivel.naMesmaLinha && b !== doComeco, b, seguinte);
+        if (juntar) guardarAte(ficam[vez + 1]);
         for (const p of tituloParaWord(b, juntar ? seguinte : undefined))
           por(p);
-        if (juntar) i++;
+        if (juntar) vez++;
         break;
       }
       case "paragrafo": {
@@ -1093,6 +1174,7 @@ function montar(
     const papel = enunciados.papeis.get(b);
     if (papel?.ultimo) fecharOEnunciado(b, papel.e);
   }
+  if (noFim?.lugar === doTexto.length) escreverNoFim();
   deitarOuNao(false);
   // O Espaço no fim do texto vira o espaço depois do último parágrafo (3m-1).
   const ultimo = saida.paragrafos[saida.paragrafos.length - 1];
@@ -1937,6 +2019,8 @@ function capitulosDosNumerados(
   doc: Documento,
   forma: FormaResolvida,
   dentroDeParte: Set<Bloco>,
+  /** As que saem no fim do trabalho (R27o-7), longe do capítulo delas: o número dele sai escrito. */
+  noFim?: ReadonlySet<Bloco>,
 ): Map<Numerado, CapituloDaIlustracao> {
   const saida = new Map<Numerado, CapituloDaIlustracao>();
   let parte = false;
@@ -1955,8 +2039,27 @@ function capitulosDosNumerados(
       parte = false;
       pelaWord = false;
     } else if (ehIlustracao(b) || b.tipo === "equacao" || b.tipo === "enunciado") {
-      saida.set(b, !parte && capitulo > 0 && pelaWord ? "campo" : "escrito");
+      saida.set(b, !parte && capitulo > 0 && pelaWord && !noFim?.has(b) ? "campo" : "escrito");
     }
+  }
+  return saida;
+}
+
+/**
+ * As ilustrações cujo número a conta do Word não daria (R27o-7), porque a ordem delas no arquivo não é a do texto: o campo delas diz o
+ * número. Na numeração por capítulo, a sequência recomeça em cada título de nível 1.
+ */
+function foraDaContaDoWord(naOrdemDoArquivo: readonly Bloco[], numeros: readonly NumeroDaIlustracao[], porCapitulo: boolean): Set<Bloco> {
+  const doBloco = new Map<Bloco, NumeroDaIlustracao>(numeros.map((n) => [n.bloco, n]));
+  const conta = new Map<string, number>();
+  const saida = new Set<Bloco>();
+  for (const b of naOrdemDoArquivo) {
+    if (porCapitulo && b.tipo === "titulo" && b.nivel === 1) conta.clear();
+    const n = doBloco.get(b);
+    if (!n) continue;
+    const sequencia = sequenciaDoRotulo(n.rotulo);
+    if ((conta.get(sequencia) ?? 0) + 1 !== n.numero) saida.add(b);
+    conta.set(sequencia, n.numero);
   }
   return saida;
 }

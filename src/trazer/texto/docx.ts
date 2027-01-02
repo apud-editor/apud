@@ -35,7 +35,7 @@ import { ESTILO_DO_NUMERO } from "../../word/estilo-do-numero";
 import { doMarcadorDoAlgoritmo, ehMarcadorDoFim, ESTILO_DO_ALGORITMO } from "../../word/marcadores-do-algoritmo";
 import { ehPalavraDoFim } from "../../algoritmo/palavras";
 import { autoresDasPropriedades, comecoDoTexto, formatoPelosBytes, textoCorrido, type AlgoritmoDeFora, type AvisoDeFora, type BlocoDeFora, type CelulaDeFora, type CodigoDeFora, type DocumentoDeFora, type EnunciadoDeFora, type FormulaDeFora, type ImagemDeFora, type MarcaDeFora, type NotaDeFora, type PedacoDeFora } from "./forma";
-import { legendaEFonteDentroDaTabela, mesmoEndereco, montar, Saida, temConteudo, type ItemDoCorpo, type Papel } from "./corpo-comum";
+import { legendaEFonteDentroDaTabela, marcarONumero, mesmoEndereco, montar, Saida, temConteudo, type ItemDoCorpo, type Papel } from "./corpo-comum";
 import { simboloDoWord } from "./simbolos-do-word";
 import { comOsPrefixosDoWord } from "./prefixos-do-word";
 import { abrirZip, avisoDosGrandes, COM_ENTIDADES, LIMITE_ESCRITO, PARTE_DE_TEXTO } from "./zip-com-limite";
@@ -224,6 +224,7 @@ interface PapelDoEstilo {
   titulo?: number;
   citacao?: boolean;
   legenda?: boolean;
+  notaDaLegenda?: boolean;
   fonte?: boolean;
   tituloDoDocumento?: boolean;
   sumario?: boolean;
@@ -234,6 +235,8 @@ const TITULO_PELO_NOME = /^(?:heading|título|titulo|titre|überschrift|encabeza
 const TITULO_DO_DOCUMENTO = /^(?:title|título|titulo|titre|titel)$/i;
 const CITACAO_PELO_NOME = /quote|cita[çc][ãa]o|block text|zitat|citaci[óo]n/i;
 const LEGENDA_PELO_NOME = /^(?:caption|legenda|beschriftung|légende|leyenda|didascalia)\b/i;
+/** A nota que o programa escreve na linha do título da figura ou da tabela (word/estilos.ts; R27o-7). */
+const NOTA_DA_LEGENDA_PELO_NOME = /^nota na linha do título$/i;
 const FONTE_PELO_NOME = /^fonte\b/i;
 const SUMARIO_PELO_NOME = /^(?:toc [1-9]|table of figures|sumário [1-9]|índice de ilustrações)$/i;
 
@@ -304,6 +307,7 @@ class Estilos {
     if (nomes.some((n) => TITULO_DO_DOCUMENTO.test(n))) papel.tituloDoDocumento = true;
     if (nomes.some((n) => CITACAO_PELO_NOME.test(n))) papel.citacao = true;
     if (nomes.some((n) => LEGENDA_PELO_NOME.test(n))) papel.legenda = true;
+    if (nomes.some((n) => NOTA_DA_LEGENDA_PELO_NOME.test(n))) papel.notaDaLegenda = true;
     if (nomes.some((n) => FONTE_PELO_NOME.test(n))) papel.fonte = true;
     if (nomes.some((n) => SUMARIO_PELO_NOME.test(n))) papel.sumario = true;
     const numerado = cadeia.find((e) => e.numeracao);
@@ -380,7 +384,7 @@ class Numeracao {
 // ---------------------------------------------------------------------------
 // Os campos do Word (o que o Zotero, o Mendeley, o sumário e os links usam)
 
-type TipoDeCampo = "citacao" | "suprimir" | "link" | "referencia" | "comum";
+type TipoDeCampo = "citacao" | "suprimir" | "link" | "referencia" | "numero" | "comum";
 
 interface Campo {
   instrucao: string;
@@ -415,7 +419,7 @@ function tipoDoCampo(instrucao: string): { tipo: TipoDeCampo; aviso?: AvisoDeFor
   if (link && !link[1]) return { tipo: "link", endereco: link[2] };
   const marcador = /^REF\s+"?([^\s"\\]+)/i.exec(i)?.[1];
   if (marcador) return { tipo: "referencia", marcador };
-  return { tipo: "comum" };
+  return { tipo: /^SEQ\b/i.test(i) ? "numero" : "comum" };
 }
 
 const AVISO_DO_SUMARIO: AvisoDeFora = { grupo: "naoVeio", rotulo: "Sumário ou lista de ilustrações (o programa monta os dele)" };
@@ -755,6 +759,7 @@ class LeitorDoDocx {
     if (nivel) papel = "titulo";
     else if (papelDoEstilo.tituloDoDocumento) papel = "tituloDoDocumento";
     else if (papelDoEstilo.legenda) papel = "legenda";
+    else if (papelDoEstilo.notaDaLegenda) papel = "notaDaLegenda";
     else if (papelDoEstilo.fonte) papel = "fonte";
     else if (papelDoEstilo.citacao) papel = "citacao";
     const lista = papel === "comum" && formato && numeracao ? { numerada: formato !== "bullet", nivel: numeracao.ilvl, ...(itemApontado ? { marcador: itemApontado } : {}) } : undefined;
@@ -1098,6 +1103,10 @@ class LeitorDoDocx {
       c.inicio = s.partes.length;
       c.instrucao = t.marcador ?? "";
     }
+    if (t.tipo === "numero") {
+      c.saida = s;
+      c.inicio = s.partes.length;
+    }
     if (t.tipo === "link") {
       c.saida = s;
       c.inicio = s.partes.length;
@@ -1118,6 +1127,7 @@ class LeitorDoDocx {
       if (!escrito.every((p) => p.tipo === "texto")) return;
       s.partes.splice(c.inicio, escrito.length, { tipo: "referencia", marcador: c.instrucao, escrito });
     }
+    if (c.tipo === "numero" && c.saida === s) marcarONumero(s.pedacos(c.inicio));
     if (c.tipo === "link" && c.saida === s && c.inicio !== undefined) this.avisoDoLink(c.instrucao, s, c.inicio);
   }
 
