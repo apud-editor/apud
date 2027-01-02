@@ -58,6 +58,7 @@ import {
 } from "docx";
 import { estimatePageNumbersWith, layoutDocument } from "docx/layout";
 import {
+  tituloNaLista,
   ehCitacao,
   ehFormula,
   ehReferenciaCruzada,
@@ -1199,7 +1200,7 @@ function montar(
         marcador: marcadorDaIlustracao(k + 1),
         sequencia: sequenciaDoRotulo(n.rotulo),
         prefixo: `${textoDaReferencia(n)}${forma.ilustracoes.separador}`,
-        titulo: tituloEmTrechos(n.bloco.titulo),
+        titulo: tituloEmTrechos(tituloNaLista(n.bloco)),
       })),
     );
     return documento;

@@ -35,6 +35,7 @@ import { despacharComoPasso } from "./historico-unico";
 import { apagarIlustracao, ilustracaoDoCursor, mudarIlustracao } from "./ilustracoes";
 import { apagarParte, arrumarPartes, imagensQueCabem, partesDaFigura, parteSelecionada } from "./partes-da-figura";
 import { JanelinhaDasPropriedades } from "./PropriedadesDaTabela";
+import { DICA_DO_TITULO_CURTO, JanelinhaDoTituloCurto, NOME_DO_TITULO_CURTO } from "./TituloCurto";
 import { gradeDoBloco, juntarCelulas, largurasDaGrade, linhasDeCabecalho, podeJuntar, podeSeparar, porLinhasDeCabecalho, separarCelula } from "./tabela";
 import type { TitulosDoTrabalho } from "./titulos";
 
@@ -135,7 +136,7 @@ export default function BarraDaIlustracao({
   const modelo = useSyncExternalStore(titulos.ouvir, () => titulos.modelo);
   const estreita = useLarguraDaJanela() < JANELA_ESTREITA;
   // As janelinhas da barra ("Propriedades…" e "Fonte…"): abrem embaixo de quem foi clicado (o botão, ou o "Tabela ▾").
-  const [janelinha, setJanelinha] = useState<{ qual: "propriedades" | "fonte"; ancora: RefObject<HTMLElement | null> } | null>(null);
+  const [janelinha, setJanelinha] = useState<{ qual: "propriedades" | "fonte" | "titulo-curto"; ancora: RefObject<HTMLElement | null> } | null>(null);
   const ancoraDoMenu = useRef<HTMLSpanElement>(null);
   const ancoraDasPropriedades = useRef<HTMLButtonElement>(null);
   const ancoraDaFonte = useRef<HTMLButtonElement>(null);
@@ -174,6 +175,7 @@ export default function BarraDaIlustracao({
     ...(lerReferencias && (eTabela || eCodigo || estreita)
       ? [{ tipo: "item", id: "fonte-da-obra", rotulo: "Fonte da obra…", dica: `Escolher uma obra cadastrada para a fonte d${artigo} ${nome}. A citação acompanha a obra e entra na lista de referências.`, aoEscolher: () => setJanelinha({ qual: "fonte", ancora: ancoraDoMenu }) } as ItemDoMenu]
       : []),
+    { tipo: "item", id: "titulo-curto", rotulo: `${NOME_DO_TITULO_CURTO}…`, dica: DICA_DO_TITULO_CURTO, aoEscolher: () => setJanelinha({ qual: "titulo-curto", ancora: ancoraDoMenu }) },
     chave("fonte-propria", "Elaborado pelo próprio autor", estado.fontePropria, `Marque quando ${artigo} ${nome} é ${artigo === "o" ? "seu" : "sua"}. A norma escolhe como mostrar (na ABNT, “Fonte: Elaborado pelo próprio autor”).`, () => mudar({ fontePropria: !estado.fontePropria })),
     // 3n-4b: em largura cheia, no alto ou no pé da página. Só com duas colunas no modelo; se o bloco já a tem ligada e o
     // modelo voltou a uma coluna, o item fica, para a pessoa poder desligar.
@@ -205,10 +207,12 @@ export default function BarraDaIlustracao({
           }}
           aoMudar={mudar}
           aoEscolherAFonte={lerReferencias ? () => setJanelinha({ qual: "fonte", ancora: janelinha.ancora }) : undefined}
+          aoEscreverOTituloCurto={() => setJanelinha({ qual: "titulo-curto", ancora: janelinha.ancora })}
           ancora={janelinha.ancora}
           aoFechar={() => setJanelinha(null)}
         />
       ) : null}
+      {janelinha?.qual === "titulo-curto" ? <JanelinhaDoTituloCurto key={estado.pos} editor={editor} posDoBloco={estado.pos} ancora={janelinha.ancora} aoFechar={() => setJanelinha(null)} /> : null}
       {janelinha?.qual === "fonte" && lerReferencias ? (
         <JanelinhaDaFonte editor={editor} posDoBloco={estado.pos} lerReferencias={lerReferencias} aoAcrescentar={aoCitar} aoCadastrar={aoCadastrar} ancora={janelinha.ancora} aoFechar={() => setJanelinha(null)} />
       ) : null}

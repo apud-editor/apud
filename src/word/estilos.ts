@@ -141,7 +141,7 @@ function estilosDoSumario(forma: FormaResolvida): IParagraphStyleOptions[] {
       paragraph: {
         alignment: AlignmentType.LEFT,
         indent: { firstLine: 0, left: f.entradasRecuadas ? i * twips(f.recuoDeCadaNivel) : 0 },
-        spacing: { before: 0, after: 0, ...entrelinha(forma.texto.entrelinha) },
+        spacing: { before: n === 1 ? espacoEmTwips(f.espacoAntesDoNivel1, forma) : 0, after: 0, ...entrelinha(forma.texto.entrelinha) },
       },
     };
   });

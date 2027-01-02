@@ -179,6 +179,13 @@ function naLargura(larguraCm: number | undefined, f: FormaDaIlustracao, c: Conte
   return { indent: { firstLine: 0, ...(f.centralizada ? { left: Math.round(sobra / 2), right: sobra - Math.round(sobra / 2) } : { left: 0, right: sobra }) } };
 }
 
+/** A legenda na largura da ilustração: o recuo das linhas de baixo do título (R27o-3) se soma ao da largura. */
+function legendaComRecuos(legenda: ParagrafoDoWord, recuos: ParagrafoDoWord): ParagrafoDoWord {
+  const { hanging } = legenda.indent ?? {};
+  if (!hanging) return { ...legenda, ...recuos };
+  return { ...legenda, indent: { hanging, left: Number(recuos.indent?.left ?? 0) + Number(hanging), ...(recuos.indent?.right ? { right: recuos.indent.right } : {}) } };
+}
+
 /** O alinhamento de um parágrafo, só quando não é o do estilo. */
 const alinhado = (nome: string, doEstilo: string): ParagrafoDoWord => (nome === doEstilo ? {} : { alignment: alinhamento(nome) });
 
@@ -193,7 +200,9 @@ function legenda(b: Ilustracao, f: FormaDaIlustracao, c: ContextoDasIlustracoes,
   const n = c.numeros.get(b)!;
   const estilo = n.lista === "tabelas" ? ESTILOS.legendaDaTabela : ESTILOS.legendaDaIlustracao;
   const depois: ParagraphChild[] = !titulo.length ? [] : il.tituloNaLinhaDeBaixo ? [new TextRun({ break: 1 }), ...titulo] : [new TextRun({ text: il.separador, ...SEM_DESTAQUE }), ...titulo];
-  return { style: estilo, ...alinhado(f.legenda.alinhamentoDaIdentificacao, il.legenda.alinhamentoDaIdentificacao), children: [numeroDaLegenda(b, c), ...depois] };
+  // R27o-3: as linhas de baixo sob a primeira letra do título.
+  const prefixo = il.linhasSobOTitulo && titulo.length ? twipsDePontos(larguraDoTexto(`${n.rotulo} ${n.numeroEscrito}`, c.forma.texto.fonte, emPontos(c.forma.texto.tamanho), il.destaqueDoNumero.negrito) + larguraDoTexto(il.separador, c.forma.texto.fonte, emPontos(c.forma.texto.tamanho))) : 0;
+  return { style: estilo, ...alinhado(f.legenda.alinhamentoDaIdentificacao, il.legenda.alinhamentoDaIdentificacao), ...(prefixo ? { indent: { left: prefixo, hanging: prefixo } } : {}), children: [numeroDaLegenda(b, c), ...depois] };
 }
 
 /** O título da identificação, com o destaque dele (escrito por cima do destaque do número, que é o do estilo). */
@@ -267,7 +276,7 @@ export function figuraNoWord(b: Figura, c: ContextoDasIlustracoes): PecaDaIlustr
   const titulo = tituloDaLegenda(b, c);
   const embaixo = rodape(b, f, c);
   const recuos = naLargura(larguraCm, f, c, area);
-  const daLegenda = { ...legenda(b, f, c, titulo), ...recuos };
+  const daLegenda = legendaComRecuos(legenda(b, f, c, titulo), recuos);
   const daImagem: ParagrafoDoWord = { style: ESTILOS.imagem, alignment: f.centralizada ? AlignmentType.CENTER : AlignmentType.LEFT, children: imagemDaFigura(imagem, larguraCm, c) };
   const rodapes = embaixo.map((p) => ({ ...p, ...recuos }));
   if (f.legenda.identificacaoEmbaixo) {
@@ -340,7 +349,7 @@ function figuraComPartesNoWord(b: FiguraComPartes, f: FormaDaIlustracao, c: Cont
   const arranjo = arranjoDasPartes(b, imagens, c.forma);
   const { colunas } = arranjo;
   const recuos = naLargura(arranjo.largura, f, c, larguraDaArea(b, c.forma));
-  const daLegenda = { ...legenda(b, f, c, titulo), ...recuos };
+  const daLegenda = legendaComRecuos(legenda(b, f, c, titulo), recuos);
   const rodapes = embaixo.map((p) => ({ ...p, ...recuos }));
   // O que vem embaixo da tabela segura a última linha dela; sem nada embaixo, ela não se prende ao texto seguinte.
   const temEmbaixo = rodapes.length > 0 || f.legenda.identificacaoEmbaixo;
@@ -473,7 +482,7 @@ export function tabelaNoWord(b: Tabela, c: ContextoDasIlustracoes): PecaDaIlustr
     return arrumar([grade.tabela(linhas, medidas, f)], f, c);
   }
   const recuos = naLargura(larguraCm, f, c, area);
-  const legendaNaLargura = { ...daLegenda, ...recuos };
+  const legendaNaLargura = legendaComRecuos(daLegenda, recuos);
   const rodapes = embaixo.map((p) => ({ ...p, ...recuos }));
   const tabela = grade.tabela(grade.linhas(rodapes.length > 0 || f.legenda.identificacaoEmbaixo, medidas), medidas, f);
   if (f.legenda.identificacaoEmbaixo) {

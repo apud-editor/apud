@@ -116,6 +116,8 @@ export interface FormaDoSumario {
   ligacaoPontilhada: boolean;
   /** Quantos níveis de título entram. */
   niveis: number;
+  /** O espaço a mais antes de cada entrada de nível 1, menos a primeira (R27o-3). */
+  espacoAntesDoNivel1: TamanhoDoEspaco;
 }
 
 /** A lista de abreviaturas e siglas ou a de símbolos (etapa 3j). */
@@ -198,6 +200,7 @@ export function formaDaAbertura(modelo: ModeloResolvido): FormaDaAbertura {
       recuoDeCadaNivel: r.medida(el, "recuo de cada nível"),
       ligacaoPontilhada: r.texto(el, "ligação até a página") !== "nenhuma",
       niveis: r.numero(el, "níveis"),
+      espacoAntesDoNivel1: r.espaco(el, "espaço antes do nível 1"),
     };
   });
   preguicoso(forma, "listas", () => ({

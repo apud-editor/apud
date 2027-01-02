@@ -74,6 +74,8 @@ export interface FormaDasIlustracoes extends FormaDaIlustracao {
   destaqueDoTitulo: Destaque;
   /** O título na linha de baixo do número (APA); senão, na mesma linha, depois do separador. */
   tituloNaLinhaDeBaixo: boolean;
+  /** As linhas de baixo de um título comprido começam sob a primeira letra dele, e não na margem (R27o-3). Só com o título na linha do número. */
+  linhasSobOTitulo: boolean;
   /** O sinal entre o número e o título (" – "). */
   separador: string;
   /** A entrelinha da identificação. */
@@ -151,6 +153,7 @@ export function formaDasIlustracoes(modelo: ModeloResolvido): FormaDasIlustracoe
     destaqueDoNumero: r.destaque("ilustracoes.identificacao", "destaque do número"),
     destaqueDoTitulo: r.destaque("ilustracoes.identificacao", "destaque do título"),
     tituloNaLinhaDeBaixo: r.sim("ilustracoes.identificacao", "título na linha de baixo"),
+    linhasSobOTitulo: !r.sim("ilustracoes.identificacao", "título na linha de baixo") && r.texto("ilustracoes.identificacao", "linhas seguintes") === "sob o título",
     separador: SINAIS_DOS_SEPARADORES[r.texto("ilustracoes.identificacao", "separador")] ?? " – ",
     entrelinhaDaIdentificacao: r.numero("ilustracoes.identificacao", "entrelinha"),
     fonteDentroDaNota: r.sim("ilustracoes.fonte", "fonte dentro da nota"),

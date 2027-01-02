@@ -729,6 +729,19 @@
 // nova", em vez de dizer que ele está estragado. Não há conversão, e um arquivo
 // de antes abre como está (os exemplos da 67 em src/arquivos/exemplos/).
 //
+// Versão 69 (R27o-3): o título curto e as opções para o PDF igual ao do LaTeX.
+// Uma figura, uma tabela, um código e um algoritmo podem ter "tituloCurto", o
+// que a lista mostra no lugar do título da legenda: texto (com itálico,
+// sobrescrito e subscrito) e fórmulas, e só quando a pessoa o escreve:
+//   { "tipo": "figura", …, "titulo": [ … ], "tituloCurto": [ { "texto": "Montagem" } ] }
+// Num arquivo até a 68, ele estraga o arquivo. O modelo ganhou propriedades
+// (`PROPRIEDADES_NOVAS_DA_R27O_3`, em src/modelos/arquivo.ts): as letras dos
+// títulos, a forma das referências, o espaço das equações, as seções do apêndice,
+// o destaque do cabeçalho, as linhas da legenda e o espaço no sumário. A cópia do
+// modelo de um arquivo até a 68 as ganha com o valor de como o trabalho já saía
+// (`copiaDaVersao68`): fora a Latin Modern, que passou a usar o desenho de 12 pt,
+// as saídas são as mesmas (os exemplos da 68 em src/arquivos/exemplos/).
+//
 // Os arquivos das versões 1 a 4 são da versão de testes do Apud (a versão 1 do
 // programa) e não abrem mais (decisão do Francisco, 23/11/2026): são recusados
 // com uma mensagem clara e ficam como estão no disco. Arquivo de uma versão
@@ -830,7 +843,7 @@ import {
   type LinhaDoAlgoritmo,
 } from "../documento/modelo";
 import { semLinhasVazias } from "../documento/equacao";
-import { FORMA_DO_CAMPO, obraSemFormaVelha, semFormaVelha, type ComTitulo } from "../documento/titulo-com-forma";
+import { FORMA_DO_CAMPO, lerTituloCurto, obraSemFormaVelha, semFormaVelha, type ComTitulo } from "../documento/titulo-com-forma";
 import { codigoDeFora, linhasCitadasQueValem, nomeDaLinguagem } from "../documento/codigo";
 import { comNiveisCertos } from "../algoritmo/trechos";
 import { comOsEnunciadosCertos, outroNomeValido, todosOsItens } from "../documento/enunciados";
@@ -1708,7 +1721,10 @@ function conferirIdentificacao(b: Record<string, unknown>, versao: number): Iden
     nota = conferirTrechos(b.nota, versao);
     if (!nota) return null;
   }
-  return { titulo, fonte, ...(b.fontePropria ? { fontePropria: true as const } : {}), ...(nota?.length ? { nota } : {}) };
+  // R27o-3 (versão 69): o título curto, para a lista.
+  const tituloCurto = b.tituloCurto === undefined ? undefined : lerTituloCurto(b.tituloCurto);
+  if (b.tituloCurto !== undefined && (versao < 69 || !tituloCurto)) return null;
+  return { titulo, fonte, ...(b.fontePropria ? { fontePropria: true as const } : {}), ...(nota?.length ? { nota } : {}), ...(tituloCurto ? { tituloCurto } : {}) };
 }
 
 /**

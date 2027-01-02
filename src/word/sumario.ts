@@ -26,7 +26,7 @@ import type { FormaResolvida } from "../forma";
 import { letraDoApud, nomeNoWord } from "../forma/letras";
 import { emPontos } from "../forma/medidas";
 import { larguraDoTexto } from "./largura-do-texto";
-import { ESTILOS } from "./estilos";
+import { ESTILOS, espacoEmTwips } from "./estilos";
 import { ESTILO_DO_CODIGO_NO_TEXTO } from "./marcadores-do-codigo";
 import { twips } from "./medidas";
 
@@ -192,6 +192,9 @@ function semDestaqueNaPagina(xml: string): string {
     .replace(/<w:r>(?=<w:fldChar w:fldCharType="begin"\/><w:instrText[^>]*>PAGEREF )/, `<w:r>${SEM_DESTAQUE}`);
 }
 
+/** O número de uma seção de nível 1 dentro de um apêndice ou anexo. */
+const SECAO_DE_UMA_PARTE = /^[A-Z]+\.\d/;
+
 /** O sumário do documento (document.xml) como o do PDF; sem sumário, o XML volta igual. */
 export function comOSumarioArrumado(xml: string, forma: FormaResolvida): string {
   if (!xml.includes(`<w:docPartGallery w:val="Table of Contents"/>`)) return xml;
@@ -208,10 +211,14 @@ export function comOSumarioArrumado(xml: string, forma: FormaResolvida): string 
     const { entradas, fim } = entradasQueFicam(conteudo, fora);
     const larguras = entradas.flatMap((e) => (e.numero ? [larguraDoNumero(e.numero, niveis[e.nivel - 1].fonte, tamanho)] : []));
     const coluna = larguras.length ? Math.round((Math.max(...larguras) + tamanho / 2) * 20) : 0;
-    const paragrafos = entradas.map((e) => {
+    // O espaço antes do nível 1 (R27o-3) é do estilo; a primeira entrada e as seções de um apêndice ("A.1") não o têm.
+    const comEspaco = espacoEmTwips(f.espacoAntesDoNivel1, forma) > 0;
+    const semOEspaco = ({ nivel, numero }: Entrada, k: number) => comEspaco && nivel === 1 && (k === 0 || SECAO_DE_UMA_PARTE.test(numero ?? ""));
+    const paragrafos = entradas.map((e, k) => {
       const pedacos = e.alvo ? comCodigo.get(e.alvo) : undefined;
       const pronta = pedacos ? comOCodigo(arrumada(e), pedacos) : arrumada(e);
-      return e.alvo && comLetraPropria?.has(e.alvo) ? naLetra(pronta, nomeNoWord(semNumero.fonte)) : pronta;
+      const entrada = e.alvo && comLetraPropria?.has(e.alvo) ? naLetra(pronta, nomeNoWord(semNumero.fonte)) : pronta;
+      return semOEspaco(e, k) ? entrada.replace("</w:tabs>", `</w:tabs><w:spacing w:before="0"/>`) : entrada;
     });
     function arrumada({ xml: p, nivel, numero, alvo }: Entrada): string {
       let novo = semDestaqueNaPagina(final && forma.titulos.niveis[nivel - 1]?.naMesmaLinha ? semOFinal(p, final) : p);

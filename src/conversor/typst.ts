@@ -49,6 +49,7 @@
 // o resto.
 
 import {
+  tituloNaLista,
   textoSimples,
   ehCitacao,
   ehNota,
@@ -448,6 +449,8 @@ interface Ilustracoes {
   destaqueDoNumero: (x: string) => string;
   destaqueDoTitulo: (x: string) => string;
   tituloNaLinhaDeBaixo: boolean;
+  /** As linhas de baixo do título sob a primeira letra dele (R27o-3). */
+  linhasSobOTitulo: boolean;
   /** Espaço entre a identificação e o que vem embaixo. */
   entreDaIdentificacao: string;
   /** A fonte vai dentro da nota ("Nota. ... Fonte"), em vez de "Fonte: ..." e depois a nota. */
@@ -1210,6 +1213,7 @@ function ilustracoesTypst(f: FormaDasIlustracoes, entre: string, passo: string):
     destaqueDoNumero: (x) => aplicarDestaque(f.destaqueDoNumero, x),
     destaqueDoTitulo: (x) => aplicarDestaque(f.destaqueDoTitulo, x),
     tituloNaLinhaDeBaixo: f.tituloNaLinhaDeBaixo,
+    linhasSobOTitulo: f.linhasSobOTitulo,
     entreDaIdentificacao: entreLinhas(f.entrelinhaDaIdentificacao),
     fonteDentroDaNota: f.fonteDentroDaNota,
     destaqueDoRotuloDaNota: (x) => aplicarDestaque(f.destaqueDoRotuloDaNota, x),
@@ -1958,6 +1962,8 @@ function sumarioParaTypst(doc: Documento, m: Medidas): string {
   // 3n-2b: as entradas recuadas por nível, um recuo a mais a cada nível (o número continua na coluna dele).
   const naEntrada = (x: string) => (f.entradasRecuadas ? `pad(left: (it.level - 1) * ${medidaTypst(f.recuoDeCadaNivel)}, ${x})` : x);
   const ligacao = f.ligacaoPontilhada ? "box(width: 1fr, repeat(gap: 0.15em)[.])" : "h(1fr)";
+  // R27o-3: o espaço antes de cada nível 1, menos na primeira entrada e nas seções de um apêndice (elas são da parte).
+  const comEspacoNoNivel1 = !semEspaco(f.espacoAntesDoNivel1);
   // Sem títulos de destaque próprio, o destaque de cada linha é o do nível.
   const d = (x: string) => (proprios.length ? `d(${x})` : `${base}(it.level, ${x})`);
   const doTitulo = (x: string) => (comLetra ? `letra(${x})` : x);
@@ -1974,6 +1980,7 @@ function sumarioParaTypst(doc: Documento, m: Medidas): string {
     `  let numeros = (${numeros.join(", ")}${numeros.length === 1 ? "," : ""})`,
     `  let largura = calc.max(0pt, ..numeros.map(x => measure(x).width))`,
     `  let recuo = if largura == 0pt { 0pt } else { largura + 0.5em }`,
+    ...(comEspacoNoNivel1 ? [`  let primeira = query(heading.where(outlined: true)).filter(h => h.level <= ${f.niveis}).map(h => h.location()).at(0, default: none)`] : []),
     `  show outline.entry: it => context {`,
     ...(proprios.length
       ? [
@@ -1990,7 +1997,7 @@ function sumarioParaTypst(doc: Documento, m: Medidas): string {
     // R27o-1: o número da página vai preso à ligação (o sinal que não deixa partir, como no sumário do próprio Typst, e o "~"): sozinho na
     // linha de baixo, ele ficava à esquerda.
     // O número e um espaço até a largura do mais longo (sem caixa, para ficar na mesma linha de base); as linhas seguintes do título ficam sob a primeira letra.
-    `    block(above: ${m.entre}, below: ${m.entre}, ${naEntrada(doTitulo(`link(it.element.location(), par(hanging-indent: recuo)[#numero#h(recuo - measure(numero).width)#${d("it.body()")} ${"#"}${ligacao}#sym.wj~#${paginaNoSumario(m)}])`))})`,
+    `    block(above: ${comEspacoNoNivel1 ? `${m.entre} + if it.level == 1 and it.element.location() != primeira${temSecaoNoNivel1(doc, m.modelo) ? ` and it.element.supplement != ${MARCA_DA_SECAO_DA_PARTE}` : ""} { ${espacoTypst(f.espacoAntesDoNivel1, m.passo)} } else { 0pt }` : m.entre}, below: ${m.entre}, ${naEntrada(doTitulo(`link(it.element.location(), par(hanging-indent: recuo)[#numero#h(recuo - measure(numero).width)#${d("it.body()")} ${"#"}${ligacao}#sym.wj~#${paginaNoSumario(m)}])`))})`,
     `  }`,
     `  outline(title: none, depth: ${f.niveis})`,
     `  }`,
@@ -2016,7 +2023,7 @@ function listaDeIlustracoesParaTypst(qual: ListaDaIlustracao, m: Medidas, e: Esc
   const itens = [...m.numeros.values()].filter((n) => (qual === "tabelas" ? n.lista === "tabelas" : entraNaListaDeIlustracoes(n, especie)));
   const tituloDaLista = especie ? tituloDaListaNoModelo(m.modelo, especie) : qual === "tabelas" ? f.tituloDasTabelas : f.tituloDasIlustracoes;
   const prefixo = (n: NumeroDaIlustracao) => `[${escaparTexto(`${n.rotulo} ${n.numeroEscrito}`)}${escaparTexto(m.ilustracoes.separador)}]`;
-  const titulo = (n: NumeroDaIlustracao) => trechosParaTypst(n.bloco.titulo.filter((t) => ehTexto(t) || ehFormula(t)), { ...e, termos: undefined });
+  const titulo = (n: NumeroDaIlustracao) => trechosParaTypst(tituloNaLista(n.bloco), { ...e, termos: undefined });
   return [
     rotuloDeSecao(tituloDaLista, m),
     `#{`,
@@ -2862,10 +2869,15 @@ function identificacao(
   // da ilustração, a etiqueta fica no começo dela (a página da lista é a do começo da tabela longa).
   const numeroComMarca = (comMarca: boolean) => `${comMarca ? marca : ""}${il.destaqueDoNumero(escaparTexto(`${rotulo} ${n}`))}`;
   const sep = titulo ? escaparTexto(il.separador) : "";
+  const numaLinha =
+    il.linhasSobOTitulo && titulo
+      ? // A largura do número e do separador, com o espaço do fim (medido sozinho, ele se perde), como na lista de ilustrações.
+        `#context { let prefixo = [${numeroComMarca(false)}${sep}]; par(hanging-indent: measure(prefixo + [|]).width - measure([|]).width)[${embaixo ? "" : marca}#{prefixo}${il.destaqueDoTitulo(titulo)}] }`
+      : `${numeroComMarca(!embaixo)}${sep}${il.destaqueDoTitulo(titulo)}`;
   const linhas = il.tituloNaLinhaDeBaixo
     ? [linha(numeroComMarca(!embaixo), il.entreDaIdentificacao, true), linha(il.destaqueDoTitulo(titulo), il.entreDaIdentificacao)]
-    : [linha(`${numeroComMarca(!embaixo)}${sep}${il.destaqueDoTitulo(titulo)}`, il.entreDaIdentificacao, true)];
-  const completo = il.tituloNaLinhaDeBaixo ? il.destaqueDoTitulo(titulo) : `${numeroComMarca(!embaixo)}${sep}${il.destaqueDoTitulo(titulo)}`;
+    : [linha(numaLinha, il.entreDaIdentificacao, true)];
+  const completo = il.tituloNaLinhaDeBaixo ? il.destaqueDoTitulo(titulo) : numaLinha;
   if (embaixo) return { acima: marca ? [marca] : [], abaixo: [...linhas, ...daFonte], titulo: completo, numero: n };
   return { acima: linhas, abaixo: daFonte, titulo: completo, numero: n };
 }

@@ -30,7 +30,7 @@ import {
 } from "../documento/tiptap";
 import { ARRUMACOES, especieDaFigura, MAXIMO_DE_PARTES, type NotaDeRodape, type ReferenciaCruzada } from "../documento/modelo";
 import { atributoDasObras, citacoesDaNota, notaColada, obrasQueVaoJunto, textosDasCitacoesDaNota } from "./copiar-e-colar";
-import { atributoNaCopia, codigoNaCopia, idNaCopia, simNaoNaCopia } from "./copia-do-apud";
+import { atributoNaCopia, codigoNaCopia, idNaCopia, simNaoNaCopia, tituloCurtoNaCopia } from "./copia-do-apud";
 import type { CitacoesNoTexto } from "./citacoes";
 import type { ReferenciasCruzadasNoTexto } from "./partes";
 import { imagemNaTela, NAO_SE_DESENHA } from "./figura-na-tela";
@@ -224,7 +224,7 @@ const figura = (controles: ControlesDosNos) =>
         largura: atributoNaCopia<number | null>("largura", null, (v) => (typeof v === "number" && v >= 10 && v <= 100 ? v : undefined)),
         // 3n-1a: a figura ocupa as duas colunas do texto (quando o modelo põe o texto em duas colunas).
         duasColunas: simNaoNaCopia("duasColunas"),
-        fontePropria: simNaoNaCopia("fontePropria"),
+        fontePropria: simNaoNaCopia("fontePropria"), tituloCurto: tituloCurtoNaCopia,
       };
     },
     parseHTML() {
@@ -335,7 +335,7 @@ const TabelaDoApud = Node.create({
       },
       // 3n-1a: a tabela ocupa as duas colunas do texto (quando o modelo põe o texto em duas colunas).
       duasColunas: simNaoNaCopia("duasColunas"),
-      fontePropria: simNaoNaCopia("fontePropria"),
+      fontePropria: simNaoNaCopia("fontePropria"), tituloCurto: tituloCurtoNaCopia,
     };
   },
   parseHTML() {

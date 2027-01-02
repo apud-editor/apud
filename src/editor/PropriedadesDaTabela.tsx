@@ -28,6 +28,7 @@ import { destacarNaTabela } from "./destaque-na-tabela";
 import { LarguraDaTabelaToda, LarguraDasColunas } from "./LarguraDaTabela";
 import { bordaInferiorDasLinhas, celulasDaParte, porBordaInferior, selecaoNaTabela, type ParteDaTabela } from "./selecao-da-tabela";
 import { MAXIMO_DE_LINHAS_DO_CABECALHO, alinhamentoDasCelulas, alinharAsCelulas, celulasDaVirgula, gradeDoBloco, podeTerCabecalhoDe } from "./tabela";
+import { DICA_DO_TITULO_CURTO, NOME_DO_TITULO_CURTO } from "./TituloCurto";
 
 /** A largura da janelinha: cabe a escolha das quatro opções do alinhamento e os campos das larguras. */
 export const LARGURA_DAS_PROPRIEDADES = 340;
@@ -56,6 +57,8 @@ interface Props {
   aoMudar: (parcial: { fontePropria?: boolean; duasColunas?: boolean }) => void;
   /** Abre a janelinha "Fonte da obra" (sem isto, o documento de exemplo, não há obras para escolher). */
   aoEscolherAFonte?: () => void;
+  /** Abre a janelinha "Título curto para a lista". */
+  aoEscreverOTituloCurto: () => void;
 }
 
 /** Uma parte da janelinha. Com o mouse ou o foco nela, as células que ela muda ficam em destaque na tabela. */
@@ -138,7 +141,7 @@ function versaoDo(doc: object): number {
 const entreAspas = (t: string | null) => (t ? ` · “${t}”` : "");
 
 /** O miolo da janelinha. */
-export function OpcoesDaTabela({ editor, estado, nome, emDuasColunas, aoMudarCabecalho, aoMudar, aoEscolherAFonte }: Props) {
+export function OpcoesDaTabela({ editor, estado, nome, emDuasColunas, aoMudarCabecalho, aoMudar, aoEscolherAFonte, aoEscreverOTituloCurto }: Props) {
   // Relê a cada mudança no texto ou na seleção: a janelinha acompanha o que está selecionado.
   useEditorState({ editor, selector: ({ editor: e }) => `${JSON.stringify(e.state.selection.toJSON())}|${versaoDo(e.state.doc)}` });
   // Ao fechar, o destaque sai da tabela.
@@ -209,6 +212,14 @@ export function OpcoesDaTabela({ editor, estado, nome, emDuasColunas, aoMudarCab
         {daSelecao?.tipo === "tabela" ? <AlinharAsCelulas editor={editor} celulas={todas} rotulo={`Alinhar o texto d${artigo} ${nome} tod${artigo}`} /> : null}
       </Parte>
       {partes}
+      <section className="tb-propriedades__secao" aria-label="Título">
+        <h3 className="tb-propriedades__nome">Título</h3>
+        <div className="tb-propriedades__acoes">
+          <Botao altura={28} aria-haspopup="dialog" data-dica={DICA_DO_TITULO_CURTO} onClick={aoEscreverOTituloCurto}>
+            {NOME_DO_TITULO_CURTO}…
+          </Botao>
+        </div>
+      </section>
       <section className="tb-propriedades__secao" aria-label="Fonte">
         <h3 className="tb-propriedades__nome">Fonte</h3>
         <Interruptor

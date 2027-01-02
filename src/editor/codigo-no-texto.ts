@@ -21,7 +21,7 @@ import {
   NO_DO_TITULO_DA_ILUSTRACAO,
 } from "../documento/tiptap";
 import { destaqueDoCodigo } from "../modelos/ilustracoes";
-import { atributoNaCopia, idNaCopia, simNaoNaCopia } from "./copia-do-apud";
+import { atributoNaCopia, idNaCopia, simNaoNaCopia, tituloCurtoNaCopia } from "./copia-do-apud";
 import { marcasDaCaixa } from "./enunciado";
 import { sairParaOProximo } from "./fluidez";
 import { andouNoHistorico } from "./historico-unico";
@@ -57,7 +57,7 @@ const BlocoDeCodigo = Node.create({
         renderHTML: (a: Record<string, unknown>) => (a.linhasCitadas ? { "data-linhas-citadas": JSON.stringify(a.linhasCitadas) } : {}),
       },
       duasColunas: simNaoNaCopia("duasColunas"),
-      fontePropria: simNaoNaCopia("fontePropria"),
+      fontePropria: simNaoNaCopia("fontePropria"), tituloCurto: tituloCurtoNaCopia,
     };
   },
   parseHTML() {
