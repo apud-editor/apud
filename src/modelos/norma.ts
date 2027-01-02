@@ -3,15 +3,18 @@
 // o conversor e as telas precisam para montar o PDF e as citações.
 
 import { aplicarRegrasNoCsl, ligacoesDoEstilo } from "../citacoes/estilos";
-import { estiloParaMontar, estiloPronto } from "../citacoes/estilo-importado";
+import { comAsDatasDoVancouver, estiloParaMontar, estiloPronto } from "../citacoes/estilo-importado";
 import { estiloNoIdioma } from "../citacoes/idioma-do-estilo";
 import { aplicarMudancasDoModelo } from "../citacoes/por-cima";
 import type { PerfilResolvido } from "../perfis/tipos";
 import { aplicarAjustes, estiloEscolhido } from "./ajustes";
 import { modeloComEstiloEscolhido } from "./arquivo-de-modelo";
+import { NO_LUGAR_DO_DESTAQUE, SO_NO_ESTILO_DA_ABNT } from "./arquivo";
+import { regraDeCitacao } from "./citacoes";
 import { idiomaDoApud, modeloNoIdioma } from "./idiomas";
 import { perfilDeCitacoes } from "./ponte";
 import type { Mensagem, ModeloResolvido } from "./tipos";
+import { COMO_NO_ESTILO } from "./valores";
 
 export interface Estilo {
   /** Nome do arquivo, como "abnt.csl". */
@@ -42,6 +45,22 @@ export interface NormaDoTrabalho {
 }
 
 /**
+ * O destaque do título que um modelo antigo pedia só valia no estilo da ABNT do Apud: com outro estilo (o que o trabalho
+ * escolheu, ou o do modelo de cima), as duas opções que vieram dele ficam "como no estilo" (R27o-5).
+ */
+function semODestaqueDaAbnt(modelo: ModeloResolvido): ModeloResolvido {
+  const citacoes = modelo.valores.get("citacoes");
+  const antigas = NO_LUGAR_DO_DESTAQUE.filter((r) => citacoes?.get(r)?.origem.endsWith(SO_NO_ESTILO_DA_ABNT));
+  if (!citacoes || !antigas.length || citacoes.get("estilo csl")?.texto === "abnt.csl") return modelo;
+  const novas = new Map(citacoes);
+  for (const r of antigas) {
+    const lido = regraDeCitacao(r)!.tipo.ler(COMO_NO_ESTILO, r);
+    if (lido.ok) novas.set(r, { ...citacoes.get(r)!, valor: lido.valor, texto: lido.texto });
+  }
+  return { ...modelo, valores: new Map(modelo.valores).set("citacoes", novas) };
+}
+
+/**
  * Monta a norma a partir de um modelo conferido. Uma escolha com erro não é
  * aplicada (as outras são), e o problema volta para a tela avisar.
  *
@@ -68,6 +87,7 @@ export function normaDoTrabalho(base: ModeloResolvido, estilos: Estilo[], ajuste
     if (typeof pronto === "string") problemas = [...problemas, { gravidade: "erro", texto: `“estilo csl”: ${pronto}.` }];
     else modelo = modeloComEstiloEscolhido(modelo, pronto);
   }
+  modelo = semODestaqueDaAbnt(modelo);
   const doIdioma = idiomaDoApud(idioma);
   const traduzido = modeloNoIdioma(modelo, doIdioma.codigo);
   const perfil = perfilDeCitacoes(traduzido);
@@ -79,7 +99,7 @@ export function normaDoTrabalho(base: ModeloResolvido, estilos: Estilo[], ajuste
   // O que cada valor muda num estilo do Apud é do próprio estilo (citacoes/estilos.ts), e não da
   // norma; um estilo importado não tem marcas. Por cima, em qualquer estilo, as mudanças que o
   // modelo pede (citacoes/por-cima.ts; "como no estilo" não muda nada).
-  const comAsRegras = estilo.importado ? estilo.conteudo : aplicarRegrasNoCsl(estilo.conteudo, perfil, ligacoesDoEstilo(estilo.nome));
+  const comAsRegras = estilo.importado ? comAsDatasDoVancouver(estilo.conteudo, doIdioma.csl) : aplicarRegrasNoCsl(estilo.conteudo, perfil, ligacoesDoEstilo(estilo.nome));
   // Em outro idioma (3n-3a), o estilo leva o idioma e os termos traduzidos antes das mudanças do
   // modelo, que valem por cima (as palavras pedidas vão para o bloco do idioma).
   const noIdioma = traduzido.traducao ? estiloNoIdioma(comAsRegras, doIdioma.csl, traduzido.traducao.naTabela, traduzido.traducao.dataCompleta) : comAsRegras;

@@ -78,7 +78,7 @@ describe("documento de prova no Typst", () => {
     const r = rodarProva("abnt.txt", {
       "autores, quatro ou mais": "primeiro com et al.",
       "estilo, prenomes": "iniciais",
-      "referências, destaque do título": "itálico",
+      "estilo, título do livro": "itálico",
       "citação, destaque seu": "grifo próprio",
     });
     const chamada = (escrita: string) => r.chamadas.find((c) => c.escrita === escrita)?.saida;
@@ -132,7 +132,7 @@ describe("documento de prova no Typst", () => {
   });
 
   it("título sublinhado, quando é a escolha", () => {
-    const r = rodarProva("abnt.txt", { "referências, destaque do título": "sublinhado" });
+    const r = rodarProva("abnt.txt", { "estilo, título do livro": "sublinhado" });
     expect(r.referencias).toContain("GARCIA, Paulo. __Terapia cognitiva__. Novo Hamburgo: Sinopsys, 2015.");
   });
 });

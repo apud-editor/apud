@@ -62,7 +62,7 @@ describe("os dados da instituição no modelo (decisão 5)", () => {
   const m = daUniversidade();
 
   it("ficam no arquivo do modelo (versão 4), com a logo inteira, e voltam iguais", () => {
-    expect(VERSAO_DO_ARQUIVO_DE_MODELO).toBe(28);
+    expect(VERSAO_DO_ARQUIVO_DE_MODELO).toBe(29);
     const json = JSON.parse(escreverArquivoDeModelo(m));
     expect(json.modelo.dadosDaInstituicao).toEqual({ instituicao: "Universidade Y", curso: "Psicologia", cidade: "Itajaí", logo: LOGO });
     const lido = lerArquivoDeModelo(escreverArquivoDeModelo(m));
@@ -107,7 +107,7 @@ describe("os dados da instituição no modelo (decisão 5)", () => {
     const r = resolvidoDe(m)(m.identificacao.id);
     const t = trabalhoNovo({ dados: { ...documentoVazio().dados, titulo: "Teste", autores: ["Ana"] }, resumo: null }, r);
     const texto = escreverArquivo(t);
-    expect(JSON.parse(texto).versao).toBe(70);
+    expect(JSON.parse(texto).versao).toBe(71);
     expect(JSON.parse(texto).modelo.dadosDaInstituicao.logo.id).toBe(LOGO.id);
     expect(JSON.parse(texto).documento.imagens).toEqual([]);
     const lido = lerArquivo(texto, () => undefined);
@@ -523,6 +523,49 @@ describe("o modelo da turma, da versão 25 do .apudmodelo (R27d-2)", () => {
   });
 });
 
+describe("o modelo da turma, da versão 28 do .apudmodelo (R27o-5)", () => {
+  // O da 27, com o título das referências sublinhado, gravado antes de a R27o-5 subir a versão.
+  const texto = readFileSync(join(raiz, "src", "arquivos", "exemplos", "abnt-da-turma-versao-28.apudmodelo"), "utf8");
+  const NOVAS = ["estilo, título do livro", "estilo, nome da revista, destaque"];
+  const abrir = (j: unknown) => {
+    const lido = lerArquivoDeModelo(JSON.stringify(j));
+    if (!lido.ok) throw new Error(lido.erro);
+    return lido;
+  };
+
+  it("o destaque do título vira a opção do livro e a da revista, e o resto volta igual", () => {
+    const antes = JSON.parse(texto);
+    expect(antes.versao).toBe(28);
+    const { "referências, destaque do título": destaque, ...resto } = antes.modelo.valores.citacoes;
+    expect(destaque.valor).toBe("sublinhado");
+    const depois = JSON.parse(escreverArquivoDeModelo(abrir(antes).modelo));
+    const nova = { ...destaque, origem: `${destaque.origem} (só no estilo da ABNT)`, situacao: "ajustável" };
+    expect(depois).toEqual({ ...antes, versao: VERSAO_DO_ARQUIVO_DE_MODELO, modelo: { ...antes.modelo, valores: { ...antes.modelo.valores, citacoes: { ...resto, [NOVAS[0]]: nova, [NOVAS[1]]: nova } } } });
+  });
+
+  it("num modelo que vem da APA, ou de outro com a APA, o destaque não mudava nada, e sai", () => {
+    const daApa = JSON.parse(texto);
+    daApa.modelo.herdaDe = { id: "apa", nome: "APA", versao: "7", revisao: 47 };
+    expect([...(abrir(daApa).modelo.diferencas.get("citacoes")?.keys() ?? [])].filter((r) => NOVAS.includes(r))).toEqual([]);
+    const meio = { ...structuredClone(daApa.modelo), id: "m-bbbbbbbbbbbb", nome: "APA da turma", valores: {} };
+    const neto = JSON.parse(texto);
+    neto.modelo.herdaDe = { id: meio.id, nome: meio.nome, revisao: 1 };
+    neto.deCima = [meio];
+    expect([...(abrir(neto).modelo.diferencas.get("citacoes")?.keys() ?? [])].filter((r) => NOVAS.includes(r))).toEqual([]);
+  });
+
+  it("num modelo que só troca o estilo, o destaque do modelo de cima continua sem mudar a lista", () => {
+    const filho = JSON.parse(texto);
+    const meio = { ...structuredClone(filho.modelo), id: "m-bbbbbbbbbbbb", nome: "ABNT sublinhada" };
+    filho.modelo.herdaDe = { id: meio.id, nome: meio.nome, revisao: 1 };
+    delete filho.modelo.valores.citacoes["referências, destaque do título"];
+    filho.modelo.valores.citacoes["estilo csl"] = { valor: "ieee.csl", origem: "estilo importado: IEEE" };
+    filho.deCima = [meio];
+    const citacoes = abrir(filho).modelo.diferencas.get("citacoes");
+    for (const r of NOVAS) expect(citacoes?.get(r)?.texto).toBe("como no estilo");
+  });
+});
+
 describe("o modelo de uma revista com estilo numérico, da versão 8 do .apudmodelo (14a)", () => {
   // Gravado pelo escreverArquivoDeModelo do Apud da 5g-3 (main em 6a54a28, 07/12/2026), antes de a 14a
   // subir a versão do arquivo de modelo: um modelo da pessoa feito a partir da ABNT com o estilo IEEE importado.
@@ -534,7 +577,10 @@ describe("o modelo de uma revista com estilo numérico, da versão 8 do .apudmod
     if (!lido.ok) throw new Error(lido.erro);
     expect(lido.modelo.identificacao).toMatchObject({ nome: "Revista numérica de teste", herdaDe: { nome: "ABNT" } });
     expect(lido.modelo.estilos?.map((e) => e.nome)).toEqual(["ieee.csl"]);
-    expect(JSON.parse(escreverArquivoDeModelo(lido.modelo))).toEqual({ ...JSON.parse(texto), versao: VERSAO_DO_ARQUIVO_DE_MODELO });
+    // O destaque do modelo de cima nunca mudou a lista deste estilo: as duas opções que o substituíram não se herdam (R27o-5).
+    const esperado = { ...JSON.parse(texto), versao: VERSAO_DO_ARQUIVO_DE_MODELO };
+    for (const r of ["estilo, título do livro", "estilo, nome da revista, destaque"]) esperado.modelo.valores.citacoes[r] = { valor: "como no estilo", origem: "estilo importado" };
+    expect(JSON.parse(escreverArquivoDeModelo(lido.modelo))).toEqual(esperado);
   });
 
   it("resolve sobre a ABNT de agora", () => {

@@ -20,6 +20,7 @@ import { avisoDeEscolha, avisoDeNorma } from "./excecoes";
 import { porCimaDe, valorEfetivo } from "./herdar";
 import { IMAGENS_DO_MODELO } from "./tipos";
 import type { Modelo, ModeloResolvido, Situacao, ValorNoModelo, ValoresPorElemento } from "./tipos";
+import { SO_NO_ESTILO_DA_ABNT } from "./arquivo";
 import { REGRAS_DA_LISTA_DO_MODELO_DE_CIMA } from "./arquivo-de-modelo";
 
 export type MudancaNoModelo = { ok: true; modelo: Modelo; avisos: string[] } | { ok: false; erro: string };
@@ -114,7 +115,8 @@ export function mudarUmValor(deCima: ModeloResolvido, modelo: Modelo, elemento: 
   const novo: ValorNoModelo = {
     valor: lido.valor,
     texto: lido.texto,
-    origem: proprio?.origem ?? origemNoModelo(quem),
+    // O valor escolhido agora vale em qualquer estilo, mesmo no lugar de um que só valia no da ABNT (R27o-5).
+    origem: proprio?.origem.replace(SO_NO_ESTILO_DA_ABNT, "").trim() || origemNoModelo(quem),
     situacao: situacaoDoNovo(proprio?.situacao, semEle?.situacao, lido.texto),
     ...(proprio?.nota ? { nota: proprio.nota } : {}),
     de: quem,

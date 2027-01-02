@@ -6,6 +6,7 @@ import type { AjustesDoTrabalho } from "../arquivos/formato";
 import type { MudarTodos } from "../editor/Ajustes";
 import { avisoDaLinha, explicacaoDaLinha } from "../editor/exemplos-do-painel";
 import { Linha } from "../editor/LinhaNaTela";
+import VoltarTudoAoEstilo from "../editor/VoltarTudoAoEstilo";
 import { LinhaQueAbre } from "../pecas/LinhaQueAbre";
 import { Botao } from "../pecas/Botao";
 import { CampoComLista } from "../pecas/Campo";
@@ -385,6 +386,12 @@ export default function Configuracoes(p: Props) {
     const comuns = escolhasComuns(p.escolhas);
     const daLista = escolhasDeReferencias(p.escolhas);
     const grupos = lido[a].map((g) => desenharGrupo(g));
+    // A forma das referências (R27o-5): as três à vista e as de "Todas as configurações de referências" voltam juntas ao estilo.
+    const daForma = [...lido[a], ...doResto.resto[a]].filter((g) => g.secao.elemento === "citacoes").flatMap((g) => g.linhas);
+    const voltarAForma = (mudadas: readonly LinhaDoPainel[]) => {
+      const r = p.aoMudarTodos("citacoes", mudadas.flatMap((l) => escritaDaLinha(l, valorDoModeloNaLinha(p.modelo, l) ?? l.valor)));
+      setMensagem(r.ok ? null : { chave: chaveDaMensagem(mudadas[0]), erro: r.erro, avisos: [] });
+    };
     return (
       <>
         {a === "citacoes" && comuns.length > 0 && <EscolhasDoAutor escolhas={comuns} nomeDaNorma={p.nomeDaNorma} aoEscolher={p.aoEscolher} referencias={p.referencias} tituloDoPrimeiro="Citação no texto" />}
@@ -403,6 +410,7 @@ export default function Configuracoes(p: Props) {
           </div>
         )}
         {grupos}
+        {a === "referencias" && <VoltarTudoAoEstilo linhas={daForma} aoVoltar={voltarAForma} />}
         {a === "equacoes" && comTodas && p.atalhos && <AtalhosDasFormulas atalhos={p.atalhos.lista} contarUsos={p.atalhos.contarUsos} aoMudar={p.atalhos.aoMudar} />}
         {comTodas && desenharResto(a)}
       </>

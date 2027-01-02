@@ -1004,3 +1004,6 @@ A R20a, a R20b e a R20c ele deu por certas no uso. A pinça do touchpad não faz
 ## Resolvido na R27o-4 (02/01/2027)
 - **O número do título que corre no parágrafo** (da R27o-3; APA, níveis 4 e 5): sai no PDF, no texto e no sumário, o do programa e o escrito à mão, como no Word. Muda o PDF de trabalhos que já existem; o Francisco disse "pode corrigir".
 - **O número de um título centralizado do texto** (da R27o-3): no PDF, fica ao lado do título, e os dois no meio, como no Word.
+
+## Resolvido na R27o-5 (02/01/2027)
+- **A forma das referências que uma revista pede** (itens 40 a 43 da R27o): as aspas, o destaque, o ano, o volume, as páginas e as datas mudam por opções, em qualquer estilo; "[S. l.]" e "[s. n.]" podem não sair; e a data do Vancouver em português e espanhol sai na ordem do estilo.

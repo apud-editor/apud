@@ -758,6 +758,15 @@
 //     decide em "O que mudou" (`ajustesDaVersao69`, em src/modelos/ajustes.ts).
 // As saídas de um trabalho de antes são as mesmas (os exemplos da 69).
 //
+// Versão 71 (R27o-5): a forma das referências, ajustável.
+//   - o modelo ganhou as opções da forma da lista (`PROPRIEDADES_NOVAS_DA_R27O_5`): a
+//     cópia de um arquivo até a 70 as ganha "como no estilo", e a lista não muda;
+//   - "referências, destaque do título" acabou: virou "estilo, título do livro" e
+//     "estilo, nome da revista, destaque", nos valores do modelo, nas escolhas e nas
+//     mudanças recusadas (`regrasDaVersao70` e `ajustesDaVersao70`);
+//   - "referências, sem local" e "referências, sem editora" podem ser "nenhum".
+// As saídas de um trabalho de antes são as mesmas (os exemplos da 70).
+//
 // Os arquivos das versões 1 a 4 são da versão de testes do Apud (a versão 1 do
 // programa) e não abrem mais (decisão do Francisco, 23/11/2026): são recusados
 // com uma mensagem clara e ficam como estão no disco. Arquivo de uma versão
@@ -877,11 +886,11 @@ import {
   copiaDaVersao25,
   copiaDaVersao26,
   copiaDaVersao27,
-  copiaDaVersao29, copiaDaVersao34, copiaDaVersao37, copiaDaVersao38, copiaDaVersao40, copiaDaVersao41, copiaDaVersao42, copiaDaVersao43, copiaDaVersao44, copiaDaVersao45, copiaDaVersao58, copiaDaVersao59, copiaDaVersao60, copiaDaVersao61, copiaDaVersao62, copiaDaVersao63, copiaDaVersao68, copiaDaVersao69, copiaDaVersao15, comARegraLigadaDa14a,
+  copiaDaVersao29, copiaDaVersao34, copiaDaVersao37, copiaDaVersao38, copiaDaVersao40, copiaDaVersao41, copiaDaVersao42, copiaDaVersao43, copiaDaVersao44, copiaDaVersao45, copiaDaVersao58, copiaDaVersao59, copiaDaVersao60, copiaDaVersao61, copiaDaVersao62, copiaDaVersao63, copiaDaVersao68, copiaDaVersao69, copiaDaVersao70, copiaDaVersao15, comARegraLigadaDa14a,
   ajustesDaVersao24,
   ajustesDaVersao43,
   separadoresDaVersao43,
-  regrasDaVersao24,
+  regrasDaVersao24, regrasDaVersao70, ajustesDaVersao70, DESTAQUE_ATE_A_70,
   REGRAS_QUE_VIRARAM_UMA,
   modeloDoArquivo,
   modeloParaArquivo,
@@ -904,7 +913,7 @@ import { fimDaAbertura } from "../documento/lista";
 import type { ModeloResolvido } from "../modelos/tipos";
 import { IDIOMAS_DO_APUD } from "../modelos/palavras-dos-idiomas";
 
-export const VERSAO_DO_ARQUIVO = 70;
+export const VERSAO_DO_ARQUIVO = 71;
 
 /** A primeira versão do arquivo na versão 2 do Apud. As anteriores são da versão de testes. */
 export const PRIMEIRA_VERSAO_DA_V2 = 5;
@@ -1083,6 +1092,7 @@ export function lerArquivo(texto: string, embutido: (nome: string) => ModeloReso
   // Até a 43, "travessão" num separador escrevia a meia-risca: passa a "meia-risca", com o mesmo PDF (3n-2b, decisão A).
   const anteriorA3n2b = dados.versao < 44;
   if (anteriorA3n2b && objeto(convertida)) for (const grupo of [convertida.valores, convertida.atalhos]) separadoresDaVersao43(grupo);
+  if (dados.versao < 71) copiaAntesDaR27o5(convertida);
   const lido = convertida === undefined ? "falta o modelo do trabalho" : modeloDoArquivo(convertida);
   if (typeof lido === "string") return { ok: false, erro: lido };
   // Até a versão 18, a cópia do modelo não tem as propriedades da etapa 3g (versões 5 a 11), da 3h (até a 12), da 3j (até a 13),
@@ -1140,7 +1150,9 @@ export function lerArquivo(texto: string, embutido: (nome: string) => ModeloReso
   const comAR27o3 = dados.versao < 69 ? copiaDaVersao68(comAR27d2, embutido("Em branco")) : comAR27d2;
   // Até a 69, sem as opções da R27o-4: também com o valor do Em branco.
   const comAR27o4 = dados.versao < 70 ? copiaDaVersao69(comAR27o3, embutido("Em branco")) : comAR27o3;
-  const modelo = incompleta ? completarCopia(comAR27o4, referenciaDaCopia(comAR27o4, embutido)) : comAR27o4;
+  // Até a 70, sem a forma das referências da R27o-5: também com o valor do Em branco, o do estilo.
+  const comAR27o5 = dados.versao < 71 ? copiaDaVersao70(comAR27o4, embutido("Em branco")) : comAR27o4;
+  const modelo = incompleta ? completarCopia(comAR27o5, referenciaDaCopia(comAR27o5, embutido)) : comAR27o5;
   const lidos = conferirAjustes(dados.ajustes);
   if (!lidos) return { ok: false, erro: "as escolhas do trabalho estão estragadas" };
   const estilo = modelo.valores.get("citacoes")?.get("estilo csl")?.texto ?? "";
@@ -1153,7 +1165,10 @@ export function lerArquivo(texto: string, embutido: (nome: string) => ModeloReso
   const modeloDaNorma = (norma: string) => (norma === modelo.identificacao.nome ? modelo : embutido(norma));
   const comAsDuas = Object.fromEntries(Object.entries(lidos).map(([norma, regras]) => [norma, semOParNasEscolhas(converter(regras), modeloDaNorma(norma))]));
   // Até a 69, uma escolha recusada derrubava as outras: as que não valiam ficam à parte, e o PDF não muda sozinho (R27o-4).
-  const lidas = dados.versao < 70 ? ajustesDaVersao69(comAsDuas, modeloDaNorma) : comAsDuas;
+  // Até a 70, o destaque do título era uma escolha só para o livro e a revista (R27o-5): antes de conferir o que valia.
+  const estiloDaNorma = (norma: string) => modeloDaNorma(norma)?.valores.get("citacoes")?.get("estilo csl")?.texto ?? "abnt.csl";
+  const comAForma = dados.versao < 71 ? Object.fromEntries(Object.entries(comAsDuas).map(([norma, regras]) => [norma, ajustesDaVersao70(regras, estiloDaNorma(norma))])) : comAsDuas;
+  const lidas = dados.versao < 70 ? ajustesDaVersao69(comAForma, modeloDaNorma) : comAForma;
   // R3g-1 (versão 49): a Abertura de antes vira blocos na lista do trabalho, com as quebras pelo modelo do trabalho.
   const daNorma = modeloComAjustes(modelo, lidas);
   const conferido = conferirDocumento(dados.documento, daNorma);
@@ -1200,6 +1215,14 @@ function semORepetir(ajustes: AjustesDoTrabalho): AjustesDoTrabalho {
 /** O documento com as referências à mão das listas sem o número (aMaoSemONumero). */
 function comAMaoSemONumero(d: Documento): Documento {
   return { ...d, blocos: d.blocos.map((b) => (b.tipo === "referencias" && b.aMao ? { ...b, aMao: aMaoSemONumero(b.aMao) } : b)) };
+}
+
+/** A cópia do modelo (em JSON) de um arquivo até a 70: o destaque do título, também nas mudanças recusadas (R27o-5). */
+function copiaAntesDaR27o5(copia: unknown): void {
+  if (!objeto(copia) || !objeto(copia.valores)) return;
+  const citacoes = copia.valores.citacoes;
+  if (objeto(citacoes)) regrasDaVersao70(citacoes, undefined, true);
+  if (Array.isArray(copia.recusadas)) copia.recusadas = copia.recusadas.filter((r) => !(objeto(r) && r.elemento === "citacoes" && r.propriedade === DESTAQUE_ATE_A_70));
 }
 
 /** A cópia do modelo (em JSON) de um arquivo até a 24: as regras da lista que viraram uma só, também nas mudanças recusadas. */

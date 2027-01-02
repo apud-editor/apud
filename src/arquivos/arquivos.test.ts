@@ -5,7 +5,7 @@ import { escreverArquivo, escreverConferido, lerArquivo, TextoQueNaoAbre, VERSAO
 import { oQueMudou } from "../modelos/mudou";
 import { adicionarAAbertura, documentoVazio, FIM_DA_ABERTURA, VERSAO_DO_FORMATO, type Bloco, type Figura, type Imagem, type Referencia, type TrechoDaReferencia } from "../documento/modelo";
 import { estilosEmbutidos, modeloEmbutido } from "../modelos/embutidos";
-import { ajustesDaVersao24, modeloDoArquivo, modeloParaArquivo, REGRAS_NOVAS_DA_5C, REGRAS_NOVAS_DA_5D, PROPRIEDADES_NOVAS_DA_5D_1B, PROPRIEDADES_NOVAS_DA_5D_3, PROPRIEDADES_NOVAS_DA_R26B, PROPRIEDADES_NOVAS_DA_R27A, PROPRIEDADES_NOVAS_DA_R27A_2, PROPRIEDADES_NOVAS_DA_R27O_3, PROPRIEDADES_NOVAS_DA_R27O_4, PROPRIEDADES_NOVAS_DA_R27C, PROPRIEDADES_NOVAS_DA_R27D, PROPRIEDADES_NOVAS_DA_R27D_2, PROPRIEDADES_NOVAS_DA_14A, PROPRIEDADES_NOVAS_DA_14D_1, PROPRIEDADES_NOVAS_DA_14D_2, PROPRIEDADES_NOVAS_DA_3N_1A, PROPRIEDADES_NOVAS_DA_3N_1B, PROPRIEDADES_NOVAS_DA_3N_2A, PROPRIEDADES_NOVAS_DA_3N_2B, PROPRIEDADES_NOVAS_DA_3N_3A, ESPACOS_QUE_VINHAM_DO_TEXTO, REGRAS_DE_SEPARADOR, REGRAS_LATINAS_DA_14D_2, separadoresDaVersao43, REGRA_LIGADA_NA_14A, REGRAS_QUE_VIRARAM_UMA } from "../modelos/arquivo";
+import { ajustesDaVersao24, modeloDoArquivo, modeloParaArquivo, REGRAS_NOVAS_DA_5C, REGRAS_NOVAS_DA_5D, PROPRIEDADES_NOVAS_DA_5D_1B, PROPRIEDADES_NOVAS_DA_5D_3, PROPRIEDADES_NOVAS_DA_R26B, PROPRIEDADES_NOVAS_DA_R27A, PROPRIEDADES_NOVAS_DA_R27A_2, PROPRIEDADES_NOVAS_DA_R27O_3, PROPRIEDADES_NOVAS_DA_R27O_4, PROPRIEDADES_NOVAS_DA_R27O_5, PROPRIEDADES_NOVAS_DA_R27C, PROPRIEDADES_NOVAS_DA_R27D, PROPRIEDADES_NOVAS_DA_R27D_2, PROPRIEDADES_NOVAS_DA_14A, PROPRIEDADES_NOVAS_DA_14D_1, PROPRIEDADES_NOVAS_DA_14D_2, PROPRIEDADES_NOVAS_DA_3N_1A, PROPRIEDADES_NOVAS_DA_3N_1B, PROPRIEDADES_NOVAS_DA_3N_2A, PROPRIEDADES_NOVAS_DA_3N_2B, PROPRIEDADES_NOVAS_DA_3N_3A, ESPACOS_QUE_VINHAM_DO_TEXTO, REGRAS_DE_SEPARADOR, REGRAS_LATINAS_DA_14D_2, separadoresDaVersao43, REGRA_LIGADA_NA_14A, REGRAS_QUE_VIRARAM_UMA } from "../modelos/arquivo";
 import { regraDeCitacao } from "../modelos/citacoes";
 import { modeloComAjustes, nomeDasParadas } from "../modelos/ajustes";
 import { aberturaDoTrabalho, comAberturaDoTrabalho, naListaDoTrabalho, type DocumentoDeAntes } from "../forma/abertura-na-lista";
@@ -13,6 +13,7 @@ import { fimDaAbertura, textoDe, comTexto } from "../documento/lista";
 import { tituloDoComecoDe } from "../documento/titulo-do-comeco";
 import { normaDoTrabalho } from "../modelos/norma";
 import { documentoParaTypstComLista, doProcessador } from "../conversor/com-lista";
+import { semAMargem, textoDaReferencia } from "../citacoes/lista";
 import { aMaoSemONumero, comAsMudancas } from "../citacoes/lista-a-mao";
 import { numeraNaMargem } from "../citacoes/numerico";
 import { carregarModelo, modeloComEstiloDoZotero, modeloComEstiloPronto, modeloDaPessoaCom, normaDoModeloDaPessoa } from "../../scripts/prova-lib";
@@ -140,10 +141,25 @@ function semOCodigo(valores: Record<string, Record<string, unknown>>, novas: Rea
   return tirados;
 }
 
-/** O modelo regravado sem as opções da R27o-4 (versão 70), que têm de estar nele, todas no valor do Em branco. */
+/** O modelo regravado sem as opções da R27o-5 (versão 71), que têm de estar nele, todas no valor do Em branco. */
+function semAR27o5<M extends { valores: Record<string, Record<string, unknown>> }>(m: M): M {
+  expect(semOCodigo(m.valores, PROPRIEDADES_NOVAS_DA_R27O_5)).toEqual(PROPRIEDADES_NOVAS_DA_R27O_5.map(([e, n]) => `${e} › ${n}`));
+  return m;
+}
+/** O JSON de um arquivo até a 70 com a cópia do modelo como ela abre desde a R27o-5: sem o destaque do título (que virou duas opções) e com "sem local" e "sem editora" ajustáveis. */
+function deAntesDaR27o5(texto: string) {
+  const j = JSON.parse(texto);
+  const c = j.modelo.valores.citacoes as Record<string, { valor?: unknown }>;
+  // Nestes arquivos, o destaque é o negrito do próprio estilo: sai sem deixar nada.
+  expect([undefined, "negrito"]).toContain(c["referências, destaque do título"]?.valor);
+  delete c["referências, destaque do título"];
+  for (const n of ["referências, sem local", "referências, sem editora"]) if (c[n]) c[n] = { ...c[n], situacao: "ajustável" } as { valor?: unknown };
+  return j;
+}
+/** E sem as da R27o-4 (versão 70). */
 function semAR27o4<M extends { valores: Record<string, Record<string, unknown>> }>(m: M): M {
   expect(semOCodigo(m.valores, PROPRIEDADES_NOVAS_DA_R27O_4)).toEqual(PROPRIEDADES_NOVAS_DA_R27O_4.map(([e, n]) => `${e} › ${n}`));
-  return m;
+  return semAR27o5(m);
 }
 /** E sem as da R27o-3 (versão 69), nem as de depois. */
 function semAR27o3<M extends { valores: Record<string, Record<string, unknown>> }>(m: M): M {
@@ -152,7 +168,7 @@ function semAR27o3<M extends { valores: Record<string, Record<string, unknown>> 
 }
 
 /** As opções da figura com partes (R26b, versão 59) e as das equações (R27a-1, versão 60; R27a-2, versão 61) e dos teoremas (R27c, versão 62) e do código (R27d-1, versão 63) e do algoritmo (R27d-2, versão 64) as da R27o-3 (versão 69) e as da R27o-4 (versão 70), no valor do Em branco. */
-const DA_R26B = new Set([...PROPRIEDADES_NOVAS_DA_R26B, ...PROPRIEDADES_NOVAS_DA_R27A, ...PROPRIEDADES_NOVAS_DA_R27A_2, ...PROPRIEDADES_NOVAS_DA_R27C, ...PROPRIEDADES_NOVAS_DA_R27D, ...PROPRIEDADES_NOVAS_DA_R27D_2, ...PROPRIEDADES_NOVAS_DA_R27O_3, ...PROPRIEDADES_NOVAS_DA_R27O_4].map(([e, n]) => `${e} › ${n}`));
+const DA_R26B = new Set([...PROPRIEDADES_NOVAS_DA_R26B, ...PROPRIEDADES_NOVAS_DA_R27A, ...PROPRIEDADES_NOVAS_DA_R27A_2, ...PROPRIEDADES_NOVAS_DA_R27C, ...PROPRIEDADES_NOVAS_DA_R27D, ...PROPRIEDADES_NOVAS_DA_R27D_2, ...PROPRIEDADES_NOVAS_DA_R27O_3, ...PROPRIEDADES_NOVAS_DA_R27O_4, ...PROPRIEDADES_NOVAS_DA_R27O_5].map(([e, n]) => `${e} › ${n}`));
 /** O modelo regravado sem as opções da figura com partes e das equações, que nenhum arquivo até a 58 tinha. */
 function semAR26b<M extends { valores: Record<string, Record<string, unknown>> }>(m: M): M {
   const valores: Record<string, Record<string, unknown>> = {};
@@ -245,14 +261,14 @@ function semOParDaApa(modelo: { valores: Record<string, Record<string, Record<st
  * notas ligada, com o mesmo valor (versão 35).
  */
 function soGanhouOQueEDa14a(antigo: string, regravado: string) {
-  const a = JSON.parse(antigo);
+  const a = deAntesDaR27o5(antigo);
   semOParDaApa(a.modelo);
   const b = comOTravessaoDeAntes(JSON.parse(regravado));
   expect([b.versao, b.documento.versao]).toEqual([VERSAO_DO_ARQUIVO, VERSAO_DO_ARQUIVO]);
   const citacoesA = a.modelo.valores.citacoes as Record<string, Record<string, unknown>>;
   const citacoesB = b.modelo.valores.citacoes as Record<string, Record<string, unknown>>;
   for (const [nome, valor] of Object.entries(citacoesB)) {
-    if (citacoesA[nome] === undefined) expect(DA_14A.has(`citacoes › ${nome}`) || LATINAS.has(`citacoes › ${nome}`), nome).toBe(true);
+    if (citacoesA[nome] === undefined) expect(DA_R26B.has(`citacoes › ${nome}`) || DA_14A.has(`citacoes › ${nome}`) || LATINAS.has(`citacoes › ${nome}`), nome).toBe(true);
     else if (!LATINAS.has(`citacoes › ${nome}`)) expect(valor, nome).toEqual(comoNa14a(`citacoes › ${nome}`, citacoesA[nome]));
   }
   b.modelo.valores.citacoes = citacoesA;
@@ -314,7 +330,7 @@ const SAIRAM_NA_3H = new Set(["abertura.paginaDeTitulo › destaque do título",
  * peças dela.
  */
 function soGanhouOQueEDa3g(antigo: string, regravado: string, comA3g = true, comA3h = true, comA3k1a = true, comA3k1b = true) {
-  const a = JSON.parse(antigo);
+  const a = deAntesDaR27o5(antigo);
   semOParDaApa(a.modelo);
   const b = comOTravessaoDeAntes(JSON.parse(regravado));
   expect([b.versao, b.documento.versao]).toEqual([VERSAO_DO_ARQUIVO, VERSAO_DO_FORMATO]);
@@ -1324,7 +1340,7 @@ describe("os trabalhos da versão 34 (14a), de onde parte a conversão da versã
 
   it("o trabalho em IEEE abre e a cópia do estilo volta igual", () => {
     const { texto, t, codigo } = abrir("prova-ieee-versao-34.apud");
-    const json = JSON.parse(texto);
+    const json = deAntesDaR27o5(texto);
     expect(json.versao).toBe(34);
     expect(json.modelo.estilos.map((e: { nome: string }) => e.nome)).toEqual(["ieee.csl"]);
     expect(t.documento.foraDaLista).toEqual(["rudio2003"]);
@@ -1346,7 +1362,7 @@ describe("o trabalho da versão 35 (14a-2), de onde parte a conversão da versã
   const bloco = t.documento.blocos.find((b) => b.tipo === "referencias") as Extract<Bloco, { tipo: "referencias" }>;
 
   it("a referência escrita à mão perde o número do começo, e o resto do arquivo fica igual", () => {
-    const json = JSON.parse(texto);
+    const json = deAntesDaR27o5(texto);
     expect(json.versao).toBe(35);
     const antigo = json.documento.blocos.find((b: { tipo: string }) => b.tipo === "referencias").aMao;
     expect(bloco.aMao!.ms2024.automatica).toBe(antigo.ms2024.automatica.slice("1. ".length));
@@ -1365,14 +1381,20 @@ describe("o trabalho da versão 35 (14a-2), de onde parte a conversão da versã
     expect(semAMao(regravado)).toEqual(semAMao(comOJsonNaLista(json, escreverArquivo(t))));
   });
 
-  it("no PDF, o número sai uma vez só, o de hoje, sem o aviso de que o automático mudou", () => {
+  it("no PDF, o número sai uma vez só, o de hoje, e o aviso fala só da data do acesso, que a R27o-5 acertou", () => {
     const codigo = documentoParaTypstComLista(t.documento, n.modelo, { titulo: t.nome, csl: n.csl });
     expect(codigo).toContain(`block(par[#"1. "#"Brasil. Ministério da Saúde. Hipertensão arterial [Internet], 2. ed. Brasília`);
     expect(codigo).toContain(`block(par[#"3. "#"Instituto Brasileiro de Geografia e Estatística.`);
     expect(codigo).toContain(`#" Texto acrescentado à mão."`);
     expect(codigo).not.toMatch(/1\. "?#?"?1\. |3\. "?#?"?3\. /);
     const { listas } = doProcessador(t.documento, n.modelo, n.csl);
-    expect(comAsMudancas(listas!.porBloco[0].lista.referencias, bloco, listas!.ordem).avisos).toEqual([]);
+    const avisos = comAsMudancas(listas!.porBloco[0].lista.referencias, bloco, listas!.ordem).avisos;
+    expect(avisos.map((a) => (a.tipo === "a-mao-mudou" ? a.referencia : a.tipo))).toEqual(["ms2024", "ibge2020"]);
+    for (const [id, feita] of Object.entries(bloco.aMao!)) {
+      const agora = textoDaReferencia(semAMargem(listas!.porBloco[0].lista.referencias.find((r) => r.id === id)!));
+      expect(feita.automatica).toContain("[citado 30 de novembro de 2026]");
+      expect(agora).toBe(feita.automatica.replace("[citado 30 de novembro de 2026]", "[citado 2026 nov 30]"));
+    }
   });
 
   it("aberto de novo, fica como está (a conversão é só da versão 35)", () => {
@@ -1393,7 +1415,7 @@ describe("o trabalho de teste da versão 36 (14b-2), de onde parte a conversão 
   const notas = t.documento.blocos.flatMap((b) => ("trechos" in b && Array.isArray(b.trechos) ? b.trechos.flatMap((x) => ("nota" in x ? [x.nota] : [])) : []));
 
   it("abre com as notas como estavam, e regravado só muda a versão", () => {
-    const json = JSON.parse(texto);
+    const json = deAntesDaR27o5(texto);
     expect(json.versao).toBe(36);
     expect(notas).toHaveLength(2);
     expect(notas[0].trechos.map((x) => ("marcas" in x ? x.marcas : undefined)).flat().filter(Boolean)).toEqual(["negrito", "italico", "sobrescrito"]);
@@ -1422,13 +1444,13 @@ describe("o trabalho de teste da versão 37 (14c), de onde parte a conversão da
   const t = r.trabalho;
 
   it("abre, a cópia do modelo ganha só as regras do sistema de notas, no valor do Em branco, e o resto fica igual", () => {
-    const json = JSON.parse(texto);
+    const json = deAntesDaR27o5(texto);
     expect(json.versao).toBe(37);
     expect(json.modelo.valores.citacoes["notas, forma das seguintes"]).toBeUndefined();
     const regravado = JSON.parse(escreverArquivo(t));
     expect([regravado.versao, regravado.documento.versao]).toEqual([VERSAO_DO_ARQUIVO, VERSAO_DO_FORMATO]);
     const novas = Object.keys(regravado.modelo.valores.citacoes).filter((n) => json.modelo.valores.citacoes[n] === undefined);
-    expect(novas.sort()).toEqual([...DA_14D_1].map((k) => k.replace("citacoes › ", "")).sort());
+    expect(novas.filter((n) => !DA_R26B.has(`citacoes › ${n}`)).sort()).toEqual([...DA_14D_1].map((k) => k.replace("citacoes › ", "")).sort());
     expect(regravado.modelo.valores.citacoes["notas, forma das seguintes"].valor).toBe("forma curta");
     expect(regravado.modelo.valores.citacoes["notas, autor na forma curta"].valor).toBe("maiúsculas");
     expect(semO14d1(regravado)).toEqual(semO14d1(comOJsonNaLista(json, escreverArquivo(t))));
@@ -1468,7 +1490,7 @@ describe("o trabalho de teste da versão 38 (14d-1), no sistema de notas, de ond
   const t = r.trabalho;
 
   it("abre; a cópia ganha só a numeração, o lugar e o título das notas, e as latinas desligadas passam a “não usar”", () => {
-    const json = JSON.parse(texto);
+    const json = deAntesDaR27o5(texto);
     expect(json.versao).toBe(38);
     expect(json.modelo.valores.citacoes["expressões latinas"].situacao).toBe("desligada");
     const regravado = JSON.parse(escreverArquivo(t));
@@ -1508,7 +1530,7 @@ describe("o trabalho de teste da versão 39 (14d-2), de onde parte a 3n-4a", () 
   const t = r.trabalho;
 
   it("abre, e a cópia do modelo fica como está (só a versão sobe; desde a 41, a cópia ganha as regras da 3n-1a)", () => {
-    const json = JSON.parse(texto);
+    const json = deAntesDaR27o5(texto);
     expect(json.versao).toBe(39);
     const regravado = JSON.parse(escreverArquivo(t));
     expect([regravado.versao, regravado.documento.versao]).toEqual([VERSAO_DO_ARQUIVO, VERSAO_DO_FORMATO]);
@@ -1550,7 +1572,7 @@ describe("o trabalho de teste da versão 40 (3n-4a), de onde parte a 3n-1a", () 
   const t = r.trabalho;
 
   it("abre; a cópia do modelo ganha só as regras da página por dentro, no valor do Em branco", () => {
-    const json = JSON.parse(texto);
+    const json = deAntesDaR27o5(texto);
     expect(json.versao).toBe(40);
     expect(json.documento.blocos[12].excecoes["marcador da sub-lista"]).toBe("hífen");
     const regravado = JSON.parse(escreverArquivo(t));
@@ -1624,7 +1646,7 @@ describe("o trabalho de teste da versão 41 (3n-1a), de onde parte a 3n-1b", () 
   const t = r.trabalho;
 
   it("abre; a cópia do modelo ganha só as regras da Abertura por dentro, no valor do Em branco", () => {
-    const json = JSON.parse(texto);
+    const json = deAntesDaR27o5(texto);
     expect(json.versao).toBe(41);
     const regravado = JSON.parse(escreverArquivo(t));
     expect([regravado.versao, regravado.documento.versao]).toEqual([VERSAO_DO_ARQUIVO, VERSAO_DO_FORMATO]);
@@ -1695,7 +1717,7 @@ describe("o trabalho de teste da versão 41 (3n-1a), de onde parte a 3n-1b", () 
     // Num documento da 41, os blocos novos não existiam: o dado está estragado (um de cada vez, com o resto como era).
     const daVersao41 = (mexer: (j: { documento: { blocos: unknown[]; abertura: { blocos: unknown[] } } }) => void) => {
       const antigo = JSON.parse(gravado);
-      const original = JSON.parse(texto);
+      const original = deAntesDaR27o5(texto);
       antigo.versao = 41;
       antigo.documento.versao = 41;
       antigo.documento.blocos = original.documento.blocos;
@@ -1736,7 +1758,7 @@ describe("o trabalho de teste da versão 42 (3n-1b), de onde parte a 3n-2a", () 
   const t = r.trabalho;
 
   it("abre; a cópia do modelo ganha só as regras das ilustrações por dentro, no valor do Em branco", () => {
-    const json = JSON.parse(texto);
+    const json = deAntesDaR27o5(texto);
     expect(json.versao).toBe(42);
     const regravado = JSON.parse(escreverArquivo(t));
     expect([regravado.versao, regravado.documento.versao]).toEqual([VERSAO_DO_ARQUIVO, VERSAO_DO_FORMATO]);
@@ -1793,7 +1815,7 @@ describe("o trabalho de teste da versão 42 (3n-1b), de onde parte a 3n-2a", () 
     // Num documento da 42, a espécie em texto e a lista de uma espécie não existiam (uma de cada vez).
     const daVersao42 = (mexer: (j: { documento: { blocos: Record<string, unknown>[]; abertura: { blocos: unknown[] } } }) => void) => {
       const antigo = JSON.parse(gravado);
-      const original = JSON.parse(texto);
+      const original = deAntesDaR27o5(texto);
       antigo.versao = 42;
       antigo.documento.versao = 42;
       antigo.documento.blocos = original.documento.blocos;
@@ -1836,7 +1858,7 @@ describe("o trabalho de teste da versão 43 (3n-2a), de onde parte a 3n-2b", () 
   const t = r.trabalho;
 
   it("abre; a cópia do modelo ganha só as regras da 3n-2b, no valor do Em branco, e o “travessão” dos separadores vira “meia-risca”", () => {
-    const json = JSON.parse(texto);
+    const json = deAntesDaR27o5(texto);
     expect(json.versao).toBe(43);
     const regravado = JSON.parse(escreverArquivo(t));
     expect([regravado.versao, regravado.documento.versao]).toEqual([VERSAO_DO_ARQUIVO, VERSAO_DO_FORMATO]);
@@ -1922,7 +1944,7 @@ describe("o trabalho de teste da versão 44 (3n-2b), de onde parte a 3n-2c", () 
   const t = r.trabalho;
 
   it("abre, e a cópia da ABNT fica como está (fora as tabelas de Idiomas da 3n-3a): o espaço da citação longa e das palavras-chave já estava escrito nela", () => {
-    const json = JSON.parse(texto);
+    const json = deAntesDaR27o5(texto);
     expect(json.versao).toBe(44);
     const regravado = JSON.parse(escreverArquivo(t));
     expect([regravado.versao, regravado.documento.versao]).toEqual([VERSAO_DO_ARQUIVO, VERSAO_DO_FORMATO]);
@@ -1979,7 +2001,7 @@ describe("o trabalho de teste da versão 45 (3n-2c), de onde parte a 3n-3a", () 
   const t = r.trabalho;
 
   it("abre; a cópia do modelo ganha só as tabelas de Idiomas, no valor do Em branco, e o resto fica igual", () => {
-    const json = JSON.parse(texto);
+    const json = deAntesDaR27o5(texto);
     expect(json.versao).toBe(45);
     expect(json.documento.dados.idioma).toBe("pt-BR");
     const regravado = JSON.parse(escreverArquivo(t));
@@ -2043,7 +2065,7 @@ describe("o trabalho de teste da versão 46 (3n-3a), de onde parte a 3n-3b", () 
   const t = r.trabalho;
 
   it("abre como está: a 47 não converte nada (a cópia do modelo, os ajustes e o documento ficam iguais)", () => {
-    const json = JSON.parse(texto);
+    const json = deAntesDaR27o5(texto);
     expect(json.versao).toBe(46);
     expect(json.documento.dados.idioma).toBe("en");
     const regravado = JSON.parse(escreverArquivo(t));
@@ -2120,7 +2142,7 @@ describe("o trabalho de teste da versão 47 (3n-3b), de onde parte a 16d", () =>
   const t = r.trabalho;
 
   it("abre como está: a 48 não converte nada (a cópia do modelo, os ajustes e o documento ficam iguais)", () => {
-    const json = JSON.parse(texto);
+    const json = deAntesDaR27o5(texto);
     expect(json.versao).toBe(47);
     const regravado = JSON.parse(escreverArquivo(t));
     expect([regravado.versao, regravado.documento.versao]).toEqual([VERSAO_DO_ARQUIVO, VERSAO_DO_FORMATO]);
@@ -3390,7 +3412,7 @@ describe("os exemplos da versão 58 (R26b): os trabalhos de antes da figura com 
     });
 
     it(`${nome}: a cópia do modelo ganha a letra das partes no valor do Em branco, e nada mais muda nela`, () => {
-      const antes = JSON.parse(texto).modelo;
+      const antes = deAntesDaR27o5(texto).modelo;
       const depois = JSON.parse(escreverArquivo(t)).modelo;
       expect(depois.valores["ilustracoes.figura"]).toMatchObject({ "letra das partes": { valor: "(a)" }, "lugar da letra e da legenda": { valor: "embaixo" } });
       expect(semAR26b(depois)).toEqual(semAR26b(antes));
@@ -3480,7 +3502,7 @@ describe("os exemplos da versão 59 (R27a-1): os trabalhos de antes das equaçõ
     });
 
     it(`${nome}: a cópia do modelo ganha as opções das equações no valor do Em branco, e nada mais muda nela`, () => {
-      const antes = JSON.parse(texto).modelo;
+      const antes = deAntesDaR27o5(texto).modelo;
       const depois = JSON.parse(escreverArquivo(t)).modelo;
       // A regra guardada da ABNT ("equações, numeração") já estava na cópia, e fica.
       expect(Object.fromEntries(Object.entries(depois.valores.equacoes as Record<string, { valor: unknown }>).flatMap(([k, v]) => (k in (antes.valores.equacoes ?? {}) ? [] : [[k, v.valor]])))).toEqual({
@@ -3612,7 +3634,7 @@ describe("os exemplos da versão 60 (R27a-2): os trabalhos de antes do editor de
       expect(Object.keys(depois.modelo.valores.enunciados).sort()).toEqual(PROPRIEDADES_NOVAS_DA_R27C.map(([, nome]) => nome).sort());
       delete depois.modelo.valores.enunciados;
       semOCodigo(depois.modelo.valores);
-      const antes = JSON.parse(texto);
+      const antes = deAntesDaR27o5(texto);
       expect(semAR27o3(depois.modelo)).toEqual(antes.modelo);
       expect({ ...depois.documento, versao: 60 }).toEqual(antes.documento);
     });
@@ -3655,7 +3677,7 @@ describe("os exemplos da versão 61 (R27c): os trabalhos de antes dos teoremas a
       expect(Object.keys(depois.modelo.valores.enunciados).sort()).toEqual(PROPRIEDADES_NOVAS_DA_R27C.map(([, nome]) => nome).sort());
       delete depois.modelo.valores.enunciados;
       semOCodigo(depois.modelo.valores);
-      const antes = JSON.parse(texto);
+      const antes = deAntesDaR27o5(texto);
       expect(semAR27o3(depois.modelo)).toEqual(antes.modelo);
       expect({ ...depois.documento, versao: 61 }).toEqual(antes.documento);
     });
@@ -3725,7 +3747,7 @@ describe("os exemplos da versão 62 (R27d-1): os trabalhos de antes do código a
       expect(lerArquivo(regravado)).toEqual({ ...r, versaoDoArquivo: VERSAO_DO_ARQUIVO });
       const depois = JSON.parse(regravado);
       expect(semOCodigo(depois.modelo.valores)).toEqual([...PROPRIEDADES_NOVAS_DA_R27D, ...PROPRIEDADES_NOVAS_DA_R27D_2].map(([el, nome]) => `${el} › ${nome}`));
-      const antes = JSON.parse(texto);
+      const antes = deAntesDaR27o5(texto);
       expect(semAR27o3(depois.modelo)).toEqual(antes.modelo);
       expect({ ...depois.documento, versao: 62 }).toEqual(antes.documento);
     });
@@ -3791,7 +3813,7 @@ describe("os exemplos da versão 63 (R27d-2): os trabalhos de antes do algoritmo
       expect(lerArquivo(regravado)).toEqual({ ...r, versaoDoArquivo: VERSAO_DO_ARQUIVO });
       const depois = JSON.parse(regravado);
       expect(semOCodigo(depois.modelo.valores, PROPRIEDADES_NOVAS_DA_R27D_2)).toEqual(PROPRIEDADES_NOVAS_DA_R27D_2.map(([el, nome]) => `${el} › ${nome}`));
-      const antes = JSON.parse(texto);
+      const antes = deAntesDaR27o5(texto);
       expect(semAR27o3(depois.modelo)).toEqual(antes.modelo);
       expect({ ...depois.documento, versao: 63 }).toEqual(antes.documento);
     });
@@ -3868,7 +3890,7 @@ describe("os exemplos da versão 64 (R27e-1): os trabalhos de antes dos atalhos 
       expect(JSON.parse(regravado).versao).toBe(VERSAO_DO_ARQUIVO);
       expect(lerArquivo(regravado)).toEqual({ ...r, versaoDoArquivo: VERSAO_DO_ARQUIVO });
       const depois = JSON.parse(regravado);
-      const antes = JSON.parse(texto);
+      const antes = deAntesDaR27o5(texto);
       expect(semAR27o3(depois.modelo)).toEqual(antes.modelo);
       expect({ ...depois.documento, versao: 64 }).toEqual(antes.documento);
     });
@@ -3951,7 +3973,7 @@ describe("os exemplos da versão 65 (R27e-2): os trabalhos de antes de “Pela v
       expect(JSON.parse(regravado).versao).toBe(VERSAO_DO_ARQUIVO);
       expect(lerArquivo(regravado)).toEqual({ ...r, versaoDoArquivo: VERSAO_DO_ARQUIVO });
       const depois = JSON.parse(regravado);
-      const antes = JSON.parse(texto);
+      const antes = deAntesDaR27o5(texto);
       expect(semAR27o3(depois.modelo)).toEqual(antes.modelo);
       expect({ ...depois.documento, versao: 65 }).toEqual(antes.documento);
     });
@@ -4015,7 +4037,7 @@ describe("os exemplos da versão 66 (R27e-3): os trabalhos de antes da fórmula 
       const { texto, r, t } = abrir(nome);
       const regravado = escreverArquivo(t);
       expect(lerArquivo(regravado)).toEqual({ ...r, versaoDoArquivo: VERSAO_DO_ARQUIVO });
-      const [depois, antes] = [JSON.parse(regravado), JSON.parse(texto)];
+      const [depois, antes] = [JSON.parse(regravado), deAntesDaR27o5(texto)];
       expect(semAR27o3(depois.modelo)).toEqual(antes.modelo);
       expect({ ...depois.documento, versao: 66 }).toEqual(antes.documento);
     });
@@ -4048,7 +4070,7 @@ describe("os exemplos da versão 67 (R27o-1): os trabalhos de antes da “Lista 
       const { texto, r, t } = abrir(nome);
       const regravado = escreverArquivo(t);
       expect(lerArquivo(regravado)).toEqual({ ...r, versaoDoArquivo: VERSAO_DO_ARQUIVO });
-      const [depois, antes] = [JSON.parse(regravado), JSON.parse(texto)];
+      const [depois, antes] = [JSON.parse(regravado), deAntesDaR27o5(texto)];
       expect(semAR27o3(depois.modelo)).toEqual(antes.modelo);
       expect({ ...depois.documento, versao: 67 }).toEqual(antes.documento);
     });
@@ -4081,7 +4103,7 @@ describe("os exemplos da versão 68 (R27o-3): os trabalhos de antes do PDF como 
       const { texto, r, t } = abrir(nome);
       const regravado = escreverArquivo(t);
       expect(lerArquivo(regravado)).toEqual({ ...r, versaoDoArquivo: VERSAO_DO_ARQUIVO });
-      const [depois, antes] = [JSON.parse(regravado), JSON.parse(texto)];
+      const [depois, antes] = [JSON.parse(regravado), deAntesDaR27o5(texto)];
       expect(semAR27o3(depois.modelo)).toEqual(antes.modelo);
       expect({ ...depois.documento, versao: 68 }).toEqual(antes.documento);
     });
@@ -4134,7 +4156,7 @@ describe("os exemplos da versão 69 (R27o-4): os trabalhos de antes das duas log
       const { texto, r, t } = abrir(nome);
       const regravado = escreverArquivo(t);
       expect(lerArquivo(regravado)).toEqual({ ...r, versaoDoArquivo: VERSAO_DO_ARQUIVO });
-      const [depois, antes] = [JSON.parse(regravado), JSON.parse(texto)];
+      const [depois, antes] = [JSON.parse(regravado), deAntesDaR27o5(texto)];
       expect(semAR27o4(depois.modelo)).toEqual(antes.modelo);
       expect({ ...depois.documento, versao: 69 }).toEqual(antes.documento);
     });
@@ -4173,5 +4195,99 @@ describe("os exemplos da versão 69 (R27o-4): os trabalhos de antes das duas log
     expect(com(70, aoLado(true)).ok).toBe(true);
     expect(com(70, aoLado("sim")).ok).toBe(false);
     expect(com(69, aoLado(true)).ok).toBe(false);
+  });
+});
+
+describe("os exemplos da versão 70 (R27o-5): o destaque do título vira a opção do livro e a da revista, com as mesmas saídas", () => {
+  // Gravados pelo Apud da R27o-4 (main em 75e89fa, 02/01/2027), antes de a R27o-5 subir a versão. O da ABNT tem o título em
+  // itálico (escolha do trabalho), o coorientador e duas logos na mesma linha; o da APA, as figuras flutuando.
+  const pasta = join(import.meta.dirname, "exemplos");
+  const ler = (texto: string) => {
+    const r = lerArquivo(texto);
+    if (!r.ok) throw new Error(r.erro);
+    return r;
+  };
+  const abrir = (nome: string) => {
+    const texto = readFileSync(join(pasta, `${nome}.apud`), "utf8");
+    const r = ler(texto);
+    const t = r.trabalho;
+    const n = normaDoTrabalho(t.modelo, estilosEmbutidos(), t.ajustes[t.modelo.identificacao.nome] ?? {}, t.documento.dados.idioma);
+    return { texto, r, t, n, opcoes: { titulo: t.nome, csl: n.csl } };
+  };
+  const deAntes = (nome: string, extensao: string) => readFileSync(join(pasta, `${nome}.${extensao}`), "utf8");
+
+  for (const nome of ["trabalho-de-teste-versao-70", "titulo-capitulos-apa-versao-70"]) {
+    it(`${nome}: as três saídas`, async () => {
+      const { r, t, n, opcoes } = abrir(nome);
+      expect(r.versaoDoArquivo).toBe(70);
+      expect(documentoParaTypstComLista(t.documento, n.modelo, opcoes)).toBe(deAntes(nome, "typ"));
+      expect(await gabaritoDo({ doc: t.documento, modelo: n.modelo, opcoes })).toBe(deAntes(nome, "word.xml"));
+      expect(documentoParaMarkdownComLista(t.documento, n.modelo, { csl: n.csl }).texto).toBe(deAntes(nome, "md"));
+    }, 60_000);
+
+    it(`${nome}: regravado abre igual; a cópia do modelo só ganha as opções novas, e o documento não muda`, () => {
+      const { texto, r, t } = abrir(nome);
+      const regravado = escreverArquivo(t);
+      expect(lerArquivo(regravado)).toEqual({ ...r, versaoDoArquivo: VERSAO_DO_ARQUIVO });
+      const [depois, antes] = [JSON.parse(regravado), deAntesDaR27o5(texto)];
+      expect(semAR27o5(depois.modelo)).toEqual(antes.modelo);
+      expect({ ...depois.documento, versao: 70 }).toEqual(antes.documento);
+    });
+  }
+
+  const LIVRO = "estilo, título do livro";
+  const REVISTA = "estilo, nome da revista, destaque";
+  const ANTIGA = "referências, destaque do título";
+
+  it("a escolha do trabalho vai para as duas opções, e as outras escolhas ficam", () => {
+    const { texto, t } = abrir("trabalho-de-teste-versao-70");
+    const { [ANTIGA]: destaque, ...resto } = JSON.parse(texto).ajustes.ABNT as Record<string, string>;
+    expect(destaque).toBe("itálico");
+    expect(t.ajustes.ABNT).toEqual({ ...resto, [LIVRO]: "itálico", [REVISTA]: "itálico" });
+  });
+
+  const com = (mudar: (j: { ajustes: Record<string, Record<string, string>>; modelo: { valores: { citacoes: Record<string, Record<string, unknown>> }; recusadas?: unknown[] } }) => void) => {
+    const j = JSON.parse(deAntes("trabalho-de-teste-versao-70", "apud"));
+    mudar(j);
+    return ler(JSON.stringify(j)).trabalho;
+  };
+  const citacoes = (t: { modelo: { valores: ReadonlyMap<string, ReadonlyMap<string, { texto: string; situacao: unknown }>> } }, regra: string) => t.modelo.valores.get("citacoes")?.get(regra);
+
+  it("com um estilo pronto escolhido, ou num estilo que não o lia, o destaque não mudava nada: sai sem mudar a lista", () => {
+    expect(com((j) => (j.ajustes.ABNT["estilo csl"] = "ieee.csl")).ajustes.ABNT).not.toHaveProperty(LIVRO);
+    expect(com((j) => (j.ajustes.APA = { [ANTIGA]: "itálico", "estilo, prenomes": "por extenso" })).ajustes.APA).toEqual({ "estilo, prenomes": "por extenso" });
+    const t = com((j) => (j.modelo.valores.citacoes["estilo csl"].valor = "apa.csl"));
+    expect([citacoes(t, LIVRO)?.texto, t.ajustes.ABNT[LIVRO]]).toEqual(["como no estilo", undefined]);
+  });
+
+  it("o destaque que o modelo da pessoa pede fica na cópia, com a origem; o que ele fixa continua fixo", () => {
+    const doModelo = { valor: "sublinhado", origem: "Manual da faculdade (teste)", de: "ABNT da turma" };
+    const fixo = com((j) => (j.modelo.valores.citacoes[ANTIGA] = doModelo));
+    for (const r of [LIVRO, REVISTA]) expect(citacoes(fixo, r)).toMatchObject({ texto: "sublinhado", origem: `${doModelo.origem} (só no estilo da ABNT)`, de: "ABNT da turma", situacao: { tipo: "confirmada" } });
+    const escolha = com((j) => (j.modelo.valores.citacoes[ANTIGA] = { ...doModelo, situacao: { escolha: ["negrito", "itálico", "sublinhado"] } }));
+    expect(citacoes(escolha, LIVRO)).toMatchObject({ texto: "sublinhado", situacao: { tipo: "ajustavel" } });
+  });
+
+  it("com um estilo pronto escolhido, o destaque que o modelo da pessoa pedia continua sem mudar a lista; na ABNT, muda", () => {
+    const daPessoa = (csl?: string) =>
+      com((j) => {
+        const m = j.modelo as unknown as { id: string; nome: string; valores: { citacoes: Record<string, unknown> } };
+        m.id = "m-aaaaaaaaaaaa";
+        m.valores.citacoes[ANTIGA] = { valor: "itálico", origem: "modelo ABNT", de: m.nome, situacao: "ajustável" };
+        delete (j.ajustes.ABNT as Record<string, string>)[ANTIGA];
+        if (csl) j.ajustes.ABNT["estilo csl"] = csl;
+      });
+    for (const csl of ["vancouver-nlm.csl", "ieee.csl", undefined]) {
+      const t = daPessoa(csl);
+      const n = normaDoTrabalho(t.modelo, estilosEmbutidos(), t.ajustes.ABNT);
+      for (const r of [LIVRO, REVISTA]) expect(n.modelo.valores.get("citacoes")?.get(r)?.texto, csl).toBe(csl ? "como no estilo" : "itálico");
+      if (csl) expect(n.csl).toBe(normaDoTrabalho(t.modelo, estilosEmbutidos(), { ...t.ajustes.ABNT, [LIVRO]: "como no estilo", [REVISTA]: "como no estilo" }).csl);
+    }
+  });
+
+  it("a mudança do destaque que a pessoa recusou sai da lista das recusadas", () => {
+    const outra = { elemento: "texto", propriedade: "recuo da primeira linha", valor: "1,5 cm", situacao: "ajustável" };
+    const t = com((j) => (j.modelo.recusadas = [{ elemento: "citacoes", propriedade: ANTIGA, valor: "itálico" }, outra]));
+    expect(t.modelo.recusadas).toHaveLength(1);
   });
 });

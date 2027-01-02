@@ -21,6 +21,7 @@ import type { PlanoDasListas } from "./dados-da-lista";
 import { naOrdemPedida, ordemDasListas, ordemNoEstilo, type OrdemDasListas } from "./ordem-da-lista";
 import { estiloNumerado } from "./numerico";
 import { comFormulas, tirarFormulas } from "./titulo-marcado";
+import { porAsPecasNoLugar, recadoDaLista, semAsMarcas, semPontoDepoisDaPergunta, soAsMarcas, type RecadoDaLista } from "./lugar-das-pecas";
 
 export type { ItemCsl } from "./csl-json";
 
@@ -77,7 +78,9 @@ function registrarFormato() {
   formatos.apud = {
     ...formatos.html,
     text_escape: (texto?: string) => (texto ?? "").replace(/&/g, "&#38;").replace(/</g, "&#60;").replace(/>/g, "&#62;"),
-    "@bibliography/entry": (_estado: unknown, texto: string) => `<div class="csl-entry">${texto}</div>`,
+    // A obra de cada referência (o lugar dela em `entry_ids`): a que o estilo não escreve na lista está em `entry_ids`, mas não
+    // entre as referências, e sem isto as seguintes ficavam com o código da anterior (R27o-5).
+    "@bibliography/entry": (estado: { tmp: { bibliography_pos: number } }, texto: string) => `<div class="csl-entry" data-obra="${estado.tmp.bibliography_pos - 1}">${texto}</div>`,
   };
 }
 
@@ -102,6 +105,41 @@ function registrarORotulo() {
     (no: { strings: { term?: string } }, estado: unknown, item: ItemCsl, citado: unknown) => (no.strings.term === "page" && item[NUMERO_NO_LUGAR_DA_PAGINA] ? LUGAR_DO_ROTULO : original(no, estado, item, citado)),
     { doApud: true as const },
   );
+}
+
+/** A lista que se monta agora tira a partícula do meio das iniciais (R27o-5). */
+let semParticulas = false;
+/** "M. de L." e "Maria de Lourdes" nas iniciais: a partícula, em minúsculas, entre duas iniciais. */
+const PARTICULA_NO_MEIO = /(?<=\S\s)(?:(?:de|da|do|das|dos|e|del|la|las|los|y|von|van|der|den|di|du|des|le)\s+)+(?=\S)/gu;
+
+/** O que o processador usa para escrever um nome. */
+interface NomeNoProcessador {
+  name: unknown;
+  state: { inheritOpt(nome: unknown, opcao: string): unknown; tmp: { sort_key_flag?: unknown } };
+}
+type UmNome = ((this: NomeNoProcessador, nome: Record<string, unknown>, ...lugar: unknown[]) => unknown) & { doApud?: true };
+
+/** Ensina o processador a tirar a partícula dos prenomes antes de os encurtar, só quando a lista pede. */
+function registrarAsIniciais() {
+  const saida = (CSL as unknown as { NameOutput: { prototype: { _renderOnePersonalName: UmNome } } }).NameOutput.prototype;
+  const umNome = saida._renderOnePersonalName;
+  if (!umNome.doApud)
+    saida._renderOnePersonalName = Object.assign(
+      // "Castro, Janice Dornelles de": depois do sobrenome, a partícula do fim é dos prenomes e sai ("Castro JD"). Na ordem
+      // direta ("P. C. de Souza"), ela está junto do sobrenome e fica.
+      function (this: NomeNoProcessador, nome: Record<string, unknown>, ...lugar: unknown[]) {
+        const opcao = (qual: string) => this.state.inheritOpt(this.name, qual);
+        const [, i, j] = lugar;
+        const sobrenomeAntes = opcao("name-as-sort-order") === "all" || (opcao("name-as-sort-order") === "first" && i === 0 && (j === 0 || j === undefined));
+        const tira = semParticulas && sobrenomeAntes && !this.state.tmp.sort_key_flag && typeof opcao("initialize-with") === "string" && opcao("initialize") !== false;
+        return umNome.call(this, tira ? { ...nome, "dropping-particle": undefined } : nome, ...lugar);
+      },
+      { doApud: true as const },
+    );
+  const nomes = (CSL as unknown as { Util: { Names: { initializeWith: ((estado: unknown, nome: unknown, entre: unknown, soAcertar?: boolean) => unknown) & { doApud?: true } } } }).Util.Names;
+  const original = nomes.initializeWith;
+  if (original.doApud) return;
+  nomes.initializeWith = Object.assign((estado: unknown, nome: unknown, entre: unknown, soAcertar?: boolean) => original.call(nomes, estado, semParticulas && !soAcertar && entre !== "%s" && typeof nome === "string" ? nome.replace(PARTICULA_NO_MEIO, "") : nome, entre, soAcertar), { doApud: true as const });
 }
 
 /** As palavras dos estilos antes das páginas, quando eles as escrevem como texto ("v. 7, p. " ou "pp."), nas línguas do catálogo. */
@@ -240,8 +278,12 @@ export function pedacosDoHtml(doProcessador: string): PedacoDaLista[] {
     }
     // A quebra de linha e o recuo que o citeproc-js põe entre as margens de um estilo numérico
     // ("\n    <div class="csl-left-margin">") são só a forma do HTML, e não texto da referência (4a-3).
-    if (/^\s*\n\s*$/.test(parte)) continue;
-    pedacos.push(...comFormulas(desfazerEntidades(parte), atuais, () => formulas[lidas++]));
+    if (/^\s*\n\s*$/.test(semAsMarcas(parte))) {
+      pedacos.push({ texto: soAsMarcas(parte), ...atuais });
+      continue;
+    }
+    // Entre o fim de um bloco do estilo e a pontuação de depois dele, idem.
+    pedacos.push(...comFormulas(desfazerEntidades(parte.replace(/^\s*\n\s*(?=[.,;:])/, "")), atuais, () => formulas[lidas++]));
   }
   return juntarPedacos(pedacos);
 }
@@ -362,6 +404,8 @@ interface EstiloPronto {
   sondas: number;
   /** As citações que o processador tem agora (14a-2), para refazer só as que mudaram. */
   citacoes?: CitacoesNoProcessador;
+  /** O que o modelo pede à lista e não está escrito no estilo (R27o-5). */
+  recado: RecadoDaLista;
 }
 
 /**
@@ -409,6 +453,7 @@ function estiloPronto(csl: string): EstiloPronto {
   }
   registrarFormato();
   registrarORotulo();
+  registrarAsIniciais();
   const itens = new Map<string, ItemCsl>();
   const motor = new CSL.Engine(
     {
@@ -423,7 +468,7 @@ function estiloPronto(csl: string): EstiloPronto {
   // As URLs e os DOIs saem como endereço (link), como o Typst fazia.
   motor.opt.development_extensions.wrap_url_and_doi = true;
   motor.setOutputFormat("apud");
-  const pronto: EstiloPronto = { motor, obras: new Map<string, string>(), itens, numeroNaPagina: new Map(), sondas: 0 };
+  const pronto: EstiloPronto = { motor, obras: new Map<string, string>(), itens, numeroNaPagina: new Map(), sondas: 0, recado: recadoDaLista(csl) };
   guardar(estilos, csl, pronto, MAXIMO_DE_ESTILOS);
   return pronto;
 }
@@ -486,17 +531,66 @@ function tamanhoDaMargem(html: string): number {
 }
 
 /** A lista das obras que o processador tem agora. */
-function listaDoProcessador(estilo: EstiloPronto, temObras: boolean): ListaPronta {
+/** As partes do processador que a forma da lista troca (R27o-5). */
+interface PorDentro {
+  fun: { page_mangler: (paginas: string) => string };
+  opt: Record<string, string | undefined>;
+  getOpt: (nome: string) => unknown;
+  getTerm: (termo: string, forma: string) => string;
+}
+const porDentro = (motor: Engine) => motor as unknown as PorDentro;
+const daPagina = (motor: Engine) => (CSL as unknown as { Util: { PageRangeMangler: { getFunction: (motor: Engine, parte: string) => PorDentro["fun"]["page_mangler"] } } }).Util.PageRangeMangler.getFunction(motor, "page");
+
+/** Monta a lista com o que é só dela: as páginas inteiras ou abreviadas e as iniciais sem partículas. A citação não muda. */
+function soNaLista<T>({ motor, recado }: EstiloPronto, montar: () => T): T {
+  const { fun, opt } = porDentro(motor);
+  const [jeito, funcao] = [opt["page-range-format"], fun.page_mangler];
+  if (recado.paginas) {
+    opt["page-range-format"] = recado.paginas;
+    fun.page_mangler = daPagina(motor);
+  }
+  semParticulas = recado.semParticulas ?? false;
+  try {
+    return montar();
+  } finally {
+    semParticulas = false;
+    if (recado.paginas) {
+      if (jeito === undefined) delete opt["page-range-format"];
+      else opt["page-range-format"] = jeito;
+      fun.page_mangler = funcao;
+    }
+  }
+}
+
+/** As peças que o modelo pede em outro lugar: o ano, o volume, a cidade (lugar-das-pecas.ts). */
+function comAForma({ motor, recado }: EstiloPronto, pedacos: PedacoDaLista[], item: ItemCsl | undefined): PedacoDaLista[] {
+  if (!item) return pedacos;
+  const { fun, opt } = porDentro(motor);
+  const prontos = porAsPecasNoLugar(pedacos, recado, {
+    item,
+    paginas: fun.page_mangler,
+    semPaginas: Boolean(item[NUMERO_NO_LUGAR_DA_PAGINA]),
+    mes: (n) => porDentro(motor).getTerm(`month-${String(n).padStart(2, "0")}`, "short") || String(n),
+    idioma: opt.lang ?? "",
+    pontoNasAspas: Boolean(porDentro(motor).getOpt("punctuation-in-quote")),
+  });
+  return recado.aspas || recado.ano ? semPontoDepoisDaPergunta(prontos) : prontos;
+}
+
+const listaDoProcessador = (estilo: EstiloPronto, temObras: boolean): ListaPronta => soNaLista(estilo, () => lerALista(estilo, temObras));
+
+function lerALista(estilo: EstiloPronto, temObras: boolean): ListaPronta {
   const resultado = temObras ? estilo.motor.makeBibliography() : false;
   const lista: ListaPronta = { referencias: [], recuoDoEstilo: false };
   if (resultado) {
     const [parametros, entradas] = resultado;
     lista.recuoDoEstilo = Boolean(parametros.hangingindent);
     lista.referencias = entradas.map((html, i) => {
-      const id = parametros.entry_ids[i][0];
+      const lugar = Number(/^<div class="csl-entry" data-obra="(\d+)"/.exec(html)?.[1] ?? i);
+      const id = (parametros.entry_ids[lugar] ?? parametros.entry_ids[i])[0];
       const pronto = textoProntoDoItem(estilo.itens.get(id));
       const margem = tamanhoDaMargem(html);
-      return { id, pedacos: pronto ? comOTextoPronto(html, pronto) : acabamento(semORotuloDasPaginas(pedacosDoHtml(html), [estilo.itens.get(id)])), ...(margem ? { margem } : {}) };
+      return { id, pedacos: pronto ? comOTextoPronto(html, pronto) : acabamento(semORotuloDasPaginas(comAForma(estilo, pedacosDoHtml(html), estilo.itens.get(id)), [estilo.itens.get(id)])), ...(margem ? { margem } : {}) };
     });
   }
   return lista;

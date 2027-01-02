@@ -28,6 +28,7 @@
 import type { PerfilResolvido } from "../perfis/tipos";
 import { LeitorDeCitacoes } from "../modelos/citacoes";
 import { ehComoNoEstilo, lerEtAl, type EtAlPorCima } from "../modelos/valores";
+import { aplicarForma, REGRA_DA_FORMA, type DadosDoEstilo, type FormaDaLista } from "./forma-da-lista";
 import { formaDosDados } from "./preparar";
 
 /** As mudanças que o modelo pede (undefined: como no estilo). */
@@ -47,6 +48,14 @@ export interface MudancasPorCima {
    * "por extenso" tira a forma curta de um estilo que a pede (o Vancouver).
    */
   nomeDaRevista?: "por extenso" | "abreviado";
+  /** A forma das peças na lista (R27o-5, forma-da-lista.ts). */
+  forma?: FormaDaLista;
+}
+
+/** Os dados que o Apud põe de um jeito próprio nos estilos dele (citacoes/preparar.ts). */
+export function dadosDoEstilo(perfil: PerfilResolvido): DadosDoEstilo {
+  const forma = formaDosDados(perfil);
+  return { anoEscrito: forma !== "csl", subtituloAParte: forma === "abnt" };
 }
 
 /** As mudanças por cima pedidas pelo modelo (a lista única de regras, modelos/citacoes.ts). */
@@ -76,6 +85,8 @@ export function mudancasDoModelo(perfil: PerfilResolvido): MudancasPorCima {
   if (revista) m.nomeDaRevista = revista as MudancasPorCima["nomeDaRevista"];
   const meses = r.valor("estilo, meses");
   if (meses.tipo === "meses") m.meses = meses.itens;
+  const forma = Object.fromEntries(Object.entries(REGRA_DA_FORMA).flatMap(([opcao, regra]) => (pedido(regra) ? [[opcao, pedido(regra)]] : []))) as FormaDaLista;
+  if (Object.keys(forma).length) m.forma = forma;
   return m;
 }
 
@@ -94,7 +105,19 @@ export const semMudancas = (m: MudancasPorCima) => Object.values(m).every((v) =>
  * volta como veio. O idioma é o dos termos do CSL do trabalho (3n-3a).
  */
 export function aplicarMudancasDoModelo(csl: string, perfil: PerfilResolvido, idioma = "pt-BR"): string {
-  return aplicarMudancasPorCima(csl, mudancasDoModelo(perfil), idioma);
+  const { forma, ...m } = mudancasDoModelo(perfil);
+  const mudado = aplicarMudancasPorCima(csl, m, idioma);
+  return forma ? formaGuardada(mudado, forma, idioma, dadosDoEstilo(perfil)) : mudado;
+}
+
+/** As últimas formas pedidas: abrir o estilo leva alguns milésimos, e a norma do trabalho se monta a cada tecla. */
+const guardadas = new Map<string, string>();
+function formaGuardada(csl: string, forma: FormaDaLista, idioma: string, dados: DadosDoEstilo): string {
+  const chave = JSON.stringify([forma, idioma, dados, csl]);
+  let pronto = guardadas.get(chave);
+  if (pronto === undefined) guardadas.set(chave, (pronto = aplicarForma(csl, forma, idioma, dados)));
+  while (guardadas.size > 8) guardadas.delete(guardadas.keys().next().value!);
+  return pronto;
 }
 
 // ---------------------------------------------------------------------------

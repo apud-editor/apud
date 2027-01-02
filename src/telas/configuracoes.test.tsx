@@ -50,7 +50,8 @@ describe("as linhas de cada assunto (a seção 5.4 da revisão)", () => {
       expect(lido.ilustracoes.map((g) => g.titulo)).toEqual(["Figura", "Código", "Algoritmo", "Fonte e nota"]);
       expect(rotulos("notas")).toEqual(["Tamanho", "Lugar das notas", "Numeração das notas"]);
       expect(lido["pagina-e-texto"].find((g) => g.titulo === "Número da página")!.linhas.map((l) => l.rotulo)).toEqual(["Posição", "Tamanho"]);
-      expect(rotulos("referencias")).toEqual(["Título", "Listas"]);
+      // R27o-5: da forma das referências, as três mais usadas.
+      expect(rotulos("referencias")).toEqual(["Título", "Listas", "Título do artigo e do capítulo", "Ano", "Volume, número e páginas"]);
       expect(rotulos("abertura")).toEqual(["Níveis", "Modo quando o trabalho é artigo"]);
     }
   });

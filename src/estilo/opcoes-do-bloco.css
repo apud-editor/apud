@@ -105,6 +105,25 @@
   color: var(--mudou);
   font-weight: 700;
 }
+/* A forma das referências (R27o-5): o valor é um pedaço de referência, e o destaque é o dele. Mudado, só a cor diz. */
+.pc-linha .ap-campo__entrada[data-pedaco] {
+  font-weight: 400;
+}
+[data-destaque="itálico"] {
+  font-style: italic;
+}
+[data-destaque="negrito"],
+.pc-linha .ap-campo__entrada[data-pedaco][data-destaque="negrito"] {
+  font-weight: 700;
+}
+[data-destaque="sublinhado"] {
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+.pc-voltar-tudo {
+  display: flex;
+  justify-content: flex-end;
+}
 .pc-linha.so-ler .pc-rotulo,
 .pc-linha.so-ler .pc-origem {
   opacity: 0.7;
