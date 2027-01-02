@@ -9,6 +9,7 @@ import { FOLHAS_MONTADAS, imagensDaFigura } from "../documento/modelo";
 import { formaResolvida } from "../forma";
 import { BLOCOS_DO_MARKDOWN, BLOCOS_DO_TYPST, BLOCOS_DO_WORD, blocosQueNaoSaem } from "../forma/blocos";
 import { avisosDasFormulas, avisosDasFormulasNoWord } from "../equacoes/avisos";
+import { noFimDoTrabalho } from "../percurso/no-fim";
 import { letraDoApud } from "../forma/letras";
 import { letrasDoTrabalho } from "../forma/letras-do-trabalho";
 
@@ -63,7 +64,14 @@ function avisosDaPaginaNoWord(doc: Documento, modelo: ModeloResolvido): string[]
 /** R27o-4: a figura que fica no alto ou no pé da página, onde couber, é só do PDF: no Word, ela continua onde está no texto. */
 function avisosDasFigurasNoWord(doc: Documento, modelo: ModeloResolvido): string[] {
   const { doBloco } = formaResolvida(modelo, doc.dados.idioma).ilustracoes;
-  return textoDe(doc).some((b) => b.tipo === "figura" && doBloco(b).ondeCouber) ? ["As figuras que ficam “onde couber melhor” na página saem onde estão no texto."] : [];
+  const noFim = noFimDoTrabalho(textoDe(doc), modelo)?.todas;
+  return textoDe(doc).some((b) => b.tipo === "figura" && !noFim?.has(b) && doBloco(b).ondeCouber) ? ["As figuras que ficam “onde couber melhor” na página saem onde estão no texto."] : [];
+}
+
+/** R27o-7: com “só as legendas no fim”, as imagens das figuras não saem. */
+function avisoDasImagensDeFora(doc: Documento, modelo: ModeloResolvido): string[] {
+  const noFim = noFimDoTrabalho(textoDe(doc), modelo);
+  return noFim?.soAsLegendas && noFim.figuras.length ? ["As imagens das figuras ficam de fora: no fim do trabalho, saem só as legendas."] : [];
 }
 
 /**
@@ -77,14 +85,15 @@ export function avisosDoFormato(formato: FormatoDeExportacao, doc: Documento, mo
   if (formato === "md") return avisosDoMarkdown(doc, modelo);
   if (formato === "docx") {
     const blocos = blocosQueNaoSaem(doc, BLOCOS_DO_WORD, "Word").map((a) => a.mensagem);
-    return [...avisosDaPaginaNoWord(doc, modelo), ...avisosDasFigurasNoWord(doc, modelo), ...avisosDasFormulasNoWord(doc), ...blocos, ...avisosDasFormulas(doc)];
+    return [...avisoDasImagensDeFora(doc, modelo), ...avisosDaPaginaNoWord(doc, modelo), ...avisosDasFigurasNoWord(doc, modelo), ...avisosDasFormulasNoWord(doc), ...blocos, ...avisosDasFormulas(doc)];
   }
   // Um bloco que o conversor não conhece (um tipo novo) não sai: a janela diz qual (6a-1a, decisão 33).
   const blocos = blocosQueNaoSaem(doc, BLOCOS_DO_TYPST, formato === "pdfa" ? "PDF/A" : "PDF").map((a) => a.mensagem);
   // O PDF/A (6e) não tinha a imagem em PDF; desde a 6b-1c, ela sai desenhada. Numa figura, a pessoa espera o desenho de linhas (R27e-2).
   const imagens = new Map(doc.imagens.map((im) => [im.id, im]));
-  const emPdf = formato === "pdfa" && textoDe(doc).some((b) => b.tipo === "figura" && imagensDaFigura(b).some((id) => imagens.get(id)?.formato === "pdf"));
-  return [...blocos, ...(emPdf ? ["As figuras em PDF saem como imagem, em alta resolução."] : []), ...avisosDasFormulas(doc)];
+  const noFim = noFimDoTrabalho(textoDe(doc), modelo);
+  const emPdf = formato === "pdfa" && textoDe(doc).some((b) => b.tipo === "figura" && !(noFim?.soAsLegendas && noFim.todas.has(b)) && imagensDaFigura(b).some((id) => imagens.get(id)?.formato === "pdf"));
+  return [...avisoDasImagensDeFora(doc, modelo), ...blocos, ...(emPdf ? ["As figuras em PDF saem como imagem, em alta resolução."] : []), ...avisosDasFormulas(doc)];
 }
 
 /** As folhas da Abertura que o Markdown não tem (os dados delas ficam no alto do arquivo). */
@@ -102,6 +111,7 @@ function avisosDoMarkdown(doc: Documento, modelo: ModeloResolvido): string[] {
   }
   if (doTexto.some((b) => b.tipo === "indice")) avisos.push("O índice remissivo não sai: ele depende das páginas.");
   if (doTexto.some((b) => b.deitada)) avisos.push("A página deitada não vai: o que está nela sai junto com o resto do texto.");
+  if (noFimDoTrabalho(doTexto, modelo)) avisos.push("As figuras e as tabelas que vão para o fim do trabalho saem onde estão no texto.");
   const tabelas = doTexto.flatMap((b) => (b.tipo === "tabela" ? [b] : []));
   if (tabelas.some((t) => t.juncoes?.length)) avisos.push("As células juntadas de uma tabela saem separadas: o Markdown não junta células.");
   if (tabelas.some((t) => t.cabecalho > 1)) avisos.push("O cabeçalho de uma tabela com mais de uma linha sai com a primeira linha de cabeçalho; as outras saem em negrito, no corpo.");

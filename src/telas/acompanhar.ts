@@ -13,9 +13,12 @@ export type PosicaoDoBloco = [number, number, number];
  */
 export function lugarDoBloco(posicoes: PosicaoDoBloco[], indice: number): { pagina: number; y: number } | null {
   if (posicoes.length === 0) return null;
+  // R27o-7: uma figura ou uma tabela que sai no fim do trabalho está longe do lugar dela no texto: só ela mesma a acha ali, e não o
+  // parágrafo vazio que vem depois dela.
+  const noFim = (p: PosicaoDoBloco) => p[0] !== indice && posicoes.some((q) => q[0] > p[0] && q[1] < p[1]);
   let achado = posicoes[0];
   for (const p of posicoes) {
-    if (p[0] <= indice && p[0] >= achado[0]) achado = p;
+    if (p[0] <= indice && p[0] >= achado[0] && !noFim(p)) achado = p;
   }
   if (achado[0] > indice) achado = posicoes[0];
   return { pagina: achado[1], y: achado[2] };
@@ -69,8 +72,9 @@ export function paginasDasDeitadas(blocos: readonly { deitada?: true }[], posico
     while (blocos[fim + 1]?.deitada) fim++;
     comecos.push(Math.min(...posicoes.filter(([n, pagina]) => n >= i && n <= fim && deitado(pagina)).map(([, pagina]) => pagina)));
   });
-  return comecos.map((comeco, k) => {
-    const limite = Math.min(...comecos.slice(k + 1));
+  return comecos.map((comeco) => {
+    // A seguinte no PDF, que pode vir antes no texto (R27o-7: as tabelas e as figuras no fim do trabalho).
+    const limite = Math.min(...comecos.filter((x) => x > comeco));
     let n = 0;
     while (Number.isFinite(comeco) && comeco + n < limite && deitado(comeco + n)) n++;
     return n;

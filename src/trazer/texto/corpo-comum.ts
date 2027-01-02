@@ -10,7 +10,7 @@ import { fonteDeTabela, legendaDeTabela, rotuloDeTabela, separarEquacoes } from 
 import { textoCorrido, type AlgoritmoDeFora, type AvisoDeFora, type BlocoDeFora, type CodigoDeFora, type EnunciadoDeFora, type ItemDeFora, type PedacoDeFora } from "./forma";
 
 /** O papel do parágrafo no texto, já com o estilo e o que o parágrafo muda. */
-export type Papel = "titulo" | "citacao" | "legenda" | "fonte" | "tituloDoDocumento" | "comum";
+export type Papel = "titulo" | "citacao" | "legenda" | "notaDaLegenda" | "fonte" | "tituloDoDocumento" | "comum";
 
 export type FiguraDeFora = Extract<BlocoDeFora, { tipo: "figura" }>;
 export type TabelaDeFora = Extract<BlocoDeFora, { tipo: "tabela" }>;
@@ -68,8 +68,20 @@ export const TITULO_DA_LISTA = /^\s*(?:\d+(?:\.\d+)*\.?\s+)?(?:refer[eê]ncias(?
 // A legenda e a fonte
 
 /** O começo da legenda que o modelo escreve sozinho ("Tabela 1 – ", "Figura 2: "): sai, e fica só o título. */
-const ROTULO_COM_SEPARADOR = /^\s*\p{L}[\p{L}\p{M}]*(?:\s+\p{L}[\p{L}\p{M}]*)?\s+\d+(?:[.\-–]\d+)*\s*[–—:.\-]\s*/u;
-const ROTULO_SOZINHO = /^\s*\p{L}[\p{L}\p{M}]*(?:\s+\p{L}[\p{L}\p{M}]*)?\s+\d+(?:[.\-–]\d+)*\s*[–—:.\-]?\s*$/u;
+const ROTULO_COM_SEPARADOR = /^\s*\p{L}[\p{L}\p{M}]*(?:\s+\p{L}[\p{L}\p{M}]*)?\s+\d+(?:[.\-–]\d+)*\s*[–—:.|\-]\s*/u;
+const ROTULO_SOZINHO = /^\s*\p{L}[\p{L}\p{M}]*(?:\s+\p{L}[\p{L}\p{M}]*)?\s+\d+(?:[.\-–]\d+)*\s*[–—:.|\-]?\s*$/u;
+/** Os nomes de uma figura ou de uma tabela numa legenda. */
+export const ROTULOS_DE_ILUSTRACAO = String.raw`figura|figure|tabela|table|quadro|gr[aá]fico|chart|graph|imagem|fotografia|foto|mapa|ilustra[cç][aã]o|desenho|esquema|fluxograma|organograma|planta|diagrama|retrato|prancha|lâmina|lamina`;
+/**
+ * O mesmo, com o número em romanos ou em letras ("Tabela II | ", "Figura 2.B – "; R27o-7). Só depois de um nome conhecido: numa legenda
+ * sem número, "Vitamina C – níveis" é o título.
+ */
+const ROTULO_EM_LETRAS = new RegExp(String.raw`^\s*(?:${ROTULOS_DE_ILUSTRACAO})\s+((?:[\dA-Z]+[.\-–])?(?:[IVXLCDM]+|([A-Z])\2*))\s*(?:[–—:.|\-]\s*|$)`, "iu");
+/** Quantas letras tem o rótulo em romanos ou em letras (sempre maiúsculas) no começo de um texto; zero, sem ele. */
+const comecoEmLetras = (texto: string): number => {
+  const m = ROTULO_EM_LETRAS.exec(texto);
+  return m && m[1] === m[1].toLocaleUpperCase("pt-BR") ? m[0].length : 0;
+};
 
 /**
  * A legenda sem o rótulo e o número: "Tabela 1 – Estratégias…" (ABNT, numa linha) e "Figura 1" com o título
@@ -77,9 +89,22 @@ const ROTULO_SOZINHO = /^\s*\p{L}[\p{L}\p{M}]*(?:\s+\p{L}[\p{L}\p{M}]*)?\s+\d+(?
  */
 export function semORotulo(pedacos: PedacoDeFora[]): PedacoDeFora[] {
   const quebra = pedacos.findIndex((p) => p.tipo === "quebra");
-  if (quebra > 0 && ROTULO_SOZINHO.test(textoCorrido(pedacos.slice(0, quebra)))) return pedacos.slice(quebra + 1);
-  const m = ROTULO_COM_SEPARADOR.exec(textoDoComeco(pedacos));
-  return m ? cortarComeco(pedacos, m[0].length) : pedacos;
+  const naLinhaDeCima = quebra > 0 ? textoCorrido(pedacos.slice(0, quebra)) : "";
+  if (naLinhaDeCima && (ROTULO_SOZINHO.test(naLinhaDeCima) || comecoEmLetras(naLinhaDeCima) === naLinhaDeCima.length)) return pedacos.slice(quebra + 1);
+  const comeco = textoDoComeco(pedacos);
+  const tamanho = comecoEmLetras(comeco) || (ROTULO_COM_SEPARADOR.exec(comeco)?.[0].length ?? 0);
+  return tamanho ? cortarComeco(pedacos, tamanho) : pedacos;
+}
+
+/**
+ * A nota que o programa escreve na linha do título (R27o-7): ela vai junto da fonte, como a nota de baixo. Sai o que a ligava ao título
+ * (o ponto, o separador ou a quebra de linha).
+ */
+function comANotaDaLegenda(b: { fonte?: PedacoDeFora[] }, nota: PedacoDeFora[]) {
+  const semAQuebra = nota[0]?.tipo === "quebra" ? nota.slice(1) : nota;
+  const ligacao = /^\s*[.–—:|-]?\s*/.exec(textoDoComeco(semAQuebra))![0].length;
+  const sozinha = semOComecoDaFonte(cortarComeco(semAQuebra, ligacao));
+  b.fonte = b.fonte?.length ? [...b.fonte, { tipo: "texto", texto: " " }, ...sozinha] : sozinha;
 }
 
 /** A fonte sem o "Fonte:" (ABNT) ou o "Nota." (APA), que o modelo escreve sozinho. */
@@ -125,6 +150,10 @@ export function legendaEFonteDentroDaTabela(bloco: TabelaDeFora, papeis: Papel[]
   // A linha sem célula é a coberta por uma junção da de cima (o LibreOffice as escreve): some com a legenda ou a fonte que a cobria.
   const vazia = (i: number) => linhas.length > 1 && linhas[i].length === 0;
   const linhaDe = (i: number, papel: Papel) => linhas[i]?.length === 1 && papeis[i][0].length > 0 && papeis[i][0].every((p) => p === papel);
+  // A nota na linha do título é o parágrafo depois da legenda.
+  const daPrimeira = linhas.length > 1 && linhas[0].length === 1 ? papeis[0][0] : [];
+  const nota = daPrimeira.length > 1 && daPrimeira[daPrimeira.length - 1] === "notaDaLegenda" ? linhas[0][0].conteudo.pop() : undefined;
+  if (nota) daPrimeira.pop();
   if (linhas.length > 1 && linhaDe(0, "legenda")) {
     bloco.titulo = semORotulo(juntarParagrafos(linhas[0][0].conteudo));
     do {
@@ -139,6 +168,7 @@ export function legendaEFonteDentroDaTabela(bloco: TabelaDeFora, papeis: Papel[]
     bloco.fonte = semOComecoDaFonte(juntarParagrafos(linhas[ultima][0].conteudo));
     linhas.length = papeis.length = ultima;
   }
+  if (nota) comANotaDaLegenda(bloco, nota);
 }
 
 // ---------------------------------------------------------------------------
@@ -161,7 +191,15 @@ type ListaEmMontagem = { bloco: ListaDeFora; pilha: Array<{ nivel: number; itens
 export function montar(itens: ItemDoCorpo[], ganchos: GanchosDaMontagem): BlocoDeFora[] {
   // Os parágrafos vazios (o espaço feito com Enter) saem antes de tudo: não separam a legenda da figura.
   // O número da equação é um campo, como o da legenda: o parágrafo que só tem a equação e ele não é uma legenda.
-  const cheios = itens.filter((i) => i.tipo !== "paragrafo" || temConteudo(i.pedacos)).map((i) => (i.tipo === "paragrafo" && i.papel === "legenda" && separarEquacoes(i.pedacos).every((p) => "equacao" in p) ? { ...i, papel: "comum" as const } : i));
+  const comAsNotas = itens.filter((i) => i.tipo !== "paragrafo" || temConteudo(i.pedacos)).map((i) => (i.tipo === "paragrafo" && i.papel === "legenda" && separarEquacoes(i.pedacos).every((p) => "equacao" in p) ? { ...i, papel: "comum" as const } : i));
+  // A nota na linha do título é um parágrafo entre a legenda e a figura, ou depois das duas: sai da fila e volta com a fonte.
+  const naLinhaDoTitulo = new Map<ItemDoCorpo, PedacoDeFora[]>();
+  const cheios = comAsNotas.filter((item, i) => {
+    if (item.tipo !== "paragrafo" || item.papel !== "notaDaLegenda") return true;
+    const dela = [comAsNotas[i + 1], comAsNotas[i - 2]].find((x) => x && "bloco" in x && x.tipo !== "enunciado");
+    if (dela) naLinhaDoTitulo.set(dela, item.pedacos);
+    return !dela;
+  });
   const usados = new Set<number>();
   const ehIlustracao = (i: number) => ["figura", "tabela", "codigo", "algoritmo"].includes(cheios[i]?.tipo ?? "");
   const comPapel = (i: number, papel: Papel) => {
@@ -199,6 +237,8 @@ export function montar(itens: ItemDoCorpo[], ganchos: GanchosDaMontagem): BlocoD
       b.fonte = semOComecoDaFonte((cheios[depois] as Extract<ItemDoCorpo, { tipo: "paragrafo" }>).pedacos);
       usados.add(depois);
     }
+    const nota = naLinhaDoTitulo.get(item);
+    if (nota) comANotaDaLegenda(b, nota);
   });
 
   const blocos: BlocoDeFora[] = [];

@@ -4,7 +4,9 @@
 // trabalho (com as escolhas) pelas mesmas contas do PDF.
 
 import { distanciasMudadas, numeracaoDasPaginas, emFrenteEVerso, type FormatoDoNumero } from "../forma/pagina";
+import { lugarNoTrabalho } from "../forma/ilustracoes";
 import { numeroNaForma, numeroRomano } from "../modelos/algarismos";
+import { numeracaoPorCapitulo } from "../modelos/ilustracoes";
 import { formaDoNumeroDosTitulos } from "../modelos/titulos";
 import type { ModeloResolvido } from "../modelos/tipos";
 
@@ -50,6 +52,13 @@ export function explicacaoDaLinha(modelo: ModeloResolvido, elemento: string, pro
     case "hifenização":
       return v === "sim" ? "No texto justificado, as palavras se dividem com hífen no fim da linha." : "Nenhuma palavra se divide no fim da linha.";
     case "forma do número": {
+      if (elemento.startsWith("ilustracoes")) {
+        // R27o-7: com a numeração por capítulo, só o número da figura ou da tabela muda.
+        if (v === "arábicos") return undefined;
+        const dois = numeroNaForma(2, v === "letras" ? "letras" : "romanos");
+        const nome = elemento === "ilustracoes.tabela" ? "Tabela" : "Figura";
+        return numeracaoPorCapitulo(modelo) ? `Ex.: ${nome} 3.${dois}. O número do capítulo não muda.` : `Ex.: ${nome} ${dois}.`;
+      }
       if (!elemento.startsWith("titulos")) return undefined;
       const { forma, pontoDepois } = formaDoNumeroDosTitulos(modelo);
       const um = numeroNaForma(1, forma);
@@ -67,6 +76,16 @@ export function explicacaoDaLinha(modelo: ModeloResolvido, elemento: string, pro
     case "numeração":
       if (!elemento.startsWith("ilustracoes")) return undefined;
       return v === "por capítulo" ? "Ex.: a Figura 2.1 é a primeira figura do capítulo 2; a contagem recomeça em cada capítulo." : "Ex.: Figura 1, Figura 2, Figura 3, no trabalho todo.";
+    // R27o-7: a tela não mostra o fim do trabalho, e a pessoa pode achar que nada mudou.
+    case "lugar no trabalho":
+      if (v === "no texto") return undefined;
+      return v === "só as legendas no fim"
+        ? "Depois das referências sai uma lista das legendas, e as imagens ficam de fora do PDF e do Word. Na tela, nada muda de lugar."
+        : "Depois das referências e antes dos apêndices, uma por página. Na tela, nada muda de lugar.";
+    case "lugar na página":
+      return lugarNoTrabalho(modelo).figuras === "texto" ? undefined : "Só vale para as figuras que ficam no texto.";
+    case "tabela curta":
+      return "Curta é a que cabe numa página, com o título, a fonte e a nota.";
     case "ocupa uma página própria":
       return v === "não" ? "A identificação vai no alto da primeira página, e o texto começa logo abaixo (como no MLA)." : "A identificação ocupa a página toda, e o texto começa na página seguinte.";
     // 3n-1a: a regra sem a imagem não faz nada; a imagem fica no modelo, como a logo.

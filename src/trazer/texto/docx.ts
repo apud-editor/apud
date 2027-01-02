@@ -224,6 +224,7 @@ interface PapelDoEstilo {
   titulo?: number;
   citacao?: boolean;
   legenda?: boolean;
+  notaDaLegenda?: boolean;
   fonte?: boolean;
   tituloDoDocumento?: boolean;
   sumario?: boolean;
@@ -234,6 +235,8 @@ const TITULO_PELO_NOME = /^(?:heading|título|titulo|titre|überschrift|encabeza
 const TITULO_DO_DOCUMENTO = /^(?:title|título|titulo|titre|titel)$/i;
 const CITACAO_PELO_NOME = /quote|cita[çc][ãa]o|block text|zitat|citaci[óo]n/i;
 const LEGENDA_PELO_NOME = /^(?:caption|legenda|beschriftung|légende|leyenda|didascalia)\b/i;
+/** A nota que o programa escreve na linha do título da figura ou da tabela (word/estilos.ts; R27o-7). */
+const NOTA_DA_LEGENDA_PELO_NOME = /^nota na linha do título$/i;
 const FONTE_PELO_NOME = /^fonte\b/i;
 const SUMARIO_PELO_NOME = /^(?:toc [1-9]|table of figures|sumário [1-9]|índice de ilustrações)$/i;
 
@@ -304,6 +307,7 @@ class Estilos {
     if (nomes.some((n) => TITULO_DO_DOCUMENTO.test(n))) papel.tituloDoDocumento = true;
     if (nomes.some((n) => CITACAO_PELO_NOME.test(n))) papel.citacao = true;
     if (nomes.some((n) => LEGENDA_PELO_NOME.test(n))) papel.legenda = true;
+    if (nomes.some((n) => NOTA_DA_LEGENDA_PELO_NOME.test(n))) papel.notaDaLegenda = true;
     if (nomes.some((n) => FONTE_PELO_NOME.test(n))) papel.fonte = true;
     if (nomes.some((n) => SUMARIO_PELO_NOME.test(n))) papel.sumario = true;
     const numerado = cadeia.find((e) => e.numeracao);
@@ -755,6 +759,7 @@ class LeitorDoDocx {
     if (nivel) papel = "titulo";
     else if (papelDoEstilo.tituloDoDocumento) papel = "tituloDoDocumento";
     else if (papelDoEstilo.legenda) papel = "legenda";
+    else if (papelDoEstilo.notaDaLegenda) papel = "notaDaLegenda";
     else if (papelDoEstilo.fonte) papel = "fonte";
     else if (papelDoEstilo.citacao) papel = "citacao";
     const lista = papel === "comum" && formato && numeracao ? { numerada: formato !== "bullet", nivel: numeracao.ilvl, ...(itemApontado ? { marcador: itemApontado } : {}) } : undefined;

@@ -18,6 +18,13 @@ describe("prévia acompanhando o cursor", () => {
     expect(lugarDoBloco(posicoes, 2)).toEqual({ pagina: 1, y: 300 });
     expect(lugarDoBloco(posicoes, 10)).toEqual({ pagina: 3, y: 120 });
   });
+  it("o parágrafo vazio depois de uma figura que sai no fim do trabalho fica com o texto de cima, e a figura é achada lá (R27o-7)", () => {
+    const comNoFim: PosicaoDoBloco[] = [[0, 1, 85], [1, 1, 200], [4, 1, 400], [5, 2, 90], [2, 6, 90]];
+    expect(lugarDoBloco(comNoFim, 3)).toEqual({ pagina: 1, y: 200 });
+    expect(lugarDoBloco(comNoFim, 2)).toEqual({ pagina: 6, y: 90 });
+    // Em duas colunas, o que vem depois pode estar mais alto na mesma página.
+    expect(lugarDoBloco([[0, 1, 700], [2, 1, 90]], 1)).toEqual({ pagina: 1, y: 700 });
+  });
   it("sem marcas, não acompanha", () => {
     expect(lugarDoBloco([], 3)).toBeNull();
   });
@@ -105,6 +112,9 @@ describe("a página deitada na Prévia (R26a)", () => {
   });
   it("duas folhas seguidas no papel (a linha vazia entre elas não sai) se separam pela marca da segunda", () => {
     expect(paginasDasDeitadas(b("D", "e", "D"), [[0, 1, 80], [2, 3, 80]], [deitada, deitada, deitada])).toEqual([2, 1]);
+  });
+  it("no fim do trabalho, a ordem do PDF não é a do texto: a tabela vem antes da figura (R27o-7)", () => {
+    expect(paginasDasDeitadas(b("D", "e", "D"), [[1, 1, 80], [2, 2, 80], [0, 3, 80]], [emPe, deitada, deitada])).toEqual([1, 1]);
   });
   it("a folha vazia não sai (zero), e a quebra que ficou na página em pé não conta", () => {
     expect(paginasDasDeitadas(b("e", "D", "e", "D", "D"), [[0, 1, 80], [2, 1, 90], [3, 1, 95], [4, 2, 80]], [emPe, deitada])).toEqual([0, 1]);
