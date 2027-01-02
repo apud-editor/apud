@@ -166,7 +166,7 @@ export function cortarNumerosEscritos(tr: Transaction, modelo: ModeloResolvido):
     if (no.type.name !== "heading" || !levaNumero(modelo, { nivel: no.attrs.level, excecoes: no.attrs.excecoes ?? undefined, numaParte: dentro[i] })) return;
     const primeiro = no.firstChild;
     if (!primeiro?.isText) return;
-    const escrito = numeroEscritoNoTitulo(primeiro.text ?? "");
+    const escrito = numeroEscritoNoTitulo(primeiro.text ?? "", !!dentro[i]);
     if (!escrito) return;
     const tamanho = (primeiro.text ?? "").length - escrito.resto.length;
     cortes.push([pos + 1, pos + 1 + tamanho]);

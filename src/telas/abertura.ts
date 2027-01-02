@@ -22,6 +22,7 @@ import {
   type NomeDaFaixa,
   type Abertura,
   textoSimples,
+  tituloNaLista,
   type Bloco,
   type BlocoDaAbertura,
   type PecaDaAbertura,
@@ -975,7 +976,7 @@ export function linhasDaLista(blocos: Bloco[], modelo: ModeloResolvido, qual: Li
   const separador = (SINAIS_DOS_SEPARADORES[valorEfetivo(modelo, "ilustracoes.identificacao", "separador")?.texto ?? ""] ?? " – ").trimEnd();
   return numerarIlustracoes(blocos, modelo)
     .filter((n) => (qual === "tabelas" ? n.lista === "tabelas" : entraNaListaDeIlustracoes(n, especie)))
-    .map((n) => ({ prefixo: `${n.rotulo} ${n.numeroEscrito}${separador}`, titulo: textoSimples(n.bloco.titulo).trim() }));
+    .map((n) => ({ prefixo: `${n.rotulo} ${n.numeroEscrito}${separador}`, titulo: textoSimples(tituloNaLista(n.bloco)).trim() }));
 }
 
 /** O que a lista diz quando o texto ainda não tem nada para ela. */

@@ -406,5 +406,7 @@ describe("as listas de ilustrações por espécie (3n-2a)", () => {
     const blocos = [figura(), figura("Mapa"), figura("Gráfico"), figura("Mapa")];
     expect(linhasDaLista(blocos, abnt, "ilustracoes", "Mapa").map((l) => l.prefixo + " " + l.titulo)).toEqual(["Mapa 1 – Mapa", "Mapa 2 – Mapa"]);
     expect(linhasDaLista(blocos, abnt, "ilustracoes")).toHaveLength(4);
+    // R27o-3: com um título curto, é ele que a lista mostra, como no PDF.
+    expect(linhasDaLista([{ tipo: "tabela", titulo: [{ texto: "Um título comprido" }], tituloCurto: [{ texto: "Curto" }], fonte: [], cabecalho: 0, linhas: [] }], abnt, "tabelas").map((l) => l.titulo)).toEqual(["Curto"]);
   });
 });

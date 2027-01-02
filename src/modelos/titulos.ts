@@ -210,9 +210,10 @@ export function formaDosTitulos(modelo: ModeloResolvido, titulos: TituloParaCont
 /**
  * O número de seção que a pessoa escreveu no começo do título ("1.1 Contexto"),
  * para o Apud tirar quando numera sozinho. Mais estrito que o da v1: só partes
- * de 1 ou 2 algarismos, para "1964 e o golpe" não perder o ano.
+ * de 1 ou 2 algarismos, para "1964 e o golpe" não perder o ano. Numa seção numerada de um apêndice ou anexo
+ * (`naParte`, R27o-3), também o que começa pela letra ("A.1 Perguntas").
  */
-export function numeroEscritoNoTitulo(texto: string): { numero: string; resto: string } | undefined {
-  const m = texto.match(/^\s*(\d{1,2}(?:\.\d{1,2})*\.?)\s+(?=\S)/);
+export function numeroEscritoNoTitulo(texto: string, naParte = false): { numero: string; resto: string } | undefined {
+  const m = texto.match(/^\s*(\d{1,2}(?:\.\d{1,2})*\.?)\s+(?=\S)/) ?? (naParte ? texto.match(/^\s*([A-Z]{1,2}(?:\.\d{1,2})+\.?)\s+(?=\S)/) : null);
   return m ? { numero: m[1], resto: texto.slice(m[0].length) } : undefined;
 }

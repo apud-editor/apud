@@ -200,8 +200,8 @@ function legenda(b: Ilustracao, f: FormaDaIlustracao, c: ContextoDasIlustracoes,
   const n = c.numeros.get(b)!;
   const estilo = n.lista === "tabelas" ? ESTILOS.legendaDaTabela : ESTILOS.legendaDaIlustracao;
   const depois: ParagraphChild[] = !titulo.length ? [] : il.tituloNaLinhaDeBaixo ? [new TextRun({ break: 1 }), ...titulo] : [new TextRun({ text: il.separador, ...SEM_DESTAQUE }), ...titulo];
-  // R27o-3: as linhas de baixo sob a primeira letra do título.
-  const prefixo = il.linhasSobOTitulo && titulo.length ? twipsDePontos(larguraDoTexto(`${n.rotulo} ${n.numeroEscrito}`, c.forma.texto.fonte, emPontos(c.forma.texto.tamanho), il.destaqueDoNumero.negrito) + larguraDoTexto(il.separador, c.forma.texto.fonte, emPontos(c.forma.texto.tamanho))) : 0;
+  // R27o-3: as linhas de baixo sob a primeira letra do título (na identificação centralizada não há esse lugar).
+  const prefixo = il.linhasSobOTitulo && f.legenda.alinhamentoDaIdentificacao === "à esquerda" && titulo.length ? twipsDePontos(larguraDoTexto(`${n.rotulo} ${n.numeroEscrito}`, c.forma.texto.fonte, emPontos(c.forma.texto.tamanho), il.destaqueDoNumero.negrito) + larguraDoTexto(il.separador, c.forma.texto.fonte, emPontos(c.forma.texto.tamanho))) : 0;
   return { style: estilo, ...alinhado(f.legenda.alinhamentoDaIdentificacao, il.legenda.alinhamentoDaIdentificacao), ...(prefixo ? { indent: { left: prefixo, hanging: prefixo } } : {}), children: [numeroDaLegenda(b, c), ...depois] };
 }
 

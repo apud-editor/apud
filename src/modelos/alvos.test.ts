@@ -234,6 +234,11 @@ describe("as formas abreviadas da referência (R27o-3)", () => {
     const frase = (antes: string, id = "e") => noParagrafo([{ texto: antes }, ref(id), { texto: " mostra isso." }])[0];
     expect(noParagrafo([ref("e"), { texto: " mostra, com a " }, ref("f"), { texto: ". " }, ref("t"), { texto: " também. “Sim.” " }, ref("s"), { texto: " diz." }])).toEqual(["Equação (1)", "Fig. 1", "Tabela 1", "Seção 1"]);
     expect(["Acaba. ", "Será? ", "Uma lista: ", "Acaba. (", "cf. ", "(ver, por ex. ", "Silva et al. "].map((x) => frase(x))).toEqual(["Equação (1)", "Equação (1)", "Eq. (1)", "Eq. (1)", "Eq. (1)", "Eq. (1)", "Eq. (1)"]);
+    // A revisão de fora: outras abreviações, as aspas que se abrem e a citação encostada no ponto.
+    expect(["Ver cap. ", "No art. ", "O prof. ", "A ref. ", "São aprox. "].map((x) => frase(x))).toEqual(Array(5).fill("Eq. (1)"));
+    expect(["Acaba. “", "“", "Ele diz “"].map((x) => frase(x))).toEqual(["Equação (1)", "Equação (1)", "Eq. (1)"]);
+    const comPeca = (antes: string, meio: string) => noParagrafo([{ texto: antes }, { formula: "x" }, { texto: meio }, ref("e"), { texto: " mostra." }])[0];
+    expect([comPeca("Foi visto.", " "), comPeca("Foi visto. ", " "), comPeca("Foi visto ", ". ")]).toEqual(["Equação (1)", "Eq. (1)", "Equação (1)"]);
     // A nota não conta; a referência sozinha numa célula não é uma frase.
     expect(noParagrafo([{ texto: "Acaba." }, { nota: { trechos: t("x") } } as unknown as TrechoDaNota, { texto: " " }, ref("e"), { texto: " mostra." }])).toEqual(["Equação (1)"]);
     expect(noParagrafo([ref("e")])).toEqual(["Eq. (1)"]);

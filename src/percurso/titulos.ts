@@ -60,11 +60,11 @@ export function numeroDoTitulo(trechos: Trecho[]): { numero: string; trechos: Tr
  * escreveu. O título do trabalho no começo do texto (`doComeco`, R14h) não é uma
  * seção: o "10" de "10 anos de estágio" é do título, e não um número.
  */
-export function numeroETexto(b: Titulo, automatico: boolean, doApud: string | undefined, doComeco?: Titulo): { numero: string; trechos: Trecho[] } {
+export function numeroETexto(b: Titulo, automatico: boolean, doApud: FormaDoTitulo | undefined, doComeco?: Titulo): { numero: string; trechos: Trecho[] } {
   if (!automatico) return b === doComeco ? { numero: "", trechos: b.trechos } : numeroDoTitulo(b.trechos);
   const primeiro = b.trechos[0];
-  const escrito = primeiro && ehTexto(primeiro) ? numeroEscritoNoTitulo(primeiro.texto) : undefined;
-  return { numero: doApud ?? "", trechos: escrito ? [{ ...primeiro, texto: escrito.resto }, ...b.trechos.slice(1)] : b.trechos };
+  const escrito = primeiro && ehTexto(primeiro) ? numeroEscritoNoTitulo(primeiro.texto, !!doApud?.naParte) : undefined;
+  return { numero: doApud?.numero ?? "", trechos: escrito ? [{ ...primeiro, texto: escrito.resto }, ...b.trechos.slice(1)] : b.trechos };
 }
 
 /**

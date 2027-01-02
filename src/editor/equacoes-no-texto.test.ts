@@ -78,6 +78,8 @@ describe("copiar uma fórmula com um atalho da pessoa (R27e-1)", () => {
   const COM_ATALHO: Bloco[] = [
     { tipo: "paragrafo", trechos: [{ texto: "Em " }, { formula: "x \\in \\R" }, { nota: { trechos: [{ texto: "Ou " }, { formula: "\\R^2" }] } }] },
     { tipo: "equacao", formula: "\\R^n" },
+    // R27o-3: o título curto da lista vai num atributo da tabela.
+    { tipo: "tabela", titulo: [{ texto: "T" }], tituloCurto: [{ texto: "Em " }, { formula: "\\R" }], fonte: [], cabecalho: 0, linhas: [[[{ texto: "a" }]]] },
   ];
   /** Copia no trabalho que tem `\\R` e cola num com estes atalhos. */
   const colarEm = (atalhos: readonly Atalho[]) => {

@@ -9,6 +9,7 @@ import { documentoVazio, type Bloco, type Documento, type Excecoes, type NivelDe
 import { documentoParaMarkdownComLista } from "../markdown/com-lista";
 import { documentoParaWordComLista } from "../word/com-lista";
 import { alvosDoTrabalho } from "./alvos";
+import { numeroEscritoNoTitulo } from "./titulos";
 import { formasDosTitulos } from "../percurso/titulos";
 
 const LIGADAS = { "Depois do texto › Apêndice › numerar as seções": "sim", "Depois do texto › Anexo › numerar as seções": "sim" };
@@ -57,6 +58,42 @@ describe("a conta", () => {
     expect(conta.daReferencia({ alvo: "sec-x" }).texto).toBe("Apêndice A.1");
     expect(conta.daReferencia({ alvo: "sec-x", soNumero: true }).texto).toBe("A.1");
     expect(alvosDoTrabalho(doc(TRABALHO), abnt({})).daReferencia({ alvo: "sec-x" }).texto).toBe("“Perguntas”");
+  });
+});
+
+describe("o que a revisão de fora achou", () => {
+  const APA = { ...LIGADAS, "Títulos › nível 1 › posição": "centralizado" };
+  const linhasDoPdf = async (blocos: Bloco[], modelo: ReturnType<typeof abnt>) => (await lerPdf({ doc: doc(blocos), modelo, typst: documentoParaTypstComLista(doc(blocos), modelo, { titulo: "T" }) })).flatMap((pg) => linhas(pg));
+
+  it("o número que a pessoa escreveu com a letra sai do título que o programa numera, nas três saídas e no aviso de tirar", async () => {
+    const blocos = [parte("apendice", "Roteiro"), titulo(2, "A.1 Perguntas", { id: "sec-x" }), p("Vitamina B.")];
+    const paginas = (await linhasDoPdf(blocos, abnt())).map((l) => l.texto).join("\n");
+    expect(paginas).toMatch(/A\.1 ?PERGUNTAS/);
+    expect(paginas).not.toMatch(/A\.1 ?A\.1/);
+    expect(documentoParaMarkdownComLista(doc(blocos), abnt(), {}).texto).toMatch(/^## A\.1 Perguntas$/m);
+    const arquivos = unzipSync(await documentoParaWordComLista(doc(blocos), abnt(), {}));
+    expect(strFromU8(arquivos["word/document.xml"])).not.toContain("A.1 Perguntas");
+    expect(numeroEscritoNoTitulo("A.1 Perguntas", true)?.resto).toBe("Perguntas");
+    // No texto e num apêndice que não numera, as letras são do título.
+    expect(numeroEscritoNoTitulo("A.1 Perguntas")).toBeUndefined();
+    expect(numeroEscritoNoTitulo("A Lei", true)).toBeUndefined();
+  });
+
+  it("num título centralizado, o número fica ao lado do título, e os dois no meio", async () => {
+    const todas = await linhasDoPdf([parte("apendice", "Roteiro"), titulo(1, "Perguntas", { excecoes: {} }), titulo(2, "Abertas", { excecoes: { posição: "centralizado" } }), p("Um texto.")], abnt(APA));
+    for (const t of [/^A\.1 ?Perguntas$/i, /^A\.1\.1 ?Abertas$/i]) {
+      const linha = todas.find((l) => t.test(l.texto));
+      expect(linha, todas.map((l) => l.texto).join("|")).toBeDefined();
+      expect(linha!.x).toBeGreaterThan(230);
+    }
+  });
+
+  it("no título que corre no parágrafo, o número sai no texto e no sumário, como no Word", async () => {
+    const regras = { ...LIGADAS, "Títulos › nível 3 › texto depois": "na mesma linha", "Abertura › Sumário › níveis": "3 níveis" };
+    const blocos: Bloco[] = [titulo(1, "Um"), parte("apendice", "Roteiro"), titulo(2, "Perguntas"), titulo(3, "Abertas"), p("O texto dela.")];
+    const typst = documentoParaTypstComLista(doc([{ tipo: "sumario" }, ...blocos] as Documento["blocos"]), abnt(regras), { titulo: "T" });
+    expect(typst).toMatch(/heading\(level: 3, numbering: \(\.\.n\) => "A\.1\.1"/);
+    expect((await linhasDoPdf(blocos, abnt(regras))).map((l) => l.texto).join("\n")).toMatch(/A\.1\.1 Abertas\.? O texto dela/);
   });
 });
 

@@ -326,7 +326,7 @@ export function documentoParaMarkdown(original: Documento, modeloDoTrabalho: Mod
     const nivel = forma.titulos.doNivel(b.nivel, b.excecoes);
     const daqui = formasDosTitulosDoTexto.get(b);
     const automatico = !!daqui?.naParte || (!dentroDeParte.has(b) && nivel.numeraSozinho);
-    const { numero, trechos } = numeroETexto(b, automatico, daqui?.numero, doComeco);
+    const { numero, trechos } = numeroETexto(b, automatico, daqui, doComeco);
     const texto = escrever([...(numero ? [pecaDeTexto(`${numero} `)] : []), ...pecasDosTrechos(trechos)], { quebra: " ", comecoDeLinha: false });
     bloco(linhaDeTitulo(b.nivel, texto.trim()));
   };

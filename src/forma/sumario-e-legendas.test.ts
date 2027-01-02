@@ -95,6 +95,12 @@ describe("as linhas de baixo da legenda", () => {
     expect(Math.abs(numeros[0] - 2268 - numeros[2])).toBeLessThan(2);
   });
 
+  it("centralizada, não há lugar sob o título: as linhas ficam no meio, no PDF e no Word", async () => {
+    const regras = { ...SOB, "Ilustrações › Tabela › alinhamento da identificação": "centralizado" };
+    expect(documentoParaTypstComLista(doc([tabela()]), abnt(regras), { titulo: "T" })).not.toContain("let prefixo = [");
+    expect((await word(doc([tabela()]), abnt(regras))).documento).not.toContain("w:hanging=");
+  });
+
   it("com o título na linha de baixo do número, não há o que alinhar", () => {
     const d = doc([tabela()]);
     const apa = carregarNorma("apa.txt", SOB).modelo;

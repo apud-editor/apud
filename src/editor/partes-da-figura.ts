@@ -143,6 +143,8 @@ export function arrumarPartes(estado: EditorState, pos: number, porLinha: Arruma
 /** A fonte e a nota da figura colada (e o título, quando ela tem partes) estão vazias ou são as mesmas da figura que a recebe? */
 function osTextosEstaoNela(colada: NoPM, figura: NoPM, comTitulo: boolean): boolean {
   if (colada.attrs.fontePropria && !figura.attrs.fontePropria) return false;
+  // R27o-3: e o título curto da lista, que só a figura colada tem.
+  if (colada.attrs.tituloCurto && JSON.stringify(colada.attrs.tituloCurto) !== JSON.stringify(figura.attrs.tituloCurto)) return false;
   const textos = (no: NoPM) => new Map(no.content.content.filter((f): boolean => !ehParte(f)).map((f) => [f.type.name, f.content] as const));
   const dela = textos(figura);
   return [...textos(colada)].every(([tipo, conteudo]) => !conteudo.size || (tipo === colada.child(0).type.name && !comTitulo) || conteudo.eq(dela.get(tipo) ?? Fragment.empty));

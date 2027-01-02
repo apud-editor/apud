@@ -89,6 +89,7 @@ describe("a Latin Modern no PDF, só com as letras que vêm com o programa", () 
     ["em 10 pt, o de 10", [TEXTO], { "Texto › tamanho": "10 pt" }, ["LMRoman10-Regular"]],
     ["o negrito com itálico, que só existe em 10", [p(t("Texto e "), t("os dois", "negrito", "italico"))], {}, ["LMRoman10-BoldItalic", "LMRoman12-Regular"]],
     ["o elevado, em 10", [p(t("m"), t("2", "sobrescrito"))], {}, ["LMRoman10-Regular", "LMRoman12-Regular"]],
+    ["o subscrito, em 10", [p(t("H"), t("2", "subscrito"), t("O"))], {}, ["LMRoman10-Regular", "LMRoman12-Regular"]],
     ["o elevado em negrito, em 10", [p(t("m"), t("2", "negrito", "sobrescrito"))], {}, ["LMRoman10-Bold", "LMRoman12-Regular"]],
     ["a citação longa de 10 pt", [{ tipo: "citacaoLonga", paragrafos: [[t("Um trecho citado.")]] } as Bloco], {}, ["LMRoman10-Regular"]],
     ["um parágrafo só, em 9 pt", [TEXTO, { ...p(t("Menor.")), excecoes: { tamanho: "9 pt" } } as Bloco], {}, ["LMRoman10-Regular", "LMRoman12-Regular"]],
@@ -103,6 +104,16 @@ describe("a Latin Modern no PDF, só com as letras que vêm com o programa", () 
     const typst = documentoParaTypst(doc, norma.modelo, { titulo: "Trabalho", csl: norma.csl }).replace(/\n  foreground: [^\n]*/, "");
     expect(letrasDoPdf(await pdf(typst))).toEqual(letras);
   }, 60_000);
+
+  it("o número das linhas de um algoritmo, que é pequeno, usa o desenho de 10; nas outras letras, nada muda", async () => {
+    const algoritmo = { tipo: "algoritmo", titulo: [t("Busca")], fonte: [], linhas: [{ nivel: 0, trechos: [t("leia x")] }] } as Bloco;
+    const numeros = (ajustes: Record<string, string>) => {
+      const norma = carregarNorma("abnt.txt", ajustes);
+      return documentoParaTypst({ ...comoNaNorma(trabalhoDeTeste().documento, norma.modelo), blocos: [algoritmo] }, norma.modelo, { titulo: "Trabalho", csl: norma.csl }).split("\n").find((l) => l.startsWith("#let apud-numeros-dos-passos"))!;
+    };
+    expect(numeros(LETRA)).toContain('fill: luma(40%), font: ("Latin Modern Roman"');
+    expect(numeros({})).toContain("fill: luma(40%), top-edge");
+  });
 
   it("com o texto noutra letra, só os títulos na Latin Modern Sans, também no sumário e no título sem número, no PDF e no PDF/A", async () => {
     const norma = carregarNorma("abnt.txt", { "Texto › fonte": "Arial", "Títulos › Nível 1 › fonte": "Latin Modern Sans", "Abertura › Peças › Título › fonte": "Latin Modern Sans" });

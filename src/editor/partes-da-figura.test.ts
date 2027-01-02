@@ -591,6 +591,18 @@ describe("copiar e colar", () => {
     expect(x.figura().partes![3]).toMatchObject({ imagem: "d", legenda: t("O acolhimento") });
   });
 
+  it("a figura com um título curto só dela não entra em outra, que o perderia: vai para o texto, depois (R27o-3)", () => {
+    const de = trabalho([comum({ imagem: "d", titulo: t("Mapa"), fonte: [], tituloCurto: [{ texto: "Curto" }] })]);
+    de.editor.view.dispatch(de.editor.state.tr.setSelection(NodeSelection.create(de.editor.state.doc, de.posDaFigura())));
+    const dados = de.copiar();
+    const w = trabalho([comPartes(TRES), texto("Fim.")]);
+    w.selecionar(1);
+    colarPeloMenu(w.editor, dados, false);
+    expect(imagensDe(w)).toHaveLength(3);
+    const outra = w.blocos().filter((b): b is Figura => b.tipo === "figura")[1];
+    expect(outra.tituloCurto).toEqual([{ texto: "Curto" }]);
+  });
+
   it("recortar uma imagem e colar na figura, ou como figura, conserva quem apontava para ela; copiar, não repete o código", () => {
     const VER: Bloco = { tipo: "paragrafo", trechos: [{ texto: "Ver " }, { referenciaCruzada: { alvo: "il-a" } }] };
     const recortada = () => {

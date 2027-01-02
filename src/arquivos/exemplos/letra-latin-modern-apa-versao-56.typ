@@ -7,6 +7,7 @@
 #show emph: it => context { set text(style: if text.style == "italic" { "normal" } else { "italic" }); it.body }
 #show text.where(weight: "bold", style: "italic"): apud-no-desenho-de-10
 #show super: apud-no-desenho-de-10
+#show sub: apud-no-desenho-de-10
 #set page(
   paper: "a4",
   margin: (left: 2.54cm, top: 2.54cm, right: 2.54cm, bottom: 2.54cm),

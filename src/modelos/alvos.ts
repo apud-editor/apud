@@ -121,16 +121,18 @@ function rotuloAbreviado(modelo: ModeloResolvido, tipo: Ilustracao["tipo"], rotu
 }
 
 /** As abreviações comuns antes de uma referência ("cf. Eq. (3)"): o ponto delas não acaba a frase. */
-const ABREVIACAO_ANTES = /(?:^|[^\p{L}])(?:cf|ex|vs|v|p|pp|al|obs|i\.\s?e|e\.\s?g|eqs?|figs?|tabs?|secs?)\.$/iu;
+const ABREVIACAO_ANTES = /(?:^|[^\p{L}])(?:cf|ex|vs|v|p|pp|f|fls?|al|obs|i\.\s?e|e\.\s?g|eqs?|figs?|tabs?|secs?|seçs?|caps?|arts?|refs?|n|ns|vols?|eds?|orgs?|op|cit|id|ibid|aprox|profa?|dra?|sra?)\.$/iu;
 
 /**
  * Se a referência começa uma frase: nada antes dela no parágrafo, ou um ponto final. `antes` e `depois` são o texto em volta; uma
- * citação, uma nota ou uma fórmula conta como uma letra. Sozinha no seu lugar (uma célula da tabela), ela não é uma frase.
+ * citação, uma nota ou uma fórmula conta como uma letra. A citação encostada no ponto ("foi visto.[1]") é da frase que acabou, e as
+ * aspas que se abrem são da que começa. Entre parênteses, ela fica abreviada, como é o costume. Sozinha no seu lugar (uma célula da tabela), ela não é uma frase.
  */
 export function comecaAFrase(antes: string, depois: string): boolean {
-  const de = antes.trimEnd();
+  const semAbrir = antes.replace(/(?<=^|\s)[“‘"]+$/u, "");
+  const de = semAbrir.trimEnd().replace(/(?<=[.!?…]["”’»)\]]*)\uFFFC+$/u, "");
   if (!de) return /[\p{L}\uFFFC]/u.test(depois);
-  return antes !== de && /[.!?…]["”’»)\]]*$/u.test(de) && !ABREVIACAO_ANTES.test(de);
+  return /\s$/u.test(semAbrir) && /[.!?…]["”’»)\]]*$/u.test(de) && !ABREVIACAO_ANTES.test(de);
 }
 
 /** O texto em volta de cada trecho, para `comecaAFrase`. */
@@ -187,8 +189,8 @@ const temAlgo = (b: Titulo) => b.trechos.some((t) => !("texto" in t) || t.texto.
  * quando a palavra seguinte começa em maiúscula e ele é o 1 ou tem vizinho (outro título começa em 1 ou em 3): o "10" de
  * "10 anos de estágio" é do título, e a referência não pode mandar o leitor para uma seção 10 que não existe.
  */
-function numerosEscritos(titulos: string[]): ReturnType<typeof numeroEscritoNoTitulo>[] {
-  const lidos = titulos.map(numeroEscritoNoTitulo).map((n) => (n && !n.numero.includes(".") && !/^[^\p{L}]*\p{Lu}/u.test(n.resto) ? undefined : n));
+function numerosEscritos(titulos: string[], naParte: readonly boolean[]): ReturnType<typeof numeroEscritoNoTitulo>[] {
+  const lidos = titulos.map((t, i) => numeroEscritoNoTitulo(t, naParte[i])).map((n) => (n && !n.numero.includes(".") && !/^[^\p{L}]*\p{Lu}/u.test(n.resto) ? undefined : n));
   const primeiros = new Set(lidos.flatMap((n) => (n ? [Number.parseInt(n.numero, 10)] : [])));
   return lidos.map((n) => {
     if (!n || n.numero.includes(".")) return n;
@@ -273,7 +275,7 @@ export function alvosDasReferencias(blocos: Bloco[], modelo: ModeloResolvido, tr
   const abreviada = daSecao === FORMAS_NA_REFERENCIA_DA_SECAO[2];
   const secao = abreviada ? (SECAO_ABREVIADA[idioma] ?? SECAO_ABREVIADA["pt-BR"]) : daSecao === FORMAS_NA_REFERENCIA_DA_SECAO[1] ? comMaiuscula(porExtenso) : porExtenso;
   // O número escrito à mão, onde o modelo não numera (num apêndice, nenhum numera). O título do trabalho não é uma seção.
-  const escritos = numerosEscritos(titulos.map(({ bloco, indice }) => (bloco !== doComeco && (partes[indice] || !numeraSozinho(modelo, bloco.nivel)) ? soOTexto(bloco) : "")));
+  const escritos = numerosEscritos(titulos.map(({ bloco, indice }) => (bloco !== doComeco && (partes[indice] || !numeraSozinho(modelo, bloco.nivel)) ? soOTexto(bloco) : "")), formas.map((f) => !!f.naParte));
   titulos.forEach(({ bloco, indice }, i) => {
     const inteiro = soOTexto(bloco);
     const escrito = escritos[i];

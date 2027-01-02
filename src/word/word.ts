@@ -1236,7 +1236,7 @@ function montar(
     const { numero, trechos } = numeroETexto(
       b,
       automatico,
-      formaDoTitulo?.numero,
+      formaDoTitulo,
       doComeco,
     );
     const numeracao = numeracaoDoTitulo(
