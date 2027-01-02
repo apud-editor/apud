@@ -15,6 +15,7 @@ import { comAsMudancas, type AvisoDaLista, type ReferenciaNaLista } from "../cit
 import type { OrdemDasListas } from "../citacoes/ordem-da-lista";
 import type { PedacoDaLista, ReferenciaPronta } from "../citacoes/lista";
 import { movendoNaLista, type ParaOnde } from "../citacoes/lista-na-tela";
+import { Botao } from "../pecas/Botao";
 import { AbelhaDaEspera } from "../marca/Marca";
 import { useEspera } from "../marca/espera";
 import type { ControleDaReferenciaNaLista, ListasNoTexto, VistaDoBloco } from "../editor/listas-no-texto";
@@ -94,15 +95,17 @@ interface Props {
   controle: ControleDaReferenciaNaLista;
   /** O título da lista das obras consultadas, quando sai à parte. */
   tituloDasConsultadas: string;
+  /** Liga "uma em cada bloco de lista" neste trabalho (R27o-8). Sem isto, o segundo bloco só diz que a lista já saiu. */
+  aoFazerUmaEmCadaBloco?: () => void;
 }
 
 /** Desenha as referências dentro de cada bloco "Lista de referências" do texto. */
-export function ListasDosBlocos({ listas, editor, controle, tituloDasConsultadas }: Props) {
+export function ListasDosBlocos({ listas, editor, ...resto }: Props) {
   useSyncExternalStore(listas.ouvir, listas.ler);
   const chaves = chavesDasVistas(listas.blocos());
   return (
     <>
-      {listas.blocos().map((vista) => createPortal(<ListaNoBloco key={chaves.get(vista)} vista={vista} listas={listas} editor={editor} controle={controle} tituloDasConsultadas={tituloDasConsultadas} />, vista.dom))}
+      {listas.blocos().map((vista) => createPortal(<ListaNoBloco key={chaves.get(vista)} vista={vista} listas={listas} editor={editor} {...resto} />, vista.dom))}
     </>
   );
 }
@@ -114,7 +117,7 @@ function chavesDasVistas(vistas: VistaDoBloco[]) {
   return numeros;
 }
 
-function ListaNoBloco({ vista, listas, editor, controle, tituloDasConsultadas }: Props & { vista: VistaDoBloco }) {
+function ListaNoBloco({ vista, listas, editor, controle, tituloDasConsultadas, aoFazerUmaEmCadaBloco }: Props & { vista: VistaDoBloco }) {
   const lido = vista.ler();
   // Enquanto o processador monta, a abelhinha (só depois de uma pausa: nas esperas curtas, nada aparece).
   const espera = useEspera(listas.esperando);
@@ -143,7 +146,16 @@ function ListaNoBloco({ vista, listas, editor, controle, tituloDasConsultadas }:
           )}
         </>
       ) : (
-        <span className="lr-dica">{mensagemSemObras(listas, dados !== undefined, ordem)}</span>
+        <>
+          <span className="lr-dica">{mensagemSemObras(listas, dados !== undefined, ordem)}</span>
+          {aoFazerUmaEmCadaBloco && jaSaiuNoutroBloco(listas, dados !== undefined, ordem) && (
+            <span className="lr-acao" data-lista-acao="">
+              <Botao altura={24} onMouseDown={(ev) => ev.preventDefault()} onClick={aoFazerUmaEmCadaBloco}>
+                Fazer uma lista em cada bloco
+              </Botao>
+            </span>
+          )}
+        </>
       )}
       <span className="lr-espera lr-dica" aria-live="polite">
         {espera.visivel && <AbelhaDaEspera pronto={espera.pronto} aoTerminar={espera.terminou} />}
@@ -154,11 +166,15 @@ function ListaNoBloco({ vista, listas, editor, controle, tituloDasConsultadas }:
   );
 }
 
+/** A lista do trabalho é uma só, e saiu num bloco de antes: este fica vazio. */
+const jaSaiuNoutroBloco = (listas: ListasNoTexto, montada: boolean, ordem: number): boolean => montada && !!listas.pronta && !listas.pronta.porCapitulo && !listas.pronta.umaPorBloco && ordem > 0;
+
 /** O que o bloco diz quando não tem obras para mostrar. */
 function mensagemSemObras(listas: ListasNoTexto, montada: boolean, ordem: number): string {
   if (!montada || !listas.pronta) return "As obras citadas entram aqui, na ordem e na forma da norma.";
   if (listas.pronta.porCapitulo) return "Nenhuma obra foi citada neste capítulo.";
-  if (ordem > 0) return "A lista de referências sai uma vez só, no primeiro bloco.";
+  if (listas.pronta.umaPorBloco) return ordem > 0 ? "Nenhuma obra nova foi citada desde a lista anterior." : "Nenhuma obra foi citada antes desta lista.";
+  if (ordem > 0) return "A lista de referências já saiu, no primeiro bloco.";
   return "As obras citadas entram aqui, na ordem e na forma da norma.";
 }
 

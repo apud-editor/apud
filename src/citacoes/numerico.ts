@@ -88,6 +88,11 @@ export function estiloNumerado(csl: string): boolean {
   return /\bvariable="citation-number"/.test(csl.replace(/<!--[\s\S]*?-->/g, ""));
 }
 
+/** O recado ao processador, num comentário do estilo: os números seguem a ordem das obras, e não a das citações (R27o-8). */
+const NA_ORDEM_DAS_OBRAS = "<!-- números: na ordem das obras -->";
+export const comOsNumerosNaOrdemDasObras = (csl: string): string => csl.replace(/<style\b[^>]*>/, (s) => `${s}\n  ${NA_ORDEM_DAS_OBRAS}`);
+export const numerosNaOrdemDasObras = (csl: string): boolean => csl.includes(NA_ORDEM_DAS_OBRAS);
+
 /**
  * O estilo numera as obras e põe o número da lista na margem da esquerda
  * (`second-field-align`, o Vancouver e o IEEE): o processador o devolve à parte

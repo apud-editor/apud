@@ -3,6 +3,7 @@
 // o conversor e as telas precisam para montar o PDF e as citações.
 
 import { aplicarRegrasNoCsl, ligacoesDoEstilo } from "../citacoes/estilos";
+import { comOsNumerosNaOrdemDasObras } from "../citacoes/numerico";
 import { comAsDatasDoVancouver, estiloParaMontar, estiloPronto } from "../citacoes/estilo-importado";
 import { estiloNoIdioma } from "../citacoes/idioma-do-estilo";
 import { aplicarMudancasDoModelo } from "../citacoes/por-cima";
@@ -103,7 +104,9 @@ export function normaDoTrabalho(base: ModeloResolvido, estilos: Estilo[], ajuste
   // Em outro idioma (3n-3a), o estilo leva o idioma e os termos traduzidos antes das mudanças do
   // modelo, que valem por cima (as palavras pedidas vão para o bloco do idioma).
   const noIdioma = traduzido.traducao ? estiloNoIdioma(comAsRegras, doIdioma.csl, traduzido.traducao.naTabela, traduzido.traducao.dataCompleta) : comAsRegras;
-  const csl = aplicarMudancasDoModelo(noIdioma, perfil, doIdioma.csl);
+  const comAsMudancas = aplicarMudancasDoModelo(noIdioma, perfil, doIdioma.csl);
+  // Nos estilos do Apud, quem numera é o Apud (citacoes/numerico.ts).
+  const csl = estilo.importado && perfil.ordemDosNumeros ? comOsNumerosNaOrdemDasObras(comAsMudancas) : comAsMudancas;
   return { modelo, perfil, csl, cslDoEstilo: noIdioma, idioma: doIdioma.csl, estiloImportado: estilo.importado, problemas, avisos };
 }
 

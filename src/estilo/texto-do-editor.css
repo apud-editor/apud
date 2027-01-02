@@ -952,6 +952,10 @@ sub {
   font-size: var(--letra-apoio);
   line-height: var(--letra-apoio-linha);
 }
+.lr-acao {
+  display: block;
+  margin: var(--esp-6) var(--esp-8) 0;
+}
 .lr-subtitulo {
   margin-top: var(--esp-6);
 }

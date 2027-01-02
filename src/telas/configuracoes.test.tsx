@@ -183,7 +183,7 @@ describe("o resto de cada assunto (“Mostrar todas”)", () => {
     expect(rotulosDe(resto.notas)).not.toContain("Tamanho");
     expect(rotulosDe(resto.referencias)).toEqual(expect.arrayContaining(["Ordem", "Recuo das linhas seguintes"]));
     // A Citação longa mora em Citações: o resto dela, sem o tamanho e o recuo à esquerda.
-    expect(resto.citacoes.map((g) => g.titulo)).toEqual(["Citação longa"]);
+    expect(resto.citacoes.map((g) => g.titulo)).toEqual(["Citação no texto", "Citação longa"]);
     expect(rotulosDe(resto.citacoes)).not.toContain("Tamanho");
   });
 
@@ -752,7 +752,7 @@ describe("a janela aberta: “Mostrar todas” e as folhas da Abertura (17d-2)",
     const antes = document.body.querySelectorAll(".ed-linha").length;
     act(() => botaoTodas()!.click());
     expect(document.body.querySelectorAll(".ed-linha").length).toBeGreaterThan(antes);
-    expect(Array.from(document.body.querySelectorAll(".cfg-resto-linhas .cfg-grupo-titulo")).map((h) => h.textContent)).toEqual(["Escolhas do autor", "Citação longa"]);
+    expect(Array.from(document.body.querySelectorAll(".cfg-resto-linhas .cfg-grupo-titulo")).map((h) => h.textContent)).toEqual(["Escolhas do autor", "Citação no texto", "Citação longa"]);
   });
 
   it("o caminho de um resultado do resto abre o assunto já com “Mostrar todas” aberto", () => {

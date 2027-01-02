@@ -87,6 +87,11 @@ export interface PerfilResolvido {
    */
   estiloDeNotas?: true;
   /**
+   * O trabalho sai numerado e o modelo pede à numeração mais do que a ordem da primeira citação (R27o-8): as obras citadas
+   * só em tabelas e figuras depois das do texto, ou uma lista em cada bloco. Com mais de uma lista, a conta é de cada uma.
+   */
+  ordemDosNumeros?: { ilustracoesDepois: boolean; porLista: boolean };
+  /**
    * As palavras que o Apud escreve nas referências ("Direção", "[Filme]",
    * "Relator"), no idioma do trabalho (3n-3a): só num trabalho em outro idioma.
    */

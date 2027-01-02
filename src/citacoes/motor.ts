@@ -230,23 +230,59 @@ export interface Motor {
 /** Os blocos "Referência da obra" do texto (5f-3), na ordem em que aparecem. */
 export const blocosDaObra = (blocos: Bloco[]): ReferenciaDaObra[] => blocos.filter((b): b is ReferenciaDaObra => b.tipo === "referenciaDaObra");
 
+/** Uma obra no texto: a original de um apud, a do bloco "Referência da obra", ou a citada (também dentro de uma tabela ou figura). */
+export interface ObraNoTexto {
+  obra: string;
+  original?: true;
+  doBloco?: true;
+  ilustracao?: true;
+}
+
+/**
+ * O texto de cada lista de referências, quando o trabalho tem mais de uma (5d-1b): do bloco da lista de antes até o
+ * dela; o último leva também o que vem depois. Sem o bloco, o texto inteiro.
+ */
+export function trechosDasListas(blocos: readonly Bloco[]): Bloco[][] {
+  const listas = blocos.flatMap((b, i) => (b.tipo === "referencias" ? [i] : []));
+  if (!listas.length) return [[...blocos]];
+  return listas.map((bloco, k) => blocos.slice(k === 0 ? 0 : listas[k - 1] + 1, k === listas.length - 1 ? blocos.length : bloco));
+}
+
+/**
+ * As obras na ordem dos números, com as citadas só em tabelas e figuras depois das do texto (R27o-8). A que também é
+ * citada no texto, em qualquer lugar, conta como do texto. Com mais de uma lista, a conta é de cada lista: a obra da
+ * tabela vem depois das do texto da lista em que ela sai, e não do trabalho inteiro.
+ */
+function asDasIlustracoesDepois(trechos: readonly ObraNoTexto[][]): string[] {
+  const doTexto = new Set(trechos.flat().flatMap((o) => (o.ilustracao ? [] : [o.obra])));
+  const saida = new Set<string>();
+  for (const trecho of trechos) {
+    for (const o of trecho) if (!o.ilustracao) saida.add(o.obra);
+    for (const o of trecho) if (doTexto.has(o.obra)) saida.add(o.obra);
+    for (const o of trecho) saida.add(o.obra);
+  }
+  return [...saida];
+}
+
 /**
  * As obras da lista na ordem em que aparecem no texto: as citadas e, desde a
  * 5f-3, as dos blocos "Referência da obra" que as põem também na lista (no
  * lugar do bloco). `naLista` diz quais dessas obras contam (a marca "fora
  * da lista" do trabalho vale sobre o bloco).
  */
-export function obrasNaOrdemDoTexto(blocos: Bloco[], naLista: (obra: string) => boolean): Array<{ obra: string; original?: true; doBloco?: true }> {
-  const saida: Array<{ obra: string; original?: true; doBloco?: true }> = [];
+export function obrasNaOrdemDoTexto(blocos: readonly Bloco[], naLista: (obra: string) => boolean): ObraNoTexto[] {
+  const saida: ObraNoTexto[] = [];
   for (const b of blocos) {
+    // R27o-8: numa tabela ou numa figura (a legenda, a fonte e as notas contam).
+    const ilustracao = b.tipo === "tabela" || b.tipo === "figura" ? { ilustracao: true as const } : {};
     if (b.tipo === "referenciaDaObra") {
       if (b.naLista && naLista(b.obra)) saida.push({ obra: b.obra, doBloco: true });
       continue;
     }
     for (const c of citacoesDoTexto([b])) {
       const original = obraOriginalDaCitacao(c);
-      if (original) saida.push({ obra: original, original: true });
-      for (const o of obrasDaCitacao(c)) saida.push({ obra: o.referencia });
+      if (original) saida.push({ obra: original, original: true, ...ilustracao });
+      for (const o of obrasDaCitacao(c)) saida.push({ obra: o.referencia, ...ilustracao });
     }
   }
   return saida;
@@ -314,13 +350,17 @@ export function criarMotor(doc: Documento, perfil: PerfilResolvido): Motor {
   const soNoBloco = dosBlocos.filter((b) => !blocoNaLista.has(b.obra)).map((b) => b.obra);
   // As obras marcadas "fora da lista" (5f-1a) também só aparecem no texto.
   const fora = new Set([...(doc.foraDaLista ?? []), ...soNoBloco]);
-  const citadas: string[] = [];
   const doTexto: string[] = [];
-  for (const o of obrasNaOrdemDoTexto(blocosDoTexto, (id) => blocoNaLista.has(id))) {
-    if (!porId.has(o.obra)) continue;
-    if (o.original) (originalNaLista && !fora.has(o.obra) ? citadas : doTexto).push(o.obra);
-    else (fora.has(o.obra) ? doTexto : citadas).push(o.obra);
-  }
+  const emOrdem = perfil.ordemDosNumeros;
+  const trechos = (emOrdem?.porLista ? trechosDasListas(blocosDoTexto) : [blocosDoTexto]).map((trecho) =>
+    obrasNaOrdemDoTexto(trecho, (id) => blocoNaLista.has(id)).filter((o) => {
+      if (!porId.has(o.obra)) return false;
+      const entra = !fora.has(o.obra) && (!o.original || originalNaLista);
+      if (!entra) doTexto.push(o.obra);
+      return entra;
+    }),
+  );
+  const citadas = emOrdem?.ilustracoesDepois ? asDasIlustracoesDepois(trechos) : trechos.flat().map((o) => o.obra);
   // A obra do bloco que só aparece nele é preparada como a que só aparece no texto (sem a letra).
   doTexto.push(...dosBlocos.map((b) => b.obra).filter((id) => fora.has(id)));
   const unicas = (ids: string[]) => ids.filter((id, i) => ids.indexOf(id) === i);

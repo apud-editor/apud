@@ -2,7 +2,7 @@
 
 import { strFromU8, unzipSync } from "fflate";
 import { describe, expect, it } from "vitest";
-import { CM, inicioDoTexto, lerPdf, linhaDoAlto, linhas, montar, type PaginaDoPdf } from "../../scripts/pdf-de-teste";
+import { CM, lerPdf, linhaDoAlto, linhas, montar, type PaginaDoPdf } from "../../scripts/pdf-de-teste";
 import { carregarNorma } from "../../scripts/prova-lib";
 import { comAbertura, comTexto } from "../documento/lista";
 import { documentoVazio, type Bloco, type BlocoDaAbertura, type BlocoNaAbertura, type Documento } from "../documento/modelo";

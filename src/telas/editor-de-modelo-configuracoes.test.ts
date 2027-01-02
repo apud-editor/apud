@@ -10,6 +10,7 @@
 // R27o-4: e as da capa, da folha de rosto, da banca, da epígrafe e do lugar da figura.
 // R27o-5: as onze da forma das referências, no lugar da do destaque do título.
 // R27o-7: o lugar das figuras e das tabelas no trabalho, a forma do número delas, a tabela curta e o lugar da nota.
+// R27o-8: onde começa a numeração das linhas e o lugar das obras citadas só em tabelas e figuras.
 
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";

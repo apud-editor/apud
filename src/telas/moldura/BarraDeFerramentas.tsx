@@ -362,7 +362,7 @@ export default function BarraDeFerramentas({ editor, janela, aoInserir, aoInseri
               largura={272}
               busca={{ rotulo: "Buscar o que inserir", dica: "Buscar o que inserir" }}
               alturaMaxima={ALTURA_DA_LISTA_DE_INSERIR}
-              itens={() => itensDoMenuDeInserir({ existentes: jaExistem(editor.state), podeCitar: !!janela, aoEscolher: (i) => aoInserirDaLista(i.opcao), ...(abertura ? { abertura: { pecas: abertura.pecas(), lugar: "menu" as const, aoEscolher: abertura.aoEscolher } } : {}) })}
+              itens={() => itensDoMenuDeInserir({ existentes: jaExistem(editor.state, editor.storage), podeCitar: !!janela, aoEscolher: (i) => aoInserirDaLista(i.opcao), ...(abertura ? { abertura: { pecas: abertura.pecas(), lugar: "menu" as const, aoEscolher: abertura.aoEscolher } } : {}) })}
             />
           </>
         )}

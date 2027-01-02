@@ -93,6 +93,7 @@ import { ControleDaReferenciaCruzada, referenciaCruzadaRapida, type AlvosDeFora 
 import { excecoesQueValem } from "../modelos/excecoes";
 import type { Excecoes } from "../documento/modelo";
 import { DICA_DA_LEGENDA, TitulosDoTrabalho, titulosAutomaticos } from "./titulos";
+import { temVariasListas } from "../citacoes/dados-da-lista";
 import { tituloDoComecoNoTexto } from "./titulo-do-comeco";
 import { foraDaNormaNosBlocos } from "./fora-da-norma";
 import { notaDoQuadroNoTexto } from "./nota-do-quadro";
@@ -626,13 +627,15 @@ function referenciaDaObraNoEditor(listas: ListasNoTexto, citacoes: CitacoesNoTex
   });
 }
 
-function listaDeReferenciasNoEditor(aparencia: AparenciaDaNorma, listas: ListasNoTexto) {
+function listaDeReferenciasNoEditor(aparencia: AparenciaDaNorma, listas: ListasNoTexto, variasListas: () => boolean) {
   return Node.create({
     name: NO_DA_LISTA_DE_REFERENCIAS,
     group: "block",
     atom: true,
     selectable: true,
     draggable: false,
+    // O menu de inserir pergunta se cabe mais uma (R27o-8).
+    addStorage: () => ({ varias: variasListas }),
     // As referências escritas à mão e as movidas nesta lista (5d-1b): vão e voltam com o
     // bloco (documento/tiptap.ts). As telas de escrever e mover são da 5d-2.
     addAttributes() {
@@ -1132,7 +1135,7 @@ export function extensoesDoApud(
     citacaoQueFicaAberta(rapido.aberta ?? new ControleDaCitacaoAberta(), () => !!rapido.outraObra?.ler().aberta),
     reconhecerCitacaoEscrita(rapido.reconhecimento),
     citacaoNoEditor(descrever, citacoes, janela, rapido.edicao ?? new ControleDaEdicaoDaCitacao(), listas.referenciaDaNota),
-    listaDeReferenciasNoEditor(aparencia, listas),
+    listaDeReferenciasNoEditor(aparencia, listas, () => !!titulos.modelo && temVariasListas(titulos.modelo)),
     referenciaDaObraNoEditor(listas, citacoes),
     PaginaEmBrancoNoEditor,
     IndiceNoEditor,

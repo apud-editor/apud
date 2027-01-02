@@ -104,6 +104,12 @@ describe("os campos e os papéis novos nos estilos do Apud", () => {
       "Lane, S. T. M. (2006). O que é psicologia social (Vol. 2). Brasiliense.",
     ]);
     expect(textos(doc([freud], [cita("freud"), narrativa("freud")]), apa)).toEqual(["(Freud, 1930/2011)", "Freud (1930/2011)"]);
+    // R27o-8 (item 64): antes do ano, entre colchetes, em qualquer modelo; com a página.
+    for (const arquivo of ["abnt.txt", "apa.txt"]) {
+      const n = carregarNorma(arquivo, { "citação, data da obra original": "antes do ano, entre colchetes" });
+      const comPagina: Bloco = { tipo: "paragrafo", trechos: [{ citacao: { tipo: "narrativa", obra: { referencia: "freud", localizador: { tipo: "pagina", valor: "29" } } } }] };
+      expect(textos(doc([freud], [cita("freud"), narrativa("freud"), comPagina]), n)).toEqual(["(Freud, [1930] 2011)", "Freud ([1930] 2011)", "Freud ([1930] 2011, p. 29)"]);
+    }
   });
 
   it("o capítulo de um livro organizado continua com (org.), e o de autores leva os nomes", () => {

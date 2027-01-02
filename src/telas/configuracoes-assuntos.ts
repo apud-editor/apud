@@ -222,7 +222,11 @@ const ELEMENTOS_DO_RESTO: Record<Exclude<AssuntoComLinhas, "abertura">, readonly
     { elemento: "listas", titulo: "Listas" },
   ],
   titulos: [...[1, 2, 3, 4, 5].map((n) => ({ elemento: `titulos.nivel${n}`, titulo: `Nível ${n}` })), { elemento: "titulos.semNumero", titulo: "Títulos sem número" }],
-  citacoes: [{ elemento: "citacaoLonga", titulo: "Citação longa" }],
+  citacoes: [
+    // R27o-8: das regras de citação do painel, a que as Escolhas do autor não trazem.
+    { elemento: "citacoes", titulo: "Citação no texto", so: ["citação, data da obra original"] },
+    { elemento: "citacaoLonga", titulo: "Citação longa" },
+  ],
   ilustracoes: [
     { elemento: "ilustracoes.figura", titulo: "Figura" },
     { elemento: "ilustracoes.tabela", titulo: "Tabela" },

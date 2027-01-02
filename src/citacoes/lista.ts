@@ -19,7 +19,7 @@ import { textoProntoDoItem, type ItemCsl } from "./csl-json";
 import { TERMOS_DO_CSL } from "./termos-do-csl";
 import type { PlanoDasListas } from "./dados-da-lista";
 import { naOrdemPedida, ordemDasListas, ordemNoEstilo, type OrdemDasListas } from "./ordem-da-lista";
-import { estiloNumerado } from "./numerico";
+import { estiloNumerado, numerosNaOrdemDasObras } from "./numerico";
 import { comFormulas, tirarFormulas } from "./titulo-marcado";
 import { porAsPecasNoLugar, recadoDaLista, semAsMarcas, semPontoDepoisDaPergunta, soAsMarcas, type RecadoDaLista } from "./lugar-das-pecas";
 
@@ -445,6 +445,20 @@ function guardar<T>(mapa: Map<string, T>, chave: string, valor: T, maximo: numbe
   while (mapa.size > maximo) mapa.delete(mapa.keys().next().value!);
 }
 
+/**
+ * O processador numera pela ordem em que as citações chegam, com as obras sem citação no fim. Aqui ele passa a numerar pela
+ * ordem das obras do pedido (R27o-8), que já traz as das tabelas depois das do texto.
+ */
+function numerarNaOrdemDasObras(motor: Engine, itens: ReadonlyMap<string, ItemCsl>) {
+  const registro = (motor as unknown as { registry: { mylist: string[]; init: (ids: string[], semCitacao?: boolean) => void } }).registry;
+  const original = registro.init;
+  registro.init = function (ids, semCitacao) {
+    original.call(this, ids, semCitacao);
+    const lugar = new Map([...itens.keys()].map((id, i) => [id, i]));
+    this.mylist = [...this.mylist].sort((a, b) => (lugar.get(a) ?? itens.size) - (lugar.get(b) ?? itens.size));
+  };
+}
+
 function estiloPronto(csl: string): EstiloPronto {
   const guardado = estilos.get(csl);
   if (guardado) {
@@ -468,6 +482,7 @@ function estiloPronto(csl: string): EstiloPronto {
   // As URLs e os DOIs saem como endereço (link), como o Typst fazia.
   motor.opt.development_extensions.wrap_url_and_doi = true;
   motor.setOutputFormat("apud");
+  if (numerosNaOrdemDasObras(csl)) numerarNaOrdemDasObras(motor, itens);
   const pronto: EstiloPronto = { motor, obras: new Map<string, string>(), itens, numeroNaPagina: new Map(), sondas: 0, recado: recadoDaLista(csl) };
   guardar(estilos, csl, pronto, MAXIMO_DE_ESTILOS);
   return pronto;
@@ -625,6 +640,8 @@ export interface ListasProntas {
   /** As obras consultadas numa lista à parte, que sai logo depois da última lista. */
   consultadas?: ListaPronta;
   porCapitulo: boolean;
+  /** Uma lista em cada bloco, só com as obras que ainda não saíram (R27o-8). */
+  umaPorBloco?: true;
   /** A ordem das listas (5d-3), para as mudanças à mão (citacoes/lista-a-mao.ts). */
   ordem?: OrdemDasListas;
   /**
@@ -646,6 +663,7 @@ export function listasNaOrdem(csl: string, plano: PlanoDasListas, porBloco: Arra
   return {
     porBloco: porBloco.map(({ bloco, lista }) => ({ bloco, lista: naOrdemPedida(lista, itensDoBloco.get(bloco) ?? [], ordem) })),
     porCapitulo: plano.porCapitulo,
+    ...(plano.umaPorBloco ? { umaPorBloco: true as const } : {}),
     ...(consultadas ? { consultadas: naOrdemPedida(consultadas, plano.consultadas, ordem) } : {}),
     ordem: ordemDasListas(csl, ordem),
   };
@@ -658,12 +676,15 @@ export function listasNaOrdem(csl: string, plano: PlanoDasListas, porBloco: Arra
  * (o Vancouver, o IEEE; 14a-2), a principal só com as obras do capítulo, para
  * a numeração ser uma só no trabalho, a mesma das citações (montada por
  * capítulo, cada lista recomeçava do 1). Fora disso, undefined: o bloco monta
- * a sua.
+ * a sua. Com uma lista em cada bloco (R27o-8), nenhuma obra se repete, e todo
+ * estilo sai da principal: as letras do ano (2020a, 2020b) são as das citações,
+ * também quando as duas obras caem em listas diferentes. Só o estilo que troca
+ * o autor repetido por um traço monta a sua, para a lista não começar pelo traço.
  */
 export function listaDaPrincipal(csl: string, plano: PlanoDasListas, itens: ItemCsl[], principal: ListaPronta | undefined): ListaPronta | undefined {
   if (!principal) return undefined;
-  if (!plano.porCapitulo) return principal;
-  if (!estiloNumerado(csl)) return undefined;
+  if (!plano.porCapitulo && !plano.umaPorBloco) return principal;
+  if (!estiloNumerado(csl) && (plano.porCapitulo || /<bibliography\b[^>]*\bsubsequent-author-substitute="/.test(csl))) return undefined;
   const doCapitulo = new Set(itens.map((i) => i.id));
   return { ...principal, referencias: principal.referencias.filter((r) => doCapitulo.has(r.id)) };
 }
