@@ -150,6 +150,18 @@ describe.skipIf(!CHROME && !process.env.CI)("a Abertura pelo teclado, num Chrome
     expect(Math.abs(vazio - (await altura()))).toBeLessThan(2);
   });
 
+  it("numa coluna estreita, o texto-guia quebra em linhas e o campo cresce com ele (M-32)", async () => {
+    await por([{ tipo: "dedicatoria", paragrafos: [] }] as unknown as BlocoDaAbertura[]);
+    await p.rodar(`void document.head.append(Object.assign(document.createElement("style"), { id: "estreita", textContent: ".campo-da-abertura p { width: 90px }" }))`);
+    const altura = () => p.rodar<number>(`document.querySelector(".campo-da-abertura p").getBoundingClientRect().height`);
+    const vazio = await altura();
+    await p.clicar(".campo-da-abertura .ProseMirror, .campo-da-abertura.ProseMirror");
+    await p.digitar("A");
+    const cheio = await altura();
+    await p.rodar(`document.getElementById("estreita").remove()`);
+    expect(vazio).toBeGreaterThan(1.8 * cheio);
+  });
+
   it("o “+ Adicionar” também está no fim, e a caixa da natureza cresce com o texto", async () => {
     await por([{ tipo: "folhaDeRosto" }] as BlocoDaAbertura[]);
     await p.clicar(".ab-fim .ab-adicionar");
