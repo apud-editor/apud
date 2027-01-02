@@ -474,6 +474,9 @@ A etapa 7 não mudou código: entregou a lista dos problemas, com a prioridade. 
   - **uma tabela sem nenhuma linha** no arquivo derruba o PDF. É de antes;
   - **o índice remissivo com um termo dentro de uma tabela que foi para o fim:** a ordem das páginas não foi conferida;
   - **trazer um texto simples ou um Markdown** com "Tabela II – …": o número em romanos fica no título, porque ali não dá para saber se é número.
+- **O que a R27o-8 deixou** (`documentos/estado/R27o-8.md`):
+  - **com uma lista em cada bloco, a referência escrita à mão** fica no bloco em que foi escrita. Se a obra passa para outra lista, o texto escrito à mão não vai com ela: continua guardado, e volta se a obra voltar;
+  - **no Markdown do jeito do Pandoc,** quem faz a lista e os números é o Pandoc: uma lista só.
 
 ## A conferir no Windows pelo Francisco
 O que só dá para testar no instalador. **Se você já conferiu algum, diga, e ele vai para as resolvidas.**
@@ -816,3 +819,7 @@ O que só dá para testar no instalador. **Se você já conferiu algum, diga, e 
     2. Ctrl+A e F9: os números em romanos continuam em romanos, na legenda, na lista e nas referências cruzadas?
     3. A tabela curta passa inteira para a página seguinte, com o título e a fonte?
     4. Com as figuras e as tabelas no fim, há uma por página, a deitada numa folha deitada, e as referências cruzadas levam até elas?
+107. **A página e as listas no Word (R27o-8)** (`documentos/estado/R27o-8.md`). O Claude faz no seu computador, junto com os outros, quando você pedir, com os .docx de prova:
+    1. No artigo 1, as linhas são numeradas desde o título, sem pular nenhuma, até a segunda lista?
+    2. No artigo 4, nenhuma página tem número, e o resumo está em três partes, sem linha vazia entre elas?
+    3. No artigo 3, a tabela mostra (6), (7) e (3), e a lista tem as obras nessa ordem?
