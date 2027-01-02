@@ -120,7 +120,7 @@ export const LINHAS_COMUNS: Record<AssuntoComLinhas, readonly GrupoComum[]> = {
     { elemento: "ilustracoes.fonte", titulo: "Fonte e nota", linhas: ["tamanho"] },
   ],
   // R27a-2: são poucas, e nenhuma fica escondida.
-  equacoes: [{ elemento: "equacoes", linhas: ["equação nova", "numeração", "forma do número", "lado do número", "alinhamento da equação", "na referência", "parágrafo depois da equação"] }],
+  equacoes: [{ elemento: "equacoes", linhas: ["equação nova", "numeração", "forma do número", "lado do número", "alinhamento da equação", "na referência", "parágrafo depois da equação", "espaço em volta"] }],
   // R27c: o mesmo.
   enunciados: [{ elemento: "enunciados", linhas: ["contagem", "numeração", "tipos sem número", "texto do teorema", "depois do número", "fim da demonstração"] }],
   notas: [{ elemento: "nota", linhas: ["tamanho", "lugar das notas", "numeração das notas"] }],

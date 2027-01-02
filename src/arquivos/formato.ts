@@ -848,7 +848,7 @@ import {
   copiaDaVersao25,
   copiaDaVersao26,
   copiaDaVersao27,
-  copiaDaVersao29, copiaDaVersao34, copiaDaVersao37, copiaDaVersao38, copiaDaVersao40, copiaDaVersao41, copiaDaVersao42, copiaDaVersao43, copiaDaVersao44, copiaDaVersao45, copiaDaVersao58, copiaDaVersao59, copiaDaVersao60, copiaDaVersao61, copiaDaVersao62, copiaDaVersao63, copiaDaVersao15, comARegraLigadaDa14a,
+  copiaDaVersao29, copiaDaVersao34, copiaDaVersao37, copiaDaVersao38, copiaDaVersao40, copiaDaVersao41, copiaDaVersao42, copiaDaVersao43, copiaDaVersao44, copiaDaVersao45, copiaDaVersao58, copiaDaVersao59, copiaDaVersao60, copiaDaVersao61, copiaDaVersao62, copiaDaVersao63, copiaDaVersao68, copiaDaVersao15, comARegraLigadaDa14a,
   ajustesDaVersao24,
   ajustesDaVersao43,
   separadoresDaVersao43,
@@ -875,7 +875,7 @@ import { fimDaAbertura } from "../documento/lista";
 import type { ModeloResolvido } from "../modelos/tipos";
 import { IDIOMAS_DO_APUD } from "../modelos/palavras-dos-idiomas";
 
-export const VERSAO_DO_ARQUIVO = 68;
+export const VERSAO_DO_ARQUIVO = 69;
 
 /** A primeira versão do arquivo na versão 2 do Apud. As anteriores são da versão de testes. */
 export const PRIMEIRA_VERSAO_DA_V2 = 5;
@@ -1107,7 +1107,9 @@ export function lerArquivo(texto: string, embutido: (nome: string) => ModeloReso
   const comAR27d = dados.versao < 63 ? copiaDaVersao62(comAR27c, embutido("Em branco")) : comAR27c;
   // Até a 63, sem o Algoritmo (R27d-2): também com o valor do Em branco.
   const comAR27d2 = dados.versao < 64 ? copiaDaVersao63(comAR27d, embutido("Em branco")) : comAR27d;
-  const modelo = incompleta ? completarCopia(comAR27d2, referenciaDaCopia(comAR27d2, embutido)) : comAR27d2;
+  // Até a 68, sem as opções da R27o-3: também com o valor do Em branco, o de como o trabalho saía.
+  const comAR27o3 = dados.versao < 69 ? copiaDaVersao68(comAR27d2, embutido("Em branco")) : comAR27d2;
+  const modelo = incompleta ? completarCopia(comAR27o3, referenciaDaCopia(comAR27o3, embutido)) : comAR27o3;
   const lidos = conferirAjustes(dados.ajustes);
   if (!lidos) return { ok: false, erro: "as escolhas do trabalho estão estragadas" };
   const estilo = modelo.valores.get("citacoes")?.get("estilo csl")?.texto ?? "";

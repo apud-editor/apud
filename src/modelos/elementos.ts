@@ -199,7 +199,16 @@ export const RECUOS_DEPOIS_DA_EQUACAO = ["sem recuo quando começa com letra min
 
 /** R27a-1: o número da equação entre parênteses ou colchetes, e o que a referência cruzada escreve. */
 export const FORMAS_DO_NUMERO_DA_EQUACAO = ["(1)", "[1]"] as const;
-export const FORMAS_NA_REFERENCIA_DA_EQUACAO = ["equação 3", "equação (3)"] as const;
+export const FORMAS_NA_REFERENCIA_DA_EQUACAO = ["equação 3", "equação (3)", "Eq. 3", "Eq. (3)"] as const;
+/** R27o-3: o que a referência cruzada escreve para uma figura, uma tabela e uma seção. Abreviada, a palavra vai por inteiro no começo da frase. */
+export const FORMAS_NA_REFERENCIA_DA_FIGURA = ["Figura 2", "Fig. 2"] as const;
+export const FORMAS_NA_REFERENCIA_DA_TABELA = ["Tabela 1", "Tab. 1"] as const;
+export const FORMAS_NA_REFERENCIA_DA_SECAO = ["seção 2.1", "Seção 2.1", "Sec. 2.1"] as const;
+/** R27o-3: o espaço antes, depois e entre as linhas das equações: o do Apud, ou o do LaTeX (menor quando a linha de cima é curta). */
+export const ESPACOS_DAS_EQUACOES = ["padrão", "como no LaTeX"] as const;
+/** R27o-3: as linhas da legenda depois da primeira: debaixo do rótulo ("Figura 1") ou debaixo do título. */
+export const LINHAS_DA_LEGENDA = ["na margem", "sob o título"] as const;
+export const DESTAQUES_DO_CABECALHO = ["normal", "negrito"] as const;
 
 /** R27c: a contagem dos enunciados (teorema, definição, demonstração), os que não levam número e a forma do rótulo e do texto. */
 export const CONTAGENS_DOS_ENUNCIADOS = ["uma só para todos", "cada tipo com a sua"] as const;
@@ -588,6 +597,8 @@ export const ELEMENTOS: readonly DefinicaoDeElemento[] = [
       // outros níveis seguem em algarismos arábicos (I.1, I.1.1).
       opcoes("forma do número", opcao(...FORMAS_DO_NUMERO_DO_TITULO)),
       opcoes("ponto depois do número", simNao()),
+      // R27o-3: o que a referência cruzada escreve; vale para todos os títulos.
+      montagem("na referência", opcao(...FORMAS_NA_REFERENCIA_DA_SECAO)),
       ...daNorma(
         "títulos, números",
         "títulos, níveis",
@@ -689,6 +700,7 @@ export const ELEMENTOS: readonly DefinicaoDeElemento[] = [
       opcoes("alinhamento da equação", opcao("centralizada", "à esquerda")),
       montagem("na referência", opcao(...FORMAS_NA_REFERENCIA_DA_EQUACAO)),
       opcoes("parágrafo depois da equação", opcao(...RECUOS_DEPOIS_DA_EQUACAO)),
+      opcoes("espaço em volta", opcao(...ESPACOS_DAS_EQUACOES)),
       ...daNorma("equações, numeração"),
     ],
   },
@@ -743,6 +755,8 @@ export const ELEMENTOS: readonly DefinicaoDeElemento[] = [
       // R26b: a figura com partes. Valem para todas as figuras do trabalho (sem "só esta"): a referência "Figura 3.1b" segue a letra.
       montagem("letra das partes", opcao(...LETRAS_DAS_PARTES)),
       montagem("lugar da letra e da legenda", opcao(...LUGARES_DA_IDENTIFICACAO)),
+      // R27o-3: só a figura chamada "Figura" tem abreviação; o gráfico e o mapa vão por inteiro.
+      montagem("na referência", opcao(...FORMAS_NA_REFERENCIA_DA_FIGURA)),
     ],
   },
   {
@@ -758,6 +772,9 @@ export const ELEMENTOS: readonly DefinicaoDeElemento[] = [
       opcoes("em mais de uma página", opcao("só o cabeçalho se repete", "número, título e cabeçalho repetidos em cada página")),
       montagem("indicações", lista(undefined, { quantidadeExata: 3 })),
       opcoes("posição das indicações", opcao("à direita", "à esquerda")),
+      // R27o-3: a letra do cabeçalho, igual na tela, no PDF e no Word.
+      aparencia("destaque do cabeçalho", opcao(...DESTAQUES_DO_CABECALHO)),
+      montagem("na referência", opcao(...FORMAS_NA_REFERENCIA_DA_TABELA)),
       ...daNorma("tabelas, desenho"),
     ],
   },
@@ -799,6 +816,7 @@ export const ELEMENTOS: readonly DefinicaoDeElemento[] = [
       montagem("destaque do número", destaque()),
       montagem("título na linha de baixo", simNao()),
       montagem("destaque do título", destaque()),
+      aparencia("linhas seguintes", opcao(...LINHAS_DA_LEGENDA)),
     ],
   },
   {
@@ -1011,6 +1029,8 @@ export const ELEMENTOS: readonly DefinicaoDeElemento[] = [
       ...NIVEIS_DO_SUMARIO.map((n) => aparencia(`destaque, nível ${n}`, destaqueOuComoNoTitulo())),
       montagem("entradas", opcao(...ENTRADAS_DO_SUMARIO)),
       aparencia("recuo de cada nível", medida("cm", 0, 3)),
+      // R27o-3: um espaço antes de cada capítulo, como no sumário do LaTeX.
+      aparencia("espaço antes do nível 1", espacoEmBranco()),
       ...daNorma(
         "sumário",
         "sumário, posição",
@@ -1203,6 +1223,8 @@ function partesDepoisDoTexto(): DefinicaoDePropriedade[] {
     montagem("maiúsculas", opcao(...MAIUSCULAS_DA_PARTE)),
     // APA: com um apêndice só, "Apêndice", sem a letra.
     opcoes("letra quando há um só", simNao()),
+    // R27o-3: as seções de dentro com a letra da parte (A.1, A.1.1); a contagem recomeça em cada uma.
+    opcoes("numerar as seções", simNao()),
     // 3n-1b (ideia 22, reabre a decisão 22): a folha só com a palavra ("APÊNDICES"), antes do primeiro.
     opcoes("folha que separa", simNao()),
     opcoes("folha que separa, texto", texto()),

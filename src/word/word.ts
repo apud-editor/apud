@@ -58,7 +58,9 @@ import {
 } from "docx";
 import { estimatePageNumbersWith, layoutDocument } from "docx/layout";
 import {
+  ehCitacao,
   ehFormula,
+  ehReferenciaCruzada,
   ehNota,
   ehIlustracao,
   ehParteDepoisDoTexto,
@@ -86,7 +88,7 @@ import { linhasDoCodigo } from "../documento/equacao";
 import { formulaEmTexto } from "../equacoes/texto";
 import { letraDoApud } from "../forma/letras";
 import { emPontos } from "../forma/medidas";
-import { formaDasEquacoes, numerarEquacoes, numeroNaEquacao, semRecuoDepoisDaEquacao } from "../modelos/equacoes";
+import { formaDasEquacoes, numerarEquacoes, numeroNaEquacao, paragrafoAntesDaEquacao, semRecuoDepoisDaEquacao } from "../modelos/equacoes";
 import { entradasDoIndice, etiquetasDoIndice } from "../documento/indice";
 import { letrasDasPartes } from "../documento/partes";
 import { formaResolvida, mesmaMedida, SEM_RECUO, type FormaResolvida, type Medida } from "../forma";
@@ -429,6 +431,7 @@ function montar(
   const equacoesDoWord = new EquacoesDoWord(emPontos(forma.texto.tamanho), (larguraDaArea({}, forma) * 72) / 2.54);
   const formaDasEquacoesDoModelo = formaDasEquacoes(modelo);
   const semRecuo = semRecuoDepoisDaEquacao(textoDe(original), modelo);
+  const antesDasEquacoes = formaDasEquacoesDoModelo.comoNoLatex ? paragrafoAntesDaEquacao(textoDe(original)) : new Map<Bloco, Extract<Bloco, { tipo: "paragrafo" }>>();
   const alvos = alvosDoTrabalho(original, modelo);
   const ordemDoEnunciado = new Map(enunciados.numeros.map((n, k) => [n.rotulo, k + 1]));
   const ordemDaIlustracao = new Map(numeros.map((n, k) => [n.bloco, k + 1]));
@@ -466,6 +469,10 @@ function montar(
         const campo = `REF ${r.soNumero ? marcadorDoNumero(k) : marcadorDaIlustracao(k)} \\h`;
         // A letra da parte (R26b) não está no marcador da figura: vai depois do campo, em texto.
         const letra = alvo.parte?.letra;
+        // R27o-3: "Fig. 2" não é o rótulo da figura; o campo lê só o número dela, e a palavra vai antes, em texto.
+        const { numeroEscrito } = numeros[k - 1];
+        if (!r.soNumero && alvo.noComeco && texto !== alvo.noComeco)
+          return { antes: texto.slice(0, texto.length - (letra?.length ?? 0) - numeroEscrito.length), texto: numeroEscrito, campo: `REF ${marcadorDoNumero(k)} \\h`, ...(letra ? { depois: letra } : {}) };
         return letra ? { texto: texto.slice(0, -letra.length), campo, depois: letra } : { texto, campo };
       }
       if (alvo.bloco.tipo === "equacao") return referenciaDaEquacao(alvo, texto);
@@ -1499,6 +1506,19 @@ function montar(
   }
 
   /** A equação em linha própria (equacoes.ts). A que o Apud não entende sai como o código dela, com o número do lado. */
+  /** A largura da linha logo acima da equação, quando o parágrafo cabe numa linha só: a estimada, com o recuo. */
+  function linhaDeCima(b: Equacao): { linhaDeCima?: number } {
+    const p = antesDasEquacoes.get(b);
+    if (!p) return {};
+    const { alinhamento, recuo } = semRecuo.has(p) ? { ...formaDoParagrafo(modelo, "paragrafo", p.excecoes), recuo: undefined } : formaDoParagrafo(modelo, "paragrafo", p.excecoes);
+    if (alinhamento === "centralizado" || alinhamento === "à direita") return {};
+    // A citação só se escreve uma vez (a conta das notas e das letras passa por ela): a linha com uma não se mede.
+    if (p.trechos.some(ehCitacao)) return {};
+    const escrito = p.trechos.map((t) => (ehFormula(t) ? formulaEmTexto(t) : ehReferenciaCruzada(t) ? alvos.daReferencia(t.referenciaCruzada).texto : ehTexto(t) ? t.texto : "")).join("");
+    const largura = larguraDoTexto(escrito, forma.texto.fonte, emPontos(forma.texto.tamanho)) + (recuo ? emPontos(recuo) : 0);
+    return largura < larguraDaArea({}, forma) * PONTOS_POR_CM ? { linhaDeCima: largura } : {};
+  }
+
   function equacaoParaWord(b: Equacao & NaPaginaDeitada): (ParagrafoDoWord | Table)[] {
     const n = equacoes.get(b);
     if (!n) return [];
@@ -1517,6 +1537,7 @@ function montar(
         largura: largura * PONTOS_POR_CM,
         altura: (tamanho.altura - margens.superior - margens.inferior) * PONTOS_POR_CM,
         ...(capitulo ? { capitulo } : {}),
+        ...linhaDeCima(b),
         ...(fim ? { fim } : {}),
       });
     }

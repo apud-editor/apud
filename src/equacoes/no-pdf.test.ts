@@ -399,3 +399,63 @@ describe("o trabalho de prova de Física, o mesmo que o LaTeX montou", () => {
     expect(iguais(pdf.at(-2)!).length).toBeGreaterThan(5);
   }, 60_000);
 });
+
+describe("o til e o chapéu largos em cima de uma letra só (R27o-3)", () => {
+  const codigo = (formula: string) => typst([p(f(formula))]).match(/accent\([^\n]*?dotless: #false([^)]*)\)/)![1];
+  it("saem largos numa letra comum; numa letra larga e em várias, com a largura delas", () => {
+    for (const letra of ["S", "i", "x", "\\omega", "\\mathbf{S}", "2"]) for (const sinal of ["widetilde", "widehat"]) expect(codigo(`\\${sinal}{${letra}}`), letra).toBe(", size: #0.95em");
+    for (const letra of ["W", "m", "AB", "xyz", "x_1"]) expect(codigo(`\\widetilde{${letra}}`), letra).toBe("");
+    expect(codigo("\\tilde{S}")).toBe(", size: #0pt");
+  });
+});
+
+describe("o espaço das equações como no LaTeX (R27o-3)", () => {
+  const COMO = (...mais: [string, string, string][]) => comRegras(["texto", "fonte", "Latin Modern Roman"], ["texto", "entrelinha", "simples"], ["equacoes", "espaço em volta", "como no LaTeX"], ...mais);
+  const COMPRIDA = "Esta linha passa do meio da folha, e por isso a equação fica longe dela.";
+  /** As distâncias, em pontos, entre as linhas de base: do texto de cima à equação, entre as linhas dela e dela ao texto de baixo. */
+  const distancias = async (antes: Bloco[], equacao: Bloco, modelo = COMO()) => {
+    const [pg] = await ler([...antes, equacao, p("Depois dela.")], modelo);
+    const ys = [...new Set([...iguais(pg).map((x) => x.y), ...pg.pedacos.filter((x) => /^(Esta|Curta|Depois)/.test(x.texto.trim())).map((x) => x.y)])].sort((a, b) => a - b);
+    return ys.slice(1).map((y, i) => Math.round((y - ys[i]) * 10) / 10);
+  };
+  const LINHA = 1.15 * 12;
+
+  it("uma linha de texto e 12 pt, antes e depois; com a linha de cima curta, nada antes e 6,5 pt depois", async () => {
+    const [antes, depois] = await distancias([p(COMPRIDA)], eq("a=b"));
+    expect(antes).toBeCloseTo(LINHA + 12, 0);
+    expect(depois).toBeCloseTo(LINHA + 12, 0);
+    const [curtaAntes, curtaDepois] = await distancias([p("Curta:")], eq("a=b"));
+    expect(curtaAntes).toBeCloseTo(LINHA, 0);
+    expect(curtaDepois).toBeCloseTo(LINHA + 6.5, 0);
+  });
+
+  it("3 pt a mais entre as linhas de um conjunto; com um número em cada linha, sempre o espaço inteiro", async () => {
+    const ds = await distancias([p("Curta:")], eq("a&=b\\\\&=c\\\\&=d"));
+    expect(ds[1]).toBeCloseTo(LINHA + 3, 0);
+    expect(ds[2]).toBeCloseTo(LINHA + 3, 0);
+    expect(ds[0]).toBeCloseTo(LINHA, 0);
+    expect((await distancias([p("Curta:")], eq("a&=b\\\\&=c", { numeracao: "linhas" })))[0]).toBeCloseTo(LINHA + 12, 0);
+  });
+
+  it("acompanha a entrelinha, e a conta alta não encosta no texto", async () => {
+    const [antes] = await distancias([p(COMPRIDA)], eq("a=b"), COMO(["texto", "entrelinha", "1,5"]));
+    expect(antes).toBeCloseTo(1.5 * LINHA + 12, 0);
+    const [alta, embaixo] = await distancias([p("Curta:")], eq("a=\\frac{\\frac{1}{2}}{\\frac{3}{4}}"));
+    expect(alta).toBeGreaterThan(LINHA + 5);
+    expect(embaixo).toBeGreaterThan(LINHA + 6.5);
+  });
+
+  it("a medida da última linha não muda as linhas do parágrafo, nem com ela cheia, nem centralizado", async () => {
+    for (const n of [1, 2, 3, 4, 5]) for (const mais of [{}, { excecoes: { alinhamento: "centralizado" } }]) {
+      const texto = { ...p(LOREM.repeat(n).trim().slice(0, -n * 7)), ...mais } as Bloco;
+      const so = async (modelo: ModeloResolvido) => linhas((await ler([texto, eq("a=b")], modelo))[0]).map((l) => l.texto.trim()).filter((x) => !/=/.test(x));
+      expect(await so(COMO()), texto.tipo + n + JSON.stringify(mais)).toEqual(await so(COMO(["equacoes", "espaço em volta", "padrão"])));
+    }
+  });
+
+  it("sem a opção, o código é o de antes", () => {
+    const codigo = typst([p("Curta:"), eq("a=b")]);
+    expect(codigo).not.toContain("-resto");
+    expect(codigo).toContain("#let apud-equacao(marca, linhas, numero: none, alinhada: true, bloco: 0) = block(width: 100%");
+  });
+});

@@ -197,6 +197,8 @@ const DOS_TITULOS: Linha[] = [
   { p: "espaço antes", em: "titulos" },
   { p: "espaço depois", em: "titulos" },
   { p: "final na mesma linha", em: "titulos" },
+  // R27o-3: o que a referência cruzada escreve ("Sec. 2.1"), igual para os cinco níveis.
+  { p: "na referência", em: "titulos" },
   // R27o-3: a letra de cada nível (a do texto, se ninguém a muda).
   "fonte",
   // 3n-2c (ideia 16): o tamanho é de cada nível, com "só este".
@@ -240,7 +242,7 @@ const DAS_DATAS_DO_ARTIGO: Linha[] = [...DAS_PECAS, "rótulo da submissão", "r�
 /** A afiliação (etapa 3k-1b): a forma de uma peça, a forma das afiliações (lista com números ou nota de rodapé) e quando há números. */
 const DA_AFILIACAO: Linha[] = [...DAS_PECAS, "forma", "números"];
 /** O apêndice e o anexo (etapa 3g), com a folha que separa (3n-1b). */
-const DAS_PARTES: Linha[] = ["rótulo", "separador", "maiúsculas", "título na linha de baixo", "letra quando há um só", "página nova", "folha que separa", "folha que separa, texto", "folha que separa, número"];
+const DAS_PARTES: Linha[] = ["rótulo", "separador", "maiúsculas", "título na linha de baixo", "letra quando há um só", "numerar as seções", "página nova", "folha que separa", "folha que separa, texto", "folha que separa, número"];
 /** As listas de siglas e de símbolos (etapa 3j). */
 const DA_LISTA_DE_SIGLAS: Linha[] = ["título", "ordem", "destaque do termo", "página nova"];
 
@@ -296,10 +298,10 @@ export const PROPRIEDADES_DO_PAINEL: Record<string, readonly Linha[]> = {
   citacaoLonga: ["tamanho", "entrelinha", "recuo à esquerda", "recuo dos parágrafos seguintes", "espaço antes", "espaço depois", "alinhamento", "ponto final"],
   nota: ["tamanho", "entrelinha", "filete", "linhas seguintes", "numeração das notas", "lugar das notas", "título das notas de fim"],
   // R27a-2: as equações em linha própria.
-  equacoes: ["equação nova", "numeração", "forma do número", "lado do número", "alinhamento da equação", "na referência", "parágrafo depois da equação"],
+  equacoes: ["equação nova", "numeração", "forma do número", "lado do número", "alinhamento da equação", "na referência", "parágrafo depois da equação", "espaço em volta"],
   // R27c: o teorema, a definição, a demonstração.
   enunciados: ["contagem", "numeração", "tipos sem número", "texto do teorema", "depois do número", "fim da demonstração"],
-  "ilustracoes.figura": ["posição", "espaço antes", "espaço depois", "lugar da identificação", "alinhamento da identificação", "alinhamento da fonte", { p: "largura do título e da fonte", em: "ilustracoes" }, { p: "espécies", em: "ilustracoes" }, { p: "numeração", em: "ilustracoes" }, "letra das partes", "lugar da letra e da legenda"],
+  "ilustracoes.figura": ["posição", "espaço antes", "espaço depois", "lugar da identificação", "alinhamento da identificação", "alinhamento da fonte", { p: "largura do título e da fonte", em: "ilustracoes" }, { p: "espécies", em: "ilustracoes" }, { p: "numeração", em: "ilustracoes" }, "letra das partes", "lugar da letra e da legenda", "na referência"],
   "ilustracoes.tabela": [
     "rótulo",
     "posição",
@@ -313,6 +315,8 @@ export const PROPRIEDADES_DO_PAINEL: Record<string, readonly Linha[]> = {
     "em mais de uma página",
     "indicações",
     "posição das indicações",
+    "destaque do cabeçalho",
+    "na referência",
     "lugar da identificação",
     "alinhamento da identificação",
     "alinhamento da fonte",
@@ -332,6 +336,7 @@ export const PROPRIEDADES_DO_PAINEL: Record<string, readonly Linha[]> = {
     "em mais de uma página",
     "indicações",
     "posição das indicações",
+    "destaque do cabeçalho",
     "lugar da identificação",
     "alinhamento da identificação",
     "alinhamento da fonte",
@@ -342,7 +347,7 @@ export const PROPRIEDADES_DO_PAINEL: Record<string, readonly Linha[]> = {
   // R27d-1: o código ocupa a largura do texto, e por isso não tem a posição nem a largura da legenda.
   "ilustracoes.codigo": ["destaque do código", "rótulo", "espaço antes", "espaço depois", "lugar da identificação", "alinhamento da identificação", "alinhamento da fonte", { p: "numeração", em: "ilustracoes" }],
   "ilustracoes.algoritmo": ["fim dos blocos", "rótulo", "espaço antes", "espaço depois", "lugar da identificação", "alinhamento da identificação", "alinhamento da fonte", { p: "numeração", em: "ilustracoes" }],
-  "ilustracoes.identificacao": ["separador", "destaque do número", "título na linha de baixo", "destaque do título", "entrelinha"],
+  "ilustracoes.identificacao": ["separador", "destaque do número", "título na linha de baixo", "destaque do título", "linhas seguintes", "entrelinha"],
   "ilustracoes.fonte": ["rótulo da fonte", "fonte quando é sua", "rótulo da nota", "destaque do rótulo da nota", "fonte dentro da nota", "tamanho", "entrelinha"],
   // 5c-2: a fonte e o tamanho da própria lista (a 5c-1 fez por dentro; sem eles, os do Texto).
   // 5d-2: onde ficam as listas (uma no fim do trabalho, ou uma ao fim de cada capítulo) e o título das obras consultadas.
@@ -371,7 +376,7 @@ export const PROPRIEDADES_DO_PAINEL: Record<string, readonly Linha[]> = {
   "abertura.resumo": [...IDIOMAS_DOS_RESUMOS.map((i) => `título em ${i}`), "entrelinha", "recuo da primeira linha", "página nova", { p: "texto em página nova", em: "abertura" }],
   "abertura.resumo.palavrasChave": [...IDIOMAS_DOS_RESUMOS.map((i) => `rótulo em ${i}`), "destaque do rótulo", "separador", "final", "espaço antes", "espaço depois", "recuo da primeira linha"],
   // 3n-2b (ideia 20): o destaque de cada nível e as entradas recuadas, só para testar; a tela de verdade é da 3n-4c.
-  "abertura.sumario": ["título", "ligação até a página", "página nova", "níveis", "entradas", "recuo de cada nível", ...NIVEIS_DO_SUMARIO.map((n) => `destaque, nível ${n}`)],
+  "abertura.sumario": ["título", "ligação até a página", "página nova", "níveis", "entradas", "recuo de cada nível", "espaço antes do nível 1", ...NIVEIS_DO_SUMARIO.map((n) => `destaque, nível ${n}`)],
   // Etapa 3g: as listas da abertura e as partes depois do texto.
   "abertura.listas.ilustracoes": ["título", { p: "ligação até a página", em: "abertura.listas" }, "página nova"],
   "abertura.listas.tabelas": ["título", { p: "ligação até a página", em: "abertura.listas" }, "página nova"],

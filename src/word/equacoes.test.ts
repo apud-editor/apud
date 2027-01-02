@@ -343,3 +343,35 @@ it("o trabalho de Física: os mesmos números do PDF, e toda referência com o m
   expect(apontados.length).toBeGreaterThan(5);
   for (const alvo of apontados) expect(documento).toContain(`w:name="${alvo}"`);
 });
+
+describe("as opções da R27o-3", () => {
+  const LATEX = { "Equações › espaço em volta": "como no LaTeX" };
+  const espacos = (xml: string) => [...xml.matchAll(/<w:spacing [^>]*w:after="(\d+)"[^>]*w:before="(\d+)"[^>]*\/>|<w:spacing [^>]*w:before="(\d+)"[^>]*w:after="(\d+)"[^>]*\/>/g)].map((m) => [Number(m[2] ?? m[3]), Number(m[1] ?? m[4])]);
+  const daEquacao = async (antes: string, equacao: Bloco, regras: Record<string, string>) => espacos(tabelas((await montar([p(antes), equacao, p("Depois.")], regras)).documento)[0]);
+  const COMPRIDA = "Uma linha de texto que passa bem do meio da folha de papel.";
+
+  it("o espaço como no LaTeX: uma linha antes e depois, e quase nada com a linha de cima curta", async () => {
+    const [[antes, depois]] = await daEquacao(COMPRIDA, eq("a=b"), LATEX);
+    const [[antesDoApud, depoisDoApud]] = await daEquacao(COMPRIDA, eq("a=b"), {});
+    expect([antes, antesDoApud]).toEqual([240, 144]);
+    expect(depois - depoisDoApud).toBe(96);
+    const [[curta, depoisDaCurta]] = await daEquacao("Curta:", eq("a=b"), LATEX);
+    expect(curta).toBe(0);
+    expect(depois - depoisDaCurta).toBe(110);
+    // Com um número em cada linha, sempre o espaço inteiro.
+    expect((await daEquacao("Curta:", eq("a&=b\\\\&=c", { numeracao: "linhas" }), LATEX))[0][0]).toBe(240);
+  });
+
+  it("“Fig. 2” e “Eq. (1)”: a palavra antes, em texto, e o campo só no número; no começo da frase, por inteiro", async () => {
+    const figura = { tipo: "tabela", id: "tab-1", titulo: t("Uma"), fonte: t("Eu"), cabecalho: 0, linhas: [[t("a")]] } as unknown as Bloco;
+    const { documento } = await montar([p("Ver ", ref("tab-1"), " e ", ref("eq-1"), ". ", ref("tab-1"), " mostra."), p(ref("eq-1"), " também."), figura, eq("a=b", { id: "eq-1" })], {
+      "Ilustrações › Tabela › na referência": "Tab. 1",
+      "Equações › na referência": "Eq. (3)",
+    });
+    const ps = paragrafos(documento).map(texto);
+    expect(ps).toContain("Ver Tab. 1 e Eq. (1). Tabela 1 mostra.");
+    expect(ps).toContain("Equação (1) também.");
+    const marcadores = [...documento.matchAll(/w:name="([^"]+)"/g)].map((m) => m[1]);
+    for (const [, alvo] of documento.matchAll(/REF (\S+) /g)) expect(marcadores).toContain(alvo);
+  });
+});

@@ -24,6 +24,7 @@ import { celulaDoWord, equacaoDoWord, NADA, pecasDoWord } from "../equacoes/omml
 import { LINHAS_INTEIRAS, nosDaFormula } from "../equacoes/typst";
 import type { FormaResolvida } from "../forma";
 import { emPontos } from "../forma/medidas";
+import { espacoDaEntrelinhaEmPontos } from "../forma/texto";
 import { numeroNaEquacao, type FormaDasEquacoes, type NumeroDaEquacao } from "../modelos/equacoes";
 import { campoDoWord, sinalNoWord, type SinalDoFim } from "./enunciados";
 import { larguraDoTexto } from "./largura-do-texto";
@@ -110,6 +111,8 @@ export interface ContextoDasEquacoes {
   altura: number;
   /** De onde vem o número do capítulo, na numeração por capítulo (ilustracoes.ts, `CapituloDaIlustracao`). */
   capitulo?: "campo" | "escrito";
+  /** R27o-3: a largura, em pontos, da linha de texto logo acima, quando o parágrafo tem uma só; com ela se vê se a linha é curta. */
+  linhaDeCima?: number;
   /** O sinal do fim da demonstração (R27c), quando ela acaba nesta equação. */
   fim?: SinalDoFim;
 }
@@ -165,11 +168,15 @@ export function equacaoNoWord(n: NumeroDaEquacao, k: number, c: ContextoDasEquac
   if (!formula || formulaVazia(n.bloco.formula)) return [];
   const { aEsquerda } = c.daEquacao;
   const tamanho = emPontos(c.forma.texto.tamanho);
-  const folga = twipsDePontos(0.6 * tamanho);
-  const espaco = { antes: folga, depois: folga + faltaEmbaixo(c.forma) };
   const centro = aEsquerda ? ("left" as const) : ("center" as const);
   const { linhas, alinhada } = formula;
   const conta = medidaDaConta(linhas.map((l) => l.celulas), alinhada);
+  // R27o-3: como no LaTeX, 12 pt numa letra de 12 (nada antes e 6,5 depois, se a linha de cima é curta); o Apud usa 0,6 da letra.
+  const { comoNoLatex } = c.daEquacao;
+  const comeco = aEsquerda ? 0 : (c.largura - conta.tudo.largura * tamanho) / 2;
+  const curta = comoNoLatex && !(n.linhas && linhas.length > 1) && c.linhaDeCima !== undefined && c.linhaDeCima + 2 * tamanho <= comeco;
+  const folga = (emLetras: number) => twipsDePontos(emLetras * tamanho);
+  const espaco = { antes: folga(!comoNoLatex ? 0.6 : curta ? 0 : 1), depois: folga(!comoNoLatex ? 0.6 : curta ? 0.54 : 1) + faltaEmbaixo(c.forma) };
   const cadaLinha = linhas.length > 1 && (!!n.linhas || linhas.length > LINHAS_INTEIRAS || conta.tudo.sobe + conta.tudo.desce > (c.altura * 0.95) / tamanho);
 
   if (!cadaLinha) {
@@ -276,12 +283,21 @@ function tabelaDaEquacao(linhas: LinhaDaTabela[], colunas: number[], espaco: { a
     });
   };
 
+  // R27o-3: como no LaTeX, 3 pt além da distância entre duas linhas do texto; as linhas altas só se afastam o que precisam.
+  const daLinha = linhas.map((l) => ({ sobe: Math.max(0.8, ...l.celulas.map((x) => x.medida.sobe)), desce: Math.max(0.35, ...l.celulas.map((x) => x.medida.desce)) }));
+  const meioVao = (i: number) => {
+    if (!c.daEquacao.comoNoLatex || i <= 0 || i >= linhas.length) return twipsDePontos(0.2 * tamanho);
+    const entre = espacoDaEntrelinhaEmPontos(c.forma.texto) / tamanho;
+    const falta = entre + 1.4 - daLinha[i - 1].desce - daLinha[i].sobe;
+    return twipsDePontos(((falta >= 0.249 ? falta : 0.33) * tamanho) / 2);
+  };
+
   const rows = linhas.flatMap((l, i) => {
     const primeira = i === 0;
     const ultima = i === linhas.length - 1;
     const doSinal = ultima && c.fim ? c.fim : undefined;
     const comNumeroEmbaixo = desce && !!(l.escrito || doSinal);
-    const spacing = { ...LINHA_SIMPLES, before: primeira ? espaco.antes : twipsDePontos(0.2 * tamanho), after: ultima && !comNumeroEmbaixo ? espaco.depois : twipsDePontos(0.2 * tamanho) };
+    const spacing = { ...LINHA_SIMPLES, before: primeira ? espaco.antes : meioVao(i), after: ultima && !comNumeroEmbaixo ? espaco.depois : meioVao(comNumeroEmbaixo ? -1 : i + 1) };
     // As contas pequenas ficam inteiras na página; nas maiores, duas linhas de cada lado, como no PDF.
     const presa = !ultima && (linhas.length <= LINHAS_INTEIRAS || primeira || i === linhas.length - 2);
     const celula = (size: number, children: ParagraphChild[], alignment: (typeof AlignmentType)[keyof typeof AlignmentType] = AlignmentType.LEFT, embaixo = false) =>

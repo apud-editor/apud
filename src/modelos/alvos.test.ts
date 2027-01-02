@@ -8,6 +8,7 @@ import { documentoParaTypstComLista } from "../conversor/com-lista";
 import { documentoVazio, type Bloco, type Documento, type Excecoes, type NivelDeTitulo, type Trecho, type TrechoDaNota } from "../documento/modelo";
 import { documentoParaMarkdownComLista } from "../markdown/com-lista";
 import { alvosDoTrabalho } from "./alvos";
+import { modeloNoIdioma } from "./idiomas";
 
 const t = (texto: string): Trecho[] => (texto ? [{ texto }] : []);
 const ref = (alvo: string, soNumero?: true): TrechoDaNota => ({ referenciaCruzada: { alvo, ...(soNumero ? { soNumero } : {}) } });
@@ -207,5 +208,40 @@ describe("no Markdown", () => {
     const texto = documentoParaMarkdownComLista(documento(COM_NOTA), n.modelo, { csl: n.csl }).texto;
     expect(texto).toContain("Ver seção 1.");
     expect(quantas(texto, "A nota do título")).toBe(1);
+  });
+});
+
+describe("as formas abreviadas da referência (R27o-3)", () => {
+  const equacao = (id: string): Bloco => ({ tipo: "equacao", formula: "a=b", id });
+  const figura = (id: string, especie?: string): Bloco => ({ tipo: "figura", imagem: "x", id, titulo: t("Uma figura"), fonte: t("Eu"), ...(especie ? { especie } : {}) }) as unknown as Bloco;
+  const tabela = (id: string): Bloco => ({ tipo: "tabela", id, linhas: [[t("a")]], cabecalho: 0, titulo: t("Uma tabela"), fonte: t("Eu") }) as Bloco;
+  const ALVOS = [titulo(1, "Método", "s"), equacao("e"), figura("f"), figura("g", "Gráfico"), tabela("t")];
+  const COM = { "Equações › na referência": "Eq. (3)", "Ilustrações › Figura › na referência": "Fig. 2", "Ilustrações › Tabela › na referência": "Tab. 1", "Títulos › na referência": "Sec. 2.1" };
+  /** O que cada referência do parágrafo escreve, na ordem. */
+  const noParagrafo = (trechos: TrechoDaNota[], regras = COM, idioma?: string) => {
+    const conta = alvosDoTrabalho(documento([...ALVOS, paragrafo(...trechos)]), modeloNoIdioma(abnt(regras).modelo, idioma));
+    return trechos.flatMap((x) => ("referenciaCruzada" in x ? [conta.daReferencia(x.referenciaCruzada).texto] : []));
+  };
+  const meio = (id: string): TrechoDaNota[] => [{ texto: "Ver a " }, ref(id), { texto: "." }];
+
+  it("no meio da frase, a palavra abreviada; o gráfico, que não tem abreviação, por inteiro", () => {
+    expect(["e", "f", "g", "t", "s"].map((id) => noParagrafo(meio(id))[0])).toEqual(["Eq. (1)", "Fig. 1", "Gráfico 1", "Tab. 1", "Sec. 1"]);
+    expect(["e", "f", "t", "s"].map((id) => noParagrafo(meio(id), COM, "en")[0])).toEqual(["Eq. (1)", "Fig. 1", "Tab. 1", "Sec. 1"]);
+    expect(["e", "f", "t", "s"].map((id) => noParagrafo(meio(id), COM, "de")[0])).toEqual(["Gl. (1)", "Abb. 1", "Tab. 1", "Abschn. 1"]);
+  });
+
+  it("no começo da frase, por inteiro e com maiúscula; entre parênteses, abreviada", () => {
+    const frase = (antes: string, id = "e") => noParagrafo([{ texto: antes }, ref(id), { texto: " mostra isso." }])[0];
+    expect(noParagrafo([ref("e"), { texto: " mostra, com a " }, ref("f"), { texto: ". " }, ref("t"), { texto: " também. “Sim.” " }, ref("s"), { texto: " diz." }])).toEqual(["Equação (1)", "Fig. 1", "Tabela 1", "Seção 1"]);
+    expect(["Acaba. ", "Será? ", "Uma lista: ", "Acaba. (", "cf. ", "(ver, por ex. ", "Silva et al. "].map((x) => frase(x))).toEqual(["Equação (1)", "Equação (1)", "Eq. (1)", "Eq. (1)", "Eq. (1)", "Eq. (1)", "Eq. (1)"]);
+    // A nota não conta; a referência sozinha numa célula não é uma frase.
+    expect(noParagrafo([{ texto: "Acaba." }, { nota: { trechos: t("x") } } as unknown as TrechoDaNota, { texto: " " }, ref("e"), { texto: " mostra." }])).toEqual(["Equação (1)"]);
+    expect(noParagrafo([ref("e")])).toEqual(["Eq. (1)"]);
+    expect(noParagrafo([ref("e", true), { texto: " mostra." }])).toEqual(["(1)"]);
+  });
+
+  it("sem escolher nada, o de antes, também no começo da frase", () => {
+    expect(["e", "f", "t", "s"].map((id) => noParagrafo([ref(id), { texto: " mostra." }], {} as typeof COM)[0])).toEqual(["equação 1", "Figura 1", "Tabela 1", "seção 1"]);
+    expect(noParagrafo([ref("s"), { texto: " e " }, ref("s"), { texto: "." }], { "Títulos › na referência": "Seção 2.1" } as unknown as typeof COM)).toEqual(["Seção 1", "Seção 1"]);
   });
 });

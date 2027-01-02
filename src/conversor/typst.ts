@@ -158,7 +158,7 @@ import {
 import { alvosDoTrabalho, semOAlvo, type BlocoApontado } from "../modelos/alvos";
 import { fechoDoRotulo, nomePedeParenteses, type NumeroDoEnunciado } from "../modelos/enunciados";
 import { prepararEnunciados, ultimoTextoDaLista, ultimoTextoDoBloco, type PapelNoEnunciado } from "../percurso/enunciados";
-import { formaDasEquacoes, numerarEquacoes, numeroNaEquacao, semRecuoDepoisDaEquacao, type FormaDasEquacoes, type NumeroDaEquacao } from "../modelos/equacoes";
+import { formaDasEquacoes, numerarEquacoes, numeroNaEquacao, paragrafoAntesDaEquacao, semRecuoDepoisDaEquacao, type FormaDasEquacoes, type NumeroDaEquacao } from "../modelos/equacoes";
 import { codigoInteiro, formulaVazia, lerFormula, semCifroes, type FormulaEscrita, type FormulaLida } from "../equacoes/ler";
 import { formulaEmTexto } from "../equacoes/texto";
 import { AJUDA_DA_FORMULA_INTEIRA, ajudaDaEquacao, ajudaDaFormulaInteira, ajudasDaFormula, parteNaLinha, celulaDaEquacao, codigoComoTexto, codigoNoTitulo, ajudaDaFormulaNaFrase, formulaAlta, formulaNaFrase } from "../equacoes/typst";
@@ -416,6 +416,8 @@ interface Medidas {
   formaDasEquacoes: FormaDasEquacoes;
   /** Os parágrafos sem o recuo da primeira linha por virem logo depois de uma equação (R27a-2). */
   semRecuo: Set<Bloco>;
+  /** R27o-3: o parágrafo logo antes de uma equação, com a marca dela, quando o espaço é como no LaTeX. */
+  antesDaEquacao: Map<Bloco, string>;
   /** O sinal decimal do idioma do trabalho: por ele se alinha a célula "Pela vírgula" (R27e-2). */
   sinalDecimal: SinalDecimal;
   /** O nome da marca de cada tabela, sem repetir (`marcasDasTabelas`). */
@@ -661,6 +663,7 @@ export function documentoParaTypst(original: Documento, modeloDoTrabalho: Modelo
     equacoes,
     formaDasEquacoes: formaDasEquacoes(modelo),
     semRecuo: semRecuoDepoisDaEquacao(textoDe(original), modelo),
+    antesDaEquacao: new Map(formaDasEquacoes(modelo).comoNoLatex ? [...paragrafoAntesDaEquacao(textoDe(original))].map(([equacao, p]) => [p, equacoes.get(equacao)!.marca]) : []),
     enunciados: enunciados.papeis,
     linhasDosCodigos: new Map([...alvos.linhasApontadas].map(([b, quais], k) => [b, new Map([...quais].map((i) => [i, `apud-linha-${k + 1}-${i + 1}`]))])),
     etiquetasDosEnunciados: new Map([...alvos.enunciadosApontados].map(([alvo, k]) => [alvo, `apud-enunciado-${k}`])),
@@ -920,6 +923,7 @@ export function documentoParaTypst(original: Documento, modeloDoTrabalho: Modelo
       ...(letraDoApud(fonte.familia) === LATIN_MODERN ? { fonte: fontes(fonte.familia, `${LATIN_MODERN_DE_12.aPartirDe}pt`), fontePequena: fontes(fonte.familia, "0pt") } : {}),
       matematica: letraDoApud(fonte.familia) === LATIN_MODERN ? ("Latin Modern Math" as const) : ("STIX Two Math" as const),
       fora: `${entre} + ${FOLGA_DA_EQUACAO}`,
+      ...(medidas.formaDasEquacoes.comoNoLatex ? { latex: { entre } } : {}),
       ...medidas.formaDasEquacoes,
     };
     // R27c: o sinal do fim da demonstração na linha da equação. Sem ele, a ajuda é a de antes.
@@ -2446,7 +2450,7 @@ function blocoParaTypst(b: Bloco, m: Medidas, e: Escrita): string {
       const rotulo = papel?.rotulo ? rotuloParaTypst(papel.e, m, e) : "";
       // O rótulo sozinho na linha fica preso ao que vem embaixo.
       if (papel?.rotulo === "sozinho") return noBlocoDoParagrafo(b, forma, `#block(above: ${m.entre}, below: ${m.entre}, width: 100%, sticky: true)[\n${paragrafoComForma(`#par[${rotulo}]`, forma, m)}]\n`, m);
-      return noBlocoDoParagrafo(b, forma, paragrafoComForma(`${rotulo && `${rotulo} `}${noEnunciado(trechosParaTypst(b.trechos, e), b, m, b.trechos)}`, forma, m), m);
+      return noBlocoDoParagrafo(b, forma, paragrafoComForma(`${rotulo && `${rotulo} `}${noEnunciado(trechosParaTypst(b.trechos, e), b, m, b.trechos)}${restoDaLinha(b, forma.alinhamento, m)}`, forma, m), m);
     }
     case "titulo": {
       if (!temConteudo(b.trechos)) return "";
@@ -2515,6 +2519,17 @@ function blocoParaTypst(b: Bloco, m: Medidas, e: Escrita): string {
 /** O que a equação em linha própria tem de espaço em volta, além do que há entre dois parágrafos. */
 const FOLGA_DA_EQUACAO = "0.6em";
 
+/**
+ * O que sobra na última linha do parágrafo antes de uma equação (R27o-3): uma caixa sem nada que ocupa o resto da linha e guarda a
+ * largura dele. Por ela, o espaço como no LaTeX sabe se a linha é curta, em qualquer página ou coluna. Presa à última palavra, ela
+ * não faz uma linha nova; o sinal que a prende vai noutro tamanho, para a letra que não o tem não trocar a última letra de desenho.
+ */
+function restoDaLinha(b: Bloco, alinhamento: string, m: Medidas): string {
+  // A linha no centro ou à direita não tem um fim a medir: a caixa a levaria para a esquerda.
+  const marca = alinhamento === "centralizado" || alinhamento === "à direita" ? undefined : m.antesDaEquacao.get(b);
+  return marca ? `#text(size: 0.1pt, sym.wj)#box(width: 1fr, layout(resto => [#metadata(resto.width)#label("${marca}-resto")]))` : "";
+}
+
 /** A equação em linha própria (R27a-1; equacoes/typst.ts tem o desenho). A sem fórmula não sai, como um parágrafo vazio. */
 function equacaoParaTypst(b: Equacao, m: Medidas): string {
   const n = m.equacoes.get(b);
@@ -2530,13 +2545,13 @@ function equacaoParaTypst(b: Equacao, m: Medidas): string {
     const celulas = n.numero === undefined ? [codigo] : naEsquerda ? [comParenteses(n.numero), codigo] : [codigo, comParenteses(n.numero)];
     if (fim) celulas.push(fim);
     const colunas = n.numero === undefined ? (fim ? "(1fr, auto)" : "1") : `${naEsquerda ? "(auto, 1fr" : "(1fr, auto"}${fim ? ", auto" : ""})`;
-    const fora = `${m.entre} + ${FOLGA_DA_EQUACAO}`;
+    const fora = `${m.entre} + ${m.formaDasEquacoes.comoNoLatex ? "1em" : FOLGA_DA_EQUACAO}`;
     return `#block(width: 100%, above: ${fora}, below: ${fora})[#metadata(none)#label("${n.marca}-0")#set par(justify: false, first-line-indent: 0pt); #grid(columns: ${colunas}, column-gutter: 1em, ${celulas.join(", ")})]\n`;
   }
   const { alinhada } = formula;
   const linhas = formula.linhas.map((l, i) => `(codigo: ${texto(l.codigo)}, numero: ${comParenteses(n.linhas?.[i]?.numero)}, celulas: (${l.celulas.map((c, k) => `$${celulaDaEquacao(c, k, alinhada)}$, `).join("")}))`);
   const doConjunto = n.linhas || n.numero === undefined ? "" : `, numero: ${comParenteses(n.numero)}`;
-  return `#apud-equacao(${texto(n.marca)}, (${linhas.map((l) => `${l}, `).join("")})${doConjunto}${alinhada ? "" : ", alinhada: false"}${fim && `, fim: ${fim}`}, bloco: ${n.indice})\n`;
+  return `#apud-equacao(${texto(n.marca)}, (${linhas.map((l) => `${l}, `).join("")})${doConjunto}${alinhada ? "" : ", alinhada: false"}${fim && `, fim: ${fim}`}${m.formaDasEquacoes.comoNoLatex && n.linhas && linhas.length > 1 ? ", numero-proprio: false" : ""}, bloco: ${n.indice})\n`;
 }
 
 // ---------------------------------------------------------------------------

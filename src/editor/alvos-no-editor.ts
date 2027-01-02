@@ -23,8 +23,9 @@ import {
   NO_DO_INDICE,
   NO_DO_TITULO_DA_ILUSTRACAO,
   trechosDoNo,
+  NO_DA_NOTA,
 } from "../documento/tiptap";
-import { alvosDasReferencias, alvosPeloId, type Alvo } from "../modelos/alvos";
+import { alvosDasReferencias, alvosPeloId, comecaAFrase, type Alvo } from "../modelos/alvos";
 import { partesDaFigura } from "./partes-da-figura";
 import type { TitulosDoTrabalho } from "./titulos";
 
@@ -141,7 +142,7 @@ export function alvosDoEditor(doc: NoPM, titulos: TitulosDoTrabalho): AlvoNoEdit
 }
 
 /** O que a referência mostra de um alvo; `semNumero`: a equação (R27a-1), o enunciado ou o item (R27c) que ela aponta ficou sem número. */
-export type TextoDoAlvo = Pick<Alvo, "texto" | "numero"> & { semNumero?: true };
+export type TextoDoAlvo = Pick<Alvo, "texto" | "numero" | "noComeco"> & { semNumero?: true };
 
 /** O texto e o número de cada alvo que tem código, para as referências do texto. */
 export class TextosDosAlvos {
@@ -164,10 +165,21 @@ export class TextosDosAlvos {
     this.com = { modelo, tipo, titulo };
     // Sem ninguém para apontar, não há conta a fazer.
     const alguem = contam.some((b) => ("id" in b && b.id) || (b.tipo === "figura" && b.partes?.some((p) => p.id)) || (b.tipo === "equacao" && b.linhas?.some((l) => l.id)) || (b.tipo === "lista" && todosOsItens(b.itens).some((i) => i.id)) || (b.tipo === "codigo" && !!b.linhasCitadas) || (b.tipo === "algoritmo" && b.linhas.some((l) => l.id)));
-    this.textos = alguem && modelo ? new Map([...alvosPeloId(alvosDasReferencias(blocos, modelo, titulos))].map(([id, a]) => [id, { texto: a.texto, ...(a.numero ? { numero: a.numero } : {}), ...(a.equacao?.semNumero || a.enunciado?.semNumero || (a.item && !a.numero) ? { semNumero: true as const } : {}) }])) : new Map();
+    this.textos = alguem && modelo ? new Map([...alvosPeloId(alvosDasReferencias(blocos, modelo, titulos))].map(([id, a]) => [id, { texto: a.texto, ...(a.noComeco ? { noComeco: a.noComeco } : {}), ...(a.numero ? { numero: a.numero } : {}), ...(a.equacao?.semNumero || a.enunciado?.semNumero || (a.item && !a.numero) ? { semNumero: true as const } : {}) }])) : new Map();
     return this.textos;
   }
 }
 
 /** A referência cruzada de um nó do editor. */
 export const referenciaDoNo = (no: { attrs: Record<string, unknown> }): ReferenciaCruzada => ({ alvo: String(no.attrs.alvo ?? ""), ...(no.attrs.soNumero ? { soNumero: true as const } : {}) });
+
+/** O texto de um parágrafo em volta de uma peça: a nota não conta, e o resto conta como uma letra (o mesmo de modelos/alvos.ts). */
+const pecaComoLetra = (no: NoPM) => (no.type.name === NO_DA_NOTA ? "" : no.type.name === "hardBreak" ? " " : "\uFFFC");
+
+/** Se a referência que está em `pos` começa uma frase do parágrafo dela (R27o-3). */
+export function comecaAFraseNoTexto(doc: NoPM, pos: number): boolean {
+  const lugar = doc.resolve(pos);
+  const { parent, parentOffset } = lugar;
+  const fim = parent.content.size;
+  return comecaAFrase(parent.textBetween(0, parentOffset, undefined, pecaComoLetra), parent.textBetween(Math.min(parentOffset + 1, fim), fim, undefined, pecaComoLetra));
+}
