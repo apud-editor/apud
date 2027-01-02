@@ -211,7 +211,7 @@ const ELEMENTOS_DO_RESTO: Record<Exclude<AssuntoComLinhas, "abertura">, readonly
     { elemento: "pagina", titulo: "Página" },
     { elemento: "listas", titulo: "Listas" },
   ],
-  titulos: [1, 2, 3, 4, 5].map((n) => ({ elemento: `titulos.nivel${n}`, titulo: `Nível ${n}` })),
+  titulos: [...[1, 2, 3, 4, 5].map((n) => ({ elemento: `titulos.nivel${n}`, titulo: `Nível ${n}` })), { elemento: "titulos.semNumero", titulo: "Títulos sem número" }],
   citacoes: [{ elemento: "citacaoLonga", titulo: "Citação longa" }],
   ilustracoes: [
     { elemento: "ilustracoes.figura", titulo: "Figura" },

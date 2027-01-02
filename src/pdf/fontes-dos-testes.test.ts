@@ -12,7 +12,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { FONTES_DO_APUD } from "../conversor/motor";
-import { LATIN_MODERN } from "../forma/letras";
+import { LATIN_MODERN, LATIN_MODERN_DE_12, LATIN_MODERN_SANS } from "../forma/letras";
 import { criarCompiladorDeTeste, PASTA_DAS_FONTES } from "../../scripts/compilador-de-teste";
 
 const RAIZ = join(import.meta.dirname, "..", "..");
@@ -60,15 +60,15 @@ describe("as letras dos testes do PDF (R8h, linha 77)", () => {
     const trocadas: string[] = [];
     // As .ttf e as .otf (a Latin Modern, R22): uma letra nova com outro fim de nome não fica de fora sem avisar.
     const letras = readdirSync(PASTA_DAS_FONTES).filter((a) => /\.(ttf|otf|ttc|woff2?)$/i.test(a));
-    expect(letras).toHaveLength(20);
+    expect(letras).toHaveLength(27);
     for (const arquivo of letras) {
-      const partes = /^(.+?)-(Regular|Bold|Italic|BoldItalic)\.(ttf|otf)$/i.exec(arquivo);
+      const partes = /^(.+?)-(Regular|Bold|Italic|BoldItalic|Oblique|BoldOblique)\.(ttf|otf)$/i.exec(arquivo);
       if (!partes) throw new Error(`não sei a família de ${arquivo}`);
       const [, familia, escrito] = partes;
       const estilo = escrito.toLowerCase();
-      const nome = familia === "lmroman10" ? LATIN_MODERN.noTypst : familia.replace(/(Serif|Sans)$/, " $1");
+      const nome = { lmroman10: LATIN_MODERN.noTypst, lmroman12: LATIN_MODERN_DE_12.noTypst, lmsans10: LATIN_MODERN_SANS.noTypst }[familia] ?? familia.replace(/(Serif|Sans)$/, " $1");
       const peso = estilo.startsWith("bold") ? "bold" : "regular";
-      const italico = estilo.endsWith("italic") ? "italic" : "normal";
+      const italico = /italic|oblique/.test(estilo) ? "italic" : "normal";
       const r = compilador.compile({ mainFileContent: `#set text(font: "${nome}", weight: "${peso}", style: "${italico}")\nOlá, mundo` });
       const pdf = Buffer.from(compilador.pdf(r.result!)).toString("latin1");
       const usada = /\/BaseFont ?\/[A-Z]{6}\+([^\s/>]+)/.exec(pdf)?.[1].replace(/-Identity-H$/, "");

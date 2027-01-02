@@ -1,8 +1,9 @@
-Latin Modern Roman 2.005 (lmroman10-regular.otf, lmroman10-italic.otf, lmroman10-bold.otf, lmroman10-bolditalic.otf)
+Latin Modern Roman 2.005 (lmroman10-regular.otf, lmroman10-italic.otf, lmroman10-bold.otf, lmroman10-bolditalic.otf, lmroman12-regular.otf, lmroman12-italic.otf, lmroman12-bold.otf)
+Latin Modern Sans 2.005 (lmsans10-regular.otf, lmsans10-oblique.otf, lmsans10-bold.otf, lmsans10-boldoblique.otf)
 Copyright 2003--2021 by B. Jackowski and J.M. Nowacki (on behalf of TeX Users Groups).
 This work is released under the GUST Font License. LPPL maintenance status: maintained. Current Maintainer: Bogusław Jackowski.
 Source: http://www.gust.org.pl/projects/e-foundry/latin-modern/ and https://ctan.org/pkg/lm
-The four files are distributed unmodified. / Os quatro arquivos vêm sem nenhuma mudança.
+The files are distributed unmodified. / Os arquivos vêm sem nenhuma mudança.
 
 % This is version 1.0, dated 22 June 2009, of the GUST Font License.
 % (GUST is the Polish TeX Users Group, http://www.gust.org.pl)

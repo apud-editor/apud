@@ -191,10 +191,10 @@ describe("as linhas da citação longa", () => {
 });
 
 describe("a fonte e o tamanho do trabalho", () => {
-  it("as quatro fontes mais usadas, a Latin Modern no fim (R22), e o tamanho de 10 a 14", () => {
+  it("as quatro fontes mais usadas, as duas do LaTeX no fim (R22, R27o-3), e o tamanho de 10 a 14", () => {
     const [fonte, tamanho] = linhasDaFonte(abnt);
     expect(fonte.opcoes.map((o) => o.rotulo)).toEqual([...FONTES_DO_TRABALHO]);
-    expect(FONTES_DO_TRABALHO).toEqual(["Times New Roman", "Arial", "Calibri", "Georgia", "Latin Modern"]);
+    expect(FONTES_DO_TRABALHO).toEqual(["Times New Roman", "Arial", "Calibri", "Georgia", "Latin Modern", "Latin Modern Sans"]);
     expect(tamanho.opcoes.map((o) => o.rotulo)).toEqual(["10", "11", "12", "13", "14"]);
     expect(ativas(fonte)).toEqual(["Times New Roman"]);
     expect(ativas(tamanho)).toEqual(["12"]);

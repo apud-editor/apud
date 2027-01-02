@@ -9,7 +9,7 @@ import { mudarSoEste, tirarExcecao } from "../modelos/excecoes";
 import { valorEfetivo } from "../modelos/herdar";
 import { ABAS, type Aba, type ControleDaLinha, type LinhaDoPainel, type Painel, type SecaoDoPainel } from "../modelos/painel";
 import type { ModeloResolvido } from "../modelos/tipos";
-import { NA_MARGEM, SEM_LIMITE, SOB_O_TEXTO_DA_ALINEA } from "../modelos/valores";
+import { COMO_NO_TEXTO, NA_MARGEM, SEM_LIMITE, SOB_O_TEXTO_DA_ALINEA } from "../modelos/valores";
 import { alternarDestaque, FONTES_DO_TRABALHO, type Escrita, type ParteDoDestaque } from "./janelinha";
 import type { MudarTodos } from "./Ajustes";
 
@@ -88,7 +88,8 @@ function singular(plural: string): string {
 
 /** As opções que a lista da linha oferece: as fontes do Apud, ou as da propriedade. */
 export function opcoesDaLinha(l: LinhaDoPainel): readonly string[] {
-  if (l.propriedade === "fonte" && l.todosEm === "texto") return FONTES_DO_TRABALHO;
+  // Fora do Texto (R27o-3: os títulos, o título da capa), a letra também pode acompanhar a do texto.
+  if (l.propriedade === "fonte") return l.todosEm === "texto" ? FONTES_DO_TRABALHO : [COMO_NO_TEXTO, ...FONTES_DO_TRABALHO];
   // R6k-4: o alinhamento do trabalho todo só tem "À esquerda" e "Justificado" (o centralizado e o à direita do Texto não
   // chegam ao PDF). O trabalho que já tem outro valor continua a mostrá-lo.
   if (l.propriedade === "alinhamento" && l.todosEm === "texto") {
@@ -121,8 +122,8 @@ export interface LinhaNaTela {
 }
 
 export function linhasNaTela(linhas: readonly LinhaDoPainel[]): LinhaNaTela[] {
-  // A letra do trabalho é um texto para o modelo, e na tela se escolhe na lista das letras do Apud.
-  return linhas.map((l) => ({ linha: l, rotulo: l.rotulo, controle: l.propriedade === "fonte" && l.todosEm === "texto" ? "opções" : l.controle }));
+  // A letra é um texto para o modelo, e na tela se escolhe na lista das letras do Apud.
+  return linhas.map((l) => ({ linha: l, rotulo: l.rotulo, controle: l.propriedade === "fonte" ? "opções" : l.controle }));
 }
 
 /** Em "só este", a linha não aceita a mudança (a propriedade não tem "só este", ou vale para o trabalho todo). */

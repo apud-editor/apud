@@ -10,7 +10,7 @@
 
 import type { FolhaEmFaixas, PecaDaFolha, TamanhoDoEspaco } from "../documento/modelo";
 import { NIVEIS_DO_SUMARIO } from "../modelos/elementos";
-import { valorEfetivo } from "../modelos/herdar";
+import { deOndeVem, valorEfetivo } from "../modelos/herdar";
 import type { ModeloResolvido } from "../modelos/tipos";
 import { Leitor, LeitorDoBloco } from "./leitor";
 import type { Destaque, Medida } from "./medidas";
@@ -40,6 +40,8 @@ export interface FormaDaPeca {
   afastar: boolean;
   espacoAntes: TamanhoDoEspaco;
   tamanho: Medida;
+  /** A letra (R27o-3): a do Texto, se o modelo não diz outra; o subtítulo sem letra própria vai com a do título. */
+  fonte: string;
   /** 1 = simples. */
   entrelinha: number;
   /** A largura da logo. */
@@ -56,7 +58,9 @@ export interface FormaDaPeca {
 export function formaDaPeca(modelo: ModeloResolvido, p: PecaDaFolha, folha: FolhaEmFaixas): FormaDaPeca {
   const el = elementoDaPeca(p, folha);
   const r = new LeitorDoBloco(modelo, el, p.excecoes ?? {});
+  const doTitulo = p.tipo === "dado" && p.campo === "subtitulo" && deOndeVem(modelo, el, "fonte") === "texto" ? elementoDaPeca({ ...p, campo: "titulo" }, folha) : el;
   const base: FormaDaPeca = {
+    fonte: r.texto(doTitulo, "fonte"),
     posicao: r.texto(el, "posição"),
     afastar: r.sim(el, "afastar"),
     espacoAntes: r.espaco(el, "espaço antes"),

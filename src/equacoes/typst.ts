@@ -1,3 +1,4 @@
+import { LATIN_MODERN_DE_12, LATIN_MODERN_SANS } from "../forma/letras";
 import type { Papel } from "./catalogo";
 import { letraMatematica } from "./letras-matematicas";
 import type { FormulaLida, Indices, No, PedacoDoTexto } from "./ler";
@@ -520,6 +521,8 @@ export const LETRAS_DE_MATEMATICA = ["STIX Two Math", "Latin Modern Math"] as co
 export interface AjudasDasEquacoes {
   /** A letra do texto, já como código do Typst. */
   fonte: string;
+  /** R27o-3: com a Latin Modern, o desenho do texto pequeno (uma fórmula numa nota); o negrito com itálico só existe nele. */
+  fontePequena?: string;
   /** A letra de matemática que combina com ela. */
   matematica: (typeof LETRAS_DE_MATEMATICA)[number];
   /** O espaço antes e depois da equação em linha própria. */
@@ -529,12 +532,15 @@ export interface AjudasDasEquacoes {
 }
 
 /** As ajudas da fórmula na frase, que a equação em linha própria também usa. Só entram no trabalho que tem fórmula. */
-export function ajudasDaFormula({ fonte, matematica }: Pick<AjudasDasEquacoes, "fonte" | "matematica">): string[] {
+export function ajudasDaFormula({ fonte, fontePequena, matematica }: Pick<AjudasDasEquacoes, "fonte" | "fontePequena" | "matematica">): string[] {
   const letras = [matematica, ...LETRAS_DE_MATEMATICA.filter((l) => l !== matematica)].map((l) => `"${l}"`).join(", ");
+  // A Latin Modern traz a sem serifa dela (R27o-3); com as outras letras, a parecida com a Arial.
+  const semSerifa = fontePequena ? LATIN_MODERN_SANS.noTypst : "Liberation Sans";
+  const doTexto = fontePequena ? `if text.size < ${LATIN_MODERN_DE_12.aPartirDe}pt or (negrito and italico) { ${fontePequena} } else { ${fonte} }` : `{ ${fonte} }`;
   return [
     // O negrito do título e o itálico da legenda não chegam à fórmula: mudariam o sentido dela.
     `#show math.equation: set text(font: (${letras}), weight: "regular", style: "normal")`,
-    `#let apud-formula-texto(corpo, negrito: false, italico: false, letra: none) = text(font: if letra == "maquina" { "${LETRA_DE_CODIGO}" } else if letra == "semSerifa" { "Liberation Sans" } else { ${fonte} }, weight: if negrito { "bold" } else { "regular" }, style: if italico { "italic" } else { "normal" }, corpo)`,
+    `#let apud-formula-texto(corpo, negrito: false, italico: false, letra: none) = ${fontePequena ? "context " : ""}text(font: if letra == "maquina" { "${LETRA_DE_CODIGO}" } else if letra == "semSerifa" { "${semSerifa}" } else ${doTexto}, weight: if negrito { "bold" } else { "regular" }, style: if italico { "italic" } else { "normal" }, corpo)`,
     `#let apud-formula-caixa(corpo) = box(stroke: 0.4pt, inset: 0.3em, text(top-edge: "bounds", bottom-edge: "bounds", corpo))`,
     `#let apud-formula(codigo, corpo) = math.equation(block: false, alt: codigo, corpo.body)`,
     // A alta (uma fração dentro da outra, uma matriz) pode passar da linha sem afastar as vizinhas, como no LaTeX. O Typst deixa

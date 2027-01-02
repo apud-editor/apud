@@ -54,7 +54,7 @@ export const PECAS_DE_OUTROS: Array<{ nome: string; papel: string; licenca: stri
   { nome: "lowlight", papel: "leva o destaque da highlight.js para a tela, o PDF e o Word", licenca: "MIT", endereco: "https://github.com/wooorm/lowlight" },
   { nome: "docx, fflate e nanoid", papel: "montam o documento do Word", licenca: "MIT", endereco: "https://github.com/dolanmiu/docx" },
   { nome: "Fontes Liberation, Carlito e Gelasio", papel: "as fontes de reserva do PDF, e a dos códigos de programação (a Liberation Mono)", licenca: "OFL-1.1", endereco: "https://scripts.sil.org/OFL" },
-  { nome: "Latin Modern Roman", papel: "a letra do LaTeX, para o texto do trabalho (os arquivos sem mudança)", licenca: "GUST Font License", endereco: "https://www.gust.org.pl/projects/e-foundry/latin-modern" },
+  { nome: "Latin Modern Roman e Latin Modern Sans", papel: "as letras do LaTeX, para o texto e os títulos do trabalho (os arquivos sem mudança)", licenca: "GUST Font License", endereco: "https://www.gust.org.pl/projects/e-foundry/latin-modern" },
   { nome: "STIX Two Math", papel: "a letra das equações, com a Times e as outras letras (o arquivo sem mudança)", licenca: "OFL-1.1", endereco: "https://github.com/stipub/stixfonts" },
   { nome: "Latin Modern Math e Latin Modern Mono", papel: "a letra das equações com a Latin Modern, e a dos códigos no trabalho que a usa (os arquivos sem mudança)", licenca: "GUST Font License", endereco: "https://www.gust.org.pl/projects/e-foundry/lm-math" },
   { nome: "IBM Plex Sans", papel: "a letra da interface", licenca: "OFL-1.1", endereco: "https://github.com/IBM/plex" },

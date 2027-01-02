@@ -1345,7 +1345,7 @@ function montar(
   function sobOTitulo(nivel: FormaDoNivel, numero: string, trechos: Trecho[], b: Titulo): ParagrafoDoWord {
     const titulo = textoDoTitulo(trechos, doc.dados.idioma);
     if (!numero || nivel.posicao === "centralizado") return {};
-    const { fonte } = forma.texto;
+    const { fonte } = nivel;
     const tamanho = emPontos(nivel.tamanho);
     const negrito = nivel.destaque.negrito;
     const doNumero = (negrito && !letraDoApud(fonte) ? larguraDoNumero(numero, fonte, tamanho) : larguraDoTexto(numero, fonte, tamanho, negrito)) + larguraDoTexto(" ", fonte, tamanho, !!letraDoApud(fonte) && negrito);

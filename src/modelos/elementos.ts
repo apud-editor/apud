@@ -1290,10 +1290,10 @@ export function propriedade(id: string, nome: string): DefinicaoDePropriedade | 
 
 /**
  * R6k-3: as propriedades do Texto que os outros elementos podem deixar "como no texto" (o mesmo número do Texto,
- * também nas mudanças seguintes). Os recuos já aceitavam pelo tipo (`recuo`); o tamanho e a entrelinha aceitam em
- * todo elemento menos no próprio Texto, que não tem de quem seguir.
+ * também nas mudanças seguintes). Os recuos já aceitavam pelo tipo (`recuo`); o tamanho, a entrelinha e a letra (R27o-3)
+ * aceitam em todo elemento menos no próprio Texto, que não tem de quem seguir.
  */
-export const SEGUEM_O_TEXTO: ReadonlySet<string> = new Set(["tamanho", "entrelinha"]);
+export const SEGUEM_O_TEXTO: ReadonlySet<string> = new Set(["fonte", "tamanho", "entrelinha"]);
 
 const COM_COMO_NO_TEXTO = new Map<DefinicaoDePropriedade, DefinicaoDePropriedade>();
 

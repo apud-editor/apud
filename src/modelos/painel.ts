@@ -197,6 +197,8 @@ const DOS_TITULOS: Linha[] = [
   { p: "espaço antes", em: "titulos" },
   { p: "espaço depois", em: "titulos" },
   { p: "final na mesma linha", em: "titulos" },
+  // R27o-3: a letra de cada nível (a do texto, se ninguém a muda).
+  "fonte",
   // 3n-2c (ideia 16): o tamanho é de cada nível, com "só este".
   "tamanho",
   // Etapa 3k-1a: como o número do título se escreve (arábicos, romanos ou letras, com ou sem ponto depois).
@@ -232,7 +234,7 @@ const DA_BANCA: Linha[] = [
 /** A data da aprovação (etapa 3j): a forma de uma peça, o rótulo e o que sai sem a data. */
 const DA_DATA_DE_APROVACAO: Linha[] = [...DAS_PECAS, "rótulo", "sem data", "cidade antes da data", DA_DATA];
 /** 3n-1b (decisão 38, itens 2, 3 e 9): o título com o lugar do subtítulo, a área de concentração e as datas do artigo. */
-const DO_TITULO: Linha[] = [...DAS_PECAS, "subtítulo"];
+const DO_TITULO: Linha[] = [...DAS_PECAS, "fonte", "subtítulo"];
 const DA_AREA: Linha[] = [...DAS_PECAS, "rótulo"];
 const DAS_DATAS_DO_ARTIGO: Linha[] = [...DAS_PECAS, "rótulo da submissão", "rótulo da aprovação", DA_DATA];
 /** A afiliação (etapa 3k-1b): a forma de uma peça, a forma das afiliações (lista com números ou nota de rodapé) e quando há números. */
@@ -357,6 +359,8 @@ export const PROPRIEDADES_DO_PAINEL: Record<string, readonly Linha[]> = {
   "abertura.listas.siglas": DA_LISTA_DE_SIGLAS,
   "abertura.listas.simbolos": DA_LISTA_DE_SIGLAS,
   // R14h: só no Editor de modelo (o que um trabalho novo traz).
+  // R27o-3: a letra de RESUMO, SUMÁRIO, REFERÊNCIAS e dos outros títulos sem número (a do nível 1, se ninguém a muda).
+  "titulos.semNumero": ["fonte"],
   "titulos.repetido": ["repetir no começo do texto"],
   // 3n-1b (ideia 17): a posição da dedicatória e da epígrafe na folha. A página em branco solta só "existe".
   "abertura.dedicatoria": ["posição"],

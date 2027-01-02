@@ -12,8 +12,9 @@ import { armazenamento } from "../arquivos/armazenamento";
  * As fontes que vêm com o Apud (pasta public/fontes). As de reserva têm as mesmas
  * medidas das fontes do Windows: Liberation Serif (Times New Roman), Liberation
  * Sans (Arial), Carlito (Calibri) e Gelasio (Georgia), todas com licença OFL. A
- * Latin Modern Roman (R22), a letra do LaTeX, não é reserva de nenhuma: o Windows
- * não a tem, e o PDF sai sempre com estes arquivos (licença GUST).
+ * Latin Modern Roman (R22), a letra do LaTeX, e a sem serifa dela (R27o-3) não são
+ * reserva de nenhuma: o Windows não as tem, e o PDF sai sempre com estes arquivos
+ * (licença GUST). Da Roman vão dois desenhos, o de 10 e o de 12 pontos (letras.ts).
  */
 export const FONTES_DO_APUD = [
   "LiberationSerif-Regular.ttf",
@@ -36,6 +37,13 @@ export const FONTES_DO_APUD = [
   "lmroman10-italic.otf",
   "lmroman10-bold.otf",
   "lmroman10-bolditalic.otf",
+  "lmroman12-regular.otf",
+  "lmroman12-italic.otf",
+  "lmroman12-bold.otf",
+  "lmsans10-regular.otf",
+  "lmsans10-oblique.otf",
+  "lmsans10-bold.otf",
+  "lmsans10-boldoblique.otf",
 ];
 
 /**

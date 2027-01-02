@@ -132,7 +132,8 @@ import type { FormaDaLista } from "../forma/listas";
 import { AJUDA_DO_ALGORITMO, ajudasDoAlgoritmo, alturaPorCima, NUMEROS_DOS_PASSOS, passosDoAlgoritmo } from "../algoritmo/typst";
 import { linhasDoAlgoritmo } from "../modelos/algoritmo";
 import { ajudasDoCodigo, ALTURA_DA_LINHA, blocoDeCodigo, NUMEROS_DAS_LINHAS, tamanhoDoCodigo, trechoDeCodigo } from "../codigo/typst";
-import { LATIN_MODERN, letraDoApud, nomeNoTypst } from "../forma/letras";
+import { letrasDoTrabalho } from "../forma/letras-do-trabalho";
+import { LATIN_MODERN, LATIN_MODERN_DE_12, letraDoApud, nomeNoTypst } from "../forma/letras";
 import type { FormaDasNotas } from "../forma/notas";
 import type { FormaDaBanca, FormaDaNotaDoAutor } from "../forma/folhas";
 import { avisoDoBlocoQueNaoSai, BLOCOS_DO_TYPST, type AvisoDoConversor } from "../forma/blocos";
@@ -247,7 +248,7 @@ export function idiomaParaTypst(idioma: string): { lang: string; region?: string
  * A fonte pedida e outra com as mesmas medidas, para quando a pedida não estiver instalada. A Latin Modern (R22) vem com
  * o Apud: a Liberation Serif só entra nos sinais que ela não tem (as letras gregas, "≤").
  */
-function fontes(familia: string): string {
+function fontes(familia: string, tamanho: Medida | string): string {
   const parecidas: Record<string, string> = {
     "times new roman": "Liberation Serif",
     georgia: "Gelasio",
@@ -256,14 +257,34 @@ function fontes(familia: string): string {
     aptos: "Liberation Sans",
   };
   const reserva = parecidas[familia.toLowerCase()] ?? "Liberation Serif";
-  return `(${texto(nomeNoTypst(familia))}, ${texto(reserva)})`;
+  return `(${texto(nomeNoTypst(familia, typeof tamanho === "string" ? Number.parseFloat(tamanho) : emPontos(tamanho)))}, ${texto(reserva)})`;
 }
+
+/**
+ * R27o-3: onde a letra muda de tamanho, a Latin Modern muda de desenho (o de 10 ou o de 12 pt, `LATIN_MODERN_DE_12`): o que
+ * se acrescenta ao `text(size: …)`. Nas outras letras, nada.
+ */
+const comODesenho = (familia: string, tamanho: Medida | string): string => (letraDoApud(familia) === LATIN_MODERN ? `, font: ${fontes(familia, tamanho)}` : "");
+
+/**
+ * As regras do trabalho que usa a Latin Modern (R27o-3). O desenho de 12 não tem o negrito com itálico, e o Typst, sem ele, usa o
+ * negrito reto, calado: ali, e nos sobrescritos (que são pequenos), vale o de 10. O `strong` passa a pôr o peso, e não a somá-lo, e o
+ * `emph`, o estilo (o itálico dentro do itálico volta a ser reto), para a regra enxergar os dois.
+ */
+const REGRAS_DA_LATIN_MODERN = [
+  `#let apud-no-desenho-de-10(it) = context if text.font.at(0) == ${texto(LATIN_MODERN_DE_12.noTypst.toLowerCase())} { set text(font: ${`(${texto(LATIN_MODERN.noTypst)}, "Liberation Serif")`}); it } else { it }`,
+  `#set strong(delta: 0)`,
+  `#show strong: set text(weight: "bold")`,
+  `#show emph: it => context { set text(style: if text.style == "italic" { "normal" } else { "italic" }); it.body }`,
+  `#show text.where(weight: "bold", style: "italic"): apud-no-desenho-de-10`,
+  `#show super: apud-no-desenho-de-10`,
+];
 
 /**
  * A forma de todo sobrescrito, em cada letra (R27o-2): a nota, a citação, a afiliação e o que a pessoa escreve. O Typst, sozinho,
  * usa o desenho pronto da letra quando ela o tem, e a Times e a Arial só têm o do 4 ao 9: as notas 4 a 9 saíam menores e mais
  * baixas que a 1 e a 10. Aqui, a altura e o tamanho são sempre os do 1, do 2 e do 3 de cada letra. Na Times, na Arial e na
- * Latin Modern são os que a letra pede; a Calibri e a Georgia tinham os dez desenhos prontos, e as medidas são as deles (na
+ * Latin Modern (e na sem serifa dela) são os que a letra pede; a Calibri e a Georgia tinham os dez desenhos prontos, e as medidas são as deles (na
  * Georgia, com os algarismos da mesma altura, e não os de texto, que sobem e descem).
  */
 const SOBRESCRITO_DAS_LETRAS: Record<string, { subida: number; tamanho: number; algarismosIguais?: true }> = {
@@ -273,6 +294,7 @@ const SOBRESCRITO_DAS_LETRAS: Record<string, { subida: number; tamanho: number; 
   calibri: { subida: 0.424, tamanho: 0.536 },
   georgia: { subida: 0.367, tamanho: 0.69, algarismosIguais: true },
   "latin modern": { subida: 0.35, tamanho: 0.6 },
+  "latin modern sans": { subida: 0.35, tamanho: 0.6 },
 };
 
 const sobrescritoDaLetra = (familia: string) => SOBRESCRITO_DAS_LETRAS[(letraDoApud(familia)?.nome ?? familia).trim().toLowerCase()];
@@ -518,6 +540,7 @@ export function documentoParaTypst(original: Documento, modeloDoTrabalho: Modelo
   if (propriedades) l(propriedades);
   // Antes da página: o cabeçalho também pode ter um sobrescrito.
   for (const regra of regrasDoSobrescrito(fonte.familia)) l(`#${regra}`);
+  if (letrasDoTrabalho(doc, forma).some((f) => letraDoApud(f) === LATIN_MODERN)) for (const regra of REGRAS_DA_LATIN_MODERN) l(regra);
 
   // Página e número de página
   const impressa = forma.pagina.impressa;
@@ -534,14 +557,15 @@ export function documentoParaTypst(original: Documento, modeloDoTrabalho: Modelo
   }
   // Sem abertura, o texto começa na página 1. Com ela, a contagem e o lugar onde o número aparece seguem a norma.
   const tamanhoDoNumero = medidaTypst(forma.pagina.tamanhoDoNumero);
+  const letraDoNumero = `${tamanhoDoNumero}${comODesenho(fonte.familia, tamanhoDoNumero)}`;
   // Etapa 3k-1a: a numeração em partes. Cada parte tem os algarismos e o lugar dela (as duas costumam ser
   // iguais, e então o código é um só). Em frente e verso, o número da página par (o verso) fica do outro lado;
   // a paridade é a da folha de papel (a mesma das margens interna e externa).
   const sobrenome = sobrenomeNoCabecalho(modelo, doc.dados, doc.semIdentificacao);
   const numeroDaParte = (p: ParteDaNumeracao) => {
-    const frente = placeDoNumero(lugarDoNumero(p.lugar, margens.direita), tamanhoDoNumero, p.formato, sobrenome, !!opcoes.marcarBlocos);
+    const frente = placeDoNumero(lugarDoNumero(p.lugar, margens.direita), letraDoNumero, p.formato, sobrenome, !!opcoes.marcarBlocos);
     if (!numeracao.lugarNoVerso) return frente;
-    return `if calc.odd(here().page()) { ${frente} } else { ${placeDoNumero(lugarDoNumero(numeracao.lugarNoVerso, margens.direita), tamanhoDoNumero, p.formato, sobrenome, !!opcoes.marcarBlocos)} }`;
+    return `if calc.odd(here().page()) { ${frente} } else { ${placeDoNumero(lugarDoNumero(numeracao.lugarNoVerso, margens.direita), letraDoNumero, p.formato, sobrenome, !!opcoes.marcarBlocos)} }`;
   };
   const noTexto = `i.len() == 0 or here().page() >= i.first().location().page()`;
   const naParteDoTexto = numeroDaParte(numeracao.texto);
@@ -594,7 +618,7 @@ export function documentoParaTypst(original: Documento, modeloDoTrabalho: Modelo
 
   // Texto
   l(
-    `#set text(font: ${fontes(fonte.familia)}, size: ${fonte.tamanho}, lang: ${texto(idioma.lang)}${idioma.region ? `, region: ${texto(idioma.region)}` : ""}, top-edge: 0.8em, bottom-edge: -0.35em, hyphenate: false, overhang: false)`,
+    `#set text(font: ${fontes(fonte.familia, fonte.tamanho)}, size: ${fonte.tamanho}, lang: ${texto(idioma.lang)}${idioma.region ? `, region: ${texto(idioma.region)}` : ""}, top-edge: 0.8em, bottom-edge: -0.35em, hyphenate: false, overhang: false)`,
   );
   const recuo = medidaTypst(forma.texto.recuo);
   l(`#set par(justify: ${justificado}, leading: ${entre}, spacing: ${entre}, first-line-indent: (amount: ${recuo}, all: true))`);
@@ -651,7 +675,7 @@ export function documentoParaTypst(original: Documento, modeloDoTrabalho: Modelo
     tipoDoTrabalho: doc.dados.tipo,
   };
   escreverTitulos(l, medidas);
-  escreverNotas(l, formaDasNotas, justificado, medidas.notasComExcecao, forma.texto.entrelinha, forma.texto.hifenizacao);
+  escreverNotas(l, formaDasNotas, justificado, medidas.notasComExcecao, forma.texto.entrelinha, forma.texto.hifenizacao, fonte.familia);
 
   // Itens de lista: o marcador numa coluna, o texto alinhado ao lado.
   l(`#let alinea(recuo, marcador, corpo) = block(above: ${entre}, below: ${entre}, pad(left: recuo, grid(columns: (auto, 1fr), column-gutter: 0.25em, marcador, {`);
@@ -746,7 +770,7 @@ export function documentoParaTypst(original: Documento, modeloDoTrabalho: Modelo
   if (linhasNumeradas) {
     const escopo = linhasNumeradas.aCadaPagina ? "page" : "document";
     const lado = linhasNumeradas.lado === "direito" ? "right" : "left";
-    l(`#set par.line(numbering: n => text(size: ${tamanhoDoNumero}, weight: "regular", style: "normal")[#n], numbering-scope: "${escopo}", number-margin: ${lado})`);
+    l(`#set par.line(numbering: n => text(size: ${tamanhoDoNumero}${comODesenho(fonte.familia, tamanhoDoNumero)}, weight: "regular", style: "normal")[#n], numbering-scope: "${escopo}", number-margin: ${lado})`);
     // As notas e o filete delas (que o Typst numeraria como uma linha) ficam sem número.
     l(`#show footnote.entry: set par.line(numbering: none)`);
     l(`#set footnote.entry(separator: { set par.line(numbering: none); ${separadorDasNotas(forma.notas)} })`);
@@ -892,7 +916,8 @@ export function documentoParaTypst(original: Documento, modeloDoTrabalho: Modelo
   // R27a-1: as letras de matemática e as ajudas só entram no trabalho que tem fórmula (o motor carrega as letras por elas).
   if (equacoes.size || linhas.some((x) => x.includes("apud-formula"))) {
     const ajudas = {
-      fonte: fontes(fonte.familia),
+      fonte: fontes(fonte.familia, fonte.tamanho),
+      ...(letraDoApud(fonte.familia) === LATIN_MODERN ? { fonte: fontes(fonte.familia, `${LATIN_MODERN_DE_12.aPartirDe}pt`), fontePequena: fontes(fonte.familia, "0pt") } : {}),
       matematica: letraDoApud(fonte.familia) === LATIN_MODERN ? ("Latin Modern Math" as const) : ("STIX Two Math" as const),
       fora: `${entre} + ${FOLGA_DA_EQUACAO}`,
       ...medidas.formaDasEquacoes,
@@ -1062,7 +1087,7 @@ function cabecalhoParaTypst(doc: Documento, forma: FormaResolvida, margemEsquerd
   const fixo = curto ? aplicarDestaque(d, d.maiusculas ? `#upper[${escrito}]` : escrito) : "";
   const vertical = medidaTypst(c.distanciaVertical);
   const lugar = c.centralizado ? `top + center, dy: ${vertical}` : `top + left, dx: ${margemEsquerda}, dy: ${vertical}`;
-  const caixa = (corpo: string) => `place(${lugar}, text(size: ${medidaTypst(c.tamanho)}, top-edge: "cap-height", bottom-edge: "baseline")[${corpo}])`;
+  const caixa = (corpo: string) => `place(${lugar}, text(size: ${medidaTypst(c.tamanho)}${comODesenho(forma.texto.fonte, c.tamanho)}, top-edge: "cap-height", bottom-edge: "baseline")[${corpo}])`;
   if (!comSecao) return caixa(fixo);
   // 3n-1a (ideia 21): o título do capítulo (nível 1, no sumário) em que a página está: o último que começa nesta
   // página ou antes dela, do texto em diante. Só o texto do título, sem o número nem as notas.
@@ -1246,8 +1271,9 @@ function separadorDasNotas(forma: FormaDasNotas): string {
  * linhas seguintes ficam sob a primeira letra da nota (o número numa coluna
  * própria); na APA, a nota corre como no Word.
  */
-function escreverNotas(l: (s?: string) => void, forma: FormaDasNotas, justificado: boolean, comExcecao: Map<NotaDeRodape, string>, entrelinhaDoTexto: number, hifenizacao: boolean) {
+function escreverNotas(l: (s?: string) => void, forma: FormaDasNotas, justificado: boolean, comExcecao: Map<NotaDeRodape, string>, entrelinhaDoTexto: number, hifenizacao: boolean, fonte: string) {
   const tamanho = medidaTypst(forma.tamanho);
+  const deLatinModern = letraDoApud(fonte) === LATIN_MODERN;
   // R23: as notas de rodapé ficam fora do "set" do texto, e dizem por si que se partem (só quando justificadas).
   const partir = hifenizacao ? `, hyphenate: auto` : "";
   const entre = entreLinhas(forma.entrelinha);
@@ -1257,7 +1283,7 @@ function escreverNotas(l: (s?: string) => void, forma: FormaDasNotas, justificad
   // número, então a forma dela vai numa tabela pela etiqueta da nota.
   const proprias = [...comExcecao].map(([nota, etiqueta]) => {
     const propria = forma.daNota(nota.excecoes ?? {});
-    return `${texto(etiqueta)}: (tamanho: ${medidaTypst(propria.tamanho)}, entre: ${entreLinhas(propria.entrelinha)})`;
+    return `${texto(etiqueta)}: (tamanho: ${medidaTypst(propria.tamanho)}, entre: ${entreLinhas(propria.entrelinha)}${deLatinModern ? `, letra: ${fontes(fonte, propria.tamanho)}` : ""})`;
   });
   if (proprias.length) l(`#let apud-notas = (${proprias.join(", ")},)`);
   l(`#show footnote.entry: it => {`);
@@ -1265,10 +1291,10 @@ function escreverNotas(l: (s?: string) => void, forma: FormaDasNotas, justificad
   if (proprias.length) {
     l(`  let propria = if it.note.has("label") { apud-notas.at(str(it.note.label), default: none) } else { none }`);
     l(`  let entre = if propria == none { ${entre} } else { propria.entre }`);
-    l(`  set text(size: if propria == none { ${tamanho} } else { propria.tamanho }${partir})`);
+    l(`  set text(size: if propria == none { ${tamanho} } else { propria.tamanho }${deLatinModern ? `, font: if propria == none { ${fontes(fonte, tamanho)} } else { propria.letra }` : ""}${partir})`);
     l(`  set par(justify: ${justificado}, leading: entre, spacing: entre, first-line-indent: 0pt)`);
   } else {
-    l(`  set text(size: ${tamanho}${partir})`);
+    l(`  set text(size: ${tamanho}${comODesenho(fonte, tamanho)}${partir})`);
     l(`  set par(justify: ${justificado}, leading: ${entre}, spacing: ${entre}, first-line-indent: 0pt)`);
   }
   l(sob ? `  grid(columns: (auto, 1fr), column-gutter: 0.2em, super(n), it.note.body)` : `  [#super(n) #it.note.body]`);
@@ -1287,10 +1313,10 @@ function escreverNotas(l: (s?: string) => void, forma: FormaDasNotas, justificad
     if (proprias.length) {
       l(`  let p = if propria == none { none } else { apud-notas.at(propria, default: none) }`);
       l(`  let entre = if p == none { ${entre} } else { p.entre }`);
-      l(`  set text(size: if p == none { ${tamanho} } else { p.tamanho }${partir})`);
+      l(`  set text(size: if p == none { ${tamanho} } else { p.tamanho }${deLatinModern ? `, font: if p == none { ${fontes(fonte, tamanho)} } else { p.letra }` : ""}${partir})`);
     } else {
       l(`  let entre = ${entre}`);
-      l(`  set text(size: ${tamanho}${partir})`);
+      l(`  set text(size: ${tamanho}${comODesenho(fonte, tamanho)}${partir})`);
     }
     l(`  set par(justify: ${justificado}, leading: entre, spacing: entre, first-line-indent: 0pt)`);
     l(sob ? `  block(spacing: entre, grid(columns: (auto, 1fr), column-gutter: 0.2em, super(n), corpo))` : `  block(spacing: entre, width: 100%, [#super(n) #corpo])`);
@@ -1367,7 +1393,27 @@ function escreverTitulos(l: (s?: string) => void, m: Medidas) {
   for (const [i, nivel] of t.niveis.entries()) {
     if (!mesmaMedida(nivel.tamanho, t.tamanho)) l(`#show heading.where(level: ${i + 1}): set text(size: ${medidaTypst(nivel.tamanho)})`);
   }
+  // R27o-3: a letra de cada nível (e a dos títulos sem número), só quando o desenho dela é outro que o do texto.
+  const doTexto = letraDoTexto(m);
+  for (const [i, nivel] of t.niveis.entries()) {
+    if (fontes(nivel.fonte, nivel.tamanho) !== doTexto) for (const regra of regrasDaLetraDoTitulo(`heading.where(level: ${i + 1})`, nivel.fonte, nivel.tamanho, m)) l(regra);
+  }
+  if (semNumeroTemLetra(m)) for (const regra of regrasDaLetraDoTitulo(`heading.where(supplement: ${MARCA_DO_SEM_NUMERO})`, t.semNumero.fonte, t.niveis[0].tamanho, m)) l(regra);
 }
+
+/** A letra do Texto, no desenho do tamanho dele. */
+const letraDoTexto = (m: Medidas) => fontes(m.forma.texto.fonte, m.forma.texto.tamanho);
+
+/** A letra de um título (R27o-3), com a forma do sobrescrito dela quando não é a letra do texto. */
+function regrasDaLetraDoTitulo(quais: string, fonte: string, tamanho: Medida, m: Medidas): string[] {
+  const outra = nomeNoTypst(fonte) !== nomeNoTypst(m.forma.texto.fonte);
+  return [`#show ${quais}: set text(font: ${fontes(fonte, tamanho)})`, ...(outra ? regrasDoSobrescrito(fonte).map((r) => (r.startsWith("set ") ? `#show ${quais}: ${r}` : `#show ${quais}: it => { ${r}; it }`)) : [])];
+}
+
+/** O título sem número tem letra própria, e não a do nível 1 (R27o-3)? Só então ele leva a marca, no complemento (que o PDF não mostra). */
+const semNumeroTemLetra = (m: Medidas) => nomeNoTypst(m.forma.titulos.semNumero.fonte) !== nomeNoTypst(m.forma.titulos.niveis[0].fonte);
+const MARCA_DO_SEM_NUMERO = "[apud-sem-numero]";
+const comAMarcaDoSemNumero = (m: Medidas) => (semNumeroTemLetra(m) ? `, supplement: ${MARCA_DO_SEM_NUMERO}` : "");
 
 /**
  * Um título com exceção de destaque ou de posição: a regra dos títulos com os
@@ -1380,7 +1426,7 @@ function regraDoTituloComExcecao(nivel: NivelDeTitulo, excecoes: Excecoes | unde
   const t = m.forma.titulos;
   const proprio = t.doNivel(nivel, excecoes);
   // 3n-2c: o tamanho "só este", depois das outras regras (a que vem depois vale).
-  const tamanho = excecoes.tamanho !== undefined ? [`#show heading: set text(size: ${medidaTypst(proprio.tamanho)})`] : [];
+  const tamanho = excecoes.tamanho !== undefined ? [`#show heading: set text(size: ${medidaTypst(proprio.tamanho)}${comODesenho(proprio.fonte, proprio.tamanho)})`] : [];
   if (!Object.keys(excecoes).some((k) => k === "destaque" || k === "posição" || k === "maiúsculas sozinho")) return tamanho.length ? tamanho : undefined;
   return [...regraDosTitulos(destaqueDoTituloTypst(proprio.destaque, "x", proprio.maiusculas), posicaoDoTituloTypst(proprio.posicao, "corpo", m), t.espacoAntes, t.espacoDepois, m, [t.tamanho, proprio.tamanho, ...t.niveis.map((n) => n.tamanho)]), ...tamanho];
 }
@@ -1410,7 +1456,7 @@ function rotuloDeSecao(rotulo: string, m: Medidas): string {
 /** Um título sem número (já em Typst), centralizado se o modelo manda; `noSumario` diz se ele entra no sumário. */
 function tituloSemNumero(corpo: string, m: Medidas, noSumario: boolean, etiqueta?: string): string {
   const centralizado = m.forma.titulos.semNumero.centralizado;
-  const t = `heading(level: 1, numbering: none, outlined: ${noSumario})[${corpo}]`;
+  const t = `heading(level: 1, numbering: none, outlined: ${noSumario}${comAMarcaDoSemNumero(m)})[${corpo}]`;
   // Com etiqueta (o sumário a procura), o título vai num bloco de conteúdo: a etiqueta fica presa a ele.
   if (etiqueta) return centralizado ? `#align(center, [#${t} <${etiqueta}>])` : `#${t} <${etiqueta}>`;
   return centralizado ? `#align(center, ${t})` : `#${t}`;
@@ -1431,7 +1477,7 @@ function notaDoAutorParaTypst(paragrafos: string[], nota: FormaDaNotaDoAutor, po
   const posicao = ALINHAMENTO_DA_PECA[posicaoDaPeca] ?? "center";
   const corpo = paragrafos.map((p) => `[${escaparTexto(p)}]`).join("\n  parbreak()\n  ");
   const comRotulo = rotulo ? `align(${posicao})[${aplicarDestaque(d, d.maiusculas ? `#upper[${escaparTexto(rotulo)}]` : escaparTexto(rotulo))}]\n  ` : "";
-  return `{\n  ${tamanho ? `set text(size: ${tamanho})\n  ` : ""}${comRotulo}set par(first-line-indent: (amount: ${medidaTypst(m.forma.texto.recuo)}, all: true), justify: ${m.forma.texto.alinhamento === "justificado"})\n  set align(${ALINHAMENTO_DO_TEXTO[m.forma.texto.alinhamento] ?? "left"})\n  ${corpo}\n}`;
+  return `{\n  ${tamanho ? `set text(size: ${tamanho}${comODesenho(m.forma.texto.fonte, tamanho)})\n  ` : ""}${comRotulo}set par(first-line-indent: (amount: ${medidaTypst(m.forma.texto.recuo)}, all: true), justify: ${m.forma.texto.alinhamento === "justificado"})\n  set align(${ALINHAMENTO_DO_TEXTO[m.forma.texto.alinhamento] ?? "left"})\n  ${corpo}\n}`;
 }
 
 /**
@@ -1449,7 +1495,7 @@ function bancaParaTypst(membros: MembroNaFolha[], banca: FormaDaBanca, peca: { p
   const meioParaDireita = peca.posicao === "do meio para a direita";
   const lado = meioParaDireita ? "left" : (ALINHAMENTO_DA_PECA[peca.posicao] ?? "center");
   const noLugar = (x: string) => (meioParaDireita ? `pad(left: 50%, ${x})` : `align(${lado}, ${x})`);
-  const itens: string[] = [`set text(size: ${peca.tamanho})`, `set par(leading: ${peca.entre}, spacing: ${peca.entre}, justify: false, first-line-indent: 0pt)`];
+  const itens: string[] = [`set text(size: ${peca.tamanho}${comODesenho(m.forma.texto.fonte, peca.tamanho)})`, `set par(leading: ${peca.entre}, spacing: ${peca.entre}, justify: false, first-line-indent: 0pt)`];
   if (rotulo) itens.push(noLugar(`[${aplicarDestaque(d, d.maiusculas ? `#upper[${escaparTexto(rotulo)}]` : escaparTexto(rotulo))}]`));
   for (const membro of membros) {
     const linhas = [membro.nome, ...membro.deBaixo].filter(Boolean).map(escaparTexto).join(" \\\n");
@@ -1536,6 +1582,9 @@ function folhaEmFaixasParaTypst(folha: FolhaEmFaixas, arrumadas: FaixasDaFolha |
     const entre = entreDe(primeira);
     const regras = [
       ...(tamanho !== tamanhoDoTexto ? [`set text(size: ${tamanho})`] : []),
+      // R27o-3: a letra da peça (o título da capa), quando não é a do texto.
+      ...(fontes(primeira.fonte, tamanho) !== letraDoTexto(m) ? [`set text(font: ${fontes(primeira.fonte, tamanho)})`] : []),
+      ...(nomeNoTypst(primeira.fonte) !== nomeNoTypst(m.forma.texto.fonte) ? regrasDoSobrescrito(primeira.fonte) : []),
       ...(primeira.posicao === "do meio para a direita" ? [`set par(justify: true, leading: ${entre})`] : entre !== m.entre ? [`set par(leading: ${entre})`] : []),
     ];
     const corpo = regras.length ? `{\n  ${regras.join("\n  ")}\n  [${conteudo}]\n}` : `[${conteudo}]`;
@@ -1879,6 +1928,10 @@ function sumarioParaTypst(doc: Documento, m: Medidas): string {
     const proprio = m.forma.titulos.doNivel(b.nivel, b.excecoes);
     return (x: string) => destaqueDoTituloTypst(proprio.destaque, x, proprio.maiusculas);
   };
+  // R27o-3: cada entrada com a letra do título dela, no tamanho do texto, também na ligação e na página (como no LaTeX e no Word).
+  const { niveis, semNumero } = m.forma.titulos;
+  const naLetra = (fonte: string, x: string) => (nomeNoTypst(fonte) === nomeNoTypst(m.forma.texto.fonte) ? x : `text(font: ${fontes(fonte, m.forma.texto.tamanho)}, ${x})`);
+  const comLetra = niveis.some((n) => naLetra(n.fonte, "x") !== "x") || naLetra(semNumero.fonte, "x") !== "x";
   const proprios: string[] = [];
   // 3n-2b: o apêndice e o anexo com as maiúsculas só no rótulo saem no sumário como no texto.
   for (const b of doTexto) if (ehParteDepoisDoTexto(b) && m.titulosComDestaque.has(b) && !doNivel.has(1)) proprios.push(`${texto(m.titulosComDestaque.get(b)!)}: x => ${destaqueSemMaiusculas(m, "x")}`);
@@ -1892,13 +1945,14 @@ function sumarioParaTypst(doc: Documento, m: Medidas): string {
     if (b.nivel > f.niveis || m.dentroDeParte.has(b) || b === m.doComeco || correNoParagrafo(m.naMesmaLinha.has(b.nivel), b, doTexto[i + 1])) return [];
     const { numero: n } = numeroETexto(b, m);
     if (!n) return [];
-    return [proprio ? proprio(`[${escaparTexto(n)}]`) : `${base}(${b.nivel}, [${escaparTexto(n)}])`];
+    return [naLetra(niveis[b.nivel - 1].fonte, proprio ? proprio(`[${escaparTexto(n)}]`) : `${base}(${b.nivel}, [${escaparTexto(n)}])`)];
   });
   // 3n-2b: as entradas recuadas por nível, um recuo a mais a cada nível (o número continua na coluna dele).
   const naEntrada = (x: string) => (f.entradasRecuadas ? `pad(left: (it.level - 1) * ${medidaTypst(f.recuoDeCadaNivel)}, ${x})` : x);
   const ligacao = f.ligacaoPontilhada ? "box(width: 1fr, repeat(gap: 0.15em)[.])" : "h(1fr)";
   // Sem títulos de destaque próprio, o destaque de cada linha é o do nível.
   const d = (x: string) => (proprios.length ? `d(${x})` : `${base}(it.level, ${x})`);
+  const doTitulo = (x: string) => (comLetra ? `letra(${x})` : x);
   return [
     rotuloDeSecao(rotulo, m),
     `#{`,
@@ -1919,11 +1973,16 @@ function sumarioParaTypst(doc: Documento, m: Medidas): string {
           `    let d(x) = if chave in proprios { proprios.at(chave)(x) } else { ${base}(it.level, x) }`,
         ]
       : []),
-    `    let numero = if it.element.numbering == none { [] } else { ${d("numbering(it.element.numbering, ..counter(heading).at(it.element.location()))")} }`,
+    ...(comLetra
+      ? [
+          `    let letra(x) = ${semNumeroTemLetra(m) ? `if it.element.supplement == ${MARCA_DO_SEM_NUMERO} { ${naLetra(semNumero.fonte, "x")} } else ` : ""}${niveis.map((n, i) => `if it.level == ${i + 1} { ${naLetra(n.fonte, "x")} }`).join(" else ")} else { x }`,
+        ]
+      : []),
+    `    let numero = if it.element.numbering == none { [] } else { ${doTitulo(d("numbering(it.element.numbering, ..counter(heading).at(it.element.location()))"))} }`,
     // R27o-1: o número da página vai preso à ligação (o sinal que não deixa partir, como no sumário do próprio Typst, e o "~"): sozinho na
     // linha de baixo, ele ficava à esquerda.
     // O número e um espaço até a largura do mais longo (sem caixa, para ficar na mesma linha de base); as linhas seguintes do título ficam sob a primeira letra.
-    `    block(above: ${m.entre}, below: ${m.entre}, ${naEntrada(`link(it.element.location(), par(hanging-indent: recuo)[#numero#h(recuo - measure(numero).width)#${d("it.body()")} ${"#"}${ligacao}#sym.wj~#${paginaNoSumario(m)}])`)})`,
+    `    block(above: ${m.entre}, below: ${m.entre}, ${naEntrada(doTitulo(`link(it.element.location(), par(hanging-indent: recuo)[#numero#h(recuo - measure(numero).width)#${d("it.body()")} ${"#"}${ligacao}#sym.wj~#${paginaNoSumario(m)}])`))})`,
     `  }`,
     `  outline(title: none, depth: ${f.niveis})`,
     `  }`,
@@ -2053,7 +2112,7 @@ function listaDeSiglasParaTypst(lista: ListaDeSiglas, m: Medidas): string {
 function listaDeReferencias(lista: ListaPronta, m: Medidas, forma: { titulo?: string; porCapitulo?: boolean } = {}): string {
   const rotulo = forma.titulo ?? m.forma.referencias.titulo;
   const centralizado = m.forma.titulos.semNumero.centralizado;
-  const titulo = `heading(level: 1, numbering: none, outlined: ${forma.porCapitulo ? "false" : "true"})[${escaparTexto(rotulo)}]`;
+  const titulo = `heading(level: 1, numbering: none, outlined: ${forma.porCapitulo ? "false" : "true"}${comAMarcaDoSemNumero(m)})[${escaparTexto(rotulo)}]`;
   return [
     centralizado ? `#align(center, ${titulo})` : `#${titulo}`,
     `#{`,
@@ -2071,7 +2130,7 @@ function listaDeReferencias(lista: ListaPronta, m: Medidas, forma: { titulo?: st
  */
 function notasDeFimParaTypst(entradas: string[], rotulo: string, m: Medidas, doCapitulo: boolean): string {
   const centralizado = m.forma.titulos.semNumero.centralizado;
-  const titulo = `heading(level: 1, numbering: none, outlined: ${doCapitulo ? "false" : "true"})[${escaparTexto(rotulo)}]`;
+  const titulo = `heading(level: 1, numbering: none, outlined: ${doCapitulo ? "false" : "true"}${comAMarcaDoSemNumero(m)})[${escaparTexto(rotulo)}]`;
   return [centralizado ? `#align(center, ${titulo})` : `#${titulo}`, ...entradas, ""].join("\n");
 }
 
@@ -2099,7 +2158,7 @@ function formaDaLista(recuoDoEstilo: boolean, m: Medidas): string[] {
   const justificar = alinhamento === "justificado";
   // A fonte e o tamanho da própria lista (5c), só quando não são os do Texto.
   const daLetra = [
-    f.fonte !== m.forma.texto.fonte ? `font: ${fontes(f.fonte)}` : "",
+    fontes(f.fonte, f.tamanho) !== letraDoTexto(m) ? `font: ${fontes(f.fonte, f.tamanho)}` : "",
     !mesmaMedida(f.tamanho, m.forma.texto.tamanho) ? `size: ${medidaTypst(f.tamanho)}` : "",
   ].filter(Boolean);
   // Desde a 4a-3, "como no estilo": o recuo que o estilo CSL pede (1,27 cm ou nenhum).
@@ -2369,7 +2428,7 @@ function paragrafoComForma(corpo: string, forma: FormaDoParagrafo, m: Medidas): 
   if (mesmaFormaDoParagrafo(forma, m.formaDoTexto)) return `${corpo}\n`;
   const entre = `${numero((forma.entrelinha - 1) * LINHA_SIMPLES)}em`;
   // R6k-3: o tamanho próprio do parágrafo. A entrelinha e o intervalo, em "em", acompanham a letra dele; o recuo, em cm, não muda.
-  const letra = mesmaMedida(forma.tamanho, m.formaDoTexto.tamanho) ? [] : [`#set text(size: ${medidaTypst(forma.tamanho)})`];
+  const letra = mesmaMedida(forma.tamanho, m.formaDoTexto.tamanho) ? [] : [`#set text(size: ${medidaTypst(forma.tamanho)}${comODesenho(m.forma.texto.fonte, forma.tamanho)})`];
   const regras = [...letra, `#set par(justify: ${forma.alinhamento === "justificado"}, leading: ${entre}, spacing: ${entre}, first-line-indent: (amount: ${medidaTypst(forma.recuo)}, all: true))`];
   if (forma.alinhamento === "centralizado") regras.push(`#set align(center)`);
   if (forma.alinhamento === "à direita") regras.push(`#set align(right)`);
@@ -2713,7 +2772,7 @@ function citacaoLongaParaTypst(b: CitacaoLonga, m: Medidas, e: Escrita): string 
   const recuo = paragrafos.length > 1 && c.recuoDosSeguintes !== "0pt" ? `(amount: ${c.recuoDosSeguintes}, all: false)` : "0pt";
   return [
     `#block(above: ${c.fora}, below: ${c.foraDepois}, width: 100%, pad(left: ${c.recuo})[`,
-    `#set text(size: ${c.tamanho})`,
+    `#set text(size: ${c.tamanho}${comODesenho(m.forma.texto.fonte, c.tamanho)})`,
     `#set par(first-line-indent: ${recuo}, leading: ${c.entre}, spacing: ${c.entre})`,
     ...alinhar,
     `${corpo}`,
@@ -2766,7 +2825,7 @@ function identificacao(
       : `#block(above: 0pt, below: ${abaixo}, sticky: true${largura(il.alinharIdentificacao)})[${alinhar(il.alinharIdentificacao)}${conteudo}]`;
   // Um pouco de ar entre a imagem ou o último fio da tabela e a fonte, mesmo em espaço simples.
   const rodape = (conteudo: string) =>
-    `#block(above: ${il.entreDoRodape} + 0.3em, below: 0pt${largura(il.alinharFonte)})[#set text(size: ${il.tamanhoDoRodape}); #set par(leading: ${il.entreDoRodape}, spacing: ${il.entreDoRodape}); ${alinhar(il.alinharFonte)}${conteudo}]`;
+    `#block(above: ${il.entreDoRodape} + 0.3em, below: 0pt${largura(il.alinharFonte)})[#set text(size: ${il.tamanhoDoRodape}${comODesenho(m.forma.texto.fonte, il.tamanhoDoRodape)}); #set par(leading: ${il.entreDoRodape}, spacing: ${il.entreDoRodape}); ${alinhar(il.alinharFonte)}${conteudo}]`;
   // Embaixo: "Nota. ... Fonte" (a fonte dentro da nota), ou "Fonte: ..." e depois a nota.
   const corpoDaNota = [nota, fonte].filter(Boolean).join(" ");
   const daFonte = il.fonteDentroDaNota
@@ -2805,7 +2864,7 @@ function partesParaTypst(b: FiguraComPartes, legendas: string[], arranjo: Arranj
     const falta = semDesenho(achada?.imagem);
     return achada && !falta
       ? `image(${texto(achada.caminho)}${daPagina(achada.imagem)}, width: ${cm(arranjo.imagem)}, alt: ${texto(alt)})`
-      : `rect(width: ${cm(arranjo.imagem)}, height: ${cm(arranjo.imagem * proporcao(undefined))}, stroke: 0.5pt + gray, align(center + horizon, text(size: ${il.tamanhoDoRodape})[${falta}]))`;
+      : `rect(width: ${cm(arranjo.imagem)}, height: ${cm(arranjo.imagem * proporcao(undefined))}, stroke: 0.5pt + gray, align(center + horizon, text(size: ${il.tamanhoDoRodape}${comODesenho(m.forma.texto.fonte, il.tamanhoDoRodape)})[${falta}]))`;
   });
   const linhas: string[] = [];
   for (let i = 0; i < b.partes.length; i += arranjo.colunas) {
@@ -2816,7 +2875,7 @@ function partesParaTypst(b: FiguraComPartes, legendas: string[], arranjo: Arranj
   }
   const vaos = linhas.slice(1).map((_, k) => (k % 2 ? cm(arranjo.entreAsLinhas) : "0.5em"));
   return [
-    `#block(above: 0pt, below: 0pt)[#set text(size: ${il.tamanhoDoRodape}); #set par(leading: ${il.entreDoRodape}, spacing: ${il.entreDoRodape}); #grid(columns: (${`${cm(arranjo.coluna)}, `.repeat(arranjo.colunas)}), column-gutter: ${cm(arranjo.vao)}, row-gutter: (${vaos.map((v) => `${v}, `).join("")}),`,
+    `#block(above: 0pt, below: 0pt)[#set text(size: ${il.tamanhoDoRodape}${comODesenho(m.forma.texto.fonte, il.tamanhoDoRodape)}); #set par(leading: ${il.entreDoRodape}, spacing: ${il.entreDoRodape}); #grid(columns: (${`${cm(arranjo.coluna)}, `.repeat(arranjo.colunas)}), column-gutter: ${cm(arranjo.vao)}, row-gutter: (${vaos.map((v) => `${v}, `).join("")}),`,
     ...linhas,
     `)]`,
   ].join("\n");
@@ -2839,7 +2898,7 @@ function figuraParaTypst(b: Figura, m: Medidas, e: Escrita): string {
   const falta = semDesenho(achada?.imagem);
   const imagem = achada && !falta
     ? `#image(${texto(achada.caminho)}${daPagina(achada.imagem)}, width: 100%)`
-    : `#rect(width: 100%, height: 4cm, stroke: 0.5pt + gray, align(center + horizon, text(size: ${il.tamanhoDoRodape})[${falta}]))`;
+    : `#rect(width: 100%, height: 4cm, stroke: 0.5pt + gray, align(center + horizon, text(size: ${il.tamanhoDoRodape}${comODesenho(m.forma.texto.fonte, il.tamanhoDoRodape)})[${falta}]))`;
   return figuraMontada(acima, `#block(above: 0pt, below: 0pt)[${imagem}]`, abaixo, largura, il, imagem);
 }
 
@@ -3107,7 +3166,7 @@ function tabelaParaTypst(b: Tabela, m: Medidas, escrita: Escrita): string {
       `}`,
     ].join("\n");
     // Com a letra da tabela menor (etapa 3d), o título que se repete continua com a letra do texto.
-    const letraDoTitulo = il.tamanhoDaTabela ? `#set text(size: ${medidaTypst(m.forma.texto.tamanho)}); ` : "";
+    const letraDoTitulo = il.tamanhoDaTabela ? `#set text(size: ${medidaTypst(m.forma.texto.tamanho)}${comODesenho(m.forma.texto.fonte, m.forma.texto.tamanho)}); ` : "";
     // Com todos os fios (uma tabela "só esta"), o título que se repete fica fora da grade, sem moldura.
     const semMoldura = il.fios ? "" : ", stroke: none";
     // Ele ocupa uma linha da grade: com a coluna a mais, também ganha a célula vazia do fim.
@@ -3172,7 +3231,7 @@ function tabelaParaTypst(b: Tabela, m: Medidas, escrita: Escrita): string {
   const grade = [
     `let grade(colunas, topo: true) = ${medida ? "layout(lugar => " : ""}{`,
     ...(presa ? [`  let fora = (text.size, par.leading, par.spacing)`] : []),
-    ...(il.tamanhoDaTabela ? [`  set text(size: ${il.tamanhoDaTabela})`] : []),
+    ...(il.tamanhoDaTabela ? [`  set text(size: ${il.tamanhoDaTabela}${comODesenho(m.forma.texto.fonte, il.tamanhoDaTabela)})`] : []),
     `  set par(leading: ${il.entreDoCorpo}, spacing: ${il.entreDoCorpo})`,
     ...contas.map((c) => `  ${c}`),
     ...prender,
@@ -3216,7 +3275,7 @@ function tabelaParaTypst(b: Tabela, m: Medidas, escrita: Escrita): string {
     return [`#block(above: ${il.fora}, below: ${il.foraDepois}, width: 100%, {`, grade, `[]`, ...pedacos, `})`, ""].join("\n");
   }
   /** A largura natural de uma coluna, pelas células que são só dela. "Pela vírgula", ela precisa da maior metade de cada lado. */
-  const medirCelula = `  let medir(c) = measure(block(inset: (x: 0.4em), { ${il.tamanhoDaTabela ? `set text(size: ${il.tamanhoDaTabela}); ` : ""}set par(leading: ${il.entreDoCorpo}, spacing: ${il.entreDoCorpo}); c })).width`;
+  const medirCelula = `  let medir(c) = measure(block(inset: (x: 0.4em), { ${il.tamanhoDaTabela ? `set text(size: ${il.tamanhoDaTabela}${comODesenho(m.forma.texto.fonte, il.tamanhoDaTabela)}); ` : ""}set par(leading: ${il.entreDoCorpo}, spacing: ${il.entreDoCorpo}); c })).width`;
   const naturalDaColuna = (k: number) => {
     const soDela = b.linhas.flatMap((linha, l) => (mapa[l][k].dona && (juncoes.get(chaveDaCelula(l, k))?.colunas ?? 1) === 1 ? [`[${daCelula.get(linha[k])!}]`] : []));
     const daVirgula = [...metades].filter(([chave]) => chave.endsWith(`,${k}`)).map(([, m]) => m);
@@ -3306,7 +3365,11 @@ function tituloNaMesmaLinha(titulo: Titulo, paragrafo: Paragrafo, m: Medidas, e:
   // espaço da entrelinha pela maior letra da linha): a borda de baixo do título desce o que a entrelinha acrescenta.
   const maior = emPontos(nivel.tamanho) - emPontos(forma.tamanho);
   const embaixo = maior > 0 && forma.entrelinha !== 1 ? `, bottom-edge: -${numero(Math.round((0.35 * emPontos(nivel.tamanho) + (forma.entrelinha - 1) * LINHA_SIMPLES * maior) * 100) / 100)}pt` : "";
-  const noTamanho = mesmaMedida(nivel.tamanho, forma.tamanho) ? destacado : `#text(size: ${medidaTypst(nivel.tamanho)}${embaixo})[${destacado}]`;
+  // R27o-3: e a letra do nível, quando o desenho dela é outro que o do parágrafo.
+  const desenho = fontes(nivel.fonte, nivel.tamanho);
+  const letra = desenho === fontes(m.forma.texto.fonte, forma.tamanho) ? "" : `font: ${desenho}`;
+  const tamanho = mesmaMedida(nivel.tamanho, forma.tamanho) ? "" : `size: ${medidaTypst(nivel.tamanho)}${embaixo}`;
+  const noTamanho = letra || tamanho ? `#text(${[tamanho, letra].filter(Boolean).join(", ")})[${destacado}]` : destacado;
   // 6c: quando o sumário mostra o nível, um título escondido no começo do parágrafo, sem o ponto, leva o título ao
   // sumário com a página do parágrafo (como o Word, onde o título é um parágrafo de título com a marca escondida).
   const fora = m.dentroDeParte.has(titulo) ? ", outlined: false" : "";
@@ -3367,7 +3430,7 @@ function listaDoBlocoParaTypst(b: Lista, m: Medidas, e: Escrita): string {
   const entre = entreLinhas(entrelinha);
   const regras = [
     // R6k-3: o tamanho próprio da lista: o marcador, as sub-listas e os parágrafos seguintes de um item vão junto.
-    ...(mesmaLetra ? [] : [`#set text(size: ${medidaTypst(tamanho)})`]),
+    ...(mesmaLetra ? [] : [`#set text(size: ${medidaTypst(tamanho)}${comODesenho(m.forma.texto.fonte, tamanho)})`]),
     `#set par(justify: ${alinhamento === "justificado"}, leading: ${entre}, spacing: ${entre})`,
     ...(alinhamento === "centralizado" || alinhamento === "à direita" ? [`#set align(${ALINHAMENTO_TYPST[alinhamento]})`] : []),
     // O espaço entre os itens é o da lista.

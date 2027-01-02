@@ -23,9 +23,10 @@
 // Word troca só os números: a coluna fica.
 
 import type { FormaResolvida } from "../forma";
-import { letraDoApud } from "../forma/letras";
+import { letraDoApud, nomeNoWord } from "../forma/letras";
 import { emPontos } from "../forma/medidas";
 import { larguraDoTexto } from "./largura-do-texto";
+import { ESTILOS } from "./estilos";
 import { ESTILO_DO_CODIGO_NO_TEXTO } from "./marcadores-do-codigo";
 import { twips } from "./medidas";
 
@@ -64,6 +65,22 @@ function marcadoresDeFora(xml: string): Set<string> {
     for (const m of p.matchAll(/<w:bookmarkStart\b[^>]*w:name="(_Toc\d+)"/g)) fora.add(m[1]);
   }
   return fora;
+}
+
+/** Os títulos sem número (o estilo deles), pelo marcador `_TocN` (R27o-3). */
+function marcadoresSemNumero(xml: string): Set<string> {
+  const saida = new Set<string>();
+  for (const [p] of xml.matchAll(PARAGRAFO)) {
+    if (p.includes(`<w:pStyle w:val="${ESTILOS.semNumero}"/>`)) for (const m of p.matchAll(/<w:bookmarkStart\b[^>]*w:name="(_Toc\d+)"/g)) saida.add(m[1]);
+  }
+  return saida;
+}
+
+/** A entrada inteira na letra dada: escrita em cada trecho, antes das outras marcas dele. */
+function naLetra(xml: string, letra: string): string {
+  const rFonts = `<w:rFonts w:ascii="${letra}" w:cs="${letra}" w:eastAsia="${letra}" w:hAnsi="${letra}"/>`;
+  const pPr = xml.indexOf("</w:pPr>") + "</w:pPr>".length;
+  return xml.slice(0, pPr) + xml.slice(pPr).replace(/<w:r>(?:<w:rPr>)?(?!<w:rPr>|<w:rStyle)/g, (x) => (x.endsWith("<w:rPr>") ? `${x}${rFonts}` : `${x}<w:rPr>${rFonts}</w:rPr>`));
 }
 
 interface Entrada {
@@ -179,19 +196,22 @@ function semDestaqueNaPagina(xml: string): string {
 export function comOSumarioArrumado(xml: string, forma: FormaResolvida): string {
   if (!xml.includes(`<w:docPartGallery w:val="Table of Contents"/>`)) return xml;
   const f = forma.abertura.sumario;
-  const fonte = forma.texto.fonte;
+  const { niveis, semNumero } = forma.titulos;
   const tamanho = emPontos(forma.texto.tamanho);
+  // R27o-3: a entrada tem a letra do nível 1 (o estilo dela); a do título sem número, quando é outra, vai escrita.
+  const comLetraPropria = semNumero.fonte === niveis[0].fonte ? undefined : marcadoresSemNumero(xml);
   const fora = marcadoresDeFora(xml);
   const final = forma.titulos.finalNaMesmaLinha;
   const proprios = destaquesProprios(xml);
   const comCodigo = titulosComCodigo(xml);
   return xml.replace(SUMARIO, (_inteiro, conteudo: string) => {
     const { entradas, fim } = entradasQueFicam(conteudo, fora);
-    const larguras = entradas.flatMap((e) => (e.numero ? [larguraDoNumero(e.numero, fonte, tamanho)] : []));
+    const larguras = entradas.flatMap((e) => (e.numero ? [larguraDoNumero(e.numero, niveis[e.nivel - 1].fonte, tamanho)] : []));
     const coluna = larguras.length ? Math.round((Math.max(...larguras) + tamanho / 2) * 20) : 0;
     const paragrafos = entradas.map((e) => {
       const pedacos = e.alvo ? comCodigo.get(e.alvo) : undefined;
-      return pedacos ? comOCodigo(arrumada(e), pedacos) : arrumada(e);
+      const pronta = pedacos ? comOCodigo(arrumada(e), pedacos) : arrumada(e);
+      return e.alvo && comLetraPropria?.has(e.alvo) ? naLetra(pronta, nomeNoWord(semNumero.fonte)) : pronta;
     });
     function arrumada({ xml: p, nivel, numero, alvo }: Entrada): string {
       let novo = semDestaqueNaPagina(final && forma.titulos.niveis[nivel - 1]?.naMesmaLinha ? semOFinal(p, final) : p);
