@@ -363,11 +363,11 @@ describe("a logo do trabalho", () => {
   it("o lugar da linha das logos vale para todas, e a distância só aparece perto da beira", () => {
     const rotulos = (m: typeof abnt) => linhasDaPeca(m, logo("a"), "este").map((l) => l.rotulo);
     expect(rotulos(abnt)).toContain("Lugar das logos");
-    expect(rotulos(abnt)).not.toContain("Distância da beira da folha");
+    expect(rotulos(abnt)).not.toContain("Até a beira");
     expect(linhasDaPeca(abnt, logo("a"), "este").find((l) => l.rotulo === "Lugar das logos")!.opcoes.every((o) => o.todosEm === "abertura.pecas.logo")).toBe(true);
     const r = escreverTodos(abnt, {}, "abertura.pecas.logo", [["lugar das logos", "mais perto da beira"]]);
     if (!r.ok) throw new Error(r.erro);
-    expect(rotulos(normaDoTrabalho(abnt, estilosEmbutidos(), r.ajustes).modelo)).toContain("Distância da beira da folha");
+    expect(rotulos(normaDoTrabalho(abnt, estilosEmbutidos(), r.ajustes).modelo)).toContain("Até a beira");
   });
 });
 

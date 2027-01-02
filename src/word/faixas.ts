@@ -132,10 +132,11 @@ export function folhaEmFaixasNoWord(folha: FolhaEmFaixas, arrumada: FolhaArrumad
       });
     });
 
-  // Um trecho de texto: as linhas das peças, com quebra de linha entre elas; o título e o subtítulo juntos, depois de dois-pontos.
-  const filhosDoTexto = (t: TrechoDaFolha): ParagraphChild[] => {
-    const filhos: ParagraphChild[] = [];
-    const quebra = () => filhos.push(new TextRun({ break: 1 }));
+  // Um trecho de texto, linha por linha; o título e o subtítulo juntos, depois de dois-pontos.
+  const linhasDoTexto = (t: TrechoDaFolha): ParagraphChild[][] => {
+    let filhos: ParagraphChild[] = [];
+    const linhas = [filhos];
+    const quebra = () => linhas.push((filhos = []));
     t.pecas.forEach((p, i) => {
       if (p.tipo !== "texto") return;
       const run: IRunOptions = { ...marcasDoDestaque(p.destaque, p.destaque.maiusculas), ...letraDaPeca(p, forma) };
@@ -153,7 +154,7 @@ export function folhaEmFaixasNoWord(folha: FolhaEmFaixas, arrumada: FolhaArrumad
         filhos.push(...pedacos(linha, run));
       });
     });
-    return filhos;
+    return linhas;
   };
 
   const paragrafosDoTrecho = (t: TrechoDaFolha, antes: number): ParagrafoDoWord[] => {
@@ -163,7 +164,11 @@ export function folhaEmFaixasNoWord(folha: FolhaEmFaixas, arrumada: FolhaArrumad
     if (p.tipo === "logos") return linhaDeLogos(p, antes);
     if (p.tipo === "notaDoAutor") return notaDoAutor(p, espaco);
     if (p.tipo === "banca") return banca(p, espaco);
-    return [{ ...posicaoDaPeca(p.posicao, forma), spacing: { ...espaco, ...entrelinha(p.entrelinha) }, children: filhosDoTexto(t) }];
+    const linhas = linhasDoTexto(t);
+    const paragrafo = (children: ParagraphChild[], k = 0) => ({ ...posicaoDaPeca(p.posicao, forma), spacing: { ...(k ? {} : espaco), ...entrelinha(p.entrelinha) }, children });
+    // Justificado, um parágrafo por linha: o Word estica a linha que termina numa quebra (o orientador e o coorientador, R27o-4).
+    if (p.posicao === "do meio para a direita") return linhas.map(paragrafo);
+    return [paragrafo(linhas.flatMap((l, k) => [...(k ? [new TextRun({ break: 1 })] : []), ...l]))];
   };
 
   /**

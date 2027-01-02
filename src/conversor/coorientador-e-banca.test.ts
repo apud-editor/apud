@@ -43,8 +43,9 @@ describe("o coorientador (item 36)", () => {
     const i = textos.findIndex((t) => t.startsWith("Orientador(a): Marta"));
     expect(textos.slice(i, i + 3)).toEqual(["Orientador(a): Marta Ribeiro", "Coorientador(a): Carla Mendes", "Coorientador(a): Rui Prado"]);
     const noWord = paragrafos(await xml(d)).map((x) => x.texto);
+    // Um parágrafo por linha: numa quebra dentro do parágrafo justificado, o Word estica a linha de cima.
     const j = noWord.findIndex((t) => t.includes("Orientador(a): Marta"));
-    expect(noWord.slice(j, j + 3).join("|")).toContain("Coorientador(a): Carla Mendes");
+    expect(noWord.slice(j, j + 3)).toEqual(["Orientador(a): Marta Ribeiro", "Coorientador(a): Carla Mendes", "Coorientador(a): Rui Prado"]);
   });
 
   it("vazio, nada muda; e o rótulo se ajusta", async () => {

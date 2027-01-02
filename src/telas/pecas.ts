@@ -314,7 +314,7 @@ export function linhasDaPeca(modelo: ModeloResolvido, peca: PecaDaFolha, aplicar
     linhas.push(paraTodas(linha("Lugar das logos", "lugar das logos", LUGARES_DAS_LOGOS.map((e) => ({ rotulo: e === "na margem do texto" ? "Na margem do texto" : "Mais perto da beira", escrito: e, ativa: lugar === e })))));
     if (lugar === "mais perto da beira") {
       const distancia = numero("distância da beira");
-      linhas.push(paraTodas(linha("Distância da beira da folha", "distância da beira", DISTANCIAS_DA_BEIRA.map((n) => ({ rotulo: `${String(n).replace(".", ",")} cm`, escrito: `${String(n).replace(".", ",")} cm`, ativa: distancia === n })))));
+      linhas.push(paraTodas(linha("Até a beira", "distância da beira", DISTANCIAS_DA_BEIRA.map((n) => ({ rotulo: `${String(n).replace(".", ",")} cm`, escrito: `${String(n).replace(".", ",")} cm`, ativa: distancia === n })))));
     }
   } else {
     const d = v("destaque");

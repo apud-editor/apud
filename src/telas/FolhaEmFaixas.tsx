@@ -1148,7 +1148,8 @@ function AjustesDaPeca(p: PropsDosAjustes) {
   const faixaDaPeca = p.lugar.faixa;
   return (
     <JanelinhaDeAjustes
-      nome={`${nomeDaPeca(p.peca, p.folha)}${p.nome !== nomeDaPeca(p.peca, p.folha) ? ` (${p.nome})` : ""}`}
+      // "Logo (à esquerda)" já começa pelo nome da peça.
+      nome={p.nome === nomeDaPeca(p.peca, p.folha) || p.nome.startsWith(`${nomeDaPeca(p.peca, p.folha)} (`) ? p.nome : `${nomeDaPeca(p.peca, p.folha)} (${p.nome})`}
       ancora={engrenagem}
       devolverFoco={engrenagem}
       linhas={linhasDoEngrenagemDaPeca(linhasDaPeca(p.modelo, p.peca, aplicarA, p.folha)).filter(
