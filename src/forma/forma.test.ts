@@ -70,7 +70,7 @@ describe("a página", () => {
       }),
     );
     expect(f.pagina.colunas).toEqual({ duas: true, espaco: cm(1) });
-    expect(f.pagina.numeracaoDasLinhas).toEqual({ aCadaPagina: true, lado: "direito" });
+    expect(f.pagina.numeracaoDasLinhas).toEqual({ aCadaPagina: true, desdeAPrimeiraPagina: false, lado: "direito" });
     expect(f.pagina.fundo).toEqual({ onde: "só a capa", dentroDasMargens: true });
   });
 });
