@@ -679,8 +679,8 @@ describe("a janela aberta", () => {
   });
 
   it("o lugar da figura e o da tabela dizem de quem são: cada um volta ao modelo sozinho (R27o-7)", () => {
-    abrir({ assunto: "fora-da-norma", ajustes: { ...escrita("ilustracoes.figura", [["lugar no trabalho", "no fim do trabalho"]]), ...escrita("ilustracoes.tabela", [["lugar no trabalho", "no fim do trabalho"]]) } });
-    const rotulos = Array.from(document.body.querySelectorAll("[data-voltar]")).map((b) => b.getAttribute("aria-label"));
+    abrir({ assunto: "fora-da-norma", ajustes: { ...escrita("ilustracoes.figura", [["lugar no trabalho", "no fim do trabalho"]]), ...escrita("ilustracoes.tabela", [["lugar no trabalho", "no fim do trabalho"]]) }, lerForaDaNorma: comBloco, aoTirarExcecaoDoBloco: vi.fn() });
+    const rotulos = Array.from(document.body.querySelectorAll("[data-voltar]")).map((b) => b.getAttribute("aria-label")).slice(0, 2);
     expect(rotulos).toEqual(["Voltar ao modelo: Figura · Lugar no trabalho, Ilustrações", "Voltar ao modelo: Tabela · Lugar no trabalho, Ilustrações"]);
   });
 

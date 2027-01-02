@@ -64,7 +64,7 @@ export function artigoDaHorta(): Documento {
   return {
     ...vazio,
     dados: { ...vazio.dados, tipo: "artigo", titulo: TITULO, autores: ["Lia Campos Nery", "Davi Rocha Pinto"], ano: 2027 },
-    blocos: [{ tipo: "listaDeIlustracoes" } as Bloco, { tipo: "listaDeTabelas" } as Bloco, FIM_DA_ABERTURA, ...CORPO],
+    blocos: [{ tipo: "listaDeIlustracoes" } as unknown as Bloco, { tipo: "listaDeTabelas" } as unknown as Bloco, FIM_DA_ABERTURA, ...CORPO],
     imagens,
     referencias: documentoDeProva().documento.referencias.filter((r) => usadas.has(r.id)),
   };
