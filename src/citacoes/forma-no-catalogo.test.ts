@@ -60,7 +60,7 @@ function defeitos(csl: string): string[] {
     depois.forEach(({ id, texto }, i) => {
       const velho = antes[i].texto;
       const obra = OBRAS.find((o) => o.id === id)!;
-      const pecas = [obra.titulo!.replace("?", ""), String(obra.data!.ano), obra.autores![0].sobrenome!];
+      const pecas = [obra.titulo!.replace("?", ""), String(obra.data!.ano), (obra.autores![0] as { sobrenome: string }).sobrenome];
       const contem = (t: string, p: string) => t.toLowerCase().includes(p.toLowerCase());
       for (const p of pecas) if (contem(velho, p) && !contem(texto, p)) achados.push(`perdeu “${p}”: ${velho} → ${texto}`);
       if (conta(texto, DOBRADA) > conta(velho, DOBRADA)) achados.push(`pontuação dobrada: ${velho} → ${texto}`);
