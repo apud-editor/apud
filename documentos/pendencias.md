@@ -448,8 +448,6 @@ A etapa 7 não mudou código: entregou a lista dos problemas, com a prioridade. 
   - **um conjunto colado de fora** (`\{1,2\}`) se lê como "1,2" decimal, como nos trabalhos que já existem. Mudar isso mudaria as fórmulas guardadas;
   - **um .docx trazido de volta** perde as listas da Abertura, a de figuras como as outras: quem importa ignora os índices do Word (`src/trazer/texto/docx.ts`).
 - **O que a R27o-3 deixou** (`documentos/estado/R27o-3.md`):
-  - **no PDF, um título do texto que corre no parágrafo perde o número** (APA, níveis 4 e 5), o do programa e o escrito à mão; no Word ele sai. É de antes. Nas seções de um apêndice já está certo: é o mesmo conserto (`tituloNaMesmaLinha`, em `src/conversor/typst.ts`), mas muda o PDF de trabalhos que já existem;
-  - **no PDF, o número de um título centralizado do texto fica na margem,** longe do título; no Word, ao lado. É de antes, e com o mesmo conserto (`regraDosTitulos`);
   - **as notas que recomeçam a cada capítulo** recomeçam também a cada título de nível 1 dentro de um apêndice. É de antes;
   - **o espaço antes e depois dos títulos é um só para todos os níveis;** o LaTeX tem um para cada;
   - **no Word, com a Latin Modern, as linhas são mais altas** que no PDF (a medida vem da própria letra): a capa cheia pode passar para a segunda página. É da R22;

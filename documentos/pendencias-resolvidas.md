@@ -1000,3 +1000,7 @@ A R20a, a R20b e a R20c ele deu por certas no uso. A pinça do touchpad não faz
 
 ## Resolvido na R27o-3 (02/01/2027)
 - **O cronograma só numera os meses** (item 1 das que a 3n deixou, da 3n-4a): a janela tem "Mês inicial", opcional, e o quadro sai com os anos em cima e os meses embaixo.
+
+## Resolvido na R27o-4 (02/01/2027)
+- **O número do título que corre no parágrafo** (da R27o-3; APA, níveis 4 e 5): sai no PDF, no texto e no sumário, o do programa e o escrito à mão, como no Word. Muda o PDF de trabalhos que já existem; o Francisco disse "pode corrigir".
+- **O número de um título centralizado do texto** (da R27o-3): no PDF, fica ao lado do título, e os dois no meio, como no Word.

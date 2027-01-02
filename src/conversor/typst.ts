@@ -684,7 +684,7 @@ export function documentoParaTypst(original: Documento, modeloDoTrabalho: Modelo
     tituloComAparencia: temAparencia(tituloPorExtensoEmTrechos(doc.dados)),
     tipoDoTrabalho: doc.dados.tipo,
   };
-  escreverTitulos(l, medidas);
+  escreverTitulos(l, medidas, doTexto.filter((b): b is Titulo => b.tipo === "titulo"));
   escreverNotas(l, formaDasNotas, justificado, medidas.notasComExcecao, forma.texto.entrelinha, forma.texto.hifenizacao, fonte.familia);
 
   // Itens de lista: o marcador numa coluna, o texto alinhado ao lado.
@@ -1390,7 +1390,7 @@ function naLetraDoTexto(m: Medidas): (x: string) => string {
 }
 
 /** A regra de destaque de cada nível de título, como função do Typst, e a forma de cada nível. */
-function escreverTitulos(l: (s?: string) => void, m: Medidas) {
+function escreverTitulos(l: (s?: string) => void, m: Medidas, titulos: readonly Titulo[]) {
   const t = m.forma.titulos;
   l(`#let destaque-do-titulo(n, x) = {`);
   for (const [i, nivel] of t.niveis.entries()) l(`  ${i === 0 ? "if" : "else if"} n == ${i + 1} { ${destaqueDoTituloTypst(nivel.destaque, "x", nivel.maiusculas)} }`);
@@ -1401,8 +1401,8 @@ function escreverTitulos(l: (s?: string) => void, m: Medidas) {
   for (const [i, nivel] of t.niveis.entries()) l(`  ${i === 0 ? "if" : "else if"} n == ${i + 1} { ${posicaoDoTituloTypst(nivel.posicao, "x", m)} }`);
   l(`  else { x }`);
   l(`}`);
-  // Só no trabalho com uma seção numerada de apêndice assim: nos outros, a regra é a de sempre (pendência da R27o-3).
-  const niveisNoMeio = [1, 2, 3, 4, 5].filter((n) => t.niveis[n - 1].posicao === "centralizado" && [...m.formasDosTitulos].some(([b, f]) => b.tipo === "titulo" && b.nivel === n && f.naParte));
+  // Só nos níveis centralizados que têm um título com número (R27o-3 nos apêndices; R27o-4 no texto): nos outros, a regra não precisa dele.
+  const niveisNoMeio = [1, 2, 3, 4, 5].filter((n) => t.niveis[n - 1].posicao === "centralizado" && titulos.some((b) => b.nivel === n && temConteudo(b.trechos) && numeroETexto(b, m).numero));
   const noMeio = niveisNoMeio.length ? `it.level in (${niveisNoMeio.join(", ")},)` : "";
   for (const linha of regraDosTitulos("destaque-do-titulo(it.level, x)", "posicao-do-titulo(it.level, corpo)", t.espacoAntes, t.espacoDepois, m, [t.tamanho, ...t.niveis.map((n) => n.tamanho)], noMeio)) l(linha);
   // O tamanho dos Títulos (o do texto, se o modelo não diz outro) e, desde a 3n-2c
@@ -1439,14 +1439,14 @@ const comAMarcaDoSemNumero = (m: Medidas) => (semNumeroTemLetra(m) ? `, suppleme
  * o título leva uma etiqueta, desde a etapa 3d.)
  * Undefined quando o título não tem exceção dessas.
  */
-function regraDoTituloComExcecao(nivel: NivelDeTitulo, excecoes: Excecoes | undefined, m: Medidas, naParte = false): string[] | undefined {
+function regraDoTituloComExcecao(nivel: NivelDeTitulo, excecoes: Excecoes | undefined, m: Medidas, comNumero = false): string[] | undefined {
   if (!excecoes) return undefined;
   const t = m.forma.titulos;
   const proprio = t.doNivel(nivel, excecoes);
   // 3n-2c: o tamanho "só este", depois das outras regras (a que vem depois vale).
   const tamanho = excecoes.tamanho !== undefined ? [`#show heading: set text(size: ${medidaTypst(proprio.tamanho)}${comODesenho(proprio.fonte, proprio.tamanho)})`] : [];
   if (!Object.keys(excecoes).some((k) => k === "destaque" || k === "posição" || k === "maiúsculas sozinho")) return tamanho.length ? tamanho : undefined;
-  return [...regraDosTitulos(destaqueDoTituloTypst(proprio.destaque, "x", proprio.maiusculas), posicaoDoTituloTypst(proprio.posicao, "corpo", m), t.espacoAntes, t.espacoDepois, m, [t.tamanho, proprio.tamanho, ...t.niveis.map((n) => n.tamanho)], naParte && proprio.posicao === "centralizado" ? "true" : ""), ...tamanho];
+  return [...regraDosTitulos(destaqueDoTituloTypst(proprio.destaque, "x", proprio.maiusculas), posicaoDoTituloTypst(proprio.posicao, "corpo", m), t.espacoAntes, t.espacoDepois, m, [t.tamanho, proprio.tamanho, ...t.niveis.map((n) => n.tamanho)], comNumero && proprio.posicao === "centralizado" ? "true" : ""), ...tamanho];
 }
 
 // ---------------------------------------------------------------------------
@@ -1953,14 +1953,14 @@ function sumarioParaTypst(doc: Documento, m: Medidas): string {
   const proprios: string[] = [];
   // 3n-2b: o apêndice e o anexo com as maiúsculas só no rótulo saem no sumário como no texto.
   for (const b of doTexto) if (ehParteDepoisDoTexto(b) && m.titulosComDestaque.has(b) && !doNivel.has(1)) proprios.push(`${texto(m.titulosComDestaque.get(b)!)}: x => ${destaqueSemMaiusculas(m, "x")}`);
-  const numeros = doTexto.flatMap((b, i) => {
+  const numeros = doTexto.flatMap((b) => {
     if (b.tipo !== "titulo" || !temConteudo(b.trechos)) return [];
     const proprio = destaqueProprio(b);
     if (proprio) proprios.push(`${texto(m.titulosComDestaque.get(b)!)}: x => ${proprio("x")}`);
     // R0c-11 (B-D17): a coluna mede só os números que o sumário mostra: não os dos níveis que ele não traz, nem os
-    // dos títulos de dentro de um apêndice ou anexo (fora do sumário), nem o do título que corre no parágrafo (ele
-    // entra no sumário sem número, menos numa seção numerada de apêndice, R27o-3).
-    if (b.nivel > f.niveis || m.dentroDeParte.has(b) || b === m.doComeco || (!m.formasDosTitulos.get(b)?.naParte && correNoParagrafo(m.naMesmaLinha.has(b.nivel), b, doTexto[i + 1]))) return [];
+    // dos títulos de dentro de um apêndice ou anexo (fora do sumário). O título que corre no parágrafo também
+    // leva o número dele (R27o-4).
+    if (b.nivel > f.niveis || m.dentroDeParte.has(b) || b === m.doComeco) return [];
     const { numero: n } = numeroETexto(b, m);
     if (!n) return [];
     return [naLetra(niveis[b.nivel - 1].fonte, proprio ? proprio(`[${escaparTexto(n)}]`) : `${base}(${b.nivel}, [${escaparTexto(n)}])`)];
@@ -2496,7 +2496,7 @@ function blocoParaTypst(b: Bloco, m: Medidas, e: Escrita): string {
       const titulo = `#heading(level: ${b.nivel}, numbering: ${numeracao}${fora})[${b === m.doComeco && soOTituloEscrito(b) ? m.tituloDoTrabalho : trechosParaTypst(semFinal ?? trechos, { ...e, semNota: true, noTitulo: true, ...(b === m.doComeco && m.tituloComAparencia ? { indicesComoEscritos: true } : {}) })}${fim}]${etiqueta ? ` <${etiqueta}>` : ""}`;
       // 3n-2b: os termos do índice do título deixam a marca depois do heading (dentro dele, o sumário a repetiria).
       const termos = e.termos ? [...marcasDosTermos(b.trechos, e.termos).values()].join("") : "";
-      const regra = regraDoTituloComExcecao(b.nivel, b.excecoes, m, !!m.formasDosTitulos.get(b)?.naParte);
+      const regra = regraDoTituloComExcecao(b.nivel, b.excecoes, m, !!numero);
       return regra ? `#[\n${regra.join("\n")}\n${titulo}${termos}\n]\n` : `${titulo}${termos}\n`;
     }
     case "lista":
@@ -3391,10 +3391,9 @@ function finalDoTitulo(trechos: Trecho[], m: Medidas): string {
  * parágrafo só, começando pelo título com o destaque do nível e o ponto.
  */
 function tituloNaMesmaLinha(titulo: Titulo, paragrafo: Paragrafo, m: Medidas, e: Escrita): string {
-  const { numero: lido, trechos } = numeroETexto(titulo, m);
-  // R27o-3: o número da seção de um apêndice vem antes, com o mesmo destaque, como no Word. O dos títulos do texto ainda não
-  // sai no PDF (pendência da R27o-3).
-  const escrito = m.formasDosTitulos.get(titulo)?.naParte ? lido : "";
+  const { numero: escrito, trechos } = numeroETexto(titulo, m);
+  // O número (o do programa ou o escrito à mão) vem antes, com o mesmo destaque, como no Word: R27o-3 nas seções de um
+  // apêndice, R27o-4 no texto.
   const doTitulo = `${escrito ? `${escaparTexto(escrito)} ` : ""}${trechosParaTypst(trechos, { ...e, semNota: true, noTitulo: true })}${finalDoTitulo(trechos, m)}`;
   // Com exceção de destaque ou de maiúsculas, o destaque é o do título; senão, o do nível.
   const ex = titulo.excecoes;

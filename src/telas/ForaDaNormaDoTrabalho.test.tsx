@@ -42,7 +42,7 @@ const desenhar = (doc: Documento) => renderToStaticMarkup(<ForaDaNormaDoTrabalho
 
 describe("as escolhas que não valem (R27o-4)", () => {
   const nome = abnt.identificacao.nome;
-  const AJUSTES = { [nome]: { "regra inventada": "x", "Texto › fonte": "Arial" }, [nomeDasParadas(nome)]: { "Texto › fonte": "Georgia", "Texto › tamanho": "11 pt", "outra inventada": "y" } };
+  const AJUSTES: Record<string, Record<string, string>> = { [nome]: { "regra inventada": "x", "Texto › fonte": "Arial" }, [nomeDasParadas(nome)]: { "Texto › fonte": "Georgia", "Texto › tamanho": "11 pt", "outra inventada": "y" } };
 
   it("a recusada aparece com o motivo, e a boa ao lado dela não; as paradas, todas, com “Usar todas”", () => {
     const semValer = escolhasSemValer(abnt, AJUSTES);

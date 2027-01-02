@@ -77,7 +77,7 @@
 #show heading: it => {
   set par(justify: false, first-line-indent: 0pt)
   let d(x) = emph(x)
-  let corpo = if it.numbering == none { d(it.body) } else { grid(columns: (auto, 1fr), column-gutter: 0.25em, d(counter(heading).display(it.numbering)), d(it.body)) }
+  let corpo = if it.numbering == none { d(it.body) } else if true { d(counter(heading).display(it.numbering)); h(0.25em); d(it.body) } else { grid(columns: (auto, 1fr), column-gutter: 0.25em, d(counter(heading).display(it.numbering)), d(it.body)) }
   block(width: 100%, above: 0.575em + 1 * 1.725em, below: 0.575em + 1 * 1.725em, sticky: true, align(center, corpo))
 }
 #heading(level: 1, numbering: (..n) => "1")[Introdução]
