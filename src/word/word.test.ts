@@ -141,7 +141,7 @@ describe("os títulos: a numeração automática do Word dá o mesmo número do 
     const pontoDepois = /<w:lvlText w:val="%1\."\/>/.test(numeracao);
     // O título do trabalho repetido no começo do texto (APA) tem o estilo do nível 1, mas não é um título do texto.
     const ehTitulo = (p: { estilo?: string; texto: string }) =>
-      !!p.estilo?.startsWith("Heading") && !(doComeco && p.texto === textoSimples(doComeco.trechos));
+      /^(?:Heading\d|Titulo\dForaDoSumario)$/.test(p.estilo ?? "") && !(doComeco && p.texto === textoSimples(doComeco.trechos));
     const doWord = numerosDoWord(
       documento,
       forma.titulos.niveis.map((n) => n.numeraSozinho),
@@ -179,7 +179,7 @@ describe("os títulos que correm no parágrafo (APA, níveis 4 e 5)", () => {
     const ps = paragrafos((await partes(doc, n.modelo, n.csl)).texto);
     expect(ps.map((p) => [p.estilo, p.escondida, p.texto])).toEqual([
       // O título do trabalho repetido no começo do texto (6c).
-      ["Heading1", false, tituloPorExtenso(doc.dados)],
+      ["Titulo1ForaDoSumario", false, tituloPorExtenso(doc.dados)],
       ["Heading4", true, "Escuta inicial"],
       [undefined, false, ". O texto continua na linha."],
       ["Heading5", true, "Com o ponto da pessoa"],

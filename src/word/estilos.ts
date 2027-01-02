@@ -30,6 +30,8 @@ export const ESTILOS = {
   titulo: (n: NivelDeTitulo) => `Heading${n}`,
   semNumero: "TituloSemNumero",
   semNumeroForaDoSumario: "TituloForaDoSumario",
+  /** O título de um nível que não entra no sumário (o do trabalho, no começo do texto, e os de dentro do apêndice e do anexo). */
+  tituloForaDoSumario: (n: NivelDeTitulo) => `Titulo${n}ForaDoSumario`,
   citacaoLonga: "CitacaoLonga",
   referencias: "Bibliography",
   alinea: "Alinea",
@@ -239,7 +241,7 @@ function estilosDoIndice(forma: FormaResolvida): IParagraphStyleOptions[] {
 }
 
 /** Os estilos do trabalho, com a forma resolvida do modelo e o idioma dele; os do glossário e do índice, só quando o trabalho os tem (a forma do índice só é lida então). */
-export function estilosDoWord(forma: FormaResolvida, idioma: string | undefined, partes: { glossario?: boolean; indice?: boolean; enunciados?: readonly IParagraphStyleOptions[]; codigo?: boolean; algoritmo?: boolean; numeros?: boolean } = {}): IStylesOptions {
+export function estilosDoWord(forma: FormaResolvida, idioma: string | undefined, partes: { glossario?: boolean; indice?: boolean; enunciados?: readonly IParagraphStyleOptions[]; codigo?: boolean; algoritmo?: boolean; numeros?: boolean; titulosForaDoSumario?: ReadonlySet<NivelDeTitulo> } = {}): IStylesOptions {
   const texto = forma.texto;
   const runDoTexto = { font: nomeNoWord(texto.fonte), size: meiosPontos(texto.tamanho), language: { value: idiomaNoWord(idioma) } };
   const t = forma.titulos;
@@ -270,6 +272,15 @@ export function estilosDoWord(forma: FormaResolvida, idioma: string | undefined,
         },
       },
       ...t.niveis.map((nivel, i) => estiloDoTitulo((i + 1) as NivelDeTitulo, nivel, forma, nivel.numeraSozinho)),
+      // R27p: o título que não entra no sumário, igual ao do nível dele. O nível de estrutura de texto comum precisa estar no estilo: num
+      // parágrafo com o estilo "Título 1", o Word ignora o que vai escrito no parágrafo, e o título entrava no sumário ao atualizar.
+      ...[...(partes.titulosForaDoSumario ?? [])].sort().map((n) => ({
+        id: ESTILOS.tituloForaDoSumario(n),
+        name: `Título ${n} fora do sumário`,
+        basedOn: ESTILOS.titulo(n),
+        next: "Normal",
+        paragraph: { numbering: false as const, outlineLevel: 9 },
+      })),
       // O título sem número do texto (a lista de referências, as notas de fim): o do nível 1, sem número e na posição dos títulos sem número.
       {
         id: ESTILOS.semNumero,

@@ -289,7 +289,7 @@ describe("o título repetido no começo do texto (APA, decisão 19)", () => {
     const { documento } = await partes(doc, n.modelo, n.csl);
     const titulo = doc.dados.subtitulo ? `${doc.dados.titulo}: ${doc.dados.subtitulo}` : doc.dados.titulo;
     const paragrafos = [...documento.matchAll(/<w:p(?: [^>]*)?>([\s\S]*?)<\/w:p>/g)].map((m) => m[1]);
-    return { paragrafos, i: paragrafos.findIndex((p) => p.includes('<w:pStyle w:val="Heading1"/>') && texto(p) === titulo) };
+    return { paragrafos, i: paragrafos.findIndex((p) => p.includes('<w:pStyle w:val="Titulo1ForaDoSumario"/>') && texto(p) === titulo) };
   };
 
   it("APA: sai antes do primeiro título do texto, no estilo do título de nível 1, sem número e fora do sumário", async () => {

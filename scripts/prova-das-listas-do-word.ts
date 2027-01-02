@@ -17,7 +17,9 @@ import { documentoParaWordNoNode } from "./word-lib";
 
 const par = (texto: string): Bloco => ({ tipo: "paragrafo", trechos: [{ texto }] });
 const figura = (especie: string, titulo: string, imagem = "fluxo"): Bloco => ({ tipo: "figura", imagem, largura: 45, especie, titulo: [{ texto: titulo }], fonte: [], fontePropria: true }) as Bloco;
-const listas = (...especies: string[]) => [{ tipo: "listaDeIlustracoes" }, ...especies.map((especie) => ({ tipo: "listaDeIlustracoes", especie })), { tipo: "listaDeTabelas" }] as unknown as Bloco[];
+/** Cada lista na página dela, como o programa as põe. */
+const listas = (...especies: string[]) =>
+  [{ tipo: "listaDeIlustracoes" }, ...especies.map((especie) => ({ tipo: "listaDeIlustracoes", especie })), { tipo: "listaDeTabelas" }].flatMap((lista) => [lista, { tipo: "quebra" }]) as unknown as Bloco[];
 
 /** O artigo da horta como um trabalho com sumário, com mais espécies de ilustração e partes depois do texto. */
 function trabalhoComListas(): Documento {
@@ -37,7 +39,7 @@ function trabalhoComListas(): Documento {
   ];
   const depois: Bloco[] = [
     ...texto.slice(fim),
-    h("Um título dentro do apêndice"),
+    ...([1, 2, 3, 4, 5] as const).flatMap((nivel) => [h(`Dentro do apêndice, nível ${nivel}`, nivel), par("Este título não entra no sumário.")]),
     figura("Figura", "O roteiro em desenho"),
     { tipo: "anexo", trechos: [{ texto: "Autorização da escola" }] } as Bloco,
     par("A escola autoriza a horta no pátio de baixo."),

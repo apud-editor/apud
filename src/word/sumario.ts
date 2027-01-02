@@ -57,7 +57,7 @@ const COMECO_DO_CAMPO = /<w:r><w:fldChar w:fldCharType="begin"\/><w:instrText[^>
 /**
  * O estilo com o nível ("Título sem número,1"), que a `docx` precisa para achar os títulos sem número. No arquivo ele vira `\u`, o nível de
  * estrutura do parágrafo, como no sumário que o próprio Word faz (R27p): entre o estilo e o nível vai o separador de lista do Windows, que
- * muda de um computador para outro, e com o errado as REFERÊNCIAS saíam do sumário ao atualizar.
+ * muda de um computador para outro.
  */
 const ESTILO_COM_O_NIVEL = / \\t (?:&quot;|")[^<"&]*(?:&quot;|")/;
 /** O número no começo da entrada: um trecho com o número e um espaço, seguido do trecho do título. */

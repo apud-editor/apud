@@ -477,6 +477,9 @@ A etapa 7 não mudou código: entregou a lista dos problemas, com a prioridade. 
 - **O que a R27o-8 deixou** (`documentos/estado/R27o-8.md`):
   - **com a lista ao fim de cada capítulo** (é de antes): num estilo que troca o autor repetido por um traço, ou em autor e data, as letras do ano de cada lista são só dela, e podem não ser as das citações; e, no Markdown do jeito do Pandoc, ele põe no fim outra lista com todas as obras. Com uma lista em cada bloco, os dois já saem certos;
   - **uma referência escrita à mão e movida de lugar,** quando a obra passa para outra lista, leva o texto, e não o lugar.
+- **O que a R27p deixou** (`documentos/estado/R27p.md`), os dois de antes dela:
+  - **várias listas seguidas na mesma página da Abertura,** sem quebra entre elas: no Word recém-exportado, as páginas do sumário e das listas saem 1 a mais, porque a conta prevê uma folha que não existe. Atualizar corrige. Com cada lista na página dela, como o programa as põe, a conta bate;
+  - **na APA, com o título na linha de baixo,** atualizar a lista no Word troca "Figura 1 – O caminho" por "Figura 1 O caminho": o Word copia a legenda, que não tem o traço.
 
 ## A conferir no Windows pelo Francisco
 O que só dá para testar no instalador. **Se você já conferiu algum, diga, e ele vai para as resolvidas.**

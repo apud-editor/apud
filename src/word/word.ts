@@ -82,6 +82,7 @@ import {
   type ItemDeLista,
   type Lista,
   type Paragrafo,
+  type NivelDeTitulo,
   type Titulo,
   type Trecho,
   termosEmOrdem,
@@ -755,8 +756,7 @@ function montar(
   // O espaço antes que o estilo já dá (o Espaço soma com ele).
   const antesDoEstilo = (estilo: string | undefined): number => {
     if (
-      estilo?.startsWith("Heading") &&
-      !forma.titulos.niveis[Number(estilo.slice(7)) - 1]?.naMesmaLinha
+      forma.titulos.niveis.some((n, i) => !n.naMesmaLinha && (estilo === ESTILOS.titulo((i + 1) as NivelDeTitulo) || estilo === ESTILOS.tituloForaDoSumario((i + 1) as NivelDeTitulo)))
     )
       return espacoEmTwips(forma.titulos.espacoAntes, forma);
     if (
@@ -1260,6 +1260,7 @@ function montar(
       codigo: temLetraDeCodigo(original),
       algoritmo: original.blocos.some((b) => b.tipo === "algoritmo"),
       numeros: temPelaVirgula(original.blocos),
+      titulosForaDoSumario: new Set(doTexto.flatMap((b) => (b.tipo === "titulo" && (dentroDeParte.has(b) || b === doComeco) ? [b.nivel] : []))),
     });
     // R23: com a hifenização, só o texto justificado se parte.
     if (forma.texto.hifenizacao) {
@@ -1360,15 +1361,16 @@ function montar(
       : naMesmaLinha
         ? finalQueFalta(trechos, forma.titulos.finalNaMesmaLinha)
         : "";
+    const foraDoSumario = dentroDeParte.has(b) || b === doComeco;
     const base: ParagrafoDoWord = {
-      style: ESTILOS.titulo(b.nivel),
+      style: foraDoSumario ? ESTILOS.tituloForaDoSumario(b.nivel) : ESTILOS.titulo(b.nivel),
       ...(naParte ? { numbering: { reference: listaDaParte(naParte), level: naParte.nivel } } : numeracao === false || (b === doComeco && numeracao === undefined)
         ? { numbering: false as const }
         : numeracao !== undefined
           ? { numbering: { reference: LISTA_DOS_TITULOS, level: numeracao } }
           : {}),
       ...(formaDoTitulo?.paginaNova ? { pageBreakBefore: true } : {}),
-      ...(dentroDeParte.has(b) || b === doComeco ? { outlineLevel: 9 } : {}),
+      ...(foraDoSumario ? { outlineLevel: 9 } : {}),
       ...paragrafoDoTituloProprio(geral, nivel),
       ...(naMesmaLinha ? {} : sobOTitulo(nivel, numero, trechos, b)),
       ...(proprio ? { run: proprio } : {}),
