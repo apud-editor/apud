@@ -15,6 +15,10 @@
 .eq-desenho .ML__latex {
   user-select: text;
 }
+/* O til e o chapéu largos: a peça os começava no meio da conta (R27s). O mesmo, no campo aberto: `ESTILO`, em equacoes/campo.ts. */
+.ML__center[style*="margin-left"]:has(> span > span > .ML__stretchy) {
+  margin-left: 0 !important;
+}
 .formula {
   display: inline-block;
   max-width: 100%;
@@ -129,6 +133,8 @@
   font-family: var(--fonte-interface);
   font-size: var(--letra-apoio);
   line-height: var(--letra-apoio-linha);
+  /* Com a equação aberta, à vista é acima da linha de ferramentas, que gruda no fim da tela. */
+  scroll-margin-bottom: calc(var(--altura-32) + 2 * var(--esp-4) + 2px);
 }
 /* Um número em cada linha: cada um na altura da linha dele (equacoes-no-texto.ts mede a linha de base). */
 .eq-numeros[data-nas-linhas] {

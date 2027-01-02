@@ -825,10 +825,8 @@ sub {
 .texto .palavra-do-termo {
   font-weight: 600;
 }
-.texto .palavra-do-termo::after {
-  content: ": ";
+.texto .termo-separador {
   color: var(--texto-2);
-  font-weight: 400;
 }
 /* Termo e definição vazios mostram a dica ("Termo", "Definição"), mesmo sem o cursor. */
 .texto .palavra-do-termo:has(> br.ProseMirror-trailingBreak:only-child)::before,

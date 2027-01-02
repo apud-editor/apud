@@ -394,6 +394,14 @@ const BackspaceNoGlossario = Extension.create({
   },
 });
 
+const separadorDoTermo = () => {
+  const e = document.createElement("span");
+  e.className = "termo-separador";
+  e.contentEditable = "false";
+  e.textContent = ": ";
+  return e;
+};
+
 /** O que o glossário tem além dos termos, só no desenho: a dica "No PDF, em ordem alfabética" no alto e o botão "+ Termo" no fim. */
 const GlossarioNaTela = Extension.create({
   name: "glossarioNaTela",
@@ -439,6 +447,12 @@ const GlossarioNaTela = Extension.create({
                   { side: 1, key: `glossario-novo-${pos}`, ignoreSelection: true },
                 ),
               );
+              // Os dois-pontos são uma peça de verdade, e não só estilo: sem nada entre os dois, o navegador punha o que se digita na
+              // definição vazia no fim do termo (R27s).
+              no.forEach((termo, desvio) => {
+                const lugar = pos + 1 + desvio + 1 + termo.child(0).nodeSize;
+                marcas.push(Decoration.widget(lugar, separadorDoTermo, { side: -1, key: "termo-separador", ignoreSelection: true }));
+              });
             });
             return DecorationSet.create(estado.doc, marcas);
           },

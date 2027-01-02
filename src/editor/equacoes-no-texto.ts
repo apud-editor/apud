@@ -174,7 +174,14 @@ class VistaDoNo implements VistaDaFormula, NodeView {
       }
     }
     const nome = naTela(this.atual).trim();
-    if (this.marca && this.larga !== this.marca.isConnected) this.larga ? this.dom.querySelector(".eq-linha")?.after(this.marca) : this.marca.remove();
+    if (this.marca && this.larga !== this.marca.isConnected) {
+      if (!this.larga) this.marca.remove();
+      else {
+        this.dom.querySelector(".eq-linha")?.after(this.marca);
+        // Ela chega com a equação já aberta, que cresce: no fim da tela, a linha de ferramentas a cortava (R27s).
+        if (aberta) this.marca.scrollIntoView?.({ block: "nearest" });
+      }
+    }
     this.dom.setAttribute("aria-label", nome ? `${this.naFrase ? "Fórmula" : "Equação"}: ${nome}${this.larga ? `. ${DICA_DA_LARGA}` : ""}` : this.naFrase ? "Fórmula vazia" : "Equação vazia");
     this.dom.setAttribute("role", aberta ? "group" : "img");
     this.desenharOsNumeros(aberta);

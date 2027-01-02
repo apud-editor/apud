@@ -12,6 +12,7 @@ import type { ModeloResolvido } from "../modelos/tipos";
 import { escolhasDoTrabalho } from "../referencias/como-citar";
 import { abrirALista, escolherNaLista, linhasDaLista } from "../editor/teste-de-lista";
 import Configuracoes from "./Configuracoes";
+import { pecasDoTrabalho } from "./alvo-da-abertura";
 import { mudancasDoTrabalho, mudancasPorAssunto } from "./o-que-mudou";
 import {
   ASSUNTOS,
@@ -19,6 +20,8 @@ import {
   caminhoAteOGrupo,
   contarLinhas,
   entradasDaBusca,
+  entradasDasPecas,
+  entradasDaTabela,
   escolhasComuns,
   escolhasDoResto,
   ligadasNoTrabalho,
@@ -307,6 +310,27 @@ describe("a busca nos assuntos inteiros", () => {
 
   it("uma folha que o trabalho não liga não entra na busca", () => {
     expect(buscar("errata", entradas)).toEqual([]);
+  });
+
+  // R27s: a conferência de 02/01/2027 não achou nenhuma destas palavras.
+  it("acha o que vem depois do texto, as peças das folhas, “seções” e as linhas do cabeçalho da tabela", () => {
+    const comTudo = entradasDaBusca(lido, [], false, linhasDoResto(abnt, abnt, ligadasNoTrabalho(capaEResumos, ["apendice", "anexo"])));
+    expect(buscar("apendice", comTudo).map(caminho)).toContain("Abertura › Apêndice › Numerar as seções");
+    expect(buscar("anexo", comTudo).map(caminho)).toContain("Abertura › Anexo › Folha que separa");
+    expect(buscar("seções", entradas).map(caminho)).toContain("Títulos");
+    // Cada linha continua num lugar só, e o que o trabalho não tem continua de fora.
+    const todos = comTudo.map(caminho);
+    expect(todos.filter((c) => c.startsWith("Abertura › Sumário › Título"))).toHaveLength(1);
+    expect(buscar("glossario", comTudo)).toEqual([]);
+
+    const logo = { tipo: "logo" as const, imagem: "x" };
+    const blocos = [{ tipo: "capa", faixas: { topo: [logo], meio: [], pe: [] } }, { tipo: "folhaDeRosto", faixas: { topo: [logo], meio: [], pe: [] } }, { tipo: "folhaDeAprovacao" }] as unknown as BlocoDaAbertura[];
+    const pecas = entradasDasPecas(abnt, abnt, pecasDoTrabalho({ ...aberturaVazia(), blocos }, abnt, dadosVazios()));
+    expect(buscar("logo largura", pecas).map(caminho).filter((c) => c === "Abertura › Logo › Largura")).toHaveLength(1);
+    expect(buscar("destaque do nome", pecas)).toMatchObject([{ naAbertura: 2, caminho: ["Abertura", expect.any(String), "Destaque do nome"] }]);
+
+    expect(buscar("linhas do cabeçalho", entradasDaTabela(4))).toMatchObject([{ noTexto: 4 }]);
+    expect(entradasDaTabela(-1)).toEqual([]);
   });
 
   it("acha todas as Escolhas do autor, as de expressão também", () => {
@@ -608,6 +632,19 @@ describe("a janela aberta", () => {
     act(() => nivel2.click());
     expect(aba("titulos").getAttribute("aria-selected")).toBe("true");
     expect(document.body.querySelector<HTMLInputElement>(".cfg-busca input")!.value).toBe("");
+  });
+
+  it("o caminho de uma peça leva à Abertura, na folha dela; o do apêndice abre o lugar dele na janela (R27s)", () => {
+    const aoEditarNaAbertura = vi.fn();
+    abrir({ blocos: [{ tipo: "sumario" }, { tipo: "folhaDeAprovacao" }], aoEditarNaAbertura, tiposNoTexto: ["apendice"] });
+    const procurar = (t: string) => digitar(document.body.querySelector<HTMLInputElement>(".cfg-busca input")!, t);
+    procurar("destaque do nome");
+    act(() => document.body.querySelector<HTMLButtonElement>(".cfg-caminho")!.click());
+    expect(aoEditarNaAbertura).toHaveBeenCalledWith(1);
+    procurar("numerar as seções");
+    act(() => document.body.querySelector<HTMLButtonElement>(".cfg-caminho")!.click());
+    expect(aba("abertura").getAttribute("aria-selected")).toBe("true");
+    expect(Array.from(document.body.querySelectorAll(".cfg-resto-linhas .cfg-grupo-titulo")).map((h) => h.textContent)).toContain("Apêndice");
   });
 
   it("os resultados do mesmo lugar dividem um caminho só (as linhas do Nível 2)", () => {
