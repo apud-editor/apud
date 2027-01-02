@@ -157,7 +157,8 @@ export async function valoresDoEstilo(csl: string, motor: MotorDoEstilo): Promis
   const comAcesso = ["pagina", "sem-data"].find((o) => m.get(o)?.toLowerCase().includes(MARCA.accessed.toLowerCase())) ?? ["pagina", "sem-data"].find((o) => t.get(o)?.includes("2003"));
   if (!comAcesso) por("estilo, rótulo do acesso", { campo: "a data do acesso não sai" });
   else if (m.get(comAcesso)?.toLowerCase().includes(MARCA.accessed.toLowerCase())) palavra("estilo, rótulo do acesso", comAcesso, MARCA.accessed, "nenhum");
-  else por("estilo, rótulo do acesso", exemplo(/[^.;[(]*2003/.exec(t.get(comAcesso)!)?.[0]));
+  // A data vai inteira também quando o ano vem antes: "citado 2003 mar 10".
+  else por("estilo, rótulo do acesso", exemplo(/[^.;[(]*2003(?:[ -]\p{L}{3,}\.?[ -]\d{1,2}\b)?/u.exec(t.get(comAcesso)!)?.[0]));
   palavra("estilo, in", "capitulo", MARCA.in, "nenhum");
 
   const artigo = t.get("mes-1") ?? "";

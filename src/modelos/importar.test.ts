@@ -539,7 +539,7 @@ describe("o modelo da turma, da versão 28 do .apudmodelo (R27o-5)", () => {
     const { "referências, destaque do título": destaque, ...resto } = antes.modelo.valores.citacoes;
     expect(destaque.valor).toBe("sublinhado");
     const depois = JSON.parse(escreverArquivoDeModelo(abrir(antes).modelo));
-    const nova = { ...destaque, situacao: "ajustável" };
+    const nova = { ...destaque, origem: `${destaque.origem} (só no estilo da ABNT)`, situacao: "ajustável" };
     expect(depois).toEqual({ ...antes, versao: VERSAO_DO_ARQUIVO_DE_MODELO, modelo: { ...antes.modelo, valores: { ...antes.modelo.valores, citacoes: { ...resto, [NOVAS[0]]: nova, [NOVAS[1]]: nova } } } });
   });
 
@@ -552,6 +552,17 @@ describe("o modelo da turma, da versão 28 do .apudmodelo (R27o-5)", () => {
     neto.modelo.herdaDe = { id: meio.id, nome: meio.nome, revisao: 1 };
     neto.deCima = [meio];
     expect([...(abrir(neto).modelo.diferencas.get("citacoes")?.keys() ?? [])].filter((r) => NOVAS.includes(r))).toEqual([]);
+  });
+
+  it("num modelo que só troca o estilo, o destaque do modelo de cima continua sem mudar a lista", () => {
+    const filho = JSON.parse(texto);
+    const meio = { ...structuredClone(filho.modelo), id: "m-bbbbbbbbbbbb", nome: "ABNT sublinhada" };
+    filho.modelo.herdaDe = { id: meio.id, nome: meio.nome, revisao: 1 };
+    delete filho.modelo.valores.citacoes["referências, destaque do título"];
+    filho.modelo.valores.citacoes["estilo csl"] = { valor: "ieee.csl", origem: "estilo importado: IEEE" };
+    filho.deCima = [meio];
+    const citacoes = abrir(filho).modelo.diferencas.get("citacoes");
+    for (const r of NOVAS) expect(citacoes?.get(r)?.texto).toBe("como no estilo");
   });
 });
 
@@ -566,7 +577,10 @@ describe("o modelo de uma revista com estilo numérico, da versão 8 do .apudmod
     if (!lido.ok) throw new Error(lido.erro);
     expect(lido.modelo.identificacao).toMatchObject({ nome: "Revista numérica de teste", herdaDe: { nome: "ABNT" } });
     expect(lido.modelo.estilos?.map((e) => e.nome)).toEqual(["ieee.csl"]);
-    expect(JSON.parse(escreverArquivoDeModelo(lido.modelo))).toEqual({ ...JSON.parse(texto), versao: VERSAO_DO_ARQUIVO_DE_MODELO });
+    // O destaque do modelo de cima nunca mudou a lista deste estilo: as duas opções que o substituíram não se herdam (R27o-5).
+    const esperado = { ...JSON.parse(texto), versao: VERSAO_DO_ARQUIVO_DE_MODELO };
+    for (const r of ["estilo, título do livro", "estilo, nome da revista, destaque"]) esperado.modelo.valores.citacoes[r] = { valor: "como no estilo", origem: "estilo importado" };
+    expect(JSON.parse(escreverArquivoDeModelo(lido.modelo))).toEqual(esperado);
   });
 
   it("resolve sobre a ABNT de agora", () => {

@@ -935,12 +935,15 @@ export function copiaDaVersao70(copia: ModeloResolvido, emBranco: ModeloResolvid
 
 /** O destaque do título, que até a R27o-4 era uma regra só e mudava o título da obra e o nome da revista, só no estilo da ABNT do Apud. */
 export const DESTAQUE_ATE_A_70 = "referências, destaque do título";
+/** O fim da origem de um valor que veio dele: o destaque antigo só mudava a lista no estilo da ABNT do Apud. */
+export const SO_NO_ESTILO_DA_ABNT = "(só no estilo da ABNT)";
 /** As duas que ficaram no lugar dele (R27o-5: uma opção por assunto). */
-const NO_LUGAR_DO_DESTAQUE = [REGRA_DA_FORMA.tituloDoLivro, REGRA_DA_FORMA.destaqueDaRevista];
+export const NO_LUGAR_DO_DESTAQUE = [REGRA_DA_FORMA.tituloDoLivro, REGRA_DA_FORMA.destaqueDaRevista];
 
 /**
  * Até a 70 (no .apud) e a 28 (no .apudmodelo), os valores de Citações e referências em JSON com o destaque do título: as duas
- * opções novas levam o valor dele. No estilo que não o lia (`estilo`, quando o próprio JSON não o diz), ele só sai. `copia`: o
+ * opções novas levam o valor dele. No estilo que não o lia (`estilo`, quando o próprio JSON não o diz), ele só sai; e como ele
+ * nunca valeu fora do estilo da ABNT, a origem o diz, e com outro estilo ele continua sem valer (norma.ts). `copia`: o
  * modelo inteiro de um trabalho, em que o negrito é o do próprio estilo ("como no estilo"); num modelo da pessoa, que pode
  * herdar outro destaque, o negrito fica escrito. Na cópia, sem local e sem editora, que a ABNT
  * deixava fixas, passam a ajustáveis: o trabalho pode tirá-las da lista.
@@ -953,7 +956,7 @@ export function regrasDaVersao70(citacoes: Record<string, unknown> | undefined, 
   delete citacoes[DESTAQUE_ATE_A_70];
   if (objeto(antiga) && typeof antiga.valor === "string" && antiga.situacao !== "desligada" && qual === "abnt.csl" && !(copia && antiga.valor === "negrito")) {
     // A escolha entre três valores vira ajustável: as opções agora são mais. O que o modelo fixou continua fixo.
-    const nova = { ...antiga, ...(objeto(antiga.situacao) ? { situacao: "ajustável" } : {}) };
+    const nova = { ...antiga, origem: `${typeof antiga.origem === "string" ? antiga.origem : ""} ${SO_NO_ESTILO_DA_ABNT}`.trim(), ...(objeto(antiga.situacao) ? { situacao: "ajustável" } : {}) };
     for (const regra of NO_LUGAR_DO_DESTAQUE) citacoes[regra] ??= { ...nova };
   }
   if (!copia) return;

@@ -189,6 +189,33 @@ describe("o ano", () => {
     const org = uma("ABNT", livro({ autores: [{ sobrenome: "Melo", prenomes: "Rui" }], papelDosAutores: "organizador" } as unknown as Partial<Referencia>), DEPOIS);
     expect(org.match(/1986/g)).toHaveLength(1);
   });
+  it("a data provável vai inteira, sem os colchetes dentro dos parênteses e com a letra", () => {
+    const DEPOIS_DOS = { "estilo, ano": "depois dos autores" };
+    const incerto = (dataIncerta: string, mais = {}) => livro({ data: undefined, dataIncerta, ...mais } as Partial<Referencia>);
+    for (const escrita of ["ca. 1960", "1971 ou 1972", "entre 1906 e 1912", "2019?", "197-"]) {
+      const obra = incerto(`[${escrita}]`);
+      expect(uma("ABNT", obra, {})).toContain(`Vértice, [${escrita}].`);
+      expect(uma("ABNT", obra, DEPOIS_DOS)).toBe(`SACHS, Ignacy (${escrita}). **Ecodesenvolvimento**. São Paulo: Vértice.`);
+      expect(uma("ABNT", obra, { "estilo, ano": "no fim" })).toBe(uma("ABNT", obra, {}));
+    }
+    const duas = [incerto("[2019?]", { id: "l1", titulo: "Um" }), incerto("[2019?]", { id: "l2", titulo: "Dois" })];
+    expect([...listar("ABNT", duas, DEPOIS_DOS).values()].map((t) => /\(.*?\)/.exec(t)?.[0])).toEqual(["(2019?a)", "(2019?b)"]);
+  });
+  it("a postagem: o nome de usuário não se separa do nome nem da rede", () => {
+    const posts = OBRAS.flat().filter((o) => o.tipo === "rede-social");
+    expect(posts.length).toBeGreaterThan(0);
+    for (const o of posts) {
+      expect(uma("APA", o, DEPOIS)).toBe(uma("APA", o, {}));
+      const usuario = /(\p{L}+: @\w+)/u.exec(uma("ABNT", o, {}))?.[1];
+      if (usuario) expect(uma("ABNT", o, { "estilo, ano": "no fim" })).toContain(usuario);
+    }
+  });
+  it("o título que termina em “?” entre as aspas do próprio estilo não ganha ponto quando o ano sai dali", () => {
+    const csl = readFileSync(join(RAIZ, "testes/estilos/chicago-author-date.csl"), "utf8");
+    const itens = Object.values(prepararReferencias([artigo({ titulo: "Para onde vai a escola?" })], normaEmbutida("ABNT", VANCOUVER).perfil));
+    for (const ano of ["depois dos autores", "no fim"] as const)
+      expect(comDestaque(montarLista(aplicarForma(csl, { ano }, "pt-BR", { anoEscrito: false, subtituloAParte: false }), itens).referencias[0].pedacos)).toMatch(/escola\?” /);
+  });
   it("a lei, a decisão e a patente ficam como no estilo", () => {
     for (const id of ["brasil2001", "stf2006", "stj2007", "bertazzoli2008"]) {
       const obras = OBRAS.flat().filter((o) => o.id === id);
@@ -213,6 +240,19 @@ describe("as aspas", () => {
 });
 
 describe("o volume e as páginas", () => {
+  it("a abreviatura do volume não cola no que vem antes", () => {
+    expect(uma("ABNT", artigo(), { ...VANCOUVER, "estilo, volume e páginas": "v. 25, n. 3, p. 275-296" })).toContain("1982; v. 25, n. 3, p. 275");
+  });
+  it("uma obra que o estilo não escreve na lista não troca os dados das seguintes", () => {
+    const csl = readFileSync(join(RAIZ, "testes/estilos/chicago-author-date.csl"), "utf8");
+    const verbete = { id: "v", tipo: "verbete", autores: [], titulo: "Abacaxi", publicacao: { titulo: "Aurélio" }, data: { ano: 2010 } } as unknown as Referencia;
+    const itens = Object.values(prepararReferencias([verbete, artigo(), artigo({ id: "b", autores: [{ sobrenome: "Sá", prenomes: "Ana" }], titulo: "Outro", publicacao: { titulo: "Lua", volume: "7", numero: "1" }, paginas: "11-15" })], normaEmbutida("ABNT", VANCOUVER).perfil));
+    const ler = (c: string) => montarLista(c, itens).referencias.map((r) => [r.id, comDestaque(r.pedacos)]);
+    expect(ler(csl).map(([id]) => id)).toEqual(["a", "b"]);
+    const mudada = new Map(ler(aplicarForma(csl, { volume: "v. 25, n. 3, p. 275-296" }, "pt-BR", { anoEscrito: false, subtituloAParte: false })) as [string, string][]);
+    expect(mudada.get("a")).toContain("v. 25, n. 3, p. 275");
+    expect(mudada.get("b")).toContain("v. 7, n. 1, p. 11");
+  });
   it("o volume perde o destaque do estilo só quando ganha a abreviatura", () => {
     expect(uma("APA", artigo(), {})).toContain("*25*(3)");
     expect(uma("APA", artigo(), { "estilo, volume e páginas": "v. 25, n. 3, p. 275-296" })).toContain("*Dados*, v. 25, n. 3, p. 275");
@@ -235,6 +275,11 @@ describe("o endereço e as partículas", () => {
   it("o DOI escrito como endereço fica inteiro entre < >", () => {
     const doi = artigo({ doi: "10.1000/xyz" } as Partial<Referencia>);
     for (const ano of ["como no estilo", "no fim"]) expect(uma("APA", doi, { "estilo, endereço entre < >": "sim", "estilo, ano": ano })).toContain("<https://doi.org/10.1000/xyz>");
+  });
+  it("na ordem direta, a partícula está junto do sobrenome e fica", () => {
+    const de = (sobrenome: string, prenomes: string) => uma("ABNT", livro({ autores: [{ sobrenome, prenomes }] } as Partial<Referencia>), { ...IEEE, "estilo, partículas nas iniciais": "tirar" });
+    expect(de("Souza", "Paulo César de")).toContain("P. C. de Souza");
+    expect(de("Drachler", "Maria de Lourdes")).toContain("M. L. Drachler");
   });
   it("some dos prenomes, nunca do sobrenome nem do nome de uma instituição", () => {
     const de = (autores: unknown) => uma("ABNT", livro({ autores } as Partial<Referencia>), PARTICULAS);

@@ -101,6 +101,18 @@ describe("a forma das referências", () => {
     expect(linha(ANO).textContent).toContain("como no estilo da ABNT");
   });
 
+  it("a opção que escreve o exemplo como o estilo também aparece: ela muda outras obras", async () => {
+    await abrir("abnt.txt", "ABNT");
+    await act(async () => botao(/^Mostrar todas/)!.click());
+    const LIVRO = "estilo, título do livro";
+    act(() => campo(LIVRO).focus());
+    act(() => void campo(LIVRO).dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true })));
+    const opcoes = [...document.querySelectorAll('[role="option"]')].map((o) => o.textContent);
+    expect(opcoes).toHaveLength(6);
+    expect(opcoes.filter((o) => /em todas as obras/.test(o ?? ""))).toHaveLength(1);
+    expect(opcoes.filter((o) => /como no estilo/.test(o ?? ""))).toHaveLength(1);
+  });
+
   it("“Voltar tudo ao estilo” desfaz todas", async () => {
     await abrir("abnt.txt", "ABNT");
     escolherNaLista(campo(ANO), "Sachs, I. (1986)");

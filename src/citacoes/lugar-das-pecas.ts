@@ -419,7 +419,8 @@ function mudarVolume(r: Referencia, forma: FormaDoVolume, d: DadosDaObra): void 
   r.inserir(de, bloco);
   r.faixas.push({ tipo: "publicacao", de, ate: de + bloco.length });
   // O número solto antes do bloco é outra coisa: um espaço os separa.
-  if (/[\p{L}\p{N}]$/u.test(r.texto(0, de))) r.inserir(de, simples(" "));
+  // E "1982;25(3)" fica colado, como nos estilos que o escrevem assim, mas "1982; v. 25" leva o espaço.
+  if ((comRotulo && volume ? /[\p{L}\p{N},;:.]$/u : /[\p{L}\p{N}]$/u).test(r.texto(0, de))) r.inserir(de, simples(" "));
 }
 
 function mudarCidade(r: Referencia, v: NonNullable<LugarDasPecas["entreCidadeEEditora"]>): void {
@@ -450,6 +451,10 @@ const escapado = (t: string) => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 /** Onde o ano está dentro de uma data já escrita ("23 mar. 1982a": 8 a 13). */
 function anoDentro(texto: string, item: ItemCsl): [number, number] | undefined {
+  // O ano já escrito dos estilos do Apud, inteiro: "2020a", "[ca. 1960]", "[entre 1906 e 1912]", "[2019?]b".
+  const escrito = item["call-number"];
+  const i = typeof escrito === "string" && escrito ? texto.indexOf(escrito) : -1;
+  if (i >= 0) return [i, i + (escrito as string).length];
   const partes = (item.issued as { "date-parts"?: unknown[][] } | undefined)?.["date-parts"];
   const ano = partes?.[0]?.[0];
   if (ano !== undefined) {
@@ -484,7 +489,8 @@ function mudarAno(r: Referencia, v: NonNullable<LugarDasPecas["ano"]>, d: DadosD
     lugar = autores && (!titulo || autores.de <= titulo.de) ? autores : (d.item.author as unknown[] | undefined)?.length ? undefined : titulo;
     if (!lugar || !soOCodigo(r.texto(0, lugar.de))) return;
     const entre = comAno[0].de >= lugar.ate ? r.texto(lugar.ate, comAno[0].de) : "x";
-    if (/^[\s,.]*[([]\s*$/.test(entre) && comAno.length === 1) return;
+    // Entre os dois pode haver o nome de usuário: "Pavan, J. [@jupavan]. (2022, 1 de julho)".
+    if (/^[\s,.]*(?:\[[^\]]*\][\s,.]*)?[([]\s*$/.test(entre) && comAno.length === 1) return;
   } else {
     const ultima = fimDe(r.de("publicacao"));
     lugar = ultima ?? titulo;
@@ -533,8 +539,9 @@ function mudarAno(r: Referencia, v: NonNullable<LugarDasPecas["ano"]>, d: DadosD
     }
   }
   const texto = letras.map((l) => l.c).join("");
-  const tiraColchetes = /^\[.*\]$/.test(texto) && v === "depois dos autores";
-  const ano = tiraColchetes ? letras.slice(1, -1) : letras;
+  // "([2019?]b)": dentro dos parênteses, sem os colchetes.
+  const fechaEm = v === "depois dos autores" && /^\[[^\]]*\]\p{L}{0,2}$/u.test(texto) ? letras.findIndex((l) => l.c === "]") : -1;
+  const ano = fechaEm < 0 ? letras : [...letras.slice(1, fechaEm), ...letras.slice(fechaEm + 1)];
   let em = lugar.ate;
   if (v === "depois dos autores") {
     while (/^[”’"»]/.test(r.texto(em))) em++;
@@ -554,12 +561,16 @@ function mudarAno(r: Referencia, v: NonNullable<LugarDasPecas["ano"]>, d: DadosD
   em += fecho.length;
   const abertos = r.texto(lugar.de, lugar.ate);
   if (/^[)\]]/.test(r.texto(em)) && (/\d$/.test(abertos) || /\($/.test(r.texto(0, lugar.de)))) em++;
+  // "Instagram: @jupavan": o nome de usuário é da rede.
+  em += r.texto(em).match(/^:\s*@[\p{L}\p{N}._-]*[\p{L}\p{N}_]/u)?.[0].length ?? 0;
   if (/[.,;:]$/.test(r.texto(0, em)) && /^\s*$/.test(r.texto(em))) em--;
   r.inserir(em, [...simples(", "), ...ano]);
   r.juntarSinais(em + 2 + ano.length, false);
   // O que o estilo pôs depois da última peça ("1987, .", "1994. .") vira um ponto só.
   const fim = r.texto().match(/(?:[\s,;:]+|\.\s+)(?=\.\s*$)/);
   if (fim) r.apagar(fim.index!, fim.index! + fim[0].length);
+  // "s.d." no fim: o ponto da abreviatura é também o da referência.
+  if (/[^.]\.\.$/.test(r.texto())) r.apagar(r.letras.length - 1, r.letras.length);
 }
 
 /** A data de um artigo de revista: com o dia e o mês, quando a obra os tem, ou só o ano. */

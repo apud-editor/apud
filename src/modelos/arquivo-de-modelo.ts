@@ -57,7 +57,7 @@
 
 import { ehEstiloDoApud, lerEstilosDoArquivo, type EstiloImportado } from "../citacoes/estilo-importado";
 import { regraDeCitacao } from "./citacoes";
-import { dadosDaInstituicaoDoArquivo, dadosDaInstituicaoParaArquivo, identificacaoDoArquivo, identificacaoParaArquivo, regrasDaVersao24, regrasDaVersao70, REGRAS_QUE_VIRARAM_UMA, separadoresDaVersao43, espacosDaVersao16, valoresDoArquivo, valoresParaArquivo } from "./arquivo";
+import { dadosDaInstituicaoDoArquivo, dadosDaInstituicaoParaArquivo, identificacaoDoArquivo, identificacaoParaArquivo, regrasDaVersao24, regrasDaVersao70, NO_LUGAR_DO_DESTAQUE, REGRAS_QUE_VIRARAM_UMA, separadoresDaVersao43, espacosDaVersao16, valoresDoArquivo, valoresParaArquivo } from "./arquivo";
 import { caminho, elementoPeloId } from "./elementos";
 import { semEscolhaEmPar } from "./letra-e-tamanho";
 import { IMAGENS_DO_MODELO } from "./tipos";
@@ -207,7 +207,13 @@ export function lerArquivoDeModelo(texto: string): LeituraDoModelo {
   // Até a 28, o destaque do título era uma regra só para o livro e a revista (R27o-5).
   if (dados.versao < 29) {
     const deCima: unknown[] = Array.isArray(dados.deCima) ? dados.deCima : [];
-    for (const m of [dados.modelo, ...deCima]) if (objeto(m) && objeto(m.valores) && objeto(m.valores.citacoes)) regrasDaVersao70(m.valores.citacoes, estiloDeCima(m, deCima), false);
+    for (const m of [dados.modelo, ...deCima]) {
+      if (!objeto(m) || !objeto(m.valores) || !objeto(m.valores.citacoes)) continue;
+      regrasDaVersao70(m.valores.citacoes, estiloDeCima(m, deCima), false);
+      // Com um estilo importado, o destaque do modelo de cima também não mudava nada: as duas opções que o substituem não se herdam.
+      const estilo = objeto(m.valores.citacoes["estilo csl"]) ? m.valores.citacoes["estilo csl"].valor : undefined;
+      if (typeof estilo === "string" && !ehEstiloDoApud(estilo)) for (const regra of NO_LUGAR_DO_DESTAQUE) m.valores.citacoes[regra] ??= { valor: COMO_NO_ESTILO, origem: "estilo importado" };
+    }
   }
   const modelo = modeloDoJson(dados.modelo);
   if (typeof modelo === "string") return { ok: false, erro: modelo };

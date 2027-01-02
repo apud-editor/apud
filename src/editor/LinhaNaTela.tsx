@@ -428,13 +428,11 @@ function ListaDeValores({
   const pedacoNoMenu = (o: string) => {
     const p = pedacoDa(o);
     if (!p) return {};
-    return { rotulo: p.texto, desenho: { rotulo: <Pedaco p={p} /> }, ...(doEstilo && o === doEstilo.frase ? { detalhe: doEstilo.frase } : {}) };
-  };
-  /** A opção igual ao que o estilo já escreve não se repete na lista, a não ser que seja a que vale. */
-  const igualAoEstilo = (o: string) => {
-    if (!doEstilo || o === doEstilo.frase || o.toLocaleLowerCase("pt-BR") === minusculo) return false;
-    const [p, e] = [pedacoDa(o), pedacoDa(doEstilo.frase)];
-    return !!p && !!e && p.texto === e.texto && p.destaque === e.destaque;
+    const doProprio = doEstilo && o === doEstilo.frase;
+    // O mesmo pedaço que o estilo escreve: a opção ainda muda as obras que ele escreve de outro jeito (a tese, o capítulo).
+    const e = doEstilo && !doProprio ? pedacoDa(doEstilo.frase) : undefined;
+    const igual = e && p.texto === e.texto && p.destaque === e.destaque;
+    return { rotulo: p.texto, desenho: { rotulo: <Pedaco p={p} /> }, ...(doProprio ? { detalhe: doEstilo.frase } : igual ? { detalhe: "em todas as obras" } : {}) };
   };
   const nomeDaOpcao = (o: string) => (doEstilo ? (o === doEstilo.frase ? opcaoDoEstilo(doEstilo) : comMaiuscula(o)) : o);
   const itens: ItemDoMenu[] = [
@@ -442,7 +440,7 @@ function ListaDeValores({
     ...(novo && !valores.some((o) => o.toLocaleLowerCase("pt-BR") === escrito.toLocaleLowerCase("pt-BR"))
       ? [{ tipo: "item" as const, id: "__usar__", rotulo: `Usar “${escrito}”`, atalho: "Enter", aoEscolher: () => aoEscrever(escrito) }, { tipo: "separador" as const, id: "__sep-usar__" }]
       : []),
-    ...valores.filter((o) => !igualAoEstilo(o)).map<ItemDoMenu>((o) => ({
+    ...valores.map<ItemDoMenu>((o) => ({
       tipo: "item",
       id: o,
       rotulo: nomeDaOpcao(o),

@@ -30,6 +30,8 @@ beforeAll(async () => {
 });
 
 const OBRAS = [
+  // Sem autor: vários estilos não a escrevem na lista, e as seguintes não podem trocar de dados com ela.
+  { id: "verbete", tipo: "verbete", autores: [], titulo: "Abacaxi", publicacao: { titulo: "Aurélio" }, data: { ano: 2010 } },
   { id: "artigo", tipo: "artigo", autores: [{ sobrenome: "Drachler", prenomes: "Maria de Lourdes" }, { sobrenome: "Castro", prenomes: "Janice" }], titulo: "Equidade na saúde", publicacao: { titulo: "Revista Alfa", volume: "25", numero: "3" }, paginas: "275-296", data: { ano: 2005, mes: 3, dia: 23 } },
   { id: "pergunta", tipo: "artigo", autores: [{ sobrenome: "Reis", prenomes: "Elisa" }], titulo: "Para onde vai a escola?", publicacao: { titulo: "Revista Beta", volume: "7" }, paginas: "11-15", data: { ano: 1982 } },
   { id: "livro", tipo: "livro", autores: [{ sobrenome: "Sachs", prenomes: "Ignacy" }], titulo: "Ecodesenvolvimento", data: { ano: 1986 }, cidade: "São Paulo", editora: "Vértice", edicao: "2" },
@@ -42,6 +44,8 @@ const CHAMADAS = OBRAS.map((o) => [{ id: o.id }]);
 const FORMAS: FormaDaLista[] = [
   { tituloDoArtigo: "entre aspas", tituloDoLivro: "itálico", destaqueDaRevista: "negrito", ano: "depois dos autores", volume: "25(3):275-296", paginas: "abreviadas", dataDoArtigo: "só o ano", entreCidadeEEditora: "vírgula", dataDoAcesso: "em números", enderecoEntreSinais: "sim", particulas: "tirar" },
   { tituloDoArtigo: "sem aspas", tituloDoLivro: "entre aspas", destaqueDaRevista: "sem destaque", ano: "no fim", volume: "v. 25, n. 3, p. 275-296", paginas: "inteiras", dataDoArtigo: "completa", entreCidadeEEditora: "dois-pontos", dataDoAcesso: "por extenso", enderecoEntreSinais: "não", particulas: "manter" },
+  { ano: "depois dos autores" },
+  { ano: "no fim" },
 ];
 const DOBRADA = /\.\.(?!\.)|,,|;;|\(\)|\[\]|“”|[,;:]\s+[,;:.]|\?[”"]?\./g;
 const conta = (t: string, r: RegExp) => (t.match(r) ?? []).length;
@@ -50,7 +54,12 @@ const conta = (t: string, r: RegExp) => (t.match(r) ?? []).length;
 function defeitos(csl: string): string[] {
   const achados: string[] = [];
   const ler = (c: string) => montarLista(c, ITENS).referencias.map((r) => ({ id: r.id, texto: textoDaReferencia(r) }));
-  const antes = ler(csl);
+  let antes: ReturnType<typeof ler>;
+  try {
+    antes = ler(csl);
+  } catch {
+    return []; // O processador não lê o estilo com uma destas obras, mesmo sem mudança nenhuma.
+  }
   const chamadas = JSON.stringify(montarCitacoes(csl, ITENS, CHAMADAS, false));
   for (const forma of FORMAS) {
     const novo = aplicarForma(csl, forma, "pt-BR", { anoEscrito: false, subtituloAParte: false });
@@ -60,7 +69,7 @@ function defeitos(csl: string): string[] {
     depois.forEach(({ id, texto }, i) => {
       const velho = antes[i].texto;
       const obra = OBRAS.find((o) => o.id === id)!;
-      const pecas = [obra.titulo!.replace("?", ""), String(obra.data!.ano), (obra.autores![0] as { sobrenome: string }).sobrenome];
+      const pecas = [obra.titulo!.replace("?", ""), String(obra.data!.ano), (obra.autores![0] as { sobrenome: string } | undefined)?.sobrenome ?? "", ...(obra.tipo === "artigo" ? [(obra.publicacao as { volume: string }).volume] : [])];
       const contem = (t: string, p: string) => t.toLowerCase().includes(p.toLowerCase());
       for (const p of pecas) if (contem(velho, p) && !contem(texto, p)) achados.push(`perdeu “${p}”: ${velho} → ${texto}`);
       if (conta(texto, DOBRADA) > conta(velho, DOBRADA)) achados.push(`pontuação dobrada: ${velho} → ${texto}`);

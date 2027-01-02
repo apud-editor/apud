@@ -4263,9 +4263,26 @@ describe("os exemplos da versão 70 (R27o-5): o destaque do título vira a opç�
   it("o destaque que o modelo da pessoa pede fica na cópia, com a origem; o que ele fixa continua fixo", () => {
     const doModelo = { valor: "sublinhado", origem: "Manual da faculdade (teste)", de: "ABNT da turma" };
     const fixo = com((j) => (j.modelo.valores.citacoes[ANTIGA] = doModelo));
-    for (const r of [LIVRO, REVISTA]) expect(citacoes(fixo, r)).toMatchObject({ texto: "sublinhado", origem: doModelo.origem, de: "ABNT da turma", situacao: { tipo: "confirmada" } });
+    for (const r of [LIVRO, REVISTA]) expect(citacoes(fixo, r)).toMatchObject({ texto: "sublinhado", origem: `${doModelo.origem} (só no estilo da ABNT)`, de: "ABNT da turma", situacao: { tipo: "confirmada" } });
     const escolha = com((j) => (j.modelo.valores.citacoes[ANTIGA] = { ...doModelo, situacao: { escolha: ["negrito", "itálico", "sublinhado"] } }));
     expect(citacoes(escolha, LIVRO)).toMatchObject({ texto: "sublinhado", situacao: { tipo: "ajustavel" } });
+  });
+
+  it("com um estilo pronto escolhido, o destaque que o modelo da pessoa pedia continua sem mudar a lista; na ABNT, muda", () => {
+    const daPessoa = (csl?: string) =>
+      com((j) => {
+        const m = j.modelo as unknown as { id: string; nome: string; valores: { citacoes: Record<string, unknown> } };
+        m.id = "m-aaaaaaaaaaaa";
+        m.valores.citacoes[ANTIGA] = { valor: "itálico", origem: "modelo ABNT", de: m.nome, situacao: "ajustável" };
+        delete (j.ajustes.ABNT as Record<string, string>)[ANTIGA];
+        if (csl) j.ajustes.ABNT["estilo csl"] = csl;
+      });
+    for (const csl of ["vancouver-nlm.csl", "ieee.csl", undefined]) {
+      const t = daPessoa(csl);
+      const n = normaDoTrabalho(t.modelo, estilosEmbutidos(), t.ajustes.ABNT);
+      for (const r of [LIVRO, REVISTA]) expect(n.modelo.valores.get("citacoes")?.get(r)?.texto, csl).toBe(csl ? "como no estilo" : "itálico");
+      if (csl) expect(n.csl).toBe(normaDoTrabalho(t.modelo, estilosEmbutidos(), { ...t.ajustes.ABNT, [LIVRO]: "como no estilo", [REVISTA]: "como no estilo" }).csl);
+    }
   });
 
   it("a mudança do destaque que a pessoa recusou sai da lista das recusadas", () => {

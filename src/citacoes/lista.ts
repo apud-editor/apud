@@ -78,7 +78,9 @@ function registrarFormato() {
   formatos.apud = {
     ...formatos.html,
     text_escape: (texto?: string) => (texto ?? "").replace(/&/g, "&#38;").replace(/</g, "&#60;").replace(/>/g, "&#62;"),
-    "@bibliography/entry": (_estado: unknown, texto: string) => `<div class="csl-entry">${texto}</div>`,
+    // A obra de cada referência (o lugar dela em `entry_ids`): a que o estilo não escreve na lista está em `entry_ids`, mas não
+    // entre as referências, e sem isto as seguintes ficavam com o código da anterior (R27o-5).
+    "@bibliography/entry": (estado: { tmp: { bibliography_pos: number } }, texto: string) => `<div class="csl-entry" data-obra="${estado.tmp.bibliography_pos - 1}">${texto}</div>`,
   };
 }
 
@@ -110,22 +112,27 @@ let semParticulas = false;
 /** "M. de L." e "Maria de Lourdes" nas iniciais: a partícula, em minúsculas, entre duas iniciais. */
 const PARTICULA_NO_MEIO = /(?<=\S\s)(?:(?:de|da|do|das|dos|e|del|la|las|los|y|von|van|der|den|di|du|des|le)\s+)+(?=\S)/gu;
 
-/** O que o processador usa para escrever um nome: aqui, a partícula do fim dos prenomes ("Castro, Janice Dornelles de"). */
+/** O que o processador usa para escrever um nome. */
 interface NomeNoProcessador {
   name: unknown;
-  state: { inheritOpt(nome: unknown, opcao: string): unknown };
+  state: { inheritOpt(nome: unknown, opcao: string): unknown; tmp: { sort_key_flag?: unknown } };
 }
-type DaParticula = ((this: NomeNoProcessador, nome: Record<string, unknown>, ...resto: unknown[]) => unknown) & { doApud?: true };
+type UmNome = ((this: NomeNoProcessador, nome: Record<string, unknown>, ...lugar: unknown[]) => unknown) & { doApud?: true };
 
 /** Ensina o processador a tirar a partícula dos prenomes antes de os encurtar, só quando a lista pede. */
 function registrarAsIniciais() {
-  const saida = (CSL as unknown as { NameOutput: { prototype: { _droppingParticle: DaParticula } } }).NameOutput.prototype;
-  const daParticula = saida._droppingParticle;
-  if (!daParticula.doApud)
-    saida._droppingParticle = Object.assign(
-      function (this: NomeNoProcessador, nome: Record<string, unknown>, ...resto: unknown[]) {
-        const comIniciais = semParticulas && typeof this.state.inheritOpt(this.name, "initialize-with") === "string" && this.state.inheritOpt(this.name, "initialize") !== false;
-        return daParticula.call(this, comIniciais ? { ...nome, "dropping-particle": undefined } : nome, ...resto);
+  const saida = (CSL as unknown as { NameOutput: { prototype: { _renderOnePersonalName: UmNome } } }).NameOutput.prototype;
+  const umNome = saida._renderOnePersonalName;
+  if (!umNome.doApud)
+    saida._renderOnePersonalName = Object.assign(
+      // "Castro, Janice Dornelles de": depois do sobrenome, a partícula do fim é dos prenomes e sai ("Castro JD"). Na ordem
+      // direta ("P. C. de Souza"), ela está junto do sobrenome e fica.
+      function (this: NomeNoProcessador, nome: Record<string, unknown>, ...lugar: unknown[]) {
+        const opcao = (qual: string) => this.state.inheritOpt(this.name, qual);
+        const [, i, j] = lugar;
+        const sobrenomeAntes = opcao("name-as-sort-order") === "all" || (opcao("name-as-sort-order") === "first" && i === 0 && (j === 0 || j === undefined));
+        const tira = semParticulas && sobrenomeAntes && !this.state.tmp.sort_key_flag && typeof opcao("initialize-with") === "string" && opcao("initialize") !== false;
+        return umNome.call(this, tira ? { ...nome, "dropping-particle": undefined } : nome, ...lugar);
       },
       { doApud: true as const },
     );
@@ -567,7 +574,7 @@ function comAForma({ motor, recado }: EstiloPronto, pedacos: PedacoDaLista[], it
     idioma: opt.lang ?? "",
     pontoNasAspas: Boolean(porDentro(motor).getOpt("punctuation-in-quote")),
   });
-  return recado.aspas ? semPontoDepoisDaPergunta(prontos) : prontos;
+  return recado.aspas || recado.ano ? semPontoDepoisDaPergunta(prontos) : prontos;
 }
 
 const listaDoProcessador = (estilo: EstiloPronto, temObras: boolean): ListaPronta => soNaLista(estilo, () => lerALista(estilo, temObras));
@@ -579,7 +586,8 @@ function lerALista(estilo: EstiloPronto, temObras: boolean): ListaPronta {
     const [parametros, entradas] = resultado;
     lista.recuoDoEstilo = Boolean(parametros.hangingindent);
     lista.referencias = entradas.map((html, i) => {
-      const id = parametros.entry_ids[i][0];
+      const lugar = Number(/^<div class="csl-entry" data-obra="(\d+)"/.exec(html)?.[1] ?? i);
+      const id = (parametros.entry_ids[lugar] ?? parametros.entry_ids[i])[0];
       const pronto = textoProntoDoItem(estilo.itens.get(id));
       const margem = tamanhoDaMargem(html);
       return { id, pedacos: pronto ? comOTextoPronto(html, pronto) : acabamento(semORotuloDasPaginas(comAForma(estilo, pedacosDoHtml(html), estilo.itens.get(id)), [estilo.itens.get(id)])), ...(margem ? { margem } : {}) };
