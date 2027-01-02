@@ -6,7 +6,7 @@ import { EditorState } from "@tiptap/pm/state";
 import { editorDosBlocos } from "../documento/tiptap";
 import { ControleDaBarra, extensoesDoApud } from "./extensoes";
 import { GRUPOS_DE_INSERIR, ITENS_DE_INSERIR, itensDoMenuDeInserir, jaExistem } from "./lista-de-inserir";
-import { TIPOS_DE_BLOCO } from "./blocos";
+import { buscarBlocos, TIPOS_DE_BLOCO } from "./blocos";
 import { aberturaVazia } from "../documento/modelo";
 import { modeloEmbutido } from "../modelos/embutidos";
 import { filtrarItens } from "../pecas/Menu";
@@ -94,5 +94,16 @@ describe("os ícones do menu Inserir (R6n-2: os oito que faltavam, conjunto A es
     expect(icone("marcar-no-indice")).toBe("marcar-no-indice");
     expect(icone("marcar-idioma")).toBe("idioma-do-trecho");
     expect(icone("espaco")).toBe("espaco");
+  });
+
+  // R27o-6 (item 51): “/figura” trazia uma dezena de listas da Abertura.
+  it("na “/”, as listas de ilustrações vêm numa linha só, no fim; quem escreve o nome de uma vai direto", () => {
+    const pecas = pecasDaAbertura(aberturaVazia(), modeloEmbutido("ABNT"));
+    const nomes = (busca: string) => buscarBlocos(busca, pecas).map((b) => b.rotulo);
+    expect(nomes("figura")[0]).toBe("Figura");
+    expect(nomes("figura").filter((n) => n.startsWith("Lista de"))).toEqual(["Lista de ilustrações…"]);
+    expect(nomes("figura").at(-1)).toBe("Lista de ilustrações…");
+    expect(nomes("grafico")[0]).toBe("Figura");
+    expect(nomes("lista de fig")).toEqual(["Lista de figuras"]);
   });
 });

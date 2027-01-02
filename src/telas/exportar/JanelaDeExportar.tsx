@@ -17,6 +17,7 @@ import { Botao } from "../../pecas/Botao";
 import { EscolhaComDescricao, EscolhaEntrePoucas, type OpcaoComDescricao } from "../../pecas/Escolha";
 import Icone from "../../pecas/Icone";
 import { Janela } from "../../pecas/Janela";
+import { fraseDoQueFalta, type ResumoDoQueFalta } from "../../referencias/faltam";
 import { quando } from "../trabalhos/lembrancas";
 
 interface Props {
@@ -43,10 +44,10 @@ interface Props {
   /** Só para a galeria e os testes: o que sai simplificado já à vista. */
   simplificadoAbertoDeInicio?: boolean;
   /**
-   * Quantas obras deste trabalho têm a etiqueta "faltam dados" (R8f, linha 55): com alguma, uma linha discreta diz
-   * quantas, com "Ver", que fecha a janela e mostra essas obras na coluna Referências. Não impede exportar.
+   * O que falta nas obras que saem (R8f, linha 55; R27o-6, item 52): uma linha diz o que a norma pede e falta, com
+   * "Ver", que fecha a janela e mostra essas obras na coluna Referências; outra, o que só é recomendado. Não impede exportar.
    */
-  obrasComFalta?: number;
+  oQueFalta?: ResumoDoQueFalta;
   aoVerObrasComFalta?: () => void;
   /** Quantas citações apontam para uma obra apagada (W6): com alguma, a mesma linha discreta, com "Ver", que fecha a janela
    * e leva à primeira delas. Não impede exportar. */
@@ -54,7 +55,8 @@ interface Props {
   aoVerCitacoesApagadas?: () => void;
 }
 
-export default function JanelaDeExportar({ formatoInicial, avisosDe, exportando, concluida, aoEscolherFormato, aoSalvar, aoFechar, markdownInicial, arquivosDoMarkdown, aoMudarOpcoesDoMarkdown, ultimos = {}, aoMostrar, simplificadoAbertoDeInicio, obrasComFalta = 0, aoVerObrasComFalta, citacoesApagadas = 0, aoVerCitacoesApagadas }: Props) {
+export default function JanelaDeExportar({ formatoInicial, avisosDe, exportando, concluida, aoEscolherFormato, aoSalvar, aoFechar, markdownInicial, arquivosDoMarkdown, aoMudarOpcoesDoMarkdown, ultimos = {}, aoMostrar, simplificadoAbertoDeInicio, oQueFalta, aoVerObrasComFalta, citacoesApagadas = 0, aoVerCitacoesApagadas }: Props) {
+  const obrasComFalta = oQueFalta?.obras ?? 0;
   const [formato, setFormato] = useState(formatoInicial);
   const [markdown, setMarkdown] = useState(markdownInicial);
   const [simplificadoAberto, setSimplificadoAberto] = useState(!!simplificadoAbertoDeInicio);
@@ -156,14 +158,17 @@ export default function JanelaDeExportar({ formatoInicial, avisosDe, exportando,
         </div>
       ) : null}
 
-      {obrasComFalta > 0 && aoVerObrasComFalta ? (
+      {obrasComFalta > 0 && oQueFalta && aoVerObrasComFalta ? (
         <p className="ex-faltam" role="status">
-          {`${obrasComFalta} ${obrasComFalta === 1 ? "obra" : "obras"} com dados faltando`}
+          {`Falta o que a norma pede: ${fraseDoQueFalta(oQueFalta.pedidos)}`}
           <span aria-hidden="true">·</span>
           <Botao variante="quieto" altura={24} disabled={ocupada} onClick={aoVerObrasComFalta} aria-label="Ver as obras com dados faltando">
             Ver
           </Botao>
         </p>
+      ) : null}
+      {oQueFalta && oQueFalta.recomendados.length > 0 && aoVerObrasComFalta ? (
+        <p className="ex-faltam" role="status">{`Falta o recomendado: ${fraseDoQueFalta(oQueFalta.recomendados)}`}</p>
       ) : null}
       {citacoesApagadas > 0 && aoVerCitacoesApagadas ? (
         <p className="ex-faltam ex-apagadas" role="status">

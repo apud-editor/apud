@@ -1007,3 +1007,9 @@ A R20a, a R20b e a R20c ele deu por certas no uso. A pinça do touchpad não faz
 
 ## Resolvido na R27o-5 (02/01/2027)
 - **A forma das referências que uma revista pede** (itens 40 a 43 da R27o): as aspas, o destaque, o ano, o volume, as páginas e as datas mudam por opções, em qualquer estilo; "[S. l.]" e "[s. n.]" podem não sair; e a data do Vancouver em português e espanhol sai na ordem do estilo.
+
+## Resolvido na R27o-6 (02/01/2027)
+- **O título de um código e o de um algoritmo** (da R27o-1): o Enter e o Tab levam ao programa e, da fonte, ao texto de baixo; o Shift+Tab volta.
+- **A contagem da Abertura** (item 8, da 17c): a janela da contagem tem a linha dela.
+- **"Lugar na página" da figura** (da R27o-4): fica entre as opções à vista de Ilustrações.
+- **A vírgula depois de uma fórmula** (vista na R27o-1) não cai mais sozinha na linha de baixo.

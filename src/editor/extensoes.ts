@@ -84,6 +84,7 @@ import { excecoesAoTrocarDeLista, transformar, TransformarBloco } from "./transf
 import { ListaDoApud, ListaEmSequenciaDoApud, ParagrafoDoApud, TipoDoBlocoRapido, TituloDoApud } from "./tipo-do-bloco";
 import { referenciaDoNo } from "./alvos-no-editor";
 import { TeclasDaEquacao } from "./teclas-da-equacao";
+import { EquacoesLargas } from "./equacoes-largas";
 import { numerosDasEquacoes } from "./numeros-das-equacoes";
 import { codigoDaFormula, EquacaoNoEditor, formulaNoEditor } from "./equacoes-no-texto";
 import { parteDoCursor, partesDaFiguraNoTexto, parteSelecionada } from "./partes-da-figura";
@@ -1148,6 +1149,7 @@ export function extensoesDoApud(
     EquacaoNoEditor,
     TeclasDaEquacao,
     numerosDasEquacoes(titulos),
+    EquacoesLargas,
     ...nosDasPartes(referencias, titulos),
     referenciaCruzadaRapida(listaDaReferencia, titulos),
     CelulaDoCursor,

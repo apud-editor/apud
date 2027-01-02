@@ -8,7 +8,9 @@ import { textoDaCitacao } from "../citacoes/todas";
 import { textoDaReferencia } from "../citacoes/lista";
 import type { ListasDoEditor } from "../citacoes/lista-no-editor";
 import { citacoesNaOrdem, contarTrabalho, type Contagem, type TextoDaCitacao } from "../documento/contagem";
-import type { Abertura, Bloco, Citacao, ReferenciaCruzada, Resumo } from "../documento/modelo";
+import { textoSimples, type Abertura, type Bloco, type Citacao, type DadosDoTrabalho, type ReferenciaCruzada, type Resumo } from "../documento/modelo";
+import type { ModeloResolvido } from "../modelos/tipos";
+import { faixasDaFolha } from "./abertura";
 
 /**
  * O que uma citação montada mostra. Com o sistema de notas, a nota numerada vai para a conta das Notas; a que o
@@ -29,6 +31,36 @@ export function textosDasReferencias(listas: ListasDoEditor | null | undefined):
   return listas.blocos.flatMap((b) => [...b.estilo, ...(b.consultadas ?? [])].map(textoDaReferencia));
 }
 
+/**
+ * O que se lê nas páginas da Abertura: as peças das folhas (o que sai no PDF) e os textos da pessoa. Os resumos têm a
+ * linha deles; o sumário, as listas de ilustrações e a ficha, montados sozinhos ou prontos, ficam de fora.
+ */
+export function textosDaAbertura(abertura: Abertura, dados: DadosDoTrabalho, modelo: ModeloResolvido): string[] {
+  return abertura.blocos.flatMap((b): string[] => {
+    switch (b.tipo) {
+      case "capa":
+      case "folhaDeRosto":
+      case "paginaDeTitulo":
+      case "folhaDeAprovacao":
+        // Com um PDF pronto no lugar da folha, ela não se monta.
+        if (b.pdf) return [];
+        return faixasDaFolha(b.tipo, dados, modelo, abertura.semIdentificacao, b.faixas, abertura).flatMap((f) => f.pecas.filter((p) => !p.escondido && p.tipo !== "logo").map((p) => p.valor));
+      case "dedicatoria":
+      case "agradecimentos":
+        return b.paragrafos.map(textoSimples);
+      case "epigrafe":
+        return [...b.paragrafos.map(textoSimples), b.autoria];
+      case "errata":
+        return [textoSimples(b.referencia), ...b.linhas.flatMap((l) => [l.folha, l.linha, textoSimples(l.ondeSeLe), textoSimples(l.leiaSe)])];
+      case "listaDeSiglas":
+      case "listaDeSimbolos":
+        return b.itens.flatMap((i) => [textoSimples(i.termo), textoSimples(i.significado)]);
+      default:
+        return [];
+    }
+  });
+}
+
 export interface EntradaDaTela {
   abertura: Abertura;
   blocos: Bloco[];
@@ -40,6 +72,9 @@ export interface EntradaDaTela {
   listas: ListasDoEditor | null | undefined;
   referenciaCruzada: (r: ReferenciaCruzada) => string;
   rotuloDoResumo: (r: Resumo) => string;
+  /** Os dados do trabalho e o modelo, para a linha da Abertura. */
+  dados?: DadosDoTrabalho;
+  modelo?: ModeloResolvido;
 }
 
 export function contagemDaTela(e: EntradaDaTela): Contagem {
@@ -55,6 +90,7 @@ export function contagemDaTela(e: EntradaDaTela): Contagem {
     referenciaCruzada: e.referenciaCruzada,
     rotuloDoResumo: e.rotuloDoResumo,
     referencias: textosDasReferencias(e.listas),
+    ...(e.dados && e.modelo ? { daAbertura: textosDaAbertura(e.abertura, e.dados, e.modelo) } : {}),
   });
 }
 

@@ -77,6 +77,8 @@ import {
   type LugarDaPeca,
 } from "./pecas";
 import { zoomDe } from "../pecas/zoom";
+import { entrarNaParada, paradasDosCampos, paradaVizinha, pedirParaAvancar } from "./campos-em-ordem";
+import { letraDoClique } from "./lugar-do-clique";
 
 /** Muda as faixas da folha: recebe uma cópia das que valem e devolve as novas (null: nada muda). `depois`: a peça que fica em foco. */
 export type Arrumar = (fazer: (faixas: FaixasDaFolha) => FaixasDaFolha | null, depois?: Foco) => void;
@@ -307,7 +309,9 @@ export default function FolhaEmFaixas(p: Props) {
     const lugares = () => Array.from(folha.current?.querySelectorAll<HTMLElement>(".ab-faixa .ab-peca:not(.logo)") ?? []);
     const antes = lugares();
     const de = antes.indexOf(origem);
-    if (de < 0 || de + sentido < 0 || de + sentido >= antes.length) return false;
+    if (de < 0) return false;
+    // R27o-6: da ponta da folha, o cursor passa à folha vizinha (ou, da última, ao texto).
+    if (de + sentido < 0 || de + sentido >= antes.length) return pedirParaAvancar(origem, sentido, guardar);
     let guardou = false;
     flushSync(() => {
       guardou = guardar();
@@ -318,9 +322,7 @@ export default function FolhaEmFaixas(p: Props) {
     // O de agora pode ter saído (um texto apagado): o de baixo subiu para o lugar dele.
     const alvo = depois[sentido < 0 ? de - 1 : depois.length < antes.length ? de : de + 1];
     if (!alvo) return true;
-    flushSync(() => alvo.click());
-    // Voltando para um grupo de vários campos, o cursor entra pelo último.
-    if (sentido < 0) Array.from(lugares()[de - 1]?.querySelectorAll<HTMLElement>("input, textarea") ?? []).at(-1)?.focus();
+    entrarNaParada(alvo, sentido);
     return true;
   };
 
@@ -623,6 +625,13 @@ export function PecaNaTela({ peca, dados, aoMudarDados, aoEscrever, soAqui, aoFi
   const id = useId();
   const botao = useRef<HTMLButtonElement>(null);
   const caixaDaPeca = useRef<HTMLDivElement>(null);
+  /** A letra em que o cursor fica ao abrir; null: no fim. */
+  const cursor = useRef<number | null>(null);
+  useLayoutEffect(() => {
+    const campo = editando ? caixaDaPeca.current?.querySelector<HTMLInputElement | HTMLTextAreaElement>("textarea, input:not([type='date'])") : null;
+    const letra = cursor.current ?? campo?.value.length ?? 0;
+    campo?.setSelectionRange(letra, letra);
+  }, [editando]);
   // O texto que o campo abriu: guardar sem mudar nada não escreve.
   const inicial = useRef(peca.editavel);
 
@@ -636,7 +645,16 @@ export function PecaNaTela({ peca, dados, aoMudarDados, aoEscrever, soAqui, aoFi
 
   // O texto escrito na peça (texto a mais ou só aqui) vai para a peça; o dado do trabalho, para os dados.
   const modo = (): "dado" | "peca" => (peca.tipo === "texto" || peca.soAqui ? "peca" : "dado");
-  const abrir = () => {
+  const abrir = (ev?: React.MouseEvent) => {
+    // Um clique de verdade (e não o Enter no botão) diz em que letra o cursor fica.
+    const clicada = (letras: number) => (ev?.detail && peca.valor ? letraDoClique(ev.currentTarget.querySelector(".ab-peca-valor"), ev.clientX, ev.clientY, letras) : null);
+    if (doTitulo) cursor.current = clicada(trechosDoTitulo(dados, doTitulo).reduce((n, t) => n + ("texto" in t ? (t.texto ?? "").length : 1), 0));
+    else {
+      // Parados, os autores ficam numa linha só ("Maria; João"); no campo, um por linha.
+      const numaLinha = peca.editavel.split("\n").join("; ");
+      const letra = peca.valor === numaLinha ? clicada(numaLinha.length) : clicada(peca.editavel.length);
+      cursor.current = letra !== null && peca.valor === numaLinha ? numaLinha.slice(0, letra).split("; ").join("\n").length : letra;
+    }
     if (peca.tipo === "logo") return aoAbrirAjustes?.();
     if (porMembros) {
       setErro(null);
@@ -709,9 +727,20 @@ export function PecaNaTela({ peca, dados, aoMudarDados, aoEscrever, soAqui, aoFi
       ev.stopPropagation();
       return fechar();
     }
-    if (ev.key !== "Tab" || ev.ctrlKey || ev.altKey || ev.metaKey) return;
-    const paradas = paradasDoTab(ev.currentTarget);
-    if (ev.target !== (ev.shiftKey ? paradas[0] : paradas.at(-1))) return;
+    const noCampo = ev.target instanceof HTMLInputElement;
+    if ((ev.key !== "Tab" && !(ev.key === "Enter" && noCampo && !ev.shiftKey)) || ev.ctrlKey || ev.altKey || ev.metaKey) return;
+    const alvo = ev.target as HTMLElement;
+    if (paradasDosCampos(ev.currentTarget).includes(alvo)) {
+      // De campo em campo, sem passar por subir, descer e tirar (R27o-6).
+      const vizinha = paradaVizinha(ev.currentTarget, alvo, ev.shiftKey ? -1 : 1);
+      if (vizinha) {
+        ev.preventDefault();
+        return entrarNaParada(vizinha, ev.shiftKey ? -1 : 1);
+      }
+    } else {
+      const paradas = paradasDoTab(ev.currentTarget);
+      if (alvo !== (ev.shiftKey ? paradas[0] : paradas.at(-1))) return;
+    }
     if (
       aoPassar?.(ev.currentTarget, ev.shiftKey ? -1 : 1, () => {
         fechar(false);
@@ -871,7 +900,7 @@ export function PecaNaTela({ peca, dados, aoMudarDados, aoEscrever, soAqui, aoFi
             mudouOTitulo.current = true;
             setTrechos(t);
           }}
-          autoFocar
+          autoFocar={cursor.current === null ? true : cursor.current + 1}
           aoTeclar={(ev) => teclasEm(caixaDaPeca.current!, ev)}
           aoSair={() => guardar(false)}
           invalido={!!erro}
@@ -890,7 +919,7 @@ export function PecaNaTela({ peca, dados, aoMudarDados, aoEscrever, soAqui, aoFi
         <input {...comum} autoComplete="off" inputMode={peca.campo === "ano" ? "numeric" : undefined} onChange={(e) => setTexto(e.target.value)} />
       )}
       <span id={`${id}-dica`} className={erro ? "ab-erro" : "ab-nota"} role={erro ? "alert" : undefined}>
-        {erro ?? `${explicacao} ${varias ? "Ctrl+Enter guarda" : "Enter guarda"}, Esc desiste.`}
+        {erro ?? `${explicacao} ${varias ? "Tab segue" : "Tab ou Enter segue"}, Esc desiste.`}
       </span>
     </div>
   );
@@ -980,7 +1009,7 @@ function PartesNaTela({
         ))}
       </div>
       <span id={`${id}-dica`} className={erro ? "ab-erro" : "ab-nota"} role={erro ? "alert" : undefined}>
-        {erro ?? `${peca.dica ? `${peca.dica} ` : ""}São dados do trabalho: mudam em todas as folhas e nas Configurações › Dados. Ctrl+Enter guarda, Esc desiste.`}
+        {erro ?? `${peca.dica ? `${peca.dica} ` : ""}São dados do trabalho: mudam em todas as folhas e nas Configurações › Dados. Tab segue, Esc desiste.`}
       </span>
       <span className="ab-partes-botoes">
         <Botao altura={28} onClick={() => aoGuardar()}>
@@ -1065,6 +1094,7 @@ function LinhaDoCabecalho({
           if (ev.key === "Enter") {
             ev.preventDefault();
             guardar();
+            pedirParaAvancar(ev.currentTarget);
           } else if (ev.key === "Escape") {
             ev.preventDefault();
             ev.stopPropagation();

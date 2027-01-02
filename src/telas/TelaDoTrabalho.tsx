@@ -6,6 +6,7 @@ import { tituloPorExtenso } from "../documento/titulo-do-comeco";
 import { tituloPorExtensoEmTrechos } from "../documento/titulo-com-forma";
 import { modeloComAjustes } from "../modelos/ajustes";
 import { formulasDoTrabalho } from "../equacoes/avisos";
+import { useMarcarAsLargas } from "./marcar-as-largas";
 import { ligarAsFormulasDoTrabalho } from "../editor/equacao-aberta";
 import { avisarOsAtalhos, ligarOsAtalhosDoTrabalho } from "../editor/atalhos-no-texto";
 import { comAMudanca } from "../documento/atalhos";
@@ -106,7 +107,7 @@ import { useObraPelaMetade } from "./obra-pela-metade";
 import { useCtrlSDoTrabalho } from "./ctrl-s";
 import { lugarDoTrabalho, moverOsRascunhos } from "./obras/rascunho-da-obra";
 import { estiloDoFormulario } from "./estilo-do-formulario";
-import { contarObrasComFalta, obrasQueSaem, type DadoQueFalta } from "../referencias/faltam";
+import { obrasQueSaem, resumirOQueFalta, type DadoQueFalta, type ResumoDoQueFalta } from "../referencias/faltam";
 import { ignorarOQueFaltaComAviso } from "./obras/ignorar-o-que-falta";
 import ColunaDeIcones from "./ColunaDeIcones";
 import { ATALHO_DE_EXPORTAR, ATALHO_DO_FOCO, ehAtalhoDasConfiguracoes, ehAtalhoDasPreferencias, ehAtalhoDeExportar, ehAtalhoDeNovoTrabalho, ehAtalhoDeVerElementos, ehAtalhoDoFoco, zoomDoAtalho, type Painel } from "./atalhos";
@@ -447,6 +448,8 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAb
   const indiceDoCursor = useRef<number | null>(null);
   const lerCursor = useCallback(() => indiceDoCursor.current, []);
   const contarAsDeitadas = useCallback((paginas: number[]) => comandos.current?.contarAsDeitadas(paginas), []);
+  const marcarAsEquacoesLargas = useCallback((lugares: number[]) => comandos.current?.marcarAsEquacoesLargas(lugares), []);
+  useMarcarAsLargas({ lerTexto: lerDocumento, lerNorma, mudancas, marcar: marcarAsEquacoesLargas });
   const moverCursor = useCallback(
     (indice: number) => {
       if (indice === indiceDoCursor.current) return;
@@ -546,6 +549,8 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAb
         listas: listasNoTexto.pronta,
         referenciaCruzada: (r) => textoDaReferenciaCruzada(alvos, r),
         rotuloDoResumo: (r) => rotulosDoResumo(modelo, r).rotulo,
+        dados: dados.current,
+        modelo,
       });
     } catch (e) {
       // A contagem é só informação: nunca derruba a tela.
@@ -763,7 +768,7 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAb
   const [exportando, setExportando] = useState(false);
   // O PDF costuma sair rápido: o favo só aparece se a montagem demorar (marca/espera.ts).
   // A janela Exportar (6e): aberta ou não; "concluida" fecha a janela quando o arquivo foi salvo.
-  const [obrasComFalta, setObrasComFalta] = useState(0);
+  const [oQueFalta, setOQueFalta] = useState<ResumoDoQueFalta | undefined>(undefined);
   /** Quantas citações apontam para uma obra apagada (W6), contadas ao abrir a janela Exportar. */
   const [citacoesApagadas, setCitacoesApagadas] = useState(0);
   const obrasQueExistem = () => new Set(referencias.current.map((r) => r.id));
@@ -1046,9 +1051,9 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAb
     setExportacaoConcluida(false);
     setJanelaDeExportar({ formatoInicial: lerFormatoDeExportacao(), markdownInicial: lerOpcoesDoMarkdown(), ultimos: lerLembrancaDeExportar(salvamento.arquivo).ultimo });
     // R8f (linha 55): quantas obras deste trabalho têm a etiqueta "faltam dados" (a mesma conta da coluna Referências).
-    setObrasComFalta(0);
+    setOQueFalta(undefined);
     // Só as obras que saem no que se exporta (R9b, W19): a "ainda não citada" não entra na conta.
-    void contarObrasComFalta(obrasQueSaem(referencias.current, textoDe(lerDocumento.current()), obrasSemCitacao.current ?? {}), estiloDoForm).then(setObrasComFalta, () => setObrasComFalta(0));
+    void resumirOQueFalta(obrasQueSaem(referencias.current, textoDe(lerDocumento.current()), obrasSemCitacao.current ?? {}), estiloDoForm).then(setOQueFalta, () => setOQueFalta(undefined));
     // W6: as citações que apontam para uma obra apagada (saem como "(referência apagada)" em todos os formatos).
     setCitacoesApagadas(comandos.current?.citacoesApagadas(obrasQueExistem()) ?? 0);
   };
@@ -2086,6 +2091,7 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAb
             aoIrAoTitulo={(indice) => comandos.current?.irParaBloco(indice)}
             titulos={titulos}
             rotuloDasReferencias={aparencia.rotuloDasReferencias}
+            aoSeguirParaOTexto={() => comandos.current?.irParaBloco(0)}
           />
           </>
         }
@@ -2272,7 +2278,7 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAb
           aoMudarOpcoesDoMarkdown={gravarOpcoesDoMarkdown}
           aoSalvar={(f, markdown) => void exportar(f, markdown)}
           aoFechar={fecharExportar}
-          obrasComFalta={obrasComFalta}
+          oQueFalta={oQueFalta}
           aoVerObrasComFalta={verObrasComFalta}
           citacoesApagadas={citacoesApagadas}
           aoVerCitacoesApagadas={verCitacoesApagadas}

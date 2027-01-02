@@ -22,7 +22,7 @@ export default function BarraDeStatus({ palavras, selecionadas, aoAbrirContagem,
   return (
     <footer className="md-estado" aria-label="Estado do trabalho">
       {palavras !== null && (
-        <button type="button" className="md-estado__palavras" onMouseDown={(ev) => ev.preventDefault()} onClick={aoAbrirContagem} data-dica="Ver a contagem por parte" aria-haspopup="dialog">
+        <button type="button" className="md-estado__palavras" onMouseDown={(ev) => ev.preventDefault()} onClick={aoAbrirContagem} data-dica="Palavras do texto, sem a Abertura, as notas e os apêndices. Clique para ver por parte." aria-haspopup="dialog">
           {textoDaBarra(palavras, selecionadas)}
         </button>
       )}

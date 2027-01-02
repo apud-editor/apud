@@ -26,7 +26,7 @@ describe.skipIf(!CHROME && !process.env.CI)("as peças e as legendas no texto, n
   beforeAll(async () => {
     if (!CHROME) throw new Error("Não achei o Chrome. Diga onde ele está em CHROME_PATH.");
     const { outputFiles } = await build({ entryPoints: [join(RAIZ, "testes/navegador/pecas-no-texto.ts")], bundle: true, format: "esm", outdir: "/", write: false, jsx: "automatic", loader: ESTILO, external: ["/fontes/*"], conditions: ["browser"], define: { "process.env.NODE_ENV": '"production"', "import.meta.env.DEV": "false" }, logLevel: "error" });
-    const chrome = await abrirOChrome({ "index.html": `<!doctype html><meta charset="utf-8"><body style="margin:60px"><div id="a"></div><script type="module" src="p.js"></script>`, "p.js": outputFiles.find((a) => a.path.endsWith(".js"))?.text ?? "" });
+    const chrome = await abrirOChrome({ "index.html": `<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="p.css"><body style="margin:60px"><div id="a"></div><script type="module" src="p.js"></script>`, "p.js": outputFiles.find((a) => a.path.endsWith(".js"))?.text ?? "", "p.css": outputFiles.find((a) => a.path.endsWith(".css"))?.text ?? "" });
     ({ fechar } = chrome);
     [p] = chrome.paginas;
     await p.rodar(`new Promise((f) => { const v = () => (window.pronto ? f(1) : setTimeout(v, 20)); v(); })`);
@@ -154,5 +154,74 @@ describe.skipIf(!CHROME && !process.env.CI)("as peças e as legendas no texto, n
     await p.tecla("Enter");
     await p.digitar("Entre as duas");
     expect((await resumo()).filter(Boolean)).toEqual(["Antes.", "figura", "Entre as duas", "figura"]);
+  });
+
+  // R27o-6 (item 44).
+  for (const [nome, bloco] of [
+    ["figura", figuraNova("foto-1")],
+    ["tabela", tabelaNova(2, 2)],
+  ] as const)
+    it(`o Shift+Tab volta da fonte da ${nome} ao título`, async () => {
+      await por(par("Antes."), bloco, par());
+      await p.rodar(`cursorEm("fonteDaIlustracao")`);
+      await p.tecla("Shift+Tab");
+      await p.digitar("O titulo");
+      expect((await blocos())[1]).toMatchObject({ titulo: [{ texto: "O titulo" }] });
+    });
+
+  it("a nota que tem texto é uma parada entre a fonte e o texto de baixo", async () => {
+    await por(par("Antes."), { ...figuraNova("foto-1"), nota: [{ texto: "Nota." }] } as Bloco, par());
+    await p.rodar(`cursorEm("fonteDaIlustracao")`);
+    await p.tecla("Tab");
+    await p.digitar(" Fim");
+    await p.tecla("Tab");
+    await p.digitar("O texto");
+    const achados = await blocos();
+    expect(achados[1]).toMatchObject({ nota: [{ texto: "Nota. Fim" }] });
+    expect(achados[2]).toEqual(par("O texto"));
+  });
+
+  for (const [nome, bloco] of [
+    ["código", { tipo: "codigo", codigo: "x = 1", titulo: [], fonte: [] }],
+    ["algoritmo", { tipo: "algoritmo", linhas: [{ nivel: 0, trechos: [{ texto: "x = 1" }] }], titulo: [], fonte: [] }],
+  ] as unknown as [string, Bloco][])
+    it(`num ${nome}, a fonte leva ao texto de baixo, e o Shift+Tab volta ao que está entre ela e o título`, async () => {
+      await por(par("Antes."), bloco, par());
+      const antes = (await blocos())[1];
+      await p.rodar(`cursorEm("fonteDaIlustracao")`);
+      await p.tecla("Tab");
+      await p.digitar("Oi");
+      expect((await cheios()).slice(1)).toEqual([antes, par("Oi")]);
+      await p.rodar(`cursorEm("fonteDaIlustracao")`);
+      await p.tecla("Shift+Tab");
+      await p.digitar("2");
+      expect(JSON.stringify((await blocos())[1])).toContain("x = 12");
+    });
+
+  it("no texto e nas células da tabela, o Tab continua como era", async () => {
+    await por(par("Antes."), tabelaNova(2, 2), par());
+    await p.rodar(`cursorNaCelula(0)`);
+    await p.digitar("A");
+    await p.tecla("Tab");
+    await p.digitar("B");
+    await p.tecla("Shift+Tab");
+    await p.digitar("C");
+    expect((await blocos())[1]).toMatchObject({ linhas: [[[{ texto: "C" }], [{ texto: "B" }]], expect.anything()] });
+  });
+
+  // R27o-6 (item 50): a tabela larga rolava com o título e a fonte junto, e o começo deles saía da vista.
+  it("numa tabela mais larga que a folha, só a grade rola", async () => {
+    await por(par("Antes."), { ...tabelaNova(2, 9), larguras: [11, 11, 11, 11, 11, 11, 11, 11, 12], titulo: [{ texto: "Medidas" }], linhas: [0, 1].map(() => Array.from({ length: 9 }, () => [{ texto: "Propriedadecomprida" }])) } as unknown as Bloco);
+    const medir = () => p.rodar<{ rola: boolean; titulo: number; grade: number; caixaRola: boolean }>(`(() => {
+      const g = document.querySelector(".tableWrapper"), caixa = g.closest("[data-tipo='tabela'], .tabela");
+      return { rola: g.hasAttribute("data-rola"), titulo: document.querySelector("[data-titulo-da-ilustracao], .titulo-da-ilustracao, .tabela p").getBoundingClientRect().left, grade: g.querySelector("table").getBoundingClientRect().left, caixaRola: caixa.scrollWidth > caixa.clientWidth + 1 };
+    })()`);
+    await p.rodar("new Promise((f) => setTimeout(f, 100))");
+    const antes = await medir();
+    expect(antes).toMatchObject({ rola: true });
+    await p.rodar(`void (document.querySelector(".tableWrapper").scrollLeft = 80)`);
+    const depois = await medir();
+    expect(Math.round(antes.grade - depois.grade)).toBe(80);
+    expect(depois.titulo).toBe(antes.titulo);
   });
 });

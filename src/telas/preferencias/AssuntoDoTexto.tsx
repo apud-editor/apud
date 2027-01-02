@@ -44,7 +44,7 @@ export function AssuntoDoTexto({ mostrar }: { mostrar: boolean }) {
               tamanhoNormalDoTexto();
             }}
           >
-            Voltar ao padrão
+            Voltar às opções iniciais
           </Botao>
         )
       }

@@ -36,6 +36,7 @@ import {
   type TrechoDoResumo,
   type TrechoDoTitulo,
   nomeDoMembro,
+  type Trecho,
 } from "../documento/modelo";
 import {
   afiliacaoDoTrabalho,
@@ -975,6 +976,8 @@ export interface LinhaDaLista {
   prefixo: string;
   /** O título (só o texto, sem citações e notas). Vazio quando a figura ou tabela ainda não tem título. */
   titulo: string;
+  /** O mesmo título, com as fórmulas, para a tela desenhar (R27o-6, item 53). */
+  trechos: readonly Trecho[];
 }
 
 /**
@@ -987,7 +990,7 @@ export function linhasDaLista(blocos: Bloco[], modelo: ModeloResolvido, qual: Li
   const separador = (SINAIS_DOS_SEPARADORES[valorEfetivo(modelo, "ilustracoes.identificacao", "separador")?.texto ?? ""] ?? " – ").trimEnd();
   return numerarIlustracoes(blocos, modelo)
     .filter((n) => (qual === "tabelas" ? n.lista === "tabelas" : entraNaListaDeIlustracoes(n, especie)))
-    .map((n) => ({ prefixo: `${n.rotulo} ${n.numeroEscrito}${separador}`, titulo: textoSimples(tituloNaLista(n.bloco)).trim() }));
+    .map((n) => ({ prefixo: `${n.rotulo} ${n.numeroEscrito}${separador}`, titulo: textoSimples(tituloNaLista(n.bloco)).trim(), trechos: tituloNaLista(n.bloco) }));
 }
 
 /** O que a lista diz quando o texto ainda não tem nada para ela. */

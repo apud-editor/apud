@@ -106,6 +106,20 @@
   outline: var(--contorno-foco);
   outline-offset: calc(var(--contorno-foco-folga) * -1);
 }
+/* O mesmo botão no fim da Abertura (R27o-6), embaixo do do alto: quem está nas últimas folhas não sobe até a linha. */
+.ab-fim {
+  display: flex;
+  justify-content: flex-end;
+}
+.ab-fim > .ab-menu {
+  border: 1px solid var(--linha);
+  border-radius: var(--canto-10);
+  background: var(--superficie);
+}
+.ab-fim .ab-adicionar {
+  min-height: var(--altura-36);
+  border-radius: var(--canto-10);
+}
 
 /* ---------------------------------------------------------------------------------------------------------------- */
 /* Os cartões: cada página (ou peça) num cartão superficie, com a faixa de 42 px do nome no alto. */
@@ -234,7 +248,8 @@
 /* ---------------------------------------------------------------------------------------------------------------- */
 /* O "+" entre os elementos: o vão entre dois cartões, com a linha de 1 px em `linha-mais` e o círculo de 20 px com o anel
    de 2 px em `texto` e o "+" em tinta (etapa 10: o mel marca o lugar, mas nunca é o fundo de um botão).
-   Aparece com o mouse em cima, com o foco do teclado e com o menu aberto. */
+   Aparece com o mouse em cima, com o foco do teclado, com o menu aberto e, depois da folha em que a pessoa está, com o cursor
+   nela (R27o-6: quem só usa o teclado não sabia que ele existia). */
 
 .ab-vao {
   position: relative;
@@ -279,6 +294,7 @@
 }
 .ab-mais:hover > .ab-mais__botao,
 .ab-mais:focus-within > .ab-mais__botao,
+.ab-lugar:focus-within > .ab-mais > .ab-mais__botao,
 .ab-mais.aberto > .ab-mais__botao {
   pointer-events: auto;
 }
@@ -290,6 +306,8 @@
 .ab-mais:hover > .ab-mais__linha,
 .ab-mais:hover > .ab-mais__botao,
 .ab-mais:focus-within > .ab-mais__linha,
+.ab-lugar:focus-within > .ab-mais > .ab-mais__linha,
+.ab-lugar:focus-within > .ab-mais > .ab-mais__botao,
 .ab-mais:focus-within > .ab-mais__botao,
 .ab-mais.aberto > .ab-mais__linha,
 .ab-mais.aberto > .ab-mais__botao {
@@ -534,6 +552,12 @@
   color: var(--texto);
   font: inherit;
 }
+/* As caixas de várias linhas crescem com o texto (R27o-6: a da natureza do trabalho ficava em três). */
+.ab .ab-peca.editando textarea {
+  field-sizing: content;
+  min-height: calc(2lh + 2 * var(--esp-4) + 2px);
+  resize: none;
+}
 .ab .ab-peca.editando input:focus,
 .ab .ab-peca.editando textarea:focus {
   outline: var(--contorno-foco);
@@ -736,20 +760,19 @@
 .campo-da-abertura p:last-child {
   margin-bottom: 0;
 }
-/* R2d-2 (M-32): o texto-guia fica no lugar do campo vazio, na mesma célula do cursor (uma grade de uma célula só), e não
-   flutua com altura zero: numa coluna estreita ele passa a ter duas linhas, e o campo cresce com ele em vez de deixá-lo
-   por cima do que vem abaixo. */
+/* R2d-2 (M-32): numa coluna estreita o texto-guia passa a ter duas linhas, e o campo cresce com ele em vez de deixá-lo por
+   cima do que vem abaixo. R27o-6: ele flutua sem ocupar largura, e o cursor fica na primeira linha dele (numa grade, a quebra
+   de linha do campo vazio ganhava uma linha própria, embaixo). */
 .campo-da-abertura p.is-editor-empty:first-child {
-  display: grid;
+  display: flow-root;
 }
 .campo-da-abertura p.is-editor-empty:first-child::before {
   content: attr(data-placeholder);
-  grid-area: 1 / 1;
+  float: left;
+  max-width: 100%;
+  margin-right: -100%;
   color: var(--texto-2);
   pointer-events: none;
-}
-.campo-da-abertura p.is-editor-empty:first-child > br {
-  grid-area: 1 / 1;
 }
 .ab-corpo .ab-linha {
   display: flex;

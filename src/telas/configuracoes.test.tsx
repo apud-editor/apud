@@ -19,6 +19,7 @@ import {
   caminhoAteOGrupo,
   contarLinhas,
   entradasDaBusca,
+  escolhasComuns,
   escolhasDoResto,
   ligadasNoTrabalho,
   linhasDoResto,
@@ -46,7 +47,7 @@ describe("as linhas de cada assunto (a seção 5.4 da revisão)", () => {
       for (const g of lido.titulos) expect(g.linhas.map((l) => l.rotulo)).toEqual(["Destaque", "Posição", "Tamanho", "Página nova"]);
       expect(rotulos("citacoes")).toEqual(["Tamanho", "Recuo à esquerda"]);
       // R6k-4: o tamanho da "Fonte:", o da nota e o do número da página ficam à vista (não estão no menu da barra).
-      expect(rotulos("ilustracoes")).toEqual(["Numeração", "Letra das partes", "Lugar da letra e da legenda", "Destaque do código", "Fim dos blocos", "Tamanho"]);
+      expect(rotulos("ilustracoes")).toEqual(["Numeração", "Lugar na página", "Letra das partes", "Lugar da letra e da legenda", "Destaque do código", "Fim dos blocos", "Tamanho"]);
       expect(lido.ilustracoes.map((g) => g.titulo)).toEqual(["Figura", "Código", "Algoritmo", "Fonte e nota"]);
       expect(rotulos("notas")).toEqual(["Tamanho", "Lugar das notas", "Numeração das notas"]);
       expect(lido["pagina-e-texto"].find((g) => g.titulo === "Número da página")!.linhas.map((l) => l.rotulo)).toEqual(["Posição", "Tamanho"]);
@@ -192,6 +193,13 @@ describe("o resto de cada assunto (“Mostrar todas”)", () => {
     expect(doResto.length).toBeGreaterThan(0);
     expect(doResto).not.toContain("como citar");
     expect(doResto).not.toContain("estilo, prenomes");
+  });
+
+  // R27o-6 (item 52): a forma do número ("[1]", "(1)") só estava em "Todas as configurações de citações".
+  it("com o numérico, a forma do número da citação vem logo abaixo de “Como citar”; sem ele, não aparece", () => {
+    const comuns = (ajustes: Record<string, string>) => escolhasComuns(escolhasDoTrabalho(abnt, ajustes)).map((e) => e.chave);
+    expect(comuns({ "sistema de chamada": "numérico" }).slice(0, 2)).toEqual(["como citar", "citação, forma do número"]);
+    expect(comuns({})).not.toContain("citação, forma do número");
   });
 
   it("conta as linhas que a tela mostra", () => {

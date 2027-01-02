@@ -45,6 +45,8 @@ export interface ComandosDoEditor {
   jaExistem: () => SituacaoDaLista;
   /** Quantas páginas cada página deitada ocupou na última montagem da Prévia, na ordem delas (R26a): vai no nome da folha. */
   contarAsDeitadas: (paginas: number[]) => void;
+  /** Marca as equações destes lugares do texto, que não cabem na linha da página (R27o-6), e desmarca as outras. */
+  marcarAsEquacoesLargas: (lugares: number[]) => void;
   /** Sem referências cadastráveis a tela não tem "Citar @". */
   podeCitar: boolean;
   /** Leva o cursor ao bloco número `indice` do texto e o põe no meio da tela. */

@@ -20,6 +20,7 @@ import { AtalhosNoTexto, formulaColada } from "./atalhos-no-texto";
 import { atributoNaCopia, idNaCopia } from "./copia-do-apud";
 import { abrirAFormula, type OndeAbrir, type SessaoDaEquacao, type VistaDaFormula } from "./equacao-aberta";
 import { montarAsFerramentas } from "./FerramentasDaEquacao";
+import { ehLarga } from "./equacoes-largas";
 import { numeroDasMarcas, type NumeroNaTela } from "./numeros-das-equacoes";
 
 /** O código da fórmula de um nó, da frase ou em linha própria. */
@@ -56,6 +57,10 @@ const EM_LINHA_PROPRIA = "data-equacao";
 /** O que um nó mostra sem o desenho: a fórmula em texto. Um código sem nada legível mostra ele mesmo. */
 const naTela = (no: NoPM) => formulaEmTexto(formulaDoNo(no)) || codigoDaFormula(no);
 
+/** A equação que não cabe na linha da página: a frase embaixo dela e a explicação, ao passar o mouse. */
+const MARCA_DA_LARGA = "Sai menor no PDF";
+const DICA_DA_LARGA = "Mais larga que a linha da página. No PDF ela diminui até caber; no Word, pode continuar na linha de baixo. Com um Enter dentro dela, você a divide.";
+
 const vistas = new WeakMap<globalThis.Node, VistaDoNo>();
 
 /** Abre a fórmula que está nesta posição do texto, com o cursor onde se diz. */
@@ -81,6 +86,9 @@ class VistaDoNo implements VistaDaFormula, NodeView {
   private readonly numeros: HTMLElement | null = null;
   private sessao: SessaoDaEquacao | null = null;
   private numero: NumeroNaTela;
+  /** Não cabe na linha da página: a frase embaixo dela diz como ela sai (R27o-6). */
+  private larga: boolean;
+  private readonly marca: HTMLElement | null = null;
   private desenhado: string | null = null;
   private pararDeEsperar: (() => void) | null = null;
   private medidor: ResizeObserver | null = null;
@@ -93,6 +101,7 @@ class VistaDoNo implements VistaDaFormula, NodeView {
   ) {
     this.naFrase = atual.isInline;
     this.numero = numeroDasMarcas(marcas);
+    this.larga = ehLarga(marcas);
     this.dom = el(this.naFrase ? "span" : "div", this.naFrase ? "formula" : "equacao");
     this.dom.contentEditable = "false";
     this.desenho = el("span", "eq-desenho");
@@ -106,6 +115,9 @@ class VistaDoNo implements VistaDaFormula, NodeView {
       this.numeros = el("div", "eq-numeros");
       linha.append(this.lugar, this.numeros);
       this.dom.append(linha);
+      this.marca = el("span", "eq-larga");
+      this.marca.textContent = MARCA_DA_LARGA;
+      this.marca.setAttribute("data-dica", DICA_DA_LARGA);
       // As linhas mudam de lugar quando as letras se carregam, a coluna muda de largura ou o texto, de tamanho.
       if (typeof ResizeObserver !== "undefined") (this.medidor = new ResizeObserver(() => this.porOsNumerosNasLinhas())).observe(this.lugar);
     }
@@ -130,8 +142,11 @@ class VistaDoNo implements VistaDaFormula, NodeView {
     const numero = numeroDasMarcas(marcas);
     const numeroMudou = JSON.stringify(numero) !== JSON.stringify(this.numero);
     this.numero = numero;
+    const larga = ehLarga(marcas);
+    const largaMudou = larga !== this.larga;
+    this.larga = larga;
     if (mudou && this.sessao) this.sessao.aoAtualizar();
-    if (mudou || numeroMudou) this.desenhar();
+    if (mudou || numeroMudou || largaMudou) this.desenhar();
     return true;
   }
 
@@ -159,7 +174,8 @@ class VistaDoNo implements VistaDaFormula, NodeView {
       }
     }
     const nome = naTela(this.atual).trim();
-    this.dom.setAttribute("aria-label", nome ? `${this.naFrase ? "Fórmula" : "Equação"}: ${nome}` : this.naFrase ? "Fórmula vazia" : "Equação vazia");
+    if (this.marca && this.larga !== this.marca.isConnected) this.larga ? this.dom.querySelector(".eq-linha")?.after(this.marca) : this.marca.remove();
+    this.dom.setAttribute("aria-label", nome ? `${this.naFrase ? "Fórmula" : "Equação"}: ${nome}${this.larga ? `. ${DICA_DA_LARGA}` : ""}` : this.naFrase ? "Fórmula vazia" : "Equação vazia");
     this.dom.setAttribute("role", aberta ? "group" : "img");
     this.desenharOsNumeros(aberta);
   }
@@ -254,7 +270,10 @@ function medirALargura(dom: HTMLElement) {
   if (typeof requestAnimationFrame === "undefined") return;
   if (!aMedir.size) {
     requestAnimationFrame(() => {
+      // Com um sinal colado nela, a fórmula é texto corrido, sem largura máxima: para medir, volta a ser uma caixa.
+      for (const e of aMedir) e.classList.add("medindo");
       const largas = [...aMedir].map((e) => [e, e.isConnected && (e.firstElementChild?.getBoundingClientRect().width ?? 0) > e.getBoundingClientRect().width + 1] as const);
+      for (const e of aMedir) e.classList.remove("medindo");
       aMedir.clear();
       for (const [e, larga] of largas) e.toggleAttribute("data-larga", larga);
     });

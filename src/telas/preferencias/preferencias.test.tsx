@@ -97,16 +97,16 @@ describe("a janela Preferências", () => {
     expect(readFileSync("src/estilo/preferencias.css", "utf-8")).toMatch(/\.pf-sobre \{[^}]*margin-left: calc\(var\(--esp-14\) \* -1\)/);
   });
 
-  it("aberta pelo “Texto na tela…”, o teclado começa na letra escolhida, e “Voltar ao padrão” só aparece quando algo difere", async () => {
+  it("aberta pelo “Texto na tela…”, o teclado começa na letra escolhida, e “Voltar às opções iniciais” só aparece quando algo difere", async () => {
     zerarTextoNaTela();
     await abrir({ assunto: "texto" });
     expect(document.activeElement?.getAttribute("data-valor")).toBe("padrao");
-    expect(botao("Voltar ao padrão")).toBeUndefined();
+    expect(botao("Voltar às opções iniciais")).toBeUndefined();
     await m.clicar(botao("Papel")!);
     expect(document.documentElement.getAttribute("data-fundo")).toBe("papel");
-    await m.clicar(botao("Voltar ao padrão")!);
+    await m.clicar(botao("Voltar às opções iniciais")!);
     expect(lerTextoNaTela()).toEqual(TEXTO_PADRAO);
-    expect(botao("Voltar ao padrão")).toBeUndefined();
+    expect(botao("Voltar às opções iniciais")).toBeUndefined();
   });
 
   it("o tema vale na hora", async () => {

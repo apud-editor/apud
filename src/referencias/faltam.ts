@@ -144,10 +144,66 @@ export function listaDosDados(dados: readonly Pick<DadoQueFalta, "rotulo">[]): s
   return nomes.length <= 1 ? (nomes[0] ?? "") : `${nomes.slice(0, -1).join(", ")} e ${nomes[nomes.length - 1]}`;
 }
 
-/** Quantas obras têm a etiqueta "faltam dados" (R8f, linha 55: a linha discreta da janela Exportar). */
-export async function contarObrasComFalta(obras: readonly Referencia[], estilo: QuemSabeOQueOModeloMostra): Promise<number> {
-  const faltam = await Promise.all(obras.map((o) => faltamDadosDaObra(o, estilo).catch(() => false)));
-  return faltam.filter(Boolean).length;
+/** Como cada dado se diz depois de "sem": "sem o ano", "sem a cidade". Os que dizem o mesmo contam juntos. */
+const SEM_O_QUE: Readonly<Record<string, string>> = {
+  autor: "o autor",
+  ano: "o ano",
+  titulo: "o título",
+  cidade: "a cidade",
+  "publicacao.cidade": "a cidade",
+  "evento.cidade": "a cidade do evento",
+  editora: "a editora ou a instituição",
+  "publicacao.titulo": "o nome da publicação",
+  paginas: "as páginas",
+  "publicacao.volume": "o volume e o número",
+  "publicacao.numero": "o volume e o número",
+  url: "o endereço",
+  ementa: "a ementa",
+  tipoDoTrabalho: "o tipo do trabalho",
+  grau: "o grau",
+  "evento.nome": "o nome do evento",
+  "evento.numero": "o número do evento",
+  "evento.ano": "o ano do evento",
+  relator: "o relator",
+  versao: "a versão",
+};
+
+/** Um dado e em quantas obras ele falta. */
+export interface FaltaEmQuantas {
+  /** "o ano", "a cidade"; sem um nome nosso, o do formulário entre aspas. */
+  nome: string;
+  quantas: number;
+}
+
+/** O que falta nas obras que saem (a janela Exportar; R8f, linha 55, e R27o-6, item 52). */
+export interface ResumoDoQueFalta {
+  /** Quantas obras têm a etiqueta "faltam dados": as que o "Ver" mostra. */
+  obras: number;
+  /** O que a norma pede nas obras daquele tipo, do que mais falta ao que menos falta; o autor e o ano vêm antes. */
+  pedidos: FaltaEmQuantas[];
+  /** O que só completa a referência: os outros nomes e as outras datas da obra. */
+  recomendados: FaltaEmQuantas[];
+}
+
+/** Junta o que falta em todas as obras, separando o que a norma pede (o que acende a etiqueta) do que só completa. */
+export async function resumirOQueFalta(obras: readonly Referencia[], estilo: QuemSabeOQueOModeloMostra): Promise<ResumoDoQueFalta> {
+  const porObra = await Promise.all(obras.map((o) => oQueFaltaNaObra(o, estilo).then((r) => r.faltam, () => [] as DadoQueFalta[])));
+  const contar = (etiqueta: boolean): FaltaEmQuantas[] => {
+    const contas = new Map<string, number>();
+    for (const faltam of porObra) for (const nome of new Set(faltam.filter((d) => d.etiqueta === etiqueta).map((d) => SEM_O_QUE[d.chave] ?? `“${d.rotulo}”`))) contas.set(nome, (contas.get(nome) ?? 0) + 1);
+    const antes = (nome: string) => (nome === SEM_O_QUE.autor ? 0 : nome === SEM_O_QUE.ano ? 1 : 2);
+    return [...contas].map(([nome, quantas]) => ({ nome, quantas })).sort((a, b) => antes(a.nome) - antes(b.nome) || b.quantas - a.quantas);
+  };
+  return { obras: porObra.filter((f) => f.some((d) => d.etiqueta)).length, pedidos: contar(true), recomendados: contar(false) };
+}
+
+/** Quantos dados a frase diz por extenso. */
+const DADOS_POR_EXTENSO = 3;
+/** "3 obras sem o ano, 18 sem a cidade". */
+export function fraseDoQueFalta(faltas: readonly FaltaEmQuantas[]): string {
+  const ditas = faltas.slice(0, DADOS_POR_EXTENSO).map(({ nome, quantas }, i) => `${quantas}${i ? "" : quantas === 1 ? " obra" : " obras"} sem ${nome}`);
+  const resto = faltas.length - ditas.length;
+  return `${ditas.join(", ")}${resto > 0 ? ` e mais ${resto === 1 ? "um dado" : `${resto} dados`}` : ""}`;
 }
 
 /**

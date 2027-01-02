@@ -362,6 +362,7 @@ export class VistaDaGrade implements NodeView {
   contentDOM: HTMLElement;
   divisa: HTMLElement;
   balao: HTMLElement;
+  private medidor: ResizeObserver | null = null;
   constructor(node: NoPM) {
     this.node = node;
     this.dom = document.createElement("div");
@@ -378,6 +379,15 @@ export class VistaDaGrade implements NodeView {
     this.balao.contentEditable = "false";
     this.balao.setAttribute("aria-hidden", "true");
     this.desenharColunas();
+    // A grade mais larga que o cartão rola sozinha; o título e a fonte ficam à vista (R27o-6, item 50). Só ela: na que cabe, o rolar cortaria o balão da divisa.
+    if (typeof ResizeObserver !== "undefined") {
+      this.medidor = new ResizeObserver(() => this.dom.toggleAttribute("data-rola", this.table.getBoundingClientRect().width > this.dom.getBoundingClientRect().width + 1));
+      this.medidor.observe(this.table);
+      this.medidor.observe(this.dom);
+    }
+  }
+  destroy() {
+    this.medidor?.disconnect();
   }
   update(node: NoPM): boolean {
     if (node.type !== this.node.type) return false;

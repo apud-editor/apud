@@ -5,11 +5,12 @@ import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { carregarModelo } from "../../scripts/prova-lib";
 import type { Bloco } from "../documento/modelo";
-import { linhasDaLista, listaSemNada } from "./abertura";
+import { linhasDaLista as linhasComTrechos, listaSemNada } from "./abertura";
 import { LinhasDaLista } from "./AberturaEmBlocos";
 
 const abnt = carregarModelo("abnt.txt");
 const apa = carregarModelo("apa.txt");
+const linhasDaLista = (...p: Parameters<typeof linhasComTrechos>) => linhasComTrechos(...p).map(({ prefixo, titulo }) => ({ prefixo, titulo }));
 const t = (texto: string) => [{ texto }];
 
 const BLOCOS: Bloco[] = [

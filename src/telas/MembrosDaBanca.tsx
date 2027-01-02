@@ -88,8 +88,8 @@ export default function MembrosDaBanca({ dados, aoMudar, funcaoDoOrientador = ""
                 );
               })}
               <span className="mb-acoes">
-                <BotaoDeIcone nome={`Subir ${nome.toLowerCase()}`} icone="subir" altura={28} disabled={i === 0} onClick={() => aoMudar(moverMembro(dados, i, "cima"))} />
-                <BotaoDeIcone nome={`Descer ${nome.toLowerCase()}`} icone="descer" altura={28} disabled={i === membros.length - 1} onClick={() => aoMudar(moverMembro(dados, i, "baixo"))} />
+                <BotaoDeIcone nome={`Subir ${nome.toLowerCase()}`} icone="subir" altura={28} data-mover="cima" disabled={i === 0} onClick={() => aoMudar(moverMembro(dados, i, "cima"))} />
+                <BotaoDeIcone nome={`Descer ${nome.toLowerCase()}`} icone="descer" altura={28} data-mover="baixo" disabled={i === membros.length - 1} onClick={() => aoMudar(moverMembro(dados, i, "baixo"))} />
                 <BotaoDeIcone
                   nome={m.orientador ? "Tirar o orientador da banca (o nome continua no campo Orientador)" : m.coorientador ? "Tirar o coorientador da banca (o nome continua no campo Coorientador)" : `Tirar o membro ${i + 1}`}
                   icone="fechar"
@@ -102,16 +102,16 @@ export default function MembrosDaBanca({ dados, aoMudar, funcaoDoOrientador = ""
           );
         })}
         <div className="mb-botoes">
-          <Botao variante="quieto" altura={28} onClick={porMembro}>
+          <Botao variante="quieto" altura={28} data-parada="" onClick={porMembro}>
             + Membro
           </Botao>
           {!temOrientador && (
-            <Botao variante="quieto" altura={28} data-dica="O nome vem do campo Orientador" onClick={porOrientador}>
+            <Botao variante="quieto" altura={28} data-dica="O nome vem do campo Orientador" data-parada="" onClick={porOrientador}>
               + Orientador
             </Botao>
           )}
           {!!coorientador && (
-            <Botao variante="quieto" altura={28} data-dica="O nome vem do campo Coorientador" onClick={porCoorientador}>
+            <Botao variante="quieto" altura={28} data-dica="O nome vem do campo Coorientador" data-parada="" onClick={porCoorientador}>
               + Coorientador
             </Botao>
           )}
@@ -131,10 +131,10 @@ export default function MembrosDaBanca({ dados, aoMudar, funcaoDoOrientador = ""
               <span className="mb-nome" aria-hidden="true">
                 {nome}
               </span>
-              <Botao variante="quieto" altura={24} aria-label={`Subir ${nome.toLowerCase()}`} disabled={i === 0} onClick={() => aoMudar(moverMembro(dados, i, "cima"))}>
+              <Botao variante="quieto" altura={24} aria-label={`Subir ${nome.toLowerCase()}`} data-mover="cima" disabled={i === 0} onClick={() => aoMudar(moverMembro(dados, i, "cima"))}>
                 ↑
               </Botao>
-              <Botao variante="quieto" altura={24} aria-label={`Descer ${nome.toLowerCase()}`} disabled={i === membros.length - 1} onClick={() => aoMudar(moverMembro(dados, i, "baixo"))}>
+              <Botao variante="quieto" altura={24} aria-label={`Descer ${nome.toLowerCase()}`} data-mover="baixo" disabled={i === membros.length - 1} onClick={() => aoMudar(moverMembro(dados, i, "baixo"))}>
                 ↓
               </Botao>
               <BotaoDeIcone
@@ -174,16 +174,16 @@ export default function MembrosDaBanca({ dados, aoMudar, funcaoDoOrientador = ""
         );
       })}
       <div className="mb-botoes">
-        <Botao altura={28} onClick={porMembro}>
+        <Botao altura={28} data-parada="" onClick={porMembro}>
           + Membro
         </Botao>
         {!temOrientador && (
-          <Botao altura={28} data-dica="O nome vem do campo Orientador" onClick={porOrientador}>
+          <Botao altura={28} data-dica="O nome vem do campo Orientador" data-parada="" onClick={porOrientador}>
             + Orientador
           </Botao>
         )}
         {!!coorientador && (
-          <Botao altura={28} data-dica="O nome vem do campo Coorientador" onClick={porCoorientador}>
+          <Botao altura={28} data-dica="O nome vem do campo Coorientador" data-parada="" onClick={porCoorientador}>
             + Coorientador
           </Botao>
         )}

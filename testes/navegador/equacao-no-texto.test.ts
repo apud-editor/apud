@@ -492,4 +492,98 @@ describe.skipIf(!CHROME && !process.env.CI)("a equação no texto, num Chrome de
   });
 
   it("nenhum erro na página", () => expect(p.erros).toEqual([]));
+
+  // R27o-6 (itens 47 a 49).
+  it.each([
+    ["R//2", "R/2"],
+    ["a/b//c", "\\frac{a}{b/c}"],
+    ["1//2/3", "\\frac{1/2}{3}"],
+  ])("“%s”: duas barras escrevem a barra simples, e uma continua abrindo a fração", async (digitado, esperado) => {
+    await por(par("Com "));
+    await cursorNoFim();
+    await p.rodar("void porUmaEquacao()");
+    await folego();
+    await p.digitar(digitado);
+    await p.tecla("Escape");
+    const [b] = (await blocos()) as unknown as [{ trechos: { formula?: string }[] }];
+    expect(b.trechos.find((t) => t.formula)?.formula?.replace(/\s/g, "")).toBe(esperado);
+  });
+
+  it("um endereço colado com “//” não perde a barra", async () => {
+    await por(par("Com "));
+    await cursorNoFim();
+    await p.rodar("void porUmaEquacao()");
+    await folego();
+    await p.rodar(`(() => { const d = new DataTransfer(); d.setData("text/plain", "\\\\text{http://a.b/c}"); const m = document.activeElement.closest("math-field") ?? document.activeElement; (m.shadowRoot?.activeElement ?? m).dispatchEvent(new ClipboardEvent("paste", { clipboardData: d, bubbles: true, cancelable: true, composed: true })); })()`);
+    await folego();
+    await p.tecla("Escape");
+    expect(JSON.stringify(await blocos())).toContain("http://a.b/c");
+  });
+
+  it("o Esc num comando inteiro escreve o comando e fecha a fórmula, de uma vez; o que não é comando fica como foi digitado", async () => {
+    for (const [digitado, esperado] of [
+      ["\\lambda", /^\\lambda$/],
+      ["\\lamb", /lamb/],
+    ] as const) {
+      await por(par("Com "));
+      await cursorNoFim();
+      await p.rodar("void porUmaEquacao()");
+      await folego();
+      await p.digitar(digitado);
+      await folego();
+      await p.tecla("Escape");
+      expect(await aberta()).toBe(false);
+      const [b] = (await blocos()) as unknown as [{ trechos: { formula?: string }[] }];
+      expect(b.trechos.find((t) => t.formula)?.formula?.trim()).toMatch(esperado);
+    }
+  });
+
+  it("a barra de símbolos não cobre a linha da pessoa nem a seguinte", async () => {
+    await p.rodar(`void document.head.append(Object.assign(document.createElement("style"), { textContent: ".ProseMirror > p { line-height: 24px }" }))`);
+    await por(par("Com ", f("a"), " vale. " + "Uma frase comprida que passa de uma linha para a outra. ".repeat(12)));
+    await abrir(".formula");
+    await p.rodar("new Promise((f) => setTimeout(f, 150))");
+    const { linha, barra, formula } = await p.rodar<{ linha: number; barra: { top: number; bottom: number }; formula: { top: number; bottom: number } }>(`(() => {
+      const r = (e) => { const { top, bottom } = e.getBoundingClientRect(); return { top, bottom }; };
+      const f = document.querySelector(".formula");
+      return { linha: parseFloat(getComputedStyle(f.parentElement).lineHeight) || 20, formula: r(f), barra: r(document.querySelector(".ap-janelinha, .eq-ferramentas")) };
+    })()`);
+    expect(barra.top >= formula.bottom + linha - 1 || barra.bottom <= formula.top + 1).toBe(true);
+  });
+
+  it("na última linha de um parágrafo, ela também não cobre o título que vem embaixo", async () => {
+    await por(par("Com ", f("a"), "."), { tipo: "titulo", nivel: 1, trechos: [{ texto: "O título seguinte" }] } as Bloco, par("x"), par("y"));
+    await abrir(".formula");
+    await p.rodar("new Promise((f) => setTimeout(f, 150))");
+    expect(await p.rodar(`(() => { const b = document.querySelector(".ap-janelinha, .eq-ferramentas").getBoundingClientRect(), t = document.querySelector("h1").getBoundingClientRect(); return b.top >= t.bottom - 1 || b.bottom <= t.top; })()`)).toBe(true);
+  });
+
+  it("a equação que não cabe na página leva a marca; as outras, não", async () => {
+    await por(eq("a = b"), eq("c = d"));
+    await p.rodar("void marcarAsLargas([1])");
+    await folego();
+    expect(await p.rodar("[...document.querySelectorAll('.equacao')].map((e) => !!e.querySelector('.eq-larga'))")).toEqual([false, true]);
+    await p.rodar("void marcarAsLargas([])");
+    await folego();
+    expect(await p.rodar("document.querySelectorAll('.eq-larga').length")).toBe(0);
+  });
+
+  // A R27o-1 viu: a vírgula depois de uma fórmula caía sozinha para a linha de baixo.
+  it("a vírgula e o parêntese colados numa fórmula ficam na linha dela, e uma fórmula larga com vírgula ainda rola", async () => {
+    const enche = (k: number) => `Umas palavras para encher a linha ${"i".repeat(k)}`;
+    const ks = Array.from({ length: 120 }, (_, k) => k);
+    await por(...ks.map((k) => par(`${enche(k)} `, f("x+y"), ", e segue.")), ...ks.map((k) => par(`${enche(k)} (`, f("\\frac{a}{b}"), ") e segue.")));
+    await p.rodar("new Promise((f) => setTimeout(f, 100))");
+    const sozinhos = await p.rodar<number>(`[...document.querySelectorAll(".formula")].filter((e) => {
+      const letra = (no, i) => { const r = document.createRange(); r.setStart(no, i); r.setEnd(no, i + 1); return r.getBoundingClientRect(); };
+      const texto = (no) => no.nodeType === 3 ? no : document.createTreeWalker(no, 4).nextNode();
+      let depois = e.nextSibling; while (depois && !depois.textContent) depois = depois.nextSibling;
+      const d = e.querySelector(".ML__latex").getBoundingClientRect(), antes = e.previousSibling;
+      return letra(texto(depois), 0).left < d.left || (antes.data.endsWith("(") && letra(antes, antes.length - 1).left > d.left);
+    }).length`);
+    expect(sozinhos).toBe(0);
+    await por(par("Com ", f(Array.from({ length: 60 }, (_, i) => `x_{${i}}`).join("+")), ", fim."));
+    await p.rodar("new Promise((f) => setTimeout(f, 100))");
+    expect(await p.rodar(`(() => { const e = document.querySelector(".formula"); return [e.hasAttribute("data-larga"), e.scrollWidth > e.clientWidth]; })()`)).toEqual([true, true]);
+  });
 });

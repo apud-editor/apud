@@ -25,11 +25,12 @@ describe("o texto-guia do título do apêndice e do anexo", () => {
 });
 
 describe("o texto-guia dos campos da Abertura (a errata, os resumos…)", () => {
-  it("ocupa o lugar do campo, e não flutua com altura zero: o campo cresce junto, sem invadir o que vem abaixo", () => {
+  // R27o-6: o texto-guia flutua, para o cursor ficar na linha dele, mas o campo o contém (flow-root) e cresce com ele. Medido num
+  // Chrome de verdade em testes/navegador/abertura-no-teclado.test.ts.
+  it("fica dentro do campo, sem altura zero: o campo cresce junto, sem invadir o que vem abaixo", () => {
     const guia = regra(".campo-da-abertura p.is-editor-empty:first-child::before");
-    expect(guia).not.toMatch(/float:\s*left/);
     expect(guia).not.toMatch(/height:\s*0/);
-    expect(guia).toMatch(/grid-area:\s*1 \/ 1/);
-    expect(regra(".campo-da-abertura p.is-editor-empty:first-child")).toMatch(/display:\s*grid/);
+    expect(guia).toMatch(/max-width:\s*100%/);
+    expect(regra(".campo-da-abertura p.is-editor-empty:first-child")).toMatch(/display:\s*flow-root/);
   });
 });

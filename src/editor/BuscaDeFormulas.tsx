@@ -1,6 +1,6 @@
 import { useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { createPortal } from "react-dom";
-import { achadosDosAtalhos, comandoCompleto, gruposDaBusca, procurar, usados, type Achado, type GrupoDaBusca, type OQueFazer } from "../equacoes/procurar";
+import { aoSairDaBusca, achadosDosAtalhos, comandoCompleto, gruposDaBusca, procurar, usados, type Achado, type GrupoDaBusca, type OQueFazer } from "../equacoes/procurar";
 import { CampoDeTexto } from "../pecas/Campo";
 import { useCamadaLeve } from "../pecas/useCamadaLeve";
 import { useFlutuar, type AncoraNoTexto } from "../pecas/useFlutuar";
@@ -21,11 +21,13 @@ type Props = {
   naUnidade?: boolean;
   aoFazer: (o: OQueFazer) => void;
   aoFechar: () => void;
+  /** O Esc com um comando escrito: ele entra, e a fórmula se fecha. */
+  aoSair: () => void;
   devolverFoco: { readonly current: HTMLElement | null };
 };
 
 /** A busca das fórmulas: uma só, pelo botão Símbolos ou pelo `\`. O foco fica na caixa, e as setas andam no que se achou. */
-export function BuscaDeFormulas({ comBarra, ancora, formulas, naUnidade = false, aoFazer, aoFechar, devolverFoco }: Props) {
+export function BuscaDeFormulas({ comBarra, ancora, formulas, naUnidade = false, aoFazer, aoFechar, aoSair, devolverFoco }: Props) {
   const [texto, setTexto] = useState(comBarra ? "\\" : "");
   const [na, setNa] = useState(0);
   const caixa = useRef<HTMLDivElement>(null);
@@ -40,12 +42,12 @@ export function BuscaDeFormulas({ comBarra, ancora, formulas, naUnidade = false,
     ativa: true,
     caixa,
     ancora,
-    // Um clique fora com o comando já inteiro ("E=\psi" e fim): ele entra na fórmula, e não se perde.
+    // Um clique fora com um comando escrito ("E=\psi" e fim): ele entra na fórmula, e não se perde.
     aoFechar: () => {
-      const o = acabou.current ? null : comandoCompleto(`${texto} `, atalhosDaqui(), naUnidade);
+      const o = acabou.current ? null : aoSairDaBusca(texto, atalhosDaqui(), naUnidade);
       acabou.current = true;
       aoFechar();
-      if (o?.faz === "comando" || o?.faz === "unidade") aoFazer(o);
+      if (o) aoFazer(o);
     },
     devolverFoco: devolverFoco as React.RefObject<HTMLElement | null>,
   });
@@ -121,6 +123,12 @@ export function BuscaDeFormulas({ comBarra, ancora, formulas, naUnidade = false,
       e.stopPropagation();
       if (todos[na]) por(todos[na]);
       else if (e.key === "Tab") fechar(true);
+    } else if (e.key === "Escape" && aoSairDaBusca(texto, atalhosDaqui(), naUnidade)) {
+      // `\lambda` e Esc: o λ entra, e o mesmo Esc sai da fórmula, como sairia sem a busca (R27o-6).
+      e.preventDefault();
+      e.stopPropagation();
+      fazer(aoSairDaBusca(texto, atalhosDaqui(), naUnidade)!);
+      aoSair();
     } else if (e.key === "Tab" || e.key === "Escape" || (e.key === "Backspace" && texto === "\\")) {
       // Apagar o `\` desiste dele, e o cursor volta para a fórmula.
       e.preventDefault();

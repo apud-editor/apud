@@ -10,6 +10,7 @@ import type { NomeDeIcone } from "../pecas/funcoes";
 import Icone from "../pecas/Icone";
 import { Menu, type ItemDoMenu } from "../pecas/Menu";
 import type { Retangulo } from "../pecas/posicao";
+import { zoomDe } from "../pecas/zoom";
 import { beiraDeCima, useFlutuar, type AncoraNoTexto } from "../pecas/useFlutuar";
 import { BuscaDeFormulas } from "./BuscaDeFormulas";
 import { comValeDaqui, daParaMudarOsAtalhos } from "./atalhos-no-texto";
@@ -67,7 +68,7 @@ function Ferramentas({ vista, sessao }: { vista: VistaDaFormula; sessao: SessaoD
 
   // A fórmula na frase é parte da linha do texto, e o navegador não avisa quando ela cresce: quem tem tamanho é o campo, dentro dela.
   const aFormula = useMemo(() => () => vista.dom.querySelector("math-field") ?? vista.dom, [vista, e.pronta]);
-  const ancoraDoCartao = useMemo<AncoraNoTexto>(() => ({ medir: () => vista.dom.getBoundingClientRect(), dentroDe: () => vista.dom }), [vista]);
+  const ancoraDoCartao = useMemo<AncoraNoTexto>(() => ({ medir: () => comALinhaSeguinte(vista.dom), dentroDe: () => vista.dom }), [vista]);
   useFlutuar({ aberta: naFrase, ancora: ancoraDoCartao, caixa, folga: 6, parada: !naFrase, seguir: aFormula, abaixoDe: ".md-cabecalho, .md-barra", acimaDe: ".md-estado" });
   useEsconderComAFormula(naFrase, caixa, vista);
 
@@ -75,7 +76,7 @@ function Ferramentas({ vista, sessao }: { vista: VistaDaFormula; sessao: SessaoD
   const por = (modelo: string) => f((campo) => campo.inserir(modelo));
 
   const botoes: ReactNode[] = [
-    <Ferramenta key="fracao" nome="Fração" digite="/" amostra="\frac{a}{b}" aoClicar={por("\\frac{#?}{#?}")} />,
+    <Ferramenta key="fracao" nome="Fração" digite="/" resto="  ·  // para a barra simples" amostra="\frac{a}{b}" aoClicar={por("\\frac{#?}{#?}")} />,
     <Ferramenta key="expoente" nome="Expoente" digite="^" amostra="x^n" aoClicar={por("^{#?}")} />,
     <Ferramenta key="indice" nome="Índice" digite="_" amostra="x_i" aoClicar={por("_{#?}")} />,
     <Ferramenta key="raiz" nome="Raiz quadrada" digite="raiz" amostra="\sqrt{x}" aoClicar={por("\\sqrt{#?}")} />,
@@ -151,6 +152,21 @@ function Ferramentas({ vista, sessao }: { vista: VistaDaFormula; sessao: SessaoD
   );
 }
 
+/** A fórmula na frase e a linha de baixo dela: o cartão não cobre nem uma nem a outra, e sem lugar embaixo vai para cima (R27o-6). */
+function comALinhaSeguinte(dom: HTMLElement): Retangulo {
+  const r = dom.getBoundingClientRect();
+  const alturaDaLinha = (el: Element) => parseFloat(getComputedStyle(el).lineHeight) * zoomDe(el) || 0;
+  const bloco = dom.parentElement;
+  let bottom = r.bottom + (bloco ? alturaDaLinha(bloco) : 0);
+  // Na última linha do bloco, a de baixo é a primeira do bloco seguinte, que tem espaço antes e pode ter letra maior (um título).
+  const seguinte = bloco?.nextElementSibling;
+  if (bloco && seguinte && bottom > bloco.getBoundingClientRect().bottom) {
+    const s = seguinte.getBoundingClientRect();
+    if (s.height) bottom = Math.max(bottom, s.top + Math.min(s.height, alturaDaLinha(seguinte) || s.height));
+  }
+  return { left: r.left, right: r.right, top: r.top, bottom };
+}
+
 /** O cartão da fórmula na frase some quando ela sai da vista, e volta com ela. */
 function useEsconderComAFormula(naFrase: boolean, caixa: RefObject<HTMLElement | null>, vista: VistaDaFormula) {
   useEffect(() => {
@@ -171,6 +187,8 @@ type PropsDaFerramenta = {
   nome: string;
   /** O que digitar para fazer o mesmo: vai na dica, depois do nome. */
   digite?: string;
+  /** O resto da dica. */
+  resto?: string;
   /** O desenho: a própria fórmula, um ícone ou os sinais da borda. */
   amostra?: string;
   icone?: NomeDeIcone;
@@ -182,10 +200,10 @@ type PropsDaFerramenta = {
 } & ({ aoClicar: () => void; menu?: undefined; sessao?: undefined; aberto?: undefined } | { menu: "parenteses" | "matriz" | "borda" | "mais" | "busca"; sessao: SessaoDaEquacao; aberto: boolean; aoClicar?: undefined });
 
 /** Um botão da linha: 32 px, com a própria fórmula desenhada. */
-function Ferramenta({ nome, digite, amostra, icone, sinais, texto, desativado, sempre, menu, sessao, aberto, aoClicar }: PropsDaFerramenta) {
+function Ferramenta({ nome, digite, resto = "", amostra, icone, sinais, texto, desativado, sempre, menu, sessao, aberto, aoClicar }: PropsDaFerramenta) {
   // O aperto do mouse já fecha o menu aberto (ele fecha com o clique fora): o clique não o abre de novo.
   const estavaAberto = useRef(false);
-  const dica = digite ? `${nome}  ${digite}` : nome;
+  const dica = (digite ? `${nome}  ${digite}` : nome) + resto;
   const clicar = () => {
     const estava = estavaAberto.current;
     estavaAberto.current = false;
@@ -349,10 +367,11 @@ function MenusDaEquacao({ vista, sessao, menu, linha, comBarra, vez, codigoAVist
         else if (o.faz === "colar") campo.colar(o.codigo);
         else if (o.faz === "unidade") campo.digitar(o.sinais);
         else if (o.faz === "abrir") campo.abrirNoLatex(o.abre, o.fecha, o.depois);
+        else if (o.faz === "comoEsta") campo.comoFoiDigitado(o.texto);
         else if (o.faz === "fechar") campo.fecharNoLatex(o.texto, o.depois);
         else campo.linhaNoLatex();
       });
-    return <BuscaDeFormulas key={vez} {...comum} comBarra={comBarra} formulas={() => formulasDaqui(view)} naUnidade={sessao.ler().lugar.medida} aoFazer={fazer} />;
+    return <BuscaDeFormulas key={vez} {...comum} comBarra={comBarra} formulas={() => formulasDaqui(view)} naUnidade={sessao.ler().lugar.medida} aoFazer={fazer} aoSair={() => sessao.sair("depois")} />;
   }
   const item = (id: string, rotulo: string, fazer: (campo: CampoDaFormula) => void, resto: Partial<Extract<ItemDoMenu, { tipo: "item" }>> = {}): ItemDoMenu => ({ tipo: "item", id, rotulo, aoEscolher: () => sessao.fazer(fazer), ...resto });
   const par = (id: string, rotulo: string, abre: string, fecha: string, digite: string) => item(id, rotulo, (c) => c.inserir(`\\left${abre} #?\\right${fecha}`), { atalho: digite });
