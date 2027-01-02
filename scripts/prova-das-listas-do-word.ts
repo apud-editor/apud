@@ -6,9 +6,11 @@
 
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { pathToFileURL } from "node:url";
 import { aberturaDe, comAbertura, ehFimDaAbertura, textoDe } from "../src/documento/lista";
 import { FIM_DA_ABERTURA, type Bloco, type Documento } from "../src/documento/modelo";
-import { h, TABELAS } from "./figuras-e-tabelas-de-prova";
+import { comOTituloQueSaia } from "../src/forma/titulo-do-comeco";
+import { h, ref, TABELAS } from "./figuras-e-tabelas-de-prova";
 import { algoritmo, METODO_DE_EULER } from "./prova-de-algoritmo";
 import { codigo, CONSULTA, EULER } from "./prova-de-codigo";
 import { artigoDaHorta } from "./prova-das-figuras-e-tabelas";
@@ -22,17 +24,21 @@ const listas = (...especies: string[]) =>
   [{ tipo: "listaDeIlustracoes" }, ...especies.map((especie) => ({ tipo: "listaDeIlustracoes", especie })), { tipo: "listaDeTabelas" }].flatMap((lista) => [lista, { tipo: "quebra" }]) as unknown as Bloco[];
 
 /** O artigo da horta como um trabalho com sumário, com mais espécies de ilustração e partes depois do texto. */
-function trabalhoComListas(): Documento {
+export function trabalhoComListas(): Documento {
   const d = artigoDaHorta();
   const texto = textoDe(d);
   const fim = texto.findIndex((b) => b.tipo === "referencias");
   const mais: Bloco[] = [
     h("O que se guardou"),
     par("O caderno tem fotografias, um mapa do pátio, e as contas que a turma fez no computador."),
-    figura("Fotografia", "O canteiro no primeiro dia", "atendimentos"),
+    { ...figura("Fotografia", "O canteiro no primeiro dia", "atendimentos"), id: "foto-canteiro" } as Bloco,
     figura("Mapa", "O pátio de baixo"),
     figura("Fotografia", "A primeira colheita, em maio", "atendimentos"),
-    h("As contas", 2),
+    {
+      tipo: "paragrafo",
+      trechos: [{ texto: "Referências para conferir: " }, ref("fig-caminho"), { texto: "; " }, ref("foto-canteiro"), { texto: "; " }, ref("tab-colheita"), { texto: "; e a " }, ref("as-contas"), { texto: "." }],
+    },
+    { ...h("As contas", 2), id: "as-contas" } as Bloco,
     { ...codigo(EULER, "A conta do crescimento em Python"), linguagem: "python" },
     { ...codigo(CONSULTA, "A busca no caderno"), linguagem: "sql" },
     algoritmo(METODO_DE_EULER, "O método de Euler"),
@@ -56,17 +62,21 @@ const CORRIDA = {
   "Ilustrações › Figura › forma do número": "letras",
 };
 
-const FORMAS: [nome: string, arquivo: string, ajustes: Record<string, string>][] = [
+const FORMAS: [nome: string, arquivo: string, ajustes: Record<string, string>, comTitulo?: boolean][] = [
   ["1 - ABNT, todas as listas", "abnt.txt", {}],
   ["2 - nota na linha do título, romanos e letras", "abnt.txt", CORRIDA],
   ["3 - APA, título na linha de baixo", "apa.txt", {}],
   ["4 - tabelas no fim do trabalho", "abnt.txt", { [TABELAS]: "no fim do trabalho" }],
+  ["5 - APA, o título do trabalho no alto do texto", "apa.txt", {}, true],
 ];
 
-const pasta = process.argv[2] ?? join("testes", "prova", "saida");
-mkdirSync(pasta, { recursive: true });
-for (const [nome, arquivo, ajustes] of FORMAS) {
-  const doc = trabalhoComListas();
-  writeFileSync(join(pasta, `${nome}.docx`), await documentoParaWordNoNode(doc, carregarNorma(arquivo, ajustes), doc.dados.titulo));
-  console.log(join(pasta, nome));
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const pasta = process.argv[2] ?? join("testes", "prova", "saida");
+  mkdirSync(pasta, { recursive: true });
+  for (const [nome, arquivo, ajustes, comTitulo] of FORMAS) {
+    const norma = carregarNorma(arquivo, ajustes);
+    const doc = comTitulo ? comOTituloQueSaia(trabalhoComListas(), norma.modelo, undefined) : trabalhoComListas();
+    writeFileSync(join(pasta, `${nome}.docx`), await documentoParaWordNoNode(doc, norma, doc.dados.titulo));
+    console.log(join(pasta, nome));
+  }
 }

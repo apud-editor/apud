@@ -94,13 +94,54 @@ function instrucaoDaLista(instrucao: string): { instrucao: string; sequencia?: s
   return { instrucao: `TOC \\h \\z \\c &quot;${sequencia}&quot;`, sequencia };
 }
 
+/**
+ * Um marcador para cada entrada de cada lista (R27q). Ao refazer uma lista, o Word apaga os marcadores que as entradas dela usavam, com
+ * qualquer nome, e cria outros. Dividido com outra lista (a de ilustrações e a de fotografias), os links da outra iam para o começo do
+ * documento; dividido com uma referência do texto, ela virava "Erro! Fonte de referência não encontrada". A primeira lista a mostrar uma
+ * legenda fica com o `_TocN` que a `docx` pôs nela; cada uma das seguintes ganha um seu (`_TocN_2`), em volta do mesmo texto.
+ */
+function marcadoresDasEntradas(xml: string) {
+  const usos = new Map<string, number>();
+  return {
+    daEntrada(alvo: string): string {
+      const vez = (usos.get(alvo) ?? 0) + 1;
+      usos.set(alvo, vez);
+      return vez === 1 ? alvo : `${alvo}_${vez}`;
+    },
+    nasLegendas(arrumado: string): string {
+      let id = [...xml.matchAll(/<w:bookmarkStart\b[^>]*w:id="(\d+)"/g)].reduce((maior, m) => Math.max(maior, Number(m[1])), 0);
+      let saida = arrumado;
+      for (const [alvo, vezes] of usos) {
+        if (vezes < 2) continue;
+        const abre = saida.match(new RegExp(`<w:bookmarkStart\\b[^>]*w:name="${alvo}"[^>]*>`))?.[0];
+        const doAlvo = abre?.match(/w:id="(\d+)"/)?.[1];
+        if (!abre || !doAlvo) continue;
+        const fecha = `<w:bookmarkEnd w:id="${doAlvo}"/>`;
+        let abrem = abre;
+        let fecham = fecha;
+        for (let vez = 2; vez <= vezes; vez++) {
+          id++;
+          abrem += `<w:bookmarkStart w:name="${alvo}_${vez}" w:id="${id}"/>`;
+          fecham = `<w:bookmarkEnd w:id="${id}"/>${fecham}`;
+        }
+        saida = saida.replace(abre, abrem).replace(fecha, fecham);
+      }
+      return saida;
+    },
+  };
+}
+
+/** O trecho de uma entrada com o marcador dela no lugar do que a `docx` escreveu. */
+const comOProprio = (xml: string, alvo: string, proprio: string) => xml.replace(new RegExp(`\\b${alvo}\\b`, "g"), proprio);
+
 /** As listas do documento (document.xml) como as do PDF; sem lista, o XML volta igual. */
 export function comAsListasArrumadas(xml: string, forma: FormaResolvida, itens: ItemDaLista[]): string {
   if (!xml.includes(`<w:alias w:val="${NOME_DA_LISTA}"/>`)) return xml;
   const peloAlvo = itensPeloAlvo(xml, itens);
   const fonte = forma.texto.fonte;
   const tamanho = emPontos(forma.texto.tamanho);
-  return xml.replace(LISTA, (_inteira, conteudo: string) => {
+  const marcadores = marcadoresDasEntradas(xml);
+  const arrumado = xml.replace(LISTA, (_inteira, conteudo: string) => {
     const paragrafos = [...conteudo.matchAll(PARAGRAFO)].map((m) => m[0]);
     const fim = paragrafos.pop() ?? "";
     const campo = paragrafos[0]?.match(COMECO_DO_CAMPO);
@@ -110,19 +151,19 @@ export function comAsListasArrumadas(xml: string, forma: FormaResolvida, itens: 
     const entradas = paragrafos.flatMap((p) => {
       const alvo = p.match(/w:anchor="(_Toc\d+)"/)?.[1];
       const item = alvo ? peloAlvo.get(alvo) : undefined;
-      return item && (!sequencia || item.sequencia === sequencia) ? [{ p, item }] : [];
+      return item && (!sequencia || item.sequencia === sequencia) ? [{ p, item, alvo: alvo!, proprio: marcadores.daEntrada(alvo!) }] : [];
     });
     // A coluna do título: o prefixo mais longo, mais um quarto da letra de folga (para o tab não pular a coluna).
     const larguras = entradas.map((e) => larguraDoTexto(e.item.prefixo, fonte, tamanho));
     const coluna = larguras.length ? Math.round((Math.max(...larguras) + tamanho / 4) * 20) : 0;
-    const linhas = entradas.map(({ p, item }, k) => {
+    const linhas = entradas.map(({ p, item, alvo, proprio }, k) => {
       const pPr = p.match(/<w:pPr>[\s\S]*?<\/w:pPr>/)?.[0] ?? "<w:pPr></w:pPr>";
       const novoPPr = pPr
         .replace(/<w:pStyle w:val="[^"]*"\/>/, `<w:pStyle w:val="${ESTILOS.indiceDeIlustracoes}"/>`)
         .replace("<w:tabs>", `<w:tabs><w:tab w:val="left" w:pos="${coluna}"/>`)
         .replace("</w:tabs>", `</w:tabs><w:ind w:left="${coluna}" w:hanging="${coluna}"/>`);
-      const link = p.match(/<w:hyperlink\b[^>]*>/)?.[0] ?? "";
-      const pagina = p.match(LIGACAO_E_PAGINA)?.[0] ?? "</w:p>";
+      const link = comOProprio(p.match(/<w:hyperlink\b[^>]*>/)?.[0] ?? "", alvo, proprio);
+      const pagina = comOProprio(p.match(LIGACAO_E_PAGINA)?.[0] ?? "</w:p>", alvo, proprio);
       const corpo = `<w:r><w:t xml:space="preserve">${noXml(item.prefixo.trimEnd())}</w:t><w:tab/></w:r>${item.titulo}`;
       return `<w:p>${novoPPr}${k === 0 ? comeco : ""}${link}${corpo}${pagina}`;
     });
@@ -130,4 +171,5 @@ export function comAsListasArrumadas(xml: string, forma: FormaResolvida, itens: 
     const fimDoCampo = linhas.length ? fim : fim.replace(/^<w:p\b[^>]*>/, (p) => p + comeco);
     return linhas.join("") + fimDoCampo;
   });
+  return marcadores.nasLegendas(arrumado);
 }

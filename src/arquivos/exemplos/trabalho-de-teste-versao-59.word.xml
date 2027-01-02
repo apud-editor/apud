@@ -1209,7 +1209,7 @@
         <w:instrText xml:space="preserve">TOC \h \z \c &quot;Photograph&quot;</w:instrText>
         <w:fldChar w:fldCharType="separate"/>
       </w:r>
-      <w:hyperlink w:history="1" w:anchor="_Toc11">
+      <w:hyperlink w:history="1" w:anchor="_Toc11_2">
         <w:r>
           <w:t xml:space="preserve">Photograph 3.1 –</w:t>
           <w:tab/>
@@ -1222,7 +1222,7 @@
         </w:r>
         <w:r>
           <w:fldChar w:fldCharType="begin"/>
-          <w:instrText xml:space="preserve">PAGEREF _Toc11 \h</w:instrText>
+          <w:instrText xml:space="preserve">PAGEREF _Toc11_2 \h</w:instrText>
           <w:fldChar w:fldCharType="separate"/>
           <w:t xml:space="preserve">7</w:t>
           <w:fldChar w:fldCharType="end"/>
@@ -1238,7 +1238,7 @@
         </w:tabs>
         <w:ind w:left="1767" w:hanging="1767"/>
       </w:pPr>
-      <w:hyperlink w:history="1" w:anchor="_Toc12">
+      <w:hyperlink w:history="1" w:anchor="_Toc12_2">
         <w:r>
           <w:t xml:space="preserve">Photograph 3.2 –</w:t>
           <w:tab/>
@@ -1251,7 +1251,7 @@
         </w:r>
         <w:r>
           <w:fldChar w:fldCharType="begin"/>
-          <w:instrText xml:space="preserve">PAGEREF _Toc12 \h</w:instrText>
+          <w:instrText xml:space="preserve">PAGEREF _Toc12_2 \h</w:instrText>
           <w:fldChar w:fldCharType="separate"/>
           <w:t xml:space="preserve">8</w:t>
           <w:fldChar w:fldCharType="end"/>
@@ -3671,6 +3671,7 @@
         <w:ind w:left="252" w:right="252" w:firstLine="0"/>
       </w:pPr>
       <w:bookmarkStart w:name="_Toc11" w:id="13"/>
+      <w:bookmarkStart w:name="_Toc11_2" w:id="44"/>
       <w:bookmarkStart w:name="_apud_ilustracao_1" w:id="14"/>
       <w:r>
         <w:t xml:space="preserve">Photograph </w:t>
@@ -3709,6 +3710,7 @@
         </w:rPr>
         <w:t xml:space="preserve">Fluxo do acolhimento no serviço</w:t>
       </w:r>
+      <w:bookmarkEnd w:id="44"/>
       <w:bookmarkEnd w:id="13"/>
     </w:p>
     <w:p>
@@ -4138,6 +4140,7 @@
         <w:spacing w:before="72"/>
       </w:pPr>
       <w:bookmarkStart w:name="_Toc12" w:id="15"/>
+      <w:bookmarkStart w:name="_Toc12_2" w:id="45"/>
       <w:bookmarkStart w:name="_apud_ilustracao_2" w:id="16"/>
       <w:r>
         <w:t xml:space="preserve">Photograph </w:t>
@@ -4178,6 +4181,7 @@
         </w:rPr>
         <w:t xml:space="preserve">Fluxo do acolhimento no serviço</w:t>
       </w:r>
+      <w:bookmarkEnd w:id="45"/>
       <w:bookmarkEnd w:id="15"/>
     </w:p>
     <w:p>

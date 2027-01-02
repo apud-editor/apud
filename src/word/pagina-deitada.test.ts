@@ -4,7 +4,7 @@
 import { strFromU8, unzipSync } from "fflate";
 import { layoutDocument } from "docx/layout";
 import { describe, expect, it } from "vitest";
-import { carregarNorma } from "../../scripts/prova-lib";
+import { carregarNorma, imagemDoDisco } from "../../scripts/prova-lib";
 import { documentoVazio, FIM_DA_ABERTURA, type Bloco, type Documento, type NaPaginaDeitada, type Tabela, type Trecho } from "../documento/modelo";
 import { documentoDoWordComLista, documentoParaWordComLista } from "./com-lista";
 
@@ -21,11 +21,11 @@ const tabela = (linhas = 3, colunas = 8, resto: Partial<Tabela> & NaPaginaDeitad
   ...resto,
 });
 const D = { deitada: true as const };
-type Opcoes = { arquivo?: string; ajustes?: Record<string, string>; abertura?: Bloco[] };
+type Opcoes = { arquivo?: string; ajustes?: Record<string, string>; abertura?: Bloco[]; imagens?: Documento["imagens"] };
 
-function pedido(blocos: Bloco[], { arquivo = "abnt.txt", ajustes = {}, abertura = [] }: Opcoes = {}) {
+function pedido(blocos: Bloco[], { arquivo = "abnt.txt", ajustes = {}, abertura = [], imagens = [] }: Opcoes = {}) {
   const n = carregarNorma(arquivo, ajustes);
-  const doc: Documento = { ...documentoVazio(), blocos: [...abertura, FIM_DA_ABERTURA, ...blocos] };
+  const doc: Documento = { ...documentoVazio(), imagens, blocos: [...abertura, FIM_DA_ABERTURA, ...blocos] };
   return { doc, modelo: n.modelo, csl: n.csl };
 }
 
@@ -91,6 +91,42 @@ describe("a página deitada no Word (R26a)", () => {
     const total = (corpo: string) => [...corpo.matchAll(/<w:gridCol w:w="(\d+)"/g)].reduce((soma, m) => soma + Number(m[1]), 0);
     expect(total(s[1].corpo) / 567).toBeCloseTo(24.7, 0);
     expect(total(s[2].corpo) / 567).toBeCloseTo(16, 0);
+  });
+
+  it("R27q: a figura que enche a folha cabe nela com a legenda de duas linhas (APA), sem o espaço antes; a que já cabia não muda", async () => {
+    const imagem = { ...imagemDoDisco("testes/trabalho-de-teste/grafico-atendimentos.png", "g.png"), id: "g" };
+    const figura = (largura: number) => ({ tipo: "figura", imagem: "g", largura, titulo: [{ texto: "Atendimentos da enfermaria, mês a mês" }], fonte: [{ texto: "o livro da enfermaria." }], ...D }) as unknown as Bloco;
+    const medir = async (arquivo: string, largura: number) => {
+      const s = (await ler([p("Antes."), figura(largura), p("Depois.")], { arquivo, imagens: [imagem] })).find((x) => x.deitada)!;
+      const margens = [...s.margens.matchAll(/w:(?:top|bottom)="(\d+)"/g)].reduce((soma, m) => soma + Number(m[1]), 0);
+      const primeiro = s.corpo.match(/<w:pStyle w:val="LegendaDaIlustracao"\/>[\s\S]*?<\/w:pPr>/)![0];
+      return { imagem: Number(s.corpo.match(/<wp:extent[^>]*cy="(\d+)"/)![1]) / 12700, util: (s.altura - margens) / 20, antes: Number(primeiro.match(/w:before="(\d+)"/)?.[1] ?? 0) };
+    };
+    const apa = await medir("apa.txt", 100);
+    // Sobra para duas linhas da legenda em espaço duplo (55 pt) e uma da nota (28 pt) embaixo.
+    expect(apa.imagem).toBeLessThan(apa.util - 83);
+    expect(apa.imagem).toBeGreaterThan(apa.util - 130);
+    expect(apa.antes).toBe(0);
+    const pequena = await medir("apa.txt", 40);
+    expect(pequena.antes).toBeGreaterThan(0);
+    const abnt = await medir("abnt.txt", 100);
+    expect(abnt.imagem).toBeCloseTo((24.7 / 2.54) * 72 * (480 / 900), 0);
+  });
+
+  it("R27q: a imagem em pé com um título comprido (ABNT, a legenda na largura da imagem) diminui só o que falta, e nunca some", async () => {
+    const medir = async (largura: number, titulo: string) => {
+      const imagem = { ...imagemDoDisco("testes/trabalho-de-teste/grafico-atendimentos.png", "g.png"), id: "g", largura, altura: 900 };
+      const figura = { tipo: "figura", imagem: "g", largura: 100, titulo: [{ texto: titulo }], fonte: [{ texto: "o livro." }], ...D } as unknown as Bloco;
+      const s = (await ler([p("Antes."), figura, p("Depois.")], { imagens: [imagem] })).find((x) => x.deitada)!;
+      return Number(s.corpo.match(/<wp:extent[^>]*cy="(\d+)"/)![1]) / 12700;
+    };
+    const titulo = (letras: number) => "atendimentos da enfermaria no ano ".repeat(20).slice(0, letras).trim();
+    const inteira = await medir(480, "Curto");
+    const comprido = await medir(480, titulo(120));
+    expect(comprido).toBeLessThan(inteira - 20);
+    expect(comprido).toBeGreaterThan(300);
+    // Nenhuma largura serve: fica como estava.
+    expect(await medir(300, titulo(400))).toBeCloseTo(inteira, 0);
   });
 
   it("a folha vazia, no começo, no meio ou no fim, não deixa página em branco", async () => {
