@@ -2,6 +2,9 @@ import { describe, expect, it } from "vitest";
 import type { CitacaoMontada } from "../citacoes/motor";
 import type { ListasDoEditor } from "../citacoes/lista-no-editor";
 import type { Bloco, Citacao, Trecho } from "../documento/modelo";
+import { carregarModelo } from "../../scripts/prova-lib";
+import { aberturaVazia, dadosVazios, type BlocoDaAbertura } from "../documento/modelo";
+import { textosDaAbertura } from "./contagem-na-tela";
 import { contagemDaTela, textoDaBarra, textoDaMontada, textosDasReferencias } from "./contagem-na-tela";
 
 const montada = (texto: string, resto: Partial<CitacaoMontada> = {}): CitacaoMontada => ({ pedacos: [{ texto }], obras: [], avisos: [], ...resto });
@@ -62,5 +65,20 @@ describe("a contagem da tela", () => {
     expect(contagemDaTela({ ...base, blocos, montadas: null }).texto.palavras).toBe(2);
     expect(contagemDaTela({ ...base, blocos, montadas: [montada("(A, 1)")] }).texto.palavras).toBe(2);
     expect(contagemDaTela({ ...base, blocos, montadas: [undefined, montada("(B, 2)")] }).texto.palavras).toBe(2 + 2);
+  });
+});
+
+describe("os textos da Abertura (R27o-6, item 54)", () => {
+  const abnt = carregarModelo("abnt.txt");
+  const dados = { ...dadosVazios(), titulo: "Meu título", autores: ["Maria Silva"] };
+  const de = (...blocos: unknown[]) => textosDaAbertura({ ...aberturaVazia(), blocos: blocos as BlocoDaAbertura[] }, dados, abnt);
+
+  it("as folhas contam o que sai nelas, e os textos da pessoa, o que ela escreveu", () => {
+    expect(de({ tipo: "capa" })).toEqual(expect.arrayContaining(["Meu título", "Maria Silva"]));
+    expect(de({ tipo: "dedicatoria", paragrafos: [[{ texto: "Aos meus pais." }]] }, { tipo: "epigrafe", paragrafos: [[{ texto: "Viver é perigoso." }]], autoria: "Rosa" })).toEqual(["Aos meus pais.", "Viver é perigoso.", "Rosa"]);
+  });
+
+  it("os resumos, o sumário e a folha trocada por um PDF pronto ficam de fora", () => {
+    expect(de({ tipo: "resumo", idioma: "pt-BR", trechos: [{ texto: "x" }], palavrasChave: [] }, { tipo: "sumario" }, { tipo: "capa", pdf: "pdf-1" })).toEqual([]);
   });
 });

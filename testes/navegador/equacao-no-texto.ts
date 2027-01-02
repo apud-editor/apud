@@ -4,6 +4,7 @@ import type { Bloco } from "../../src/documento/modelo";
 import { blocosDoEditor, editorDosBlocos } from "../../src/documento/tiptap";
 import { avisarOsAtalhos, ligarOsAtalhosDoTrabalho } from "../../src/editor/atalhos-no-texto";
 import { equacaoAberta } from "../../src/editor/equacao-aberta";
+import { marcarAsLargas } from "../../src/editor/equacoes-largas";
 import { ControleDaBarra, extensoesDoApud } from "../../src/editor/extensoes";
 import { porEquacao } from "../../src/editor/por-equacao";
 import type { Atalho } from "../../src/equacoes/atalhos";
@@ -31,6 +32,7 @@ w.atalhos = (novos?: Atalho[]) => (novos && ((atalhos = novos), avisarOsAtalhos(
 w.blocos = () => blocosDoEditor((editor as Editor).getJSON()).filter((b, i, l) => i < l.length - 1 || b.tipo !== "paragrafo" || b.trechos.length > 0);
 /** O que o Alt+= faz (a tecla é da tela do trabalho). */
 w.porUmaEquacao = () => porEquacao((editor as Editor).view);
+w.marcarAsLargas = (lugares: number[]) => marcarAsLargas((editor as Editor).view, lugares);
 w.sessao = equacaoAberta;
 w.aberta = () => equacaoAberta() !== null;
 /** Um fôlego da página: o React desenha, e o que esperava a vez acontece. */

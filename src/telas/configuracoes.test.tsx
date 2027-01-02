@@ -19,6 +19,7 @@ import {
   caminhoAteOGrupo,
   contarLinhas,
   entradasDaBusca,
+  escolhasComuns,
   escolhasDoResto,
   ligadasNoTrabalho,
   linhasDoResto,
@@ -191,6 +192,13 @@ describe("o resto de cada assunto (“Mostrar todas”)", () => {
     expect(doResto.length).toBeGreaterThan(0);
     expect(doResto).not.toContain("como citar");
     expect(doResto).not.toContain("estilo, prenomes");
+  });
+
+  // R27o-6 (item 52): a forma do número ("[1]", "(1)") só estava em "Todas as configurações de citações".
+  it("com o numérico, a forma do número da citação vem logo abaixo de “Como citar”; sem ele, não aparece", () => {
+    const comuns = (ajustes: Record<string, string>) => escolhasComuns(escolhasDoTrabalho(abnt, ajustes)).map((e) => e.chave);
+    expect(comuns({ "sistema de chamada": "numérico" }).slice(0, 2)).toEqual(["como citar", "citação, forma do número"]);
+    expect(comuns({})).not.toContain("citação, forma do número");
   });
 
   it("conta as linhas que a tela mostra", () => {

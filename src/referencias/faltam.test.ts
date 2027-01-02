@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Referencia } from "../documento/modelo";
-import { faltamDadosDaObra, obrasQueSaem } from "./faltam";
+import { faltamDadosDaObra, fraseDoQueFalta, obrasQueSaem, resumirOQueFalta } from "./faltam";
 import type { Bloco } from "../documento/modelo";
 import type { ChaveMostrada } from "./previa-do-formulario";
 
@@ -41,7 +41,7 @@ import { conferirModelos, type Arquivo } from "../modelos/conferir";
 import { normaDoTrabalho } from "../modelos/norma";
 import { montarLista } from "../citacoes/lista";
 import { estiloDoFormulario } from "../telas/estilo-do-formulario";
-import { comOQueFaltaIgnorado, resumirOQueFalta, fraseDoIgnorado, listaDosDados, oQueFalta, oQueFaltaNaObra, semAsMarcas } from "./faltam";
+import { comOQueFaltaIgnorado, fraseDoIgnorado, listaDosDados, oQueFalta, oQueFaltaNaObra, semAsMarcas } from "./faltam";
 import { formularioParaReferencia, ignoradosQueValem, referenciaParaFormulario, trocarDeTipo } from "./formulario";
 
 const PASTA = join(import.meta.dirname, "..", "..", "modelos");
@@ -211,5 +211,19 @@ describe("o que não falta por causa dos outros dados da obra (R14f)", () => {
     expect(await naAbnt({ ...noticia, url: "https://jornal.br/1" } as Referencia)).toEqual([]);
     // As páginas da notícia abrem pelo "+" e nunca faltam (R17d).
     expect(await naAbnt(noticia)).not.toContain("paginas");
+  });
+});
+
+// R27o-6 (item 52).
+describe("a frase do que falta, na janela Exportar", () => {
+  it("diz até três dados por extenso e conta o resto", () => {
+    expect(fraseDoQueFalta([{ nome: "o ano", quantas: 3 }, { nome: "a cidade", quantas: 18 }])).toBe("3 obras sem o ano, 18 sem a cidade");
+    expect(fraseDoQueFalta([1, 2, 3, 4, 5].map((n) => ({ nome: `o ${n}`, quantas: 1 })))).toBe("1 obra sem o 1, 1 sem o 2, 1 sem o 3 e mais 2 dados");
+  });
+  it("junta as obras: o que a norma pede de um lado, o que só completa do outro, com o ano antes do que falta mais", async () => {
+    const obras = [{ ...livro, cidade: undefined }, { ...livro, id: "b", cidade: undefined }, { ...livro, id: "c", data: undefined }] as Referencia[];
+    const r = await resumirOQueFalta(obras, modelo(["titulo", "editora", "cidade"]));
+    expect(r.obras).toBe(3);
+    expect(r.pedidos).toEqual([{ nome: "o ano", quantas: 1 }, { nome: "a cidade", quantas: 2 }]);
   });
 });

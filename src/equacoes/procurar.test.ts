@@ -1,3 +1,4 @@
+import { aoSairDaBusca } from "./procurar";
 import { describe, expect, it } from "vitest";
 import { CATALOGO } from "./catalogo";
 import { lerCodigo } from "./ler";
@@ -120,5 +121,18 @@ describe("o comando escrito inteiro", () => {
     ["\\frac{1}{2}", { faz: "colar", codigo: "\\frac{1}{2}" }],
   ])("%s", (escrito, esperado) => {
     expect(comandoCompleto(escrito)).toEqual(esperado);
+  });
+});
+
+// R27o-6 (item 47).
+describe("o comando que estava na busca quando a pessoa saiu dela", () => {
+  it.each([
+    ["\\", null],
+    ["soma", null],
+    ["\\alpha", { faz: "comando", comando: "\\alpha" }],
+    ["\\alp", { faz: "comoEsta", texto: "\\alp" }],
+  ])("%s", (escrito, esperado) => {
+    if (esperado) expect(aoSairDaBusca(escrito)).toMatchObject(esperado);
+    else expect(aoSairDaBusca(escrito)).toBeNull();
   });
 });

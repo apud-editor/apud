@@ -127,7 +127,7 @@ export function useCamposEmOrdem(area: RefObject<HTMLElement | null>, aoAcabar?:
     // As janelinhas e os menus que a área abre ficam fora dela na tela, mas as teclas deles passam por aqui.
     if (!ev.currentTarget.contains(alvo) || ev.nativeEvent.isComposing) return;
     const saindo = sair.current;
-    if (ev.key !== "Shift") sair.current = ev.key === "Escape" && !ev.defaultPrevented;
+    if (ev.key !== "Shift") sair.current = ev.key === "Escape" && (!ev.defaultPrevented || alvo.isContentEditable);
     if (ev.defaultPrevented || ev.ctrlKey || ev.metaKey || alvo.closest("math-field")) return;
     const campo = alvo.closest<HTMLElement>(`${CAMPO}, [data-parada]`);
     if (!campo) return;

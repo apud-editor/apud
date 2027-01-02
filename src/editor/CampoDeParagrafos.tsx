@@ -127,7 +127,8 @@ export default function CampoDeParagrafos({ id, rotulo, inicial, aoMudar, unico,
           else pedirParaAvancar(v.dom);
           return true;
         }
-        return false;
+        // O Esc leva aos botões com o Tab; o de fábrica selecionava o parágrafo, e a letra seguinte o apagava.
+        return ev.key === "Escape";
       },
     },
     onUpdate: ({ editor, transaction }) => {

@@ -211,4 +211,18 @@ describe("citacoesNaOrdem", () => {
     ];
     expect(citacoesNaOrdem(blocos)).toEqual([a, b, c]);
   });
+
+  // R27o-6 (item 54): o trabalho novo nasce com os títulos do roteiro, e marcava 28 palavras sem ninguém ter escrito nada.
+  it("um título só conta quando há algo escrito embaixo dele", () => {
+    expect(contarTrabalho(entrada([tit(1, "Introdução"), par(""), tit(2, "Objetivos"), par(""), tit(1, "Conclusão"), par("")])).texto.palavras).toBe(0);
+    // O texto da seção de dentro vale também para o título de fora; o vizinho continua de fora.
+    expect(contarTrabalho(entrada([tit(1, "Introdução"), tit(2, "Objetivos"), par("Um texto."), tit(2, "Justificativa"), tit(1, "Conclusão")])).texto.palavras).toBe(4);
+  });
+
+  it("a Abertura tem uma linha dela, que entra no Total e não no Texto", () => {
+    const c = contarTrabalho(entrada([par("um dois")], { daAbertura: ["Maria da Silva", "____/____/______", ""] }));
+    expect(c.linhas[0]).toMatchObject({ id: "abertura", rotulo: "Abertura", palavras: 3 });
+    expect([c.texto.palavras, c.total.palavras]).toEqual([2, 5]);
+    expect(contarTrabalho({ ...entrada([par("x")], { daAbertura: ["a"] }), abertura: { blocos: [resumo("pt-BR", "r")] } }).linhas[0].rotulo).toBe("Abertura, sem os resumos");
+  });
 });

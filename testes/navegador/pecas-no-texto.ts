@@ -7,6 +7,7 @@ import { blocosDoEditor, editorDosBlocos } from "../../src/documento/tiptap";
 import { andarPelasReferencias } from "../../src/editor/entrar-nas-referencias";
 import { ControleDaBarra, extensoesDoApud } from "../../src/editor/extensoes";
 import { inserirPeca, porPeca } from "../../src/editor/peca-no-texto";
+import "../../src/estilo/tabela-e-figura.css";
 
 const w = window as unknown as Record<string, unknown>;
 let editor: Editor | undefined;
@@ -14,6 +15,7 @@ let editor: Editor | undefined;
 w.por = (blocos: Bloco[]) => {
   editor?.destroy();
   const lugar = document.getElementById("a") as HTMLElement;
+  lugar.className = "texto";
   lugar.innerHTML = "";
   editor = new Editor({ element: lugar, extensions: extensoesDoApud(new ControleDaBarra()), content: editorDosBlocos(blocos) });
 };
@@ -43,6 +45,13 @@ w.cursorEm = (qual: string) => {
     if (pos < 0 && no.isTextblock && (no.type.name === qual || no.textContent === qual)) pos = p + no.nodeSize - 1;
   });
   editor!.commands.setTextSelection(pos);
+  editor!.view.focus();
+};
+/** O cursor na célula `n` da primeira tabela. */
+w.cursorNaCelula = (n: number) => {
+  const celulas: number[] = [];
+  editor!.state.doc.descendants((no, p) => void (/^table(Cell|Header)$/.test(no.type.name) && celulas.push(p + 2)));
+  editor!.commands.setTextSelection(celulas[n]);
   editor!.view.focus();
 };
 w.inserir = (tipo: string) => {
