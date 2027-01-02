@@ -189,7 +189,7 @@ Desde a 5c-2:
   uma escolha: maiúsculas e minúsculas (NBR 10520:2023, o padrão) ou
   maiúsculas (a forma até 2022);
 - **as notas na tela** (`src/modelos/notas-das-regras.ts`): uma regra que só
-  um estilo do Apud lê pelas marcas (o destaque do título, as palavras sem
+  um estilo do Apud lê pelas marcas (as palavras sem
   local e sem editora) mostra "neste estilo não muda nada" num modelo com
   outro estilo; a sigla, a jurisdição e a ordem "pela data" dizem quando
   dependem do cadastro.
@@ -253,8 +253,8 @@ chega na parte 4b.
   importado não pode ter o nome de um estilo do Apud: a APA do Zotero entra
   como `apa-importado.csl`.
 - **Os dados vão como o Zotero os daria.** As regras de Citações e referências
-  que mudam a lista pelas marcas do Apud (`referências, destaque do título`,
-  `referências, sem local`...) não mexem num estilo importado, que não tem
+  que mudam a lista pelas marcas do Apud (`referências, sem local`,
+  `referências, sem editora`...) não mexem num estilo importado, que não tem
   marcas. Ao importar, as mudanças por cima que o modelo de cima escreve para o
   estilo dele (a ABNT: o sobrenome em maiúsculas, os prenomes, as palavras, os
   meses) voltam a `como no estilo`; o que o próprio modelo escreve continua.
@@ -280,7 +280,16 @@ chega na parte 4b.
     segundo;
   - `estilo, nome da revista` (desde a 5c): `abreviado` pede a forma curta,
     que vem do campo da referência (sem ela, sai o nome inteiro), e `por
-    extenso` tira a forma curta de um estilo que a pede (o Vancouver).
+    extenso` tira a forma curta de um estilo que a pede (o Vancouver);
+  - **a forma das referências** (R27o-5), onze regras que servem para chegar à
+    forma que uma revista pede, a partir do estilo mais parecido:
+    `estilo, título do artigo`, `estilo, título do livro`, `estilo, nome da
+    revista, destaque`, `estilo, ano`, `estilo, volume e páginas`, `estilo,
+    páginas`, `estilo, data do artigo`, `estilo, entre a cidade e a editora`,
+    `estilo, data do acesso`, `estilo, endereço entre < >` e `estilo,
+    partículas nas iniciais`. Os valores estão em `src/modelos/citacoes.ts`.
+    As duas de destaque ficaram no lugar de `referências, destaque do título`,
+    que só valia nos estilos do Apud; um arquivo antigo é convertido ao abrir.
 - **As maiúsculas nos títulos** (a 5c conferiu): o citeproc-js só muda a caixa
   dos títulos de obras em inglês, e o Apud não diz o idioma da obra; os títulos
   saem como escritos em qualquer estilo. Por isso não há regra para elas.
