@@ -144,7 +144,7 @@ import { semEspacosNasPontas, temAparencia, tituloPorExtensoEmTrechos, trechosDo
 import { folhaArrumada, tituloESubtitulo, type PecaVisivel, type TrechoDaFolha } from "../forma/folha-em-faixas";
 import { paginaImpressa, paginaNaoContadaSai, type LugarDoNumero, type ParteDaNumeracao } from "../forma/pagina";
 import { emMaiusculas, type FormaDoTitulo } from "../modelos/titulos";
-import { blocosDentroDeParte, correNoParagrafo, finalQueFalta, formasDosTitulos, numeroETexto as numeroDoTituloNoPercurso, semOFinal, temConteudo } from "../percurso/titulos";
+import { blocosDentroDeParte, correNoParagrafo, finalQueFalta, formasDosTitulos, numeroETexto as numeroDoTituloNoPercurso, semAsSecoesNumeradas, semOFinal, temConteudo } from "../percurso/titulos";
 import { perfilDeCitacoes } from "../modelos/ponte";
 import { idiomaDoApud, palavraNoIdioma } from "../modelos/idiomas";
 import {
@@ -631,7 +631,8 @@ export function documentoParaTypst(original: Documento, modeloDoTrabalho: Modelo
   // Também a referência que só existe numa nota de rodapé (14c): sem a etiqueta, o Typst não acharia o alvo.
   const alvos = alvosDoTrabalho(original, modelo);
   const etiquetas = new Map<Bloco, string>(comListas || alvos.temReferencias ? numeros.map((n, k) => [n.bloco, `apud-ilustracao-${k + 1}`]) : []);
-  const dentroDeParte = blocosDentroDeParte(doc);
+  const formasDosTitulosDoTexto = formasDosTitulos(doc, modelo);
+  const dentroDeParte = semAsSecoesNumeradas(blocosDentroDeParte(doc), formasDosTitulosDoTexto);
   const doComeco = tituloDoComecoDe(doc);
 
   // Títulos
@@ -651,7 +652,7 @@ export function documentoParaTypst(original: Documento, modeloDoTrabalho: Modelo
     modelo,
     forma,
     formaDoTexto: forma.texto,
-    formasDosTitulos: formasDosTitulos(doc, modelo, dentroDeParte),
+    formasDosTitulos: formasDosTitulosDoTexto,
     espacosDosParagrafos: espacosDosParagrafos(doc, modelo, entre, passo),
     linhasEmVolta: linhasEmVolta(doc, modelo),
     // As etiquetas só servem ao sumário: sem ele, os títulos saem como antes.
@@ -1099,7 +1100,7 @@ function cabecalhoParaTypst(doc: Documento, forma: FormaResolvida, margemEsquerd
   const comAsDuas = fixo ? `${fixo} – ${secao}` : secao;
   return (
     `{ let apud-texto = query(<apud-texto>); ` +
-    `let apud-titulos = query(heading.where(level: 1, outlined: true)).filter(h => h.location().page() <= here().page() and (apud-texto.len() == 0 or h.location().page() >= apud-texto.first().location().page())); ` +
+    `let apud-titulos = query(heading.where(level: 1, outlined: true)).filter(h => ${temSecaoNoNivel1(doc, forma.modelo) ? `h.supplement != ${MARCA_DA_SECAO_DA_PARTE} and ` : ""}h.location().page() <= here().page() and (apud-texto.len() == 0 or h.location().page() >= apud-texto.first().location().page())); ` +
     `if apud-titulos.len() == 0 { ${fixo ? caixa(fixo) : "none"} } else { let apud-secao = { show footnote: none; apud-titulos.last().body }; ${caixa(comAsDuas)} } }`
   );
 }
@@ -2414,9 +2415,14 @@ function notasComExcecao(doc: Documento): Map<NotaDeRodape, string> {
  */
 function numeroETexto(b: Titulo, m: Medidas): { numero: string; trechos: Trecho[] } {
   // Dentro de um apêndice ou anexo, vale o número que a pessoa escreveu (etapa 3g).
-  const automatico = !m.dentroDeParte.has(b) && m.forma.titulos.doNivel(b.nivel, b.excecoes).numeraSozinho;
-  return numeroDoTituloNoPercurso(b, automatico, m.formasDosTitulos.get(b)?.numero, m.doComeco);
+  const forma = m.formasDosTitulos.get(b);
+  const automatico = !!forma?.naParte || (!m.dentroDeParte.has(b) && m.forma.titulos.doNivel(b.nivel, b.excecoes).numeraSozinho);
+  return numeroDoTituloNoPercurso(b, automatico, forma?.numero, m.doComeco);
 }
+
+/** R27o-3: a seção de um apêndice escrita no nível 1 e com número ("A.1") está no sumário, mas não é um capítulo: o título da seção no cabeçalho continua o do apêndice. */
+const MARCA_DA_SECAO_DA_PARTE = "[apud-secao-da-parte]";
+const temSecaoNoNivel1 = (doc: Documento, modelo: ModeloResolvido) => [...formasDosTitulos(doc, modelo)].some(([b, f]) => f.naParte && b.tipo === "titulo" && b.nivel === 1);
 
 /** A quebra antes de um título que começa em página nova ("fraca": não deixa página em branco). */
 const PAGINA_NOVA = "#pagebreak(weak: true)";
@@ -2469,7 +2475,8 @@ function blocoParaTypst(b: Bloco, m: Medidas, e: Escrita): string {
       // Com destaque próprio, uma etiqueta: o sumário mostra o título como ele sai no texto (etapa 3d).
       const etiqueta = m.titulosComDestaque.get(b) ?? m.etiquetasDasSecoes.get(b);
       // Dentro de um apêndice ou anexo, o título não entra no sumário (etapa 3g); o do trabalho no começo do texto também não.
-      const fora = m.dentroDeParte.has(b) || b === m.doComeco ? ", outlined: false" : "";
+      const naParte = b.nivel === 1 && m.formasDosTitulos.get(b)?.naParte ? `, supplement: ${MARCA_DA_SECAO_DA_PARTE}` : "";
+      const fora = m.dentroDeParte.has(b) || b === m.doComeco ? ", outlined: false" : naParte;
       const titulo = `#heading(level: ${b.nivel}, numbering: ${numeracao}${fora})[${b === m.doComeco && soOTituloEscrito(b) ? m.tituloDoTrabalho : trechosParaTypst(semFinal ?? trechos, { ...e, semNota: true, noTitulo: true, ...(b === m.doComeco && m.tituloComAparencia ? { indicesComoEscritos: true } : {}) })}${fim}]${etiqueta ? ` <${etiqueta}>` : ""}`;
       // 3n-2b: os termos do índice do título deixam a marca depois do heading (dentro dele, o sumário a repetiria).
       const termos = e.termos ? [...marcasDosTermos(b.trechos, e.termos).values()].join("") : "";

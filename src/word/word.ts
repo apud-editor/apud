@@ -148,6 +148,7 @@ import {
   correNoParagrafo,
   finalQueFalta,
   formasDosTitulos,
+  semAsSecoesNumeradas,
   numeroETexto,
   semOFinal,
   temConteudo,
@@ -188,6 +189,8 @@ import {
 import {
   LISTA_DOS_TITULOS,
   numeracaoDaLista,
+  listaDaParte,
+  numeracaoDaParte,
   numeracaoDosTitulos,
   numeracaoDoTitulo,
 } from "./numeracao";
@@ -492,14 +495,16 @@ function montar(
   // Os textos em que um termo do índice não conta (o termo do glossário, a epígrafe, a Abertura).
   const semTermos: Escrita = { ...escrita, termos: undefined };
 
-  const dentroDeParte = blocosDentroDeParte(doc);
+  const formasDosTitulosDoTexto = formasDosTitulos(doc, modelo);
+  const dentroDeParte = semAsSecoesNumeradas(blocosDentroDeParte(doc), formasDosTitulosDoTexto);
   // O título do trabalho no começo do texto (R14h): fora do sumário, e não é um capítulo.
   const doComeco = tituloDoComecoDe(doc);
   const comAparencia = temAparencia(tituloPorExtensoEmTrechos(doc.dados));
   // A letra de cada apêndice e anexo (6b-2b; a mesma conta do PDF).
   const letras = letrasDasPartes(doTexto);
-  const formasDosTitulosDoTexto = formasDosTitulos(doc, modelo, dentroDeParte);
   const numeracoes: NumberingDefinition[] = [numeracaoDosTitulos(forma)];
+  for (const { naParte } of formasDosTitulosDoTexto.values())
+    if (naParte && !numeracoes.some((n) => n.reference === listaDaParte(naParte))) numeracoes.push(numeracaoDaParte(naParte, forma));
   if (doTexto.some((b) => b.tipo === "codigo" && b.numerarLinhas)) numeracoes.push(numeracaoDoCodigo(forma));
   if (doTexto.some((b) => b.tipo === "algoritmo" && !b.semNumeros)) numeracoes.push(numeracaoDoAlgoritmo(forma));
   const impressa = forma.pagina.impressa;
@@ -969,7 +974,7 @@ function montar(
         const nivel = forma.titulos.doNivel(b.nivel, b.excecoes);
         // O capítulo (6b-1a): em frente e verso, na página ímpar (uma seção nova do Word); com o título da seção
         // no cabeçalho, uma seção com o campo, a partir do primeiro capítulo.
-        if (capitulo && !dentroDeParte.has(b)) {
+        if (capitulo && !dentroDeParte.has(b) && !formasDosTitulosDoTexto.get(b)?.naParte) {
           const impar =
             impressa.secaoPrimariaEmPaginaImpar &&
             !!formasDosTitulosDoTexto.get(b)?.paginaNova;
@@ -1224,8 +1229,9 @@ function montar(
     const juntoCom = seguinte?.trechos;
     const geral = forma.titulos.niveis[b.nivel - 1];
     const nivel = forma.titulos.doNivel(b.nivel, b.excecoes);
-    const automatico = !dentroDeParte.has(b) && nivel.numeraSozinho;
     const formaDoTitulo = formasDosTitulosDoTexto.get(b);
+    const naParte = formaDoTitulo?.naParte;
+    const automatico = !!naParte || (!dentroDeParte.has(b) && nivel.numeraSozinho);
     const { numero, trechos } = numeroETexto(
       b,
       automatico,
@@ -1256,7 +1262,7 @@ function montar(
         : "";
     const base: ParagrafoDoWord = {
       style: ESTILOS.titulo(b.nivel),
-      ...(numeracao === false || (b === doComeco && numeracao === undefined)
+      ...(naParte ? { numbering: { reference: listaDaParte(naParte), level: naParte.nivel } } : numeracao === false || (b === doComeco && numeracao === undefined)
         ? { numbering: false as const }
         : numeracao !== undefined
           ? { numbering: { reference: LISTA_DOS_TITULOS, level: numeracao } }

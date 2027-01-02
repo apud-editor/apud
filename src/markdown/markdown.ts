@@ -157,7 +157,7 @@ export function documentoParaMarkdown(original: Documento, modeloDoTrabalho: Mod
   const formaDasEquacoesDoModelo = formaDasEquacoes(modelo);
   const alvos = alvosDoTrabalho(original, modelo);
   const dentroDeParte = blocosDentroDeParte(doc);
-  const formasDosTitulosDoTexto = formasDosTitulos(doc, modelo, dentroDeParte);
+  const formasDosTitulosDoTexto = formasDosTitulos(doc, modelo);
   const letras = letrasDasPartes(doTexto);
   const doComeco = tituloDoComecoDe(doc);
 
@@ -324,8 +324,9 @@ export function documentoParaMarkdown(original: Documento, modeloDoTrabalho: Mod
     // O título do trabalho no começo do texto (R14h) já está no cabeçalho do arquivo; só sai com uma nota ou uma citação da pessoa.
     if (!temConteudo(b.trechos) || (b === doComeco && soTemOsDados(b, doc.dados))) return;
     const nivel = forma.titulos.doNivel(b.nivel, b.excecoes);
-    const automatico = !dentroDeParte.has(b) && nivel.numeraSozinho;
-    const { numero, trechos } = numeroETexto(b, automatico, formasDosTitulosDoTexto.get(b)?.numero, doComeco);
+    const daqui = formasDosTitulosDoTexto.get(b);
+    const automatico = !!daqui?.naParte || (!dentroDeParte.has(b) && nivel.numeraSozinho);
+    const { numero, trechos } = numeroETexto(b, automatico, daqui?.numero, doComeco);
     const texto = escrever([...(numero ? [pecaDeTexto(`${numero} `)] : []), ...pecasDosTrechos(trechos)], { quebra: " ", comecoDeLinha: false });
     bloco(linhaDeTitulo(b.nivel, texto.trim()));
   };

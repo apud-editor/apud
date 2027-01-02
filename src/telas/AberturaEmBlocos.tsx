@@ -1258,9 +1258,9 @@ export function SumarioNaTela({
       mudancas.removeEventListener("mudou", atualizar);
     };
   }, [lerBlocos, mudancas]);
-  // Os títulos de dentro de um apêndice ou anexo não entram no sumário.
-  const entradas = estrutura(blocos).filter((t) => !t.dentroDeParte);
+  // Os títulos de dentro de um apêndice ou anexo só entram no sumário quando levam número (R27o-3).
   const formas = titulos?.formasDosBlocos(blocos);
+  const entradas = estrutura(blocos).filter((t) => !t.dentroDeParte || formas?.get(t.indice)?.naParte);
   if (!entradas.length) return <p className="ab-montado">Nenhum título no texto ainda.</p>;
   return (
     <ul className="ab-sumario" aria-label="Títulos do sumário">

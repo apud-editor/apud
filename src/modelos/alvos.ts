@@ -7,7 +7,8 @@
 // - O título com número, do Apud ou escrito à mão pela pessoa: "seção 2.1", sem o ponto que o modelo põe no fim.
 // - O título sem número: o texto dele entre aspas curvas. Só o texto: uma nota, uma citação ou outra referência dentro
 //   do título não vem junto (a nota sairia duas vezes, e duas referências que se apontam não acabariam nunca).
-// - O apêndice e o anexo: o rótulo do modelo e a letra, como no texto, mas nunca todo em maiúsculas.
+// - O apêndice e o anexo: o rótulo do modelo e a letra, como no texto, mas nunca todo em maiúsculas. A seção numerada de um deles
+//   (R27o-3), o rótulo e o número: "Apêndice A.1".
 // - A parte de uma figura (R26b): o número da figura e a letra, sem parênteses: "Figura 3.1b". A letra é maiúscula ou
 //   minúscula como o modelo a põe na figura.
 // - A equação em linha própria com número (R27a-1): "equação 3" ou "equação (3)", como o modelo diz; com um número em cada
@@ -28,7 +29,7 @@ import { ehIlustracao, ehNota, ehReferenciaCruzada, textosDosBlocos, textoSimple
 import { CODIGO_DA_LINHA, linhasDoPrograma } from "../documento/codigo";
 import { textoDe } from "../documento/lista";
 import { CODIGO_DO_ENUNCIADO, CODIGO_DO_ITEM, todosOsItens } from "../documento/enunciados";
-import { letrasDasPartes, parteDeCadaBloco } from "../documento/partes";
+import { letrasDasPartes, partesComLetra, type ParteDoBloco } from "../documento/partes";
 import { tituloDoComeco, tituloPorExtenso } from "../documento/titulo-do-comeco";
 import { nomeEntreAspas } from "../percurso/aspas";
 import type { FormulaEscrita } from "../equacoes/ler";
@@ -168,6 +169,9 @@ const simNao = (modelo: ModeloResolvido, elemento: string, propriedade: string) 
 /** "APÊNDICE", no meio de uma frase, é "Apêndice"; um rótulo que não é todo em maiúsculas fica como está. */
 const semGritar = (s: string) => (s === s.toLocaleUpperCase() ? s.charAt(0) + s.slice(1).toLocaleLowerCase() : s);
 
+/** "Apêndice" ou "Anexo", como o modelo o escreve, no meio de uma frase. */
+const rotuloDaParte = (modelo: ModeloResolvido, tipo: ParteDoBloco["tipo"]) => semGritar(valorEfetivo(modelo, `depois.${tipo}`, "rótulo")?.texto ?? (tipo === "anexo" ? "Anexo" : "Apêndice"));
+
 const umaLinha = (trechos: Trecho[]) => textoSimples(trechos).replace(/\s+/g, " ").trim();
 const soOTexto = (b: Titulo | ParteDepoisDoTexto | Ilustracao) => umaLinha("trechos" in b ? b.trechos : b.titulo);
 const comId = (id: string | undefined) => (id ? { id } : {});
@@ -256,11 +260,11 @@ export function alvosDasReferencias(blocos: Bloco[], modelo: ModeloResolvido, tr
     ];
   });
 
-  const partes = parteDeCadaBloco(blocos);
+  const partes = partesComLetra(blocos);
   const titulos = blocos.flatMap((bloco, indice) => (bloco.tipo === "titulo" && temAlgo(bloco) ? [{ bloco, indice }] : []));
   const formas = formaDosTitulos(
     modelo,
-    titulos.map(({ bloco, indice }) => ({ nivel: bloco.nivel, excecoes: bloco.excecoes, numaParte: !!partes[indice] })),
+    titulos.map(({ bloco, indice }) => ({ nivel: bloco.nivel, excecoes: bloco.excecoes, numaParte: partes[indice] })),
     trabalho.tipo,
   );
   const doComeco = tituloDoComeco(blocos, trabalho.titulo);
@@ -277,12 +281,14 @@ export function alvosDasReferencias(blocos: Bloco[], modelo: ModeloResolvido, tr
     const numero = (doApud ?? escrito?.numero)?.replace(/\.$/, "");
     const titulo = escrito?.resto ?? inteiro;
     if (!numero && !titulo) return;
+    // A seção numerada de um apêndice (R27o-3): "Apêndice A.1", com o rótulo do modelo.
+    const daParte = formas[i].naParte && rotuloDaParte(modelo, formas[i].naParte.tipo);
     alvos.push({
       bloco,
       ...comId(bloco.id),
       indice,
-      texto: numero ? `${secao} ${numero}` : entreAspas(titulo),
-      ...(numero && abreviada ? { noComeco: `${comMaiuscula(porExtenso)} ${numero}` } : {}),
+      texto: numero ? `${daParte ?? secao} ${numero}` : entreAspas(titulo),
+      ...(numero && abreviada && !daParte ? { noComeco: `${comMaiuscula(porExtenso)} ${numero}` } : {}),
       ...(numero ? { numero } : {}),
       ...(doApud ? { numeroDoApud: true as const } : {}),
       titulo,
@@ -293,7 +299,7 @@ export function alvosDasReferencias(blocos: Bloco[], modelo: ModeloResolvido, tr
   for (const [bloco, { letra, quantas }] of letrasDasPartes(blocos)) {
     if (bloco.tipo !== "apendice" && bloco.tipo !== "anexo") continue;
     const elemento = `depois.${bloco.tipo}`;
-    const rotulo = semGritar(valorEfetivo(modelo, elemento, "rótulo")?.texto ?? (bloco.tipo === "anexo" ? "Anexo" : "Apêndice"));
+    const rotulo = rotuloDaParte(modelo, bloco.tipo);
     const comLetra = quantas > 1 || simNao(modelo, elemento, "letra quando há um só");
     alvos.push({
       bloco,

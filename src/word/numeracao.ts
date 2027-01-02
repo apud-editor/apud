@@ -46,6 +46,26 @@ export function numeracaoDosTitulos(forma: FormaResolvida): NumberingDefinition 
 }
 
 /**
+ * A numeração das seções de um apêndice ou anexo (R27o-3): "A.1", "A.1.1". Cada parte tem a dela, com a letra escrita, e por isso a
+ * contagem recomeça sozinha e as seções do texto não mudam.
+ */
+export const listaDaParte = ({ tipo, letra }: { tipo: string; letra: string }): string => `apud-secoes-do-${tipo}-${letra}`;
+export function numeracaoDaParte(parte: { tipo: string; letra: string }, forma: FormaResolvida): NumberingDefinition {
+  const ponto = formaDoNumeroDosTitulos(forma.modelo).pontoDepois ? "." : "";
+  return {
+    reference: listaDaParte(parte),
+    levels: [0, 1, 2, 3, 4].map((level) => ({
+      level,
+      format: LevelFormat.DECIMAL,
+      text: `${parte.letra}.${Array.from({ length: level + 1 }, (_, i) => `%${i + 1}`).join(".")}${ponto}`,
+      alignment: AlignmentType.LEFT,
+      start: 1,
+      suffix: LevelSuffix.SPACE,
+    })),
+  };
+}
+
+/**
  * Como um título entra na numeração do Word: `nivel` (0 a 4) quando o Word o
  * numera, `false` quando ele sai sem o número do Word (o estilo do nível
  * numera, mas este não), `undefined` quando o estilo já diz o certo.
