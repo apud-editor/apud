@@ -242,6 +242,6 @@ describe("as formas abreviadas da referência (R27o-3)", () => {
 
   it("sem escolher nada, o de antes, também no começo da frase", () => {
     expect(["e", "f", "t", "s"].map((id) => noParagrafo([ref(id), { texto: " mostra." }], {} as typeof COM)[0])).toEqual(["equação 1", "Figura 1", "Tabela 1", "seção 1"]);
-    expect(noParagrafo([ref("s"), { texto: " e " }, ref("s"), { texto: "." }], { "Títulos › na referência": "Seção 2.1" } as unknown as typeof COM)).toEqual(["Seção 1", "Seção 1"]);
+    expect(noParagrafo([ref("s"), { texto: " e " }, ref("s"), { texto: "." }], { "Títulos › na referência": "Seção 2.1, com maiúscula" } as unknown as typeof COM)).toEqual(["Seção 1", "Seção 1"]);
   });
 });

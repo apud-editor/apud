@@ -76,7 +76,7 @@
 /* Com o mês inicial, os meses têm nome ("Mar 2027"). */
 .je-etapa[data-com-nomes],
 .je-cabeca--etapa[data-com-nomes] {
-  grid-template-columns: minmax(0, 1fr) 112px 112px var(--altura-28);
+  grid-template-columns: minmax(0, 1fr) 128px 128px var(--altura-28);
 }
 
 /* Uma remissiva: ver ou ver também, o termo, a seta, o outro termo, e o ✕ da linha. As colunas têm largura fixa

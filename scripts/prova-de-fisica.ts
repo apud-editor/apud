@@ -191,6 +191,14 @@ export const COMO_NO_LATEX: [string, string, string][] = [
   ["ilustracoes.tabela", "na referência", "Tab. 1"],
   ["ilustracoes.identificacao", "linhas seguintes", "sob o título"],
   ["abertura.sumario", "espaço antes do nível 1", "12 pt"],
+  // O que o Apud já tinha: o corpo do texto e o tamanho dos títulos da classe.
+  ["texto", "entrelinha", "1,3"],
+  ["texto", "recuo da primeira linha", "nenhum"],
+  ["titulos.nivel1", "tamanho", "24,8 pt"],
+  ["titulos.nivel1", "destaque", "maiúsculas"],
+  ["titulos.nivel2", "tamanho", "17,2 pt"],
+  ["titulos.nivel2", "destaque", "normal"],
+  ["titulos", "espaço antes", "22 pt"],
 ];
 
 export function trabalhoDeFisica(norma: Pick<NormaDoTrabalho, "modelo">): Documento {

@@ -2,7 +2,8 @@
 
 import { describe, expect, it } from "vitest";
 import { carregarModelo, carregarNorma } from "../../scripts/prova-lib";
-import { propriedade } from "./elementos";
+import { normalizar } from "../perfis/texto";
+import { ELEMENTOS, propriedade } from "./elementos";
 import { propriedadesComExcecao } from "./excecoes";
 import { valorEfetivo } from "./herdar";
 import { ABAS, controleDoValor, ELEMENTOS_COM_PAINEL, linhasDoElemento, painelDoElemento, type LinhaDoPainel, type Painel } from "./painel";
@@ -239,5 +240,15 @@ describe("o valor da norma na linha (17b)", () => {
     expect(linha(painelDoElemento(abnt, mudado, "paragrafo"), "recuo da primeira linha")).toMatchObject({ valor: "2 cm", daNorma: { texto: "1,25 cm", norma: "ABNT" } });
     // No Em branco, ninguém dá o valor: não há norma para marcar.
     expect(linha(painelDoElemento(emBranco, emBranco, "paragrafo"), "recuo da primeira linha").daNorma).toBeUndefined();
+  });
+});
+
+describe("as opções de uma linha (R27o-3)", () => {
+  it("nunca mudam só na maiúscula ou no acento: escolher uma não pode valer como a outra", () => {
+    for (const e of ELEMENTOS)
+      for (const p of e.propriedades) {
+        const opcoes = p.tipo.opcoes ?? [];
+        expect(new Set(opcoes.map(normalizar)).size, `${e.id} › ${p.nome}: ${opcoes.join(", ")}`).toBe(opcoes.length);
+      }
   });
 });

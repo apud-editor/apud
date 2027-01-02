@@ -176,8 +176,7 @@ export function opcao(...valores: string[]): TipoValor {
     permiteEscolha: true,
     opcoes: valores,
     ler(texto, regra) {
-      // Escrito igual vale primeiro (R27o-3): "seção 2.1" e "Seção 2.1" são duas opções.
-      const achado = valores.find((v) => v === texto.trim()) ?? valores.find((v) => igual(v, texto));
+      const achado = valores.find((v) => igual(v, texto));
       if (achado) return { ok: true, valor: { tipo: "opcao", valor: achado }, texto: achado };
       if (valores.length === 1) {
         return {

@@ -200,10 +200,10 @@ export const RECUOS_DEPOIS_DA_EQUACAO = ["sem recuo quando começa com letra min
 /** R27a-1: o número da equação entre parênteses ou colchetes, e o que a referência cruzada escreve. */
 export const FORMAS_DO_NUMERO_DA_EQUACAO = ["(1)", "[1]"] as const;
 export const FORMAS_NA_REFERENCIA_DA_EQUACAO = ["equação 3", "equação (3)", "Eq. 3", "Eq. (3)"] as const;
-/** R27o-3: o que a referência cruzada escreve para uma figura, uma tabela e uma seção. Abreviada, a palavra vai por inteiro no começo da frase. */
+/** R27o-3: o que a referência cruzada escreve para uma figura, uma tabela e uma seção. Abreviada, a palavra vai por inteiro no começo da frase. Duas opções nunca mudam só na maiúscula: no programa todo, um valor é o mesmo com ou sem ela. */
 export const FORMAS_NA_REFERENCIA_DA_FIGURA = ["Figura 2", "Fig. 2"] as const;
 export const FORMAS_NA_REFERENCIA_DA_TABELA = ["Tabela 1", "Tab. 1"] as const;
-export const FORMAS_NA_REFERENCIA_DA_SECAO = ["seção 2.1", "Seção 2.1", "Sec. 2.1"] as const;
+export const FORMAS_NA_REFERENCIA_DA_SECAO = ["seção 2.1", "Seção 2.1, com maiúscula", "Sec. 2.1"] as const;
 /** R27o-3: o espaço antes, depois e entre as linhas das equações: o do Apud, ou o do LaTeX (menor quando a linha de cima é curta). */
 export const ESPACOS_DAS_EQUACOES = ["padrão", "como no LaTeX"] as const;
 /** R27o-3: as linhas da legenda depois da primeira: debaixo do rótulo ("Figura 1") ou debaixo do título. */
