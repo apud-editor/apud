@@ -11,6 +11,7 @@ import { aberturaDe, comAbertura, ehFimDaAbertura } from "../documento/lista";
 import type { Tabela } from "../documento/modelo";
 import { formaResolvida } from "../forma";
 import { carregarNorma } from "../../scripts/prova-lib";
+import { trabalhoComListas } from "../../scripts/prova-das-listas-do-word";
 import { documentoParaWordComLista } from "./com-lista";
 import { comAsListasArrumadas, tituloEmTrechos } from "./listas";
 import { sequenciaDoRotulo } from "./ilustracoes";
@@ -264,7 +265,7 @@ describe("as listas de ilustrações e de tabelas no Word", () => {
       if (instrucao && !instrucao.includes("\\o")) saida.push((atual = { instrucao, estilos: [], entradas: [], xml: [] }));
       else if (instrucao) atual = undefined;
       if (!atual) continue;
-      const pagina = p.match(/PAGEREF _apud_ilustracao_\d+ \\h<\/w:instrText><w:fldChar w:fldCharType="separate"\/><w:t xml:space="preserve">([^<]*)</)?.[1];
+      const pagina = p.match(/PAGEREF _Toc[\d_]+ \\h<\/w:instrText><w:fldChar w:fldCharType="separate"\/><w:t xml:space="preserve">([^<]*)</)?.[1];
       if (pagina) {
         const corpo = p.slice(p.indexOf("</w:pPr>"), p.lastIndexOf(`<w:fldChar w:fldCharType="begin"/>`)).replace(/<w:instrText[^>]*>[^<]*<\/w:instrText>/g, "");
         atual.entradas.push(`${[...corpo.matchAll(/<w:t[^>]*>([^<]*)<\/w:t>|<w:tab\/>/g)].map((m) => m[1] ?? "→").join("")} ${pagina}`);
@@ -276,15 +277,29 @@ describe("as listas de ilustrações e de tabelas no Word", () => {
     return saida;
   }
 
-  it("R27q: o link e a página de cada entrada vão pelo marcador da legenda, que o Word não troca ao atualizar outra lista", async () => {
-    const { documento } = await montar(pedidoDoCaso("listas-por-especie-abnt"));
-    const entradas = listas(documento).flatMap((l) => l.xml);
-    expect(entradas.length).toBeGreaterThan(6);
-    for (const p of entradas) {
-      const marcador = p.match(/<w:hyperlink\b[^>]*w:anchor="([^"]+)"/)![1];
-      expect(p).not.toContain("_Toc");
-      expect(p).toContain(`PAGEREF ${marcador} \\h`);
-      expect(documento).toContain(`<w:bookmarkStart w:name="${marcador}"`);
+  it("R27q: nenhum marcador se divide entre duas entradas, nem entre uma entrada e uma referência do texto: o Word o apaga ao refazer a lista", async () => {
+    const doc = trabalhoComListas();
+    for (const arquivo of ["abnt.txt", "apa.txt"]) {
+      const { modelo, csl } = carregarNorma(arquivo);
+      const { documento } = await montar({ doc, modelo, opcoes: { csl } } as Pedido);
+      const entradas = paragrafos(documento).filter((p) => p.includes("PAGEREF "));
+      const dasEntradas = entradas.map((p) => p.match(/PAGEREF (\S+) /)![1]);
+      expect(entradas.map((p) => p.match(/<w:hyperlink\b[^>]*w:anchor="([^"]+)"/)![1])).toEqual(dasEntradas);
+      expect(new Set(dasEntradas).size).toBe(dasEntradas.length);
+      const abertos = [...documento.matchAll(/<w:bookmarkStart\b[^>]*w:name="([^"]+)" w:id="(\d+)"/g)];
+      for (const de of [1, 2]) expect(new Set(abertos.map((m) => m[de])).size).toBe(abertos.length);
+      for (const m of abertos) expect(documento.split(`<w:bookmarkEnd w:id="${m[2]}"/>`)).toHaveLength(2);
+      const nomes = new Set(abertos.map((m) => m[1]));
+      for (const alvo of dasEntradas) expect(nomes).toContain(alvo);
+      // As referências do texto: a uma figura, a uma fotografia, a uma tabela e a uma seção.
+      const semListas = paragrafos(documento).filter((p) => !p.includes("PAGEREF ")).join("");
+      const dasReferencias = [...semListas.matchAll(/(?:\bREF |w:anchor=")(_apud_\w+)/g)].map((m) => m[1]);
+      expect(dasReferencias.filter((x) => x.startsWith("_apud_ilustracao_")).length).toBeGreaterThan(3);
+      expect(dasReferencias.some((x) => x.startsWith("_apud_secao_"))).toBe(true);
+      for (const x of dasReferencias) {
+        expect(nomes).toContain(x);
+        expect(dasEntradas).not.toContain(x);
+      }
     }
   });
 

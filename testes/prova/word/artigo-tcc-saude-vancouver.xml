@@ -267,7 +267,7 @@
         <w:instrText xml:space="preserve">TOC \h \z \t &quot;Legenda da ilustração&quot; \c</w:instrText>
         <w:fldChar w:fldCharType="separate"/>
       </w:r>
-      <w:hyperlink w:history="1" w:anchor="_apud_ilustracao_2">
+      <w:hyperlink w:history="1" w:anchor="_Toc7">
         <w:r>
           <w:t xml:space="preserve">Gráfico 1 –</w:t>
           <w:tab/>
@@ -280,7 +280,7 @@
         </w:r>
         <w:r>
           <w:fldChar w:fldCharType="begin"/>
-          <w:instrText xml:space="preserve">PAGEREF _apud_ilustracao_2 \h</w:instrText>
+          <w:instrText xml:space="preserve">PAGEREF _Toc7 \h</w:instrText>
           <w:fldChar w:fldCharType="separate"/>
           <w:t xml:space="preserve">10</w:t>
           <w:fldChar w:fldCharType="end"/>
@@ -327,7 +327,7 @@
         <w:instrText xml:space="preserve">TOC \h \z \t &quot;Legenda da tabela&quot; \c</w:instrText>
         <w:fldChar w:fldCharType="separate"/>
       </w:r>
-      <w:hyperlink w:history="1" w:anchor="_apud_ilustracao_1">
+      <w:hyperlink w:history="1" w:anchor="_Toc6">
         <w:r>
           <w:t xml:space="preserve">Tabela 1 –</w:t>
           <w:tab/>
@@ -340,7 +340,7 @@
         </w:r>
         <w:r>
           <w:fldChar w:fldCharType="begin"/>
-          <w:instrText xml:space="preserve">PAGEREF _apud_ilustracao_1 \h</w:instrText>
+          <w:instrText xml:space="preserve">PAGEREF _Toc6 \h</w:instrText>
           <w:fldChar w:fldCharType="separate"/>
           <w:t xml:space="preserve">9</w:t>
           <w:fldChar w:fldCharType="end"/>
