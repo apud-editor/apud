@@ -117,11 +117,16 @@ export class ConfiguracaoDoTrabalho {
     this.p.por(estado);
   }
 
-  /** Confere antes de guardar: uma escolha que o modelo não aceita nunca chega ao arquivo. */
-  private problema(modelo: ModeloResolvido, ajustes: AjustesDoTrabalho): string | null {
+  /**
+   * Confere antes de guardar: uma escolha que o modelo não aceita nunca chega ao arquivo. Uma que já estava no trabalho
+   * sem valer (`antes`) não impede a mudança de outra (R27o-4): ela é avisada em "O que mudou".
+   */
+  private problema(modelo: ModeloResolvido, ajustes: AjustesDoTrabalho, antes: AjustesDoTrabalho): string | null {
+    const problemasDe = (a: AjustesDoTrabalho) => normaDoTrabalho(modelo, this.p.estilos(), a[modelo.identificacao.nome] ?? {}).problemas.map((x) => x.texto);
     try {
-      const { problemas } = normaDoTrabalho(modelo, this.p.estilos(), ajustes[modelo.identificacao.nome] ?? {});
-      return problemas.length ? problemas.map((x) => x.texto).join(" ") : null;
+      const agora = problemasDe(ajustes);
+      const novos = agora.length ? agora.filter((x) => !problemasDe(antes).includes(x)) : [];
+      return novos.length ? novos.join(" ") : null;
     } catch (erro) {
       return (erro as Error).message;
     }
@@ -141,7 +146,7 @@ export class ConfiguracaoDoTrabalho {
       const ajustes = { ...antes.ajustes };
       if (Object.keys(r.ajustes).length) ajustes[nome] = r.ajustes;
       else delete ajustes[nome];
-      const erro = this.problema(antes.modelo, ajustes);
+      const erro = this.problema(antes.modelo, ajustes, antes.ajustes);
       if (erro) return { ok: false, erro };
       return { ok: true, estado: { ...antes, ajustes }, avisos: r.avisos };
     }, junto);
@@ -156,7 +161,7 @@ export class ConfiguracaoDoTrabalho {
       const ajustes = { ...antes.ajustes };
       if (Object.keys(r.resultado).length) ajustes[nome] = { ...r.resultado };
       else delete ajustes[nome];
-      const erro = this.problema(antes.modelo, ajustes);
+      const erro = this.problema(antes.modelo, ajustes, antes.ajustes);
       if (erro) return { ok: false, erro };
       return { ok: true, estado: { ...antes, ajustes }, avisos: r.aviso ? [r.aviso] : [] };
     });
@@ -173,10 +178,15 @@ export class ConfiguracaoDoTrabalho {
       const ajustes = { ...antes.ajustes };
       if (Object.keys(escolhas).length) ajustes[nome] = { ...escolhas };
       else delete ajustes[nome];
-      const erro = this.problema(antes.modelo, ajustes);
+      const erro = this.problema(antes.modelo, ajustes, antes.ajustes);
       if (erro) return { ok: false, erro };
       return { ok: true, estado: { ...antes, ajustes } };
     }, junto);
+  }
+
+  /** O que a pessoa decide das escolhas que não valiam, em "O que mudou" (R27o-4): os ajustes já calculados (escolhas-sem-valer.ts). */
+  decidirSemValer(calcular: (ajustes: AjustesDoTrabalho, modelo: string) => AjustesDoTrabalho): Resultado {
+    return this.mudar<object>((antes) => ({ ok: true, estado: { ...antes, ajustes: calcular(antes.ajustes, antes.modelo.identificacao.nome) } }));
   }
 
   /** Uma escolha do autor: grava em ajustes[norma] só o que difere do padrão do perfil. */
@@ -186,7 +196,7 @@ export class ConfiguracaoDoTrabalho {
       // "Como citar" (14b-2) são duas regras juntas: o sistema de chamada e o estilo pronto.
       const como = e.chave === CHAVE_DO_COMO_CITAR ? comoCitar(antes.modelo, antes.ajustes[nome]) : undefined;
       const ajustes = como ? ajustesComComoCitar(antes.ajustes, nome, como, valor) : ajustesComEscolha(antes.ajustes, nome, e.chave, valor, e.padrao);
-      const erro = this.problema(antes.modelo, ajustes);
+      const erro = this.problema(antes.modelo, ajustes, antes.ajustes);
       if (erro) return { ok: false, erro };
       return { ok: true, estado: { ...antes, ajustes } };
     });

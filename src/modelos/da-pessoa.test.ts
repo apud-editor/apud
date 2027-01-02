@@ -241,9 +241,9 @@ describe("“Salvar como modelo” por dentro: as escolhas do trabalho viram um 
     }
   });
 
-  it("uma escolha que não vale volta como erro, e o modelo não é feito", () => {
-    const r = modeloDoTrabalho(abnt, { "Texto › tamanho": "99 pt" }, "X");
-    expect(r.modelo).toBeUndefined();
+  it("uma escolha que não vale volta como erro, e as outras vão para o modelo (R27o-4)", () => {
+    const r = modeloDoTrabalho(abnt, { "Texto › tamanho": "99 pt", "Texto › fonte": "Arial" }, "X");
+    expect([...r.modelo!.diferencas].map(([el, ps]) => [el, [...ps].map(([p, v]) => [p, v.texto])])).toEqual([["texto", [["fonte", "Arial"]]]]);
     expect(r.mensagens[0]).toMatchObject({ gravidade: "erro" });
   });
 });

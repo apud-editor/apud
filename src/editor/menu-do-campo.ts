@@ -108,7 +108,7 @@ export function blocosDoCampo(ctx: ContextoDoMenu, campo: CampoDoMenu): Array<{ 
 
 const temNoBloco = (excecoes: Excecoes | undefined, propriedade: string) => !!excecoes && Object.keys(excecoes).some((k) => normalizar(k) === normalizar(propriedade));
 
-const comAsEscolhas = (base: ModeloResolvido, escolhas: Escolhas) => aplicarAjustes(base, escolhas).modelo ?? base;
+const comAsEscolhas = (base: ModeloResolvido, escolhas: Escolhas) => aplicarAjustes(base, escolhas).modelo;
 
 // ---------------------------------------------------------------------------
 // O alcance

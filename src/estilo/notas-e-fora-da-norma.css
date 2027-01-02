@@ -87,6 +87,29 @@
   white-space: nowrap;
 }
 
+/* As escolhas que não valem (R27o-4): o nome inteiro, o valor guardado, e embaixo o motivo. */
+.fn-explica {
+  color: var(--texto-2);
+  font-size: var(--letra-apoio);
+  line-height: var(--letra-apoio-linha);
+}
+.fn-item[data-sem-valer] {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 180px) auto;
+}
+.fn-item[data-sem-valer] .fn-item__nome {
+  color: var(--texto);
+}
+.fn-item[data-sem-valer] .fn-item__valor {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--texto);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.fn-item__motivo {
+  grid-column: 1 / -1;
+}
+
 /* O que não veio ao colar na nota: uma linha embaixo do campo e, aberta, a lista (R6n-1: veio de
    citacao-longa-nota-figura-tabela.css, de antes da reforma). */
 .colado-no-campo .conferencia-corpo {

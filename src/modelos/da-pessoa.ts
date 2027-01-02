@@ -61,7 +61,7 @@ export async function lerPastaDeModelos(pasta: { listar(): Promise<ArquivoNaPast
 /**
  * "Salvar como modelo" (4b) por dentro: as escolhas do trabalho viram um
  * modelo da pessoa, feito a partir do modelo do trabalho. Uma escolha que não
- * vale volta como erro, e nada é feito.
+ * vale no trabalho não vai (as outras vão), e volta com o motivo (R27o-4).
  */
 export function modeloDoTrabalho(
   base: ModeloResolvido,
@@ -70,7 +70,6 @@ export function modeloDoTrabalho(
   opcoes: { data?: string; codigo?: string; /** Os estilos que vêm no Apud, para o estilo pronto de "Como citar" (14b-2). */ estilos?: ReadonlyArray<{ nome: string; conteudo: string }> } = {},
 ): { modelo?: Modelo; mensagens: Mensagem[] } {
   const { camada, mensagens } = camadaDosAjustes(base, ajustes);
-  if (!camada) return { mensagens };
   const { estilos, ...paraOModelo } = opcoes;
   const doPronto = estiloEscolhido(ajustes);
   const trazOPronto = !!doPronto && !base.estilos?.some((e) => e.nome === doPronto);
@@ -93,7 +92,7 @@ export function modeloDoTrabalho(
  */
 function comORecusado(base: ModeloResolvido, ajustes: Record<string, string>, diferencas: ValoresPorElemento, comOPronto: boolean): ValoresPorElemento {
   if (!base.recusadas?.length) return diferencas;
-  const noTrabalho = aplicarAjustes(base, ajustes).modelo ?? base;
+  const noTrabalho = aplicarAjustes(base, ajustes).modelo;
   const saida: ValoresPorElemento = new Map([...diferencas].map(([el, props]) => [el, new Map(props)]));
   for (const r of base.recusadas) {
     if (!("elemento" in r) || saida.get(r.elemento)?.has(r.propriedade)) continue;

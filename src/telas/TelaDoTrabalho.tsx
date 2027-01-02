@@ -87,6 +87,7 @@ import { JanelaDoNome } from "./trabalhos/JanelasDaTela";
 import { Interruptor } from "../pecas/Interruptor";
 import { modeloParaSalvar, oQueOsDadosLevam, trabalhoNoModeloNovo } from "./salvar-como-modelo";
 import { normaDoTrabalho, nomeDoModelo } from "../modelos/norma";
+import { escolhasSemValer } from "./escolhas-sem-valer";
 import { foraDaNormaNoTrabalho, type LugarDoBloco } from "../modelos/fora-da-norma";
 import { paraOndeIr } from "./fora-da-norma-lista";
 import type { AlvoDoPainel } from "../editor/PainelCompleto";
@@ -2355,6 +2356,7 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAb
           }}
           aoIrAoBloco={irAoBloco}
           aoTirarExcecaoDoBloco={tirarExcecaoDoBloco}
+          {...(edicao ? {} : { semValer: { escolhas: escolhasSemValer(modeloAtual.current, ajustes.current), aoDecidir: (f) => void configuracao.decidirSemValer(f) } })}
           tiposNoTexto={textoDe(lerDocumento.current()).map((b) => b.tipo)}
           aoEditarNaAbertura={editarNaAbertura}
           {...(edicao

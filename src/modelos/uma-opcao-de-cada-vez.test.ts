@@ -30,7 +30,7 @@ const TODOS: Array<{ nome: string; base: ModeloResolvido; deCima?: ModeloResolvi
 
 const com = (base: ModeloResolvido, ajustes: Record<string, string>) => {
   const r = aplicarAjustes(base, ajustes);
-  if (!r.modelo) throw new Error(r.mensagens.map((m) => m.texto).join("\n"));
+  if (r.recusadas.length) throw new Error(r.mensagens.map((m) => m.texto).join("\n"));
   return r.modelo;
 };
 const doTexto = (m: ModeloResolvido) => [valorEfetivo(m, "texto", "fonte")!.texto, valorEfetivo(m, "texto", "tamanho")!.texto];
@@ -125,7 +125,7 @@ describe("as linhas de Configurações › Texto são as mesmas em todos os mode
 });
 
 // ---------------------------------------------------------------------------
-// A regra inteira: qualquer opção de aparência ou de opções, em qualquer modelo
+// A regra inteira: qualquer opção de aparência, de montagem (R27o-4) ou de opções, em qualquer modelo
 
 /** Outro valor que a linha aceita, diferente do de agora; nada quando não dá para inventar um (um texto, uma lista). */
 function outroValor(l: LinhaDoPainel): string | undefined {
@@ -134,6 +134,7 @@ function outroValor(l: LinhaDoPainel): string | undefined {
   if (l.controle === "chave") return l.valor.toLocaleLowerCase("pt-BR") === "sim" ? "não" : "sim";
   if (l.controle === "espaçamento") return l.valor === "1,5" ? "simples" : "1,5";
   if (l.controle === "destaque") return l.valor === "itálico" ? "negrito" : "itálico";
+  if (l.controle === "texto" && !/\d/.test(l.valor)) return `${l.valor} (outro)`;
   const medida = /^(\d+(?:,\d+)?) (cm|pt)$/.exec(l.valor);
   return medida ? `${String(Number(medida[1].replace(",", ".")) + 1).replace(".", ",")} ${medida[2]}` : undefined;
 }
@@ -149,7 +150,7 @@ describe("mudar uma opção muda só ela, e vale em qualquer norma", () => {
       // As regras de citação que a norma fixa continuam fixas em toda norma (decisão de 24/11/2026): a pessoa troca as Escolhas do autor.
       if (!linhasDoElemento(elemento) || elemento === "citacoes") continue;
       const s = painelDoElemento(base, base, elemento).secoes[0];
-      for (const l of [...s.abas.aparência, ...s.abas.opções]) {
+      for (const l of ABAS.flatMap((a) => s.abas[a])) {
         const valor = outroValor(l);
         if (l.todosEm !== elemento || valor === undefined) continue;
         const chave = `${elemento} › ${l.propriedade}`;

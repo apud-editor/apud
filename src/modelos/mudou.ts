@@ -57,7 +57,7 @@
 import type { Situacao } from "../perfis/tipos";
 import { estilosNecessarios, fichaDoEstilo, type EstiloDoModelo } from "../citacoes/estilo-importado";
 import type { Trabalho } from "../arquivos/formato";
-import { aplicarAjustes, camadaDosAjustes, destinoDaEscolha } from "./ajustes";
+import { aplicarAjustes, camadaDosAjustes, destinoDaEscolha, nomeDasParadas } from "./ajustes";
 import { atalho as definicaoDoAtalho, elementoPeloId, propriedade as definicaoDaPropriedade, linhagem } from "./elementos";
 import { ehCodigoDaPessoa } from "./arquivo-de-modelo";
 import { valorEfetivo } from "./herdar";
@@ -340,7 +340,7 @@ function comparar(copia: ModeloResolvido, atual: ModeloResolvido, ajustes: Recor
   let jaRecusadas = 0;
 
   // Os valores, na ordem dos elementos de agora e depois os que só a cópia tem.
-  const maiusculasLigadas = maiusculasNosSemNumero(aplicarAjustes(copia, ajustes).modelo ?? copia);
+  const maiusculasLigadas = maiusculasNosSemNumero(aplicarAjustes(copia, ajustes).modelo);
   const chaves: Array<[string, string]> = [];
   const vistas = new Set<string>();
   for (const m of [atual, copia]) {
@@ -587,8 +587,7 @@ export function oQueMudouNoTrabalho(t: Pick<Trabalho, "modelo" | "ajustes"> & Pa
  *     elas ficavam no nome velho e deixavam de valer);
  *   - uma escolha que o modelo novo não aceita mais (a pessoa aceitou que o
  *     valor ficasse fixo na norma) sai, e volta em `escolhasQueSairam`, para
- *     a tela contar. As outras continuam (uma escolha com erro faria todas
- *     deixarem de valer).
+ *     a tela contar. As outras continuam.
  */
 export function trabalhoComModeloNovo(t: Trabalho, atual: ModeloResolvido, aceitas: Iterable<string>): { trabalho: Trabalho; escolhasQueSairam: string[] } {
   const nomeAntes = t.modelo.identificacao.nome;
@@ -598,11 +597,17 @@ export function trabalhoComModeloNovo(t: Trabalho, atual: ModeloResolvido, aceit
   const ficam: Record<string, string> = {};
   const escolhasQueSairam: string[] = [];
   for (const [chave, valor] of Object.entries(doModelo)) {
-    if (camadaDosAjustes(modelo, { [chave]: valor }).camada) ficam[chave] = valor;
+    if (!camadaDosAjustes(modelo, { [chave]: valor }).recusadas.length) ficam[chave] = valor;
     else escolhasQueSairam.push(chave);
   }
   const ajustes = { ...t.ajustes };
   delete ajustes[nomeAntes];
   if (Object.keys(ficam).length) ajustes[nomeAgora] = ficam;
+  // As que não valiam antes da R27o-4 acompanham o nome do modelo.
+  const paradas = ajustes[nomeDasParadas(nomeAntes)];
+  if (paradas && nomeAgora !== nomeAntes) {
+    delete ajustes[nomeDasParadas(nomeAntes)];
+    ajustes[nomeDasParadas(nomeAgora)] = paradas;
+  }
   return { trabalho: { ...t, modelo, ajustes }, escolhasQueSairam };
 }

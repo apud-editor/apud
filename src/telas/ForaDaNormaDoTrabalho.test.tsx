@@ -13,6 +13,8 @@ import { escolhasDoTrabalho } from "../referencias/como-citar";
 import ForaDaNormaDoTrabalho, { type VoltaDeUmaLinha } from "./ForaDaNormaDoTrabalho";
 import { ligadasNoTrabalho, linhasDoResto, linhasDosAssuntos } from "./configuracoes-assuntos";
 import { mudancasDoTrabalho } from "./o-que-mudou";
+import { nomeDasParadas } from "../modelos/ajustes";
+import { comAsParadas, escolhasSemValer, semAEscolha } from "./escolhas-sem-valer";
 
 const abnt = carregarModelo("abnt.txt");
 
@@ -37,6 +39,28 @@ const props = (doc: Documento, modelo = abnt, ajustes: Record<string, string> = 
   aoIrAConfiguracao: () => {},
 });
 const desenhar = (doc: Documento) => renderToStaticMarkup(<ForaDaNormaDoTrabalho {...props(doc)} />);
+
+describe("as escolhas que não valem (R27o-4)", () => {
+  const nome = abnt.identificacao.nome;
+  const AJUSTES = { [nome]: { "regra inventada": "x", "Texto › fonte": "Arial" }, [nomeDasParadas(nome)]: { "Texto › fonte": "Georgia", "Texto › tamanho": "11 pt", "outra inventada": "y" } };
+
+  it("a recusada aparece com o motivo, e a boa ao lado dela não; as paradas, todas, com “Usar todas”", () => {
+    const semValer = escolhasSemValer(abnt, AJUSTES);
+    expect(semValer).toEqual({
+      recusadas: [{ chave: "regra inventada", valor: "x", motivo: "Essa regra não existe no modelo." }],
+      paradas: [{ chave: "Texto › fonte", valor: "Georgia" }, { chave: "Texto › tamanho", valor: "11 pt" }, { chave: "outra inventada", valor: "y", motivo: "Essa regra não existe no modelo." }],
+    });
+    const html = renderToStaticMarkup(<ForaDaNormaDoTrabalho {...props(documento())} semValer={semValer} />);
+    for (const t of ["Não estão valendo · 1", "Guardadas, sem valer · 3", "Usar todas", "Essa regra não existe no modelo."]) expect(html).toContain(t);
+    expect(html).not.toContain("Nada mudou: o trabalho está como o modelo.");
+  });
+
+  it("“Tirar” tira só aquela; “Usar todas” as faz valer, e o que a pessoa escolheu depois fica", () => {
+    expect(semAEscolha(AJUSTES, nome, "recusadas", "regra inventada")[nome]).toEqual({ "Texto › fonte": "Arial" });
+    expect(semAEscolha(AJUSTES, nome, "paradas", "outra inventada")).toEqual({ [nome]: AJUSTES[nome], [nomeDasParadas(nome)]: { "Texto › fonte": "Georgia", "Texto › tamanho": "11 pt" } });
+    expect(comAsParadas(AJUSTES, nome)).toEqual({ [nome]: { "Texto › fonte": "Arial", "Texto › tamanho": "11 pt", "outra inventada": "y", "regra inventada": "x" } });
+  });
+});
 
 describe("Fora da norma, na tela", () => {
   it("trabalho dentro da norma: diz isso, sem lista", () => {

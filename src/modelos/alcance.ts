@@ -62,8 +62,8 @@ function lido(elemento: string, propriedade: string, escrito: string): Valor | u
   return r?.ok ? r.valor : undefined;
 }
 
-/** O modelo com as escolhas (as que não se aplicam deixam o modelo como está). */
-const comAsEscolhas = (base: ModeloResolvido, escolhas: Escolhas) => aplicarAjustes(base, escolhas).modelo ?? base;
+/** O modelo com as escolhas (as que não valem ficam de fora). */
+const comAsEscolhas = (base: ModeloResolvido, escolhas: Escolhas) => aplicarAjustes(base, escolhas).modelo;
 
 /** O alinhamento do texto não chega ao título, à figura e à tabela: eles têm a posição deles (e a tabela, o das células). */
 const semOAlinhamentoDoTexto = (elemento: string) => linhagem(elemento).some((e) => e.id === "titulos" || e.id === "ilustracoes");

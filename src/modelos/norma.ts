@@ -35,16 +35,15 @@ export interface NormaDoTrabalho {
   idioma: string;
   /** O estilo é importado de uma revista ou universidade (4a-3), e não um dos do Apud. */
   estiloImportado: boolean;
-  /** Escolhas do trabalho que não puderam ser aplicadas (o modelo segue sem elas). */
+  /** Escolhas do trabalho que não puderam ser aplicadas (as outras valem). */
   problemas: Mensagem[];
   /** Escolhas do trabalho aplicadas que tiram o trabalho da norma (valor fixo mudado com "Todos os iguais"). */
   avisos: Mensagem[];
 }
 
 /**
- * Monta a norma a partir de um modelo conferido. Escolhas com erro não são
- * aplicadas: o trabalho continua com os valores do modelo, e os problemas
- * voltam para a tela avisar.
+ * Monta a norma a partir de um modelo conferido. Uma escolha com erro não é
+ * aplicada (as outras são), e o problema volta para a tela avisar.
  *
  * O idioma é o do trabalho (`dados.idioma`; 3n-3a): as regras de citação e o
  * estilo saem do modelo traduzido (modelos/idiomas.ts), e o `modelo`, que as
@@ -56,10 +55,9 @@ export function normaDoTrabalho(base: ModeloResolvido, estilos: Estilo[], ajuste
   let avisos: Mensagem[] = [];
   if (Object.keys(ajustes).length) {
     const ajustado = aplicarAjustes(base, ajustes);
-    if (ajustado.modelo) {
-      modelo = ajustado.modelo;
-      avisos = ajustado.mensagens;
-    } else problemas = ajustado.mensagens;
+    modelo = ajustado.modelo;
+    avisos = ajustado.mensagens.filter((m) => m.gravidade !== "erro");
+    problemas = ajustado.mensagens.filter((m) => m.gravidade === "erro");
   }
   // "Como citar" (14b-2): o estilo pronto que o trabalho escolheu entra por cima, como num modelo "ABNT com Vancouver".
   // Vem depois das escolhas do trabalho: elas ficam guardadas (a volta ao estilo do modelo as encontra como estavam),

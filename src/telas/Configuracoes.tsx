@@ -2,6 +2,7 @@ import { CampoDeBusca } from "../pecas/CampoDeBusca";
 import { erroNaTela } from "../editor/erro-na-tela";
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import type { Abertura, DadosDoTrabalho, Documento, Referencia, TipoDeTrabalho } from "../documento/modelo";
+import type { AjustesDoTrabalho } from "../arquivos/formato";
 import type { MudarTodos } from "../editor/Ajustes";
 import { avisoDaLinha, explicacaoDaLinha } from "../editor/exemplos-do-painel";
 import { Linha } from "../editor/LinhaNaTela";
@@ -54,6 +55,7 @@ import {
 import EscolhasDoAutor, { Escolha } from "./EscolhasDoAutor";
 import ListaDaJanela from "./ListaDaJanela";
 import ForaDaNormaDoTrabalho from "./ForaDaNormaDoTrabalho";
+import type { EscolhasSemValer } from "./escolhas-sem-valer";
 import { chaveDaLinha, mudancasDoTrabalho, mudancasPorAssunto, type Mudanca } from "./o-que-mudou";
 import type { FormaNaTela } from "./ListaDeAfiliacoes";
 import { IDIOMAS_DO_APUD, idiomaDoApud } from "../modelos/idiomas";
@@ -138,6 +140,8 @@ interface Props {
   aoIrAoBloco?: (lugar: LugarDoBloco) => void;
   /** "Voltar ao modelo" numa linha de Fora da norma que é de um bloco: tira dele a exceção ("só este") dessa propriedade. */
   aoTirarExcecaoDoBloco?: (lugar: LugarDoBloco, propriedade: string) => void;
+  /** As escolhas do trabalho que não valem, e o que a pessoa decide delas (R27o-4). Num modelo aberto para mudar, não há. */
+  semValer?: { escolhas: EscolhasSemValer; aoDecidir: (f: (ajustes: AjustesDoTrabalho, modelo: string) => AjustesDoTrabalho) => void };
   /** Os tipos de bloco que o texto tem (a lista do que vem depois do texto: apêndice, anexo, glossário, índice). */
   tiposNoTexto?: readonly string[];
   /** Fecha as Configurações e abre a Abertura no texto (no bloco pedido; sem ele, no primeiro). */
@@ -182,7 +186,8 @@ export default function Configuracoes(p: Props) {
   // "O que mudou" e os números dos assuntos saem da mesma conta (R18c): cada mudança uma vez.
   const mudancas = useMemo(() => mudancasDoTrabalho(p.modelo, modeloAgora, p.ajustes ?? {}, lido, p.escolhas, doResto), [p.modelo, modeloAgora, p.ajustes, lido, p.escolhas, doResto]);
   const comMudanca = useMemo(() => mudancasPorAssunto(mudancas), [mudancas]);
-  const totalQueMudou = mudancas.length + (foraLido?.fora.blocos.length ?? 0);
+  const semValer = p.semValer?.escolhas;
+  const totalQueMudou = mudancas.length + (foraLido?.fora.blocos.length ?? 0) + (semValer ? semValer.recusadas.length + semValer.paradas.length : 0);
   /** "Ir à configuração": a linha que a página deve mostrar, com o foco nela (pela chave da mudança ou pelo lugar dela). */
   const [destino, setDestino] = useState<{ chave: string } | { lugar: string } | { primeira: true } | null>(null);
   const temAtalhos = !!p.atalhos;
@@ -538,6 +543,7 @@ export default function Configuracoes(p: Props) {
             documento={foraLido.documento}
             nomeDaNorma={p.nomeDaNorma}
             mudancas={mudancas}
+            {...(p.semValer ? { semValer: p.semValer.escolhas, aoDecidirSemValer: p.semValer.aoDecidir } : {})}
             aoIrAoBloco={p.aoIrAoBloco}
             aoIrAConfiguracao={irAConfiguracao}
             aoVoltarAoModelo={(v) => {

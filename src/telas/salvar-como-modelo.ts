@@ -5,6 +5,7 @@
 
 import type { Trabalho } from "../arquivos/formato";
 import type { Documento } from "../documento/modelo";
+import { camadaDosAjustes, nomeDasParadas } from "../modelos/ajustes";
 import { comDadosDaInstituicao } from "../modelos/arquivo-de-modelo";
 import { dadosDaInstituicaoDoTrabalho, modeloDoTrabalho } from "../modelos/da-pessoa";
 import type { Modelo, ModeloResolvido } from "../modelos/tipos";
@@ -20,8 +21,8 @@ export function oQueOsDadosLevam(doc: Documento): string | undefined {
 
 /**
  * O modelo novo: o modelo do trabalho com as escolhas dele por cima e, se a
- * pessoa quiser, os dados da instituição. Uma escolha que não vale volta como
- * erro (nada é feito).
+ * pessoa quiser, os dados da instituição. Uma escolha que não vale no trabalho
+ * não vai (trabalhoNoModeloNovo a deixa no trabalho).
  */
 export function modeloParaSalvar(
   base: ModeloResolvido,
@@ -39,10 +40,17 @@ export function modeloParaSalvar(
 /**
  * O trabalho no modelo novo: a cópia passa a ser a dele, e as escolhas que o
  * trabalho tinha no modelo de antes saem (estão no modelo novo). As escolhas
- * guardadas para outros modelos ficam.
+ * guardadas para outros modelos ficam, e as que não valiam também (R27o-4): no nome
+ * do modelo novo, para o aviso delas continuar em "O que mudou".
  */
 export function trabalhoNoModeloNovo(t: Pick<Trabalho, "modelo" | "ajustes">, novo: ModeloResolvido): { modelo: ModeloResolvido; ajustes: Trabalho["ajustes"] } {
   const ajustes = { ...t.ajustes };
-  delete ajustes[t.modelo.identificacao.nome];
+  const [antes, agora] = [t.modelo.identificacao.nome, novo.identificacao.nome];
+  const ficam = camadaDosAjustes(t.modelo, ajustes[antes] ?? {}).recusadas.map((k) => [k, ajustes[antes][k]] as const);
+  const paradas = ajustes[nomeDasParadas(antes)];
+  delete ajustes[antes];
+  delete ajustes[nomeDasParadas(antes)];
+  if (ficam.length) ajustes[agora] = Object.fromEntries(ficam);
+  if (paradas) ajustes[nomeDasParadas(agora)] = paradas;
   return { modelo: novo, ajustes };
 }
