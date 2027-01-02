@@ -4,7 +4,7 @@
 //
 //   node scripts/prova-da-escrita.mjs caminho\do\apud.exe [pasta das fotos]
 //
-// Um parágrafo com fórmulas digitadas, uma figura com a legenda e a fonte sem usar o mouse, a lista de figuras, a lista de
+// A capa e a folha de rosto só com o Tab e o Enter (R27o-6), um parágrafo com fórmulas digitadas, uma figura com a legenda e a fonte sem usar o mouse, a lista de figuras, a lista de
 // referências e um parágrafo depois dela; salvar, fechar e abrir. A janela "Abrir" da figura é a do próprio Windows.
 // As teclas e o mouse são do Windows (scripts/prova-do-zoom.ps1), e a janela "Abrir" também (scripts/prova-das-anotacoes.ps1).
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
@@ -28,7 +28,7 @@ let canto = [0, 0];
 let porPixel = 1;
 const pedir = maos("prova-do-zoom.ps1", () => programa?.processo.pid);
 const janelas = maos("prova-das-anotacoes.ps1", () => programa?.processo.pid);
-const T = { alt: 0x12, igual: 0xbb, enter: 0x0d, esc: 0x1b, fim: 0x23 };
+const T = { alt: 0x12, igual: 0xbb, enter: 0x0d, esc: 0x1b, fim: 0x23, tab: 0x09, shift: 0x10, ctrl: 0x11 };
 const teclar = async (...codigos) => (await pedir("teclar", { codigos }), await espera(150));
 const escrever = async (texto) => (await pedir("escrever", { texto }), await espera(250));
 const foto = (nome) => pedir("foto", { caminho: join(FOTOS, `${nome}.png`) });
@@ -109,7 +109,7 @@ async function prova() {
   if (existsSync(raiz)) renameSync(raiz, join(documentos, `Apud de antes da prova ${Date.now()}`));
   mkdirSync(raiz, { recursive: true });
   const exemplo = JSON.parse(readFileSync(join(import.meta.dirname, "..", "src", "arquivos", "exemplos", "trabalho-de-teste-versao-60.apud"), "utf8"));
-  exemplo.documento.blocos = [{ tipo: "paragrafo", trechos: [{ texto: "Começo." }] }];
+  exemplo.documento.blocos = [{ tipo: "capa" }, { tipo: "folhaDeRosto" }, { tipo: "paragrafo", trechos: [{ texto: "Começo." }] }];
   trabalho = join(raiz, `${NOME}.apud`);
   writeFileSync(trabalho, JSON.stringify({ ...exemplo, nome: NOME }));
 
@@ -129,6 +129,37 @@ async function prova() {
   await foto("1-formulas");
   const FORMULAS = "Com $f\\left(\\frac{a}{b}\\right)=S(\\mathbf{r})$ e $P(A|B)=2{,}5$.";
   await noDiscoAte("as duas fórmulas, sem sinal a mais", (d) => d.includes(FORMULAS));
+
+  passo("Duas barras, e o Esc no nome de um símbolo (R27o-6)");
+  await teclar(T.enter);
+  await escrever("Com ");
+  await porUma();
+  await escrever("R//2");
+  await teclar(T.esc);
+  await escrever(" e ");
+  await porUma();
+  await escrever("\\lambda");
+  await teclar(T.esc);
+  await escrever(".");
+  await noDiscoAte("a barra simples e o símbolo", (d) => d.includes("Com $R/2$ e $\\lambda$."));
+
+  passo("A capa e a folha de rosto, só com o Tab e o Enter (R27o-6)");
+  await teclar(T.shift, T.tab);
+  await teclar(T.enter);
+  await espera(1000);
+  await teclar(T.tab);
+  const ondeEsta = () => pagina(`(() => { const e = document.activeElement; return e.matches("input, textarea, [contenteditable=true]") ? (e.closest(".ab-peca")?.innerText ?? "texto").split("\\n")[0] : "BOTÃO " + (e.getAttribute("aria-label") ?? e.textContent).slice(0, 40); })()`);
+  const campos = [await ondeEsta()];
+  await escrever(" da Prova");
+  await foto("1b-capa");
+  for (let i = 0; i < 40 && !(await noTexto()); i++) {
+    await teclar(i % 2 ? T.enter : T.tab);
+    campos.push(await ondeEsta());
+  }
+  conferir("o Tab e o Enter passam só por campos", campos.length > 8 && !campos.some((c) => c.startsWith("BOTÃO")), campos.join(", "));
+  conferir("depois do último campo, o cursor está no texto", await noTexto());
+  conferir("o que se escreveu no primeiro campo está no arquivo", await ate("os dados no arquivo", () => JSON.stringify(documento().dados).includes(" da Prova"), 15_000).catch(() => false));
+  await teclar(T.ctrl, T.fim);
 
   passo("Uma figura com a legenda e a fonte, sem o mouse");
   await teclar(T.enter);

@@ -160,7 +160,7 @@ export default function JanelaDeExportar({ formatoInicial, avisosDe, exportando,
 
       {obrasComFalta > 0 && oQueFalta && aoVerObrasComFalta ? (
         <p className="ex-faltam" role="status">
-          {`A norma pede: ${fraseDoQueFalta(oQueFalta.pedidos)}`}
+          {`Falta o que a norma pede: ${fraseDoQueFalta(oQueFalta.pedidos)}`}
           <span aria-hidden="true">·</span>
           <Botao variante="quieto" altura={24} disabled={ocupada} onClick={aoVerObrasComFalta} aria-label="Ver as obras com dados faltando">
             Ver
@@ -168,7 +168,7 @@ export default function JanelaDeExportar({ formatoInicial, avisosDe, exportando,
         </p>
       ) : null}
       {oQueFalta && oQueFalta.recomendados.length > 0 && aoVerObrasComFalta ? (
-        <p className="ex-faltam" role="status">{`Recomendado: ${fraseDoQueFalta(oQueFalta.recomendados)}`}</p>
+        <p className="ex-faltam" role="status">{`Falta o recomendado: ${fraseDoQueFalta(oQueFalta.recomendados)}`}</p>
       ) : null}
       {citacoesApagadas > 0 && aoVerCitacoesApagadas ? (
         <p className="ex-faltam ex-apagadas" role="status">

@@ -919,7 +919,7 @@ export function PecaNaTela({ peca, dados, aoMudarDados, aoEscrever, soAqui, aoFi
         <input {...comum} autoComplete="off" inputMode={peca.campo === "ano" ? "numeric" : undefined} onChange={(e) => setTexto(e.target.value)} />
       )}
       <span id={`${id}-dica`} className={erro ? "ab-erro" : "ab-nota"} role={erro ? "alert" : undefined}>
-        {erro ?? `${explicacao} ${varias ? "Ctrl+Enter guarda" : "Enter guarda"}, Esc desiste.`}
+        {erro ?? `${explicacao} ${varias ? "Tab segue" : "Tab ou Enter segue"}, Esc desiste.`}
       </span>
     </div>
   );
@@ -1009,7 +1009,7 @@ function PartesNaTela({
         ))}
       </div>
       <span id={`${id}-dica`} className={erro ? "ab-erro" : "ab-nota"} role={erro ? "alert" : undefined}>
-        {erro ?? `${peca.dica ? `${peca.dica} ` : ""}São dados do trabalho: mudam em todas as folhas e nas Configurações › Dados. Ctrl+Enter guarda, Esc desiste.`}
+        {erro ?? `${peca.dica ? `${peca.dica} ` : ""}São dados do trabalho: mudam em todas as folhas e nas Configurações › Dados. Tab segue, Esc desiste.`}
       </span>
       <span className="ab-partes-botoes">
         <Botao altura={28} onClick={() => aoGuardar()}>

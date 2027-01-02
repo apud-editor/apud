@@ -114,7 +114,7 @@ export const LINHAS_COMUNS: Record<AssuntoComLinhas, readonly GrupoComum[]> = {
   // A citação longa é uma citação: fica aqui, como na seção 5.4 (o índice da 5.5 a põe em "Página e tipografia").
   citacoes: [{ elemento: "citacaoLonga", titulo: "Citação longa", linhas: ["tamanho", "recuo à esquerda"] }],
   ilustracoes: [
-    { elemento: "ilustracoes.figura", titulo: "Figura", linhas: ["numeração", "letra das partes", "lugar da letra e da legenda"] },
+    { elemento: "ilustracoes.figura", titulo: "Figura", linhas: ["numeração", "lugar na página", "letra das partes", "lugar da letra e da legenda"] },
     { elemento: "ilustracoes.codigo", titulo: "Código", linhas: ["destaque do código"] },
     { elemento: "ilustracoes.algoritmo", titulo: "Algoritmo", linhas: ["fim dos blocos"] },
     { elemento: "ilustracoes.fonte", titulo: "Fonte e nota", linhas: ["tamanho"] },

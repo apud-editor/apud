@@ -155,8 +155,16 @@ function Ferramentas({ vista, sessao }: { vista: VistaDaFormula; sessao: SessaoD
 /** A fórmula na frase e a linha de baixo dela: o cartão não cobre nem uma nem a outra, e sem lugar embaixo vai para cima (R27o-6). */
 function comALinhaSeguinte(dom: HTMLElement): Retangulo {
   const r = dom.getBoundingClientRect();
-  const linha = dom.parentElement ? parseFloat(getComputedStyle(dom.parentElement).lineHeight) * zoomDe(dom) : 0;
-  return { left: r.left, right: r.right, top: r.top, bottom: r.bottom + (linha || 0) };
+  const alturaDaLinha = (el: Element) => parseFloat(getComputedStyle(el).lineHeight) * zoomDe(el) || 0;
+  const bloco = dom.parentElement;
+  let bottom = r.bottom + (bloco ? alturaDaLinha(bloco) : 0);
+  // Na última linha do bloco, a de baixo é a primeira do bloco seguinte, que tem espaço antes e pode ter letra maior (um título).
+  const seguinte = bloco?.nextElementSibling;
+  if (bloco && seguinte && bottom > bloco.getBoundingClientRect().bottom) {
+    const s = seguinte.getBoundingClientRect();
+    if (s.height) bottom = Math.max(bottom, s.top + Math.min(s.height, alturaDaLinha(seguinte) || s.height));
+  }
+  return { left: r.left, right: r.right, top: r.top, bottom };
 }
 
 /** O cartão da fórmula na frase some quando ela sai da vista, e volta com ela. */

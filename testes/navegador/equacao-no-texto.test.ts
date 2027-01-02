@@ -551,6 +551,13 @@ describe.skipIf(!CHROME && !process.env.CI)("a equação no texto, num Chrome de
     expect(barra.top >= formula.bottom + linha - 1 || barra.bottom <= formula.top + 1).toBe(true);
   });
 
+  it("na última linha de um parágrafo, ela também não cobre o título que vem embaixo", async () => {
+    await por(par("Com ", f("a"), "."), { tipo: "titulo", nivel: 1, trechos: [{ texto: "O título seguinte" }] } as Bloco, par("x"), par("y"));
+    await abrir(".formula");
+    await p.rodar("new Promise((f) => setTimeout(f, 150))");
+    expect(await p.rodar(`(() => { const b = document.querySelector(".ap-janelinha, .eq-ferramentas").getBoundingClientRect(), t = document.querySelector("h1").getBoundingClientRect(); return b.top >= t.bottom - 1 || b.bottom <= t.top; })()`)).toBe(true);
+  });
+
   it("a equação que não cabe na página leva a marca; as outras, não", async () => {
     await por(eq("a = b"), eq("c = d"));
     await p.rodar("void marcarAsLargas([1])");

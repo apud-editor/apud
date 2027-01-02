@@ -47,7 +47,7 @@ describe("as linhas de cada assunto (a seção 5.4 da revisão)", () => {
       for (const g of lido.titulos) expect(g.linhas.map((l) => l.rotulo)).toEqual(["Destaque", "Posição", "Tamanho", "Página nova"]);
       expect(rotulos("citacoes")).toEqual(["Tamanho", "Recuo à esquerda"]);
       // R6k-4: o tamanho da "Fonte:", o da nota e o do número da página ficam à vista (não estão no menu da barra).
-      expect(rotulos("ilustracoes")).toEqual(["Numeração", "Letra das partes", "Lugar da letra e da legenda", "Destaque do código", "Fim dos blocos", "Tamanho"]);
+      expect(rotulos("ilustracoes")).toEqual(["Numeração", "Lugar na página", "Letra das partes", "Lugar da letra e da legenda", "Destaque do código", "Fim dos blocos", "Tamanho"]);
       expect(lido.ilustracoes.map((g) => g.titulo)).toEqual(["Figura", "Código", "Algoritmo", "Fonte e nota"]);
       expect(rotulos("notas")).toEqual(["Tamanho", "Lugar das notas", "Numeração das notas"]);
       expect(lido["pagina-e-texto"].find((g) => g.titulo === "Número da página")!.linhas.map((l) => l.rotulo)).toEqual(["Posição", "Tamanho"]);

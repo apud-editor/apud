@@ -54,6 +54,16 @@ describe.skipIf(!CHROME && !process.env.CI)("a Abertura pelo teclado, num Chrome
     expect(passou.join(" | ")).toMatch(/Dedicatória.*resumo/);
   });
 
+  // Na tarefa inteira sem o mouse, eram seis botões entre abrir a Abertura e o primeiro campo.
+  it("da linha “Abertura”, o Tab vai direto ao primeiro campo, e o Shift+Tab volta a ela", async () => {
+    await por(CAPA_E_RESUMO);
+    await p.rodar(`document.querySelector(".ab-recolher").focus()`);
+    await p.tecla("Tab");
+    expect(await onde()).toBe("Instituição");
+    await p.tecla("Shift+Tab");
+    expect(await onde()).toMatch(/^botão Abertura/);
+  });
+
   it("o Shift+Tab volta pelos mesmos campos", async () => {
     await por(CAPA_E_RESUMO);
     await primeiraPeca();

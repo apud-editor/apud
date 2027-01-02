@@ -36,7 +36,7 @@ Só o que ainda está aberto, agrupado pela parte em que vai ser feito (na ordem
 
 3. **Só um nível de pastas**, como a decisão 14 pedia (4b). A lista geral mostra só os trabalhos fora das pastas. Ver no uso se faz falta mais de um nível.
 6. **A barra da tabela e as barras do bloco, vistas no uso** (17e-C): a barra da tabela cabe numa linha até uns 920 px de largura do texto e abaixo disso quebra em duas (flutuando, sem empurrar o texto). As barras flutuam sobre o topo do texto (e da Estrutura): ver se cobrir a primeira linha incomoda ou se vale reservar o espaço só enquanto a barra está aberta.
-8. **A contagem, vista no uso** (17c; o esmaecer do modo foco foi refeito na R6d, por parágrafo e por frase): a janela da contagem não separa as palavras da Abertura (só os resumos). Ver se faz falta contar as palavras de um "só este".
+8. **A contagem, vista no uso** (17c; o esmaecer do modo foco foi refeito na R6d, por parágrafo e por frase): ver se faz falta contar as palavras de um "só este".
 9. **A janela de configurações, vista no uso** (17d-1 e 17d-2): clicar fora da janela não a fecha (só o Esc e o "Fechar"), como era antes. Com muitas folhas ligadas na Abertura, a lista da esquerda rola e "Fora da norma" e "Dados do trabalho" (embaixo) saem da vista: ver se faz falta fixá-los. Os dados de "Instituição e logo" e as regras de cada peça da capa (a posição, o afastar, o destaque de cada peça) ficam no ⚙ da peça e no Editor de modelo, como o desenho da revisão mandou; ver se alguém os procura na janela.
 
 ## R0c, as correções da revisão do motor
@@ -443,7 +443,6 @@ A etapa 7 não mudou código: entregou a lista dos problemas, com a prioridade. 
   - **num estilo que põe os títulos em maiúsculas,** uma letra grega escrita como letra (e não como fórmula) também vira maiúscula. É de antes.
 - **A prova do pop-up "Anotar lendo" no Windows falhou uma vez** (na R27b, em 30/12/2026) e passou na segunda, com o mesmo programa: em 1 de 6, ao soltar a pastilha, um quadro da tela saiu sem ela. É de antes da R27b. A causa provável, não provada: em `src-tauri/src/recorte.rs` (`andar`), o lugar e o recorte da janela são dois pedidos separados ao Windows. Se falhar de novo, anote aqui quando e como.
 - **O que a R27o-1 deixou** (`documentos/estado/R27o-1.md`):
-  - **o título de um código e o de um algoritmo** não levam à fonte com o Enter e o Tab, como os da figura e da tabela;
   - **os resumos dizem o idioma deles ao corretor,** mas o sublinhado certo depende de o Windows ter o dicionário daquele idioma; não deu para ver isso no Windows do GitHub;
   - **um conjunto colado de fora** (`\{1,2\}`) se lê como "1,2" decimal, como nos trabalhos que já existem. Mudar isso mudaria as fórmulas guardadas;
   - **um .docx trazido de volta** perde as listas da Abertura, a de figuras como as outras: quem importa ignora os índices do Word (`src/trazer/texto/docx.ts`).
@@ -457,9 +456,12 @@ A etapa 7 não mudou código: entregou a lista dos problemas, com a prioridade. 
 - **O que a R27o-4 deixou** (`documentos/estado/R27o-4.md`):
   - **as escolhas recusadas guardadas para outro modelo da pessoa:** num trabalho até a versão 69 que já passou por um modelo dela e hoje está em outro, as escolhas que aquele modelo recusava não ficam à parte, porque o modelo não está no arquivo. Se ela voltar a ele, passam a valer. O PDF de agora não muda (`ajustesDaVersao69`, `src/modelos/ajustes.ts`);
   - **"Referências" em minúsculas** se liga em Títulos, "Maiúsculas sozinho" do nível 1. Quem procura em Referências vê o campo "Título" já com "Referências" e não entende por que sai em maiúsculas;
-  - **"Destaque do nome" da banca** só aparece em Opções avançadas, no alcance "Iguais"; e **"Lugar na página"** da figura, em "Todas as configurações de ilustrações";
+  - **"Destaque do nome" da banca** só aparece em Opções avançadas, no alcance "Iguais";
   - **a miniatura do trabalho na tela inicial** corta as margens da folha, e com elas um pedaço das logos perto da beira;
   - **na tela da escrita, a legenda fica sempre embaixo da figura,** mesmo com "em cima" no modelo. É de antes.
+- **O que a R27o-6 deixou** (`documentos/estado/R27o-6.md`):
+  - **a Abertura pelo teclado com um leitor de tela de verdade** (o NVDA, no Windows): os nomes dos campos são os de antes, mas a ordem nova não foi ouvida;
+  - **numa fórmula selecionada com uma vírgula colada,** no fim da linha, a vírgula ainda pode descer enquanto ela está selecionada.
 
 ## A conferir no Windows pelo Francisco
 O que só dá para testar no instalador. **Se você já conferiu algum, diga, e ele vai para as resolvidas.**

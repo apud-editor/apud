@@ -229,14 +229,14 @@ describe("a janela Exportar", () => {
     const ver = vi.fn();
     await abrir({ oQueFalta: { obras: 19, pedidos: [{ nome: "o ano", quantas: 3 }, { nome: "a cidade", quantas: 18 }], recomendados: [{ nome: "“Edição”", quantas: 1 }] }, aoVerObrasComFalta: ver });
     const linha = doc().querySelector(".ex-faltam")!;
-    expect(linha.textContent).toBe("A norma pede: 3 obras sem o ano, 18 sem a cidade·Ver");
-    expect(Array.from(doc().querySelectorAll(".ex-faltam")).map((l) => l.textContent)).toContain("Recomendado: 1 obra sem “Edição”");
+    expect(linha.textContent).toBe("Falta o que a norma pede: 3 obras sem o ano, 18 sem a cidade·Ver");
+    expect(Array.from(doc().querySelectorAll(".ex-faltam")).map((l) => l.textContent)).toContain("Falta o recomendado: 1 obra sem “Edição”");
     await m.clicar(botao("Ver as obras com dados faltando"));
     expect(ver).toHaveBeenCalledTimes(1);
     await enviar();
     expect(salvar).toHaveBeenCalled();
     await abrir({ oQueFalta: { obras: 1, pedidos: [{ nome: "o ano", quantas: 1 }], recomendados: [] }, aoVerObrasComFalta: ver });
-    expect(doc().querySelector(".ex-faltam")!.textContent).toBe("A norma pede: 1 obra sem o ano·Ver");
+    expect(doc().querySelector(".ex-faltam")!.textContent).toBe("Falta o que a norma pede: 1 obra sem o ano·Ver");
     expect(doc().querySelectorAll(".ex-faltam")).toHaveLength(1);
     await abrir({ oQueFalta: { obras: 0, pedidos: [], recomendados: [] }, aoVerObrasComFalta: ver });
     expect(doc().querySelector(".ex-faltam")).toBeNull();

@@ -1004,3 +1004,9 @@ A R20a, a R20b e a R20c ele deu por certas no uso. A pinça do touchpad não faz
 ## Resolvido na R27o-4 (02/01/2027)
 - **O número do título que corre no parágrafo** (da R27o-3; APA, níveis 4 e 5): sai no PDF, no texto e no sumário, o do programa e o escrito à mão, como no Word. Muda o PDF de trabalhos que já existem; o Francisco disse "pode corrigir".
 - **O número de um título centralizado do texto** (da R27o-3): no PDF, fica ao lado do título, e os dois no meio, como no Word.
+
+## Resolvido na R27o-6 (02/01/2027)
+- **O título de um código e o de um algoritmo** (da R27o-1): o Enter e o Tab levam ao programa e, da fonte, ao texto de baixo; o Shift+Tab volta.
+- **A contagem da Abertura** (item 8, da 17c): a janela da contagem tem a linha dela.
+- **"Lugar na página" da figura** (da R27o-4): fica entre as opções à vista de Ilustrações.
+- **A vírgula depois de uma fórmula** (vista na R27o-1) não cai mais sozinha na linha de baixo.

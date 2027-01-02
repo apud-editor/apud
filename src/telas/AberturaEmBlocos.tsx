@@ -587,7 +587,7 @@ export default function AberturaEmBlocos({ abertura, dados, nomeDaNorma, modelo,
           (para === 1 ? botaoDeAdicionar() : botaoDeRecolher())?.focus();
         }}
       >
-        <button type="button" tabIndex={naLinha === 0 ? 0 : -1} className={`ab-recolher ${aberta ? "" : "ab-recolhida"}`} aria-expanded={aberta} data-dica={aberta ? "Recolher a abertura numa linha só" : "Mostrar a abertura"} onClick={() => setAberta(!aberta)}>
+        <button type="button" tabIndex={naLinha === 0 ? 0 : -1} className={`ab-recolher ${aberta ? "" : "ab-recolhida"}`} aria-expanded={aberta} data-parada={aberta ? "" : undefined} data-dica={aberta ? "Recolher a abertura numa linha só" : "Mostrar a abertura"} onClick={() => setAberta(!aberta)}>
           <span className={`ab-seta ${aberta ? "" : "fechada"}`} aria-hidden="true">
             <IconeDaPeca nome="abrir-lista" tamanho={18} />
           </span>
