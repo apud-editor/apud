@@ -7358,10 +7358,6 @@
     <w:basedOn w:val="Heading1"/>
     <w:next w:val="Normal"/>
     <w:pPr>
-      <w:numPr>
-        <w:ilvl w:val="0"/>
-        <w:numId w:val="0"/>
-      </w:numPr>
       <w:outlineLvl w:val="9"/>
     </w:pPr>
   </w:style>
@@ -7370,10 +7366,6 @@
     <w:basedOn w:val="Heading2"/>
     <w:next w:val="Normal"/>
     <w:pPr>
-      <w:numPr>
-        <w:ilvl w:val="0"/>
-        <w:numId w:val="0"/>
-      </w:numPr>
       <w:outlineLvl w:val="9"/>
     </w:pPr>
   </w:style>

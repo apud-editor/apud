@@ -669,7 +669,7 @@ function montar(
   const comTituloDaSecao = forma.pagina.cabecalho.tituloDaSecao;
   // R27h: o capítulo que vem logo abaixo do título do trabalho começa na mesma página, e o Word tira o cabeçalho da
   // seção em que a página começa: o campo já vale desde o título. Com algo entre os dois, a página não se sabe. Na folha
-  // deitada, ou no artigo que segue a Abertura na mesma página, o campo pegaria páginas sem capítulo, e nelas o Word mostraria o título do trabalho.
+  // deitada, ou no artigo que segue a Abertura na mesma página, o campo pegaria páginas sem capítulo.
   const lugarDoComeco = doComeco ? doTexto.indexOf(doComeco) : -1;
   const abaixoDoTitulo = lugarDoComeco < 0 ? undefined : semElas(doTexto.slice(lugarDoComeco + 1)).find((b) => !(b.tipo === "paragrafo" || b.tipo === "titulo") || temConteudo(b.trechos));
   const capituloJunto =

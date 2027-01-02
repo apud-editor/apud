@@ -133,6 +133,8 @@ describe("o apêndice e o anexo", () => {
         const estilo = estilos.match(new RegExp(`<w:style [^>]*w:styleId="${dentro.estilo}">[\\s\\S]*?</w:style>`))![0];
         expect(estilo).toContain(`<w:basedOn w:val="Heading${nivel}"/>`);
         expect(estilo).toContain('<w:outlineLvl w:val="9"/>');
+        // Sem numeração para desligar, nada a mais: um numId 0 tiraria o recuo que os níveis 4 e 5 da APA herdam do texto.
+        expect(estilo.includes("<w:numPr>"), `${arquivo}, nível ${nivel}`).toBe(arquivo === "abnt.txt");
       }
       // Nenhum parágrafo num “Título 1” a 5 pede outro nível: o Word não o ouviria.
       for (const x of paragrafos(xml)) if (/^Heading/.test(x.estilo ?? "")) expect(x.xml).not.toContain("<w:outlineLvl");

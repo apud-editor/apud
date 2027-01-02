@@ -273,13 +273,14 @@ export function estilosDoWord(forma: FormaResolvida, idioma: string | undefined,
       },
       ...t.niveis.map((nivel, i) => estiloDoTitulo((i + 1) as NivelDeTitulo, nivel, forma, nivel.numeraSozinho)),
       // R27p: o título que não entra no sumário, igual ao do nível dele. O nível de estrutura de texto comum precisa estar no estilo: num
-      // parágrafo com o estilo "Título 1", o Word ignora o que vai escrito no parágrafo, e o título entrava no sumário ao atualizar.
+      // parágrafo com o estilo "Título 1", o Word ignora o que vai escrito no parágrafo, e o título entrava no sumário ao atualizar. "Sem número" só
+      // vai no nível que o Word numera: escrito à toa, ele tira o recuo que o título herda do texto (APA, níveis 4 e 5).
       ...[...(partes.titulosForaDoSumario ?? [])].sort().map((n) => ({
         id: ESTILOS.tituloForaDoSumario(n),
         name: `Título ${n} fora do sumário`,
         basedOn: ESTILOS.titulo(n),
         next: "Normal",
-        paragraph: { numbering: false as const, outlineLevel: 9 },
+        paragraph: { ...(t.niveis[n - 1].numeraSozinho ? { numbering: false as const } : {}), outlineLevel: 9 },
       })),
       // O título sem número do texto (a lista de referências, as notas de fim): o do nível 1, sem número e na posição dos títulos sem número.
       {
