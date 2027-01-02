@@ -104,19 +104,24 @@ export function CartaoDaInstituicao({
   proprios,
   deCima,
   logo,
+  segundaLogo,
   logoNaCapa,
   nomeDeCima,
   aoMudar,
   aoTrocarLogo,
+  aoTrocarSegundaLogo,
   aoPorNaCapa,
 }: {
   proprios: DadosDaInstituicao;
   deCima: DadosDaInstituicao;
   logo: Imagem | undefined;
+  /** R27o-4: a que fica ao lado da primeira (a do instituto). */
+  segundaLogo?: Imagem;
   logoNaCapa: boolean;
   nomeDeCima: string;
   aoMudar: (d: DadosDaInstituicao) => void;
   aoTrocarLogo: (logo: Imagem | null) => void;
+  aoTrocarSegundaLogo: (logo: Imagem | null) => void;
   aoPorNaCapa: () => void;
 }) {
   return (
@@ -127,6 +132,9 @@ export function CartaoDaInstituicao({
           <CampoDaInstituicao key={campo} campo={campo} rotulo={rotulo} valor={proprios[campo] ?? ""} deCima={deCima[campo]} nomeDeCima={nomeDeCima} aoMudar={(v) => aoMudar({ ...proprios, [campo]: v })} />
         ))}
         <ImagemDoModeloNoEditor rotulo="Logo" alt="A logo do modelo" imagem={logo} propria={!!proprios.logo} tirar="Tirar a logo" tipos={TIPOS_ACEITOS} ler={lerImagemDoArquivo} aoTrocar={aoTrocarLogo} nomeDeCima={nomeDeCima} deCima={deCima.logo} />
+        {(logo || segundaLogo) && (
+          <ImagemDoModeloNoEditor rotulo="Segunda logo" alt="A segunda logo do modelo" imagem={segundaLogo} propria={!!proprios.segundaLogo} tirar="Tirar a segunda logo" tipos={TIPOS_ACEITOS} ler={lerImagemDoArquivo} aoTrocar={aoTrocarSegundaLogo} nomeDeCima={nomeDeCima} deCima={deCima.segundaLogo} />
+        )}
         {logo && !logoNaCapa && (
           <div className="pc-linha">
             <p className="pc-nota em-sem-margem">A capa deste modelo ainda não tem a logo.</p>

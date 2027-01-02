@@ -23,7 +23,9 @@ import { trabalhosQueUsam, usadoEmNaLista } from "../modelos/lista-dos-modelos";
 import { lerOsTrabalhosDosModelos, type TrabalhoParaContar } from "../modelos/ler-os-trabalhos";
 import type { DadosDaInstituicao } from "../modelos/tipos";
 import type { Imagem } from "../documento/modelo";
+import { PECA_DA_LOGO, PECA_DA_SEGUNDA_LOGO } from "../modelos/elementos";
 import { valorEfetivo } from "../modelos/herdar";
+import { comALogoTrocada, comASegundaLogoNasFolhas } from "./pecas";
 import { estilosEmbutidos, modeloEmbutidoSeHouver } from "../modelos/embutidos";
 import { origemDasCitacoes } from "../citacoes/motor";
 import { perfilDeCitacoes } from "../modelos/ponte";
@@ -337,9 +339,14 @@ function EditorAberto({
     atualAgora.current = novo;
     setAtual(novo);
   };
-  const trocarLogo = (logo: Imagem | null) => {
-    const { logo: _antiga, ...resto } = atualAgora.current.dadosDaInstituicao ?? {};
-    mudarDados(logo ? { ...resto, logo } : resto);
+  const trocarLogo = (imagem: Imagem | null, qual: "logo" | "segundaLogo" = "logo") => {
+    mudarDados(comALogoTrocada(atualAgora.current.dadosDaInstituicao ?? {}, qual, imagem, !!deCima.dadosDaInstituicao?.logo));
+  };
+  /** A segunda logo posta no cartão entra nas folhas que já têm a primeira, ao lado dela (R27o-4). */
+  const escolherSegundaLogo = (imagem: Imagem | null) => {
+    trocarLogo(imagem, "segundaLogo");
+    if (!imagem) return;
+    for (const [folha, escrita] of comASegundaLogoNasFolhas(somar(atualAgora.current))) mudar(folha, escrita);
   };
   // 3n-1a: a imagem de fundo (o papel timbrado, a moldura), como a logo.
   const trocarFundo = (imagemDeFundo: Imagem | null) => {
@@ -422,10 +429,12 @@ function EditorAberto({
             nomeDeCima={nomeDeCima}
             aoMudar={mudarDados}
             aoTrocarLogo={trocarLogo}
+            segundaLogo={resolvido.dadosDaInstituicao?.segundaLogo}
+            aoTrocarSegundaLogo={escolherSegundaLogo}
             aoPorNaCapa={() => {
               const topo = valorEfetivo(resolvido, "abertura.capa", "peças do topo")?.valor;
               const itens = topo?.tipo === "lista" ? topo.itens : [];
-              mudar("abertura.capa", [["peças do topo", ["logo", ...itens].join(", ")]]);
+              mudar("abertura.capa", [["peças do topo", [PECA_DA_LOGO, ...(resolvido.dadosDaInstituicao?.segundaLogo ? [PECA_DA_SEGUNDA_LOGO] : []), ...itens.filter((n) => n !== PECA_DA_SEGUNDA_LOGO)].join(", ")]]);
             }}
           />
         ),
@@ -535,10 +544,10 @@ function EditorAberto({
 
 /** A nota da revisão, de início: as mudanças em palavras ("Citação longa › recuo à esquerda: 2 cm"). */
 function resumoDasMudancas(m: ReturnType<typeof mudancasNaoSalvas>, nomeDeCima: string): string {
-  const NOMES_DOS_DADOS: Record<string, string> = { instituicao: "nome", curso: "curso", cidade: "cidade", logo: "logo" };
+  const NOMES_DOS_DADOS: Record<string, string> = { instituicao: "nome", curso: "curso", cidade: "cidade", logo: "logo", segundaLogo: "segunda logo" };
   const partes = m.map((d) =>
     d.elemento === "dadosDaInstituicao"
-      ? `Instituição › ${NOMES_DOS_DADOS[d.propriedade] ?? d.propriedade}: ${d.propriedade === "logo" ? (d.depois ? "nova imagem" : "sem logo") : (d.depois ?? `volta ao da ${nomeDeCima}`)}`
+      ? `Instituição › ${NOMES_DOS_DADOS[d.propriedade] ?? d.propriedade}: ${d.propriedade === "logo" || d.propriedade === "segundaLogo" ? (d.depois ? "nova imagem" : "sem ela") : (d.depois ?? `volta ao da ${nomeDeCima}`)}`
       : `${nomeNoIndice(d.elemento)} › ${d.propriedade}: ${d.depois ?? `volta ao da ${nomeDeCima}`}`,
   );
   const texto = partes.join("; ");

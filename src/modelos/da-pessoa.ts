@@ -16,6 +16,7 @@ import { ehCodigoDaPessoa, comEstiloImportado, escreverArquivoParaMandar, modelo
 import { aplicarAjustes, camadaDosAjustes, estiloEscolhido } from "./ajustes";
 import { conferirModelos, type Arquivo, type ResultadoDaConferencia } from "./conferir";
 import { valorEfetivo } from "./herdar";
+import { IMAGENS_DO_MODELO } from "./tipos";
 import type { DadosDaInstituicao, Mensagem, Modelo, ModeloResolvido, ValoresPorElemento } from "./tipos";
 
 /** Um modelo da pessoa conferido: o arquivo, o que ele escreve e, sem erros, ele somado aos de cima. */
@@ -61,7 +62,7 @@ export async function lerPastaDeModelos(pasta: { listar(): Promise<ArquivoNaPast
 /**
  * "Salvar como modelo" (4b) por dentro: as escolhas do trabalho viram um
  * modelo da pessoa, feito a partir do modelo do trabalho. Uma escolha que não
- * vale volta como erro, e nada é feito.
+ * vale no trabalho não vai (as outras vão), e volta com o motivo (R27o-4).
  */
 export function modeloDoTrabalho(
   base: ModeloResolvido,
@@ -70,7 +71,6 @@ export function modeloDoTrabalho(
   opcoes: { data?: string; codigo?: string; /** Os estilos que vêm no Apud, para o estilo pronto de "Como citar" (14b-2). */ estilos?: ReadonlyArray<{ nome: string; conteudo: string }> } = {},
 ): { modelo?: Modelo; mensagens: Mensagem[] } {
   const { camada, mensagens } = camadaDosAjustes(base, ajustes);
-  if (!camada) return { mensagens };
   const { estilos, ...paraOModelo } = opcoes;
   const doPronto = estiloEscolhido(ajustes);
   const trazOPronto = !!doPronto && !base.estilos?.some((e) => e.nome === doPronto);
@@ -93,7 +93,7 @@ export function modeloDoTrabalho(
  */
 function comORecusado(base: ModeloResolvido, ajustes: Record<string, string>, diferencas: ValoresPorElemento, comOPronto: boolean): ValoresPorElemento {
   if (!base.recusadas?.length) return diferencas;
-  const noTrabalho = aplicarAjustes(base, ajustes).modelo ?? base;
+  const noTrabalho = aplicarAjustes(base, ajustes).modelo;
   const saida: ValoresPorElemento = new Map([...diferencas].map(([el, props]) => [el, new Map(props)]));
   for (const r of base.recusadas) {
     if (!("elemento" in r) || saida.get(r.elemento)?.has(r.propriedade)) continue;
@@ -108,11 +108,13 @@ function comORecusado(base: ModeloResolvido, ajustes: Record<string, string>, di
   return saida;
 }
 
-/** A logo e a imagem de fundo que o trabalho manteve, quando a pessoa recusou as novas do modelo. */
+/** As imagens do modelo que o trabalho manteve, quando a pessoa recusou as novas do modelo. */
 function imagensRecusadas(base: ModeloResolvido): DadosDaInstituicao | undefined {
-  const { logo, imagemDeFundo } = base.dadosDaInstituicao ?? {};
-  const recusou = (qual: "logo" | "imagemDeFundo") => base.recusadas?.some((r) => qual in r);
-  const imagens = { ...(logo && recusou("logo") ? { logo } : {}), ...(imagemDeFundo && recusou("imagemDeFundo") ? { imagemDeFundo } : {}) };
+  const imagens: DadosDaInstituicao = {};
+  for (const qual of IMAGENS_DO_MODELO) {
+    const imagem = base.dadosDaInstituicao?.[qual];
+    if (imagem && base.recusadas?.some((r) => qual in r)) imagens[qual] = imagem;
+  }
   return Object.keys(imagens).length ? imagens : undefined;
 }
 
@@ -173,7 +175,8 @@ export function arquivoParaMandar(modelo: Modelo, daPessoa: ModeloDaPessoa[]): s
 /**
  * Os dados da instituição de um trabalho, para o "Salvar como modelo" (4b)
  * levar ao modelo novo (decisão 5): o nome da instituição, o curso, a cidade
- * e a logo que está na capa (a primeira peça "logo" das folhas arrumadas).
+ * e a logo que está na capa (a primeira peça "logo" das folhas arrumadas), com a
+ * que está ao lado dela (R27o-4).
  */
 export function dadosDaInstituicaoDoTrabalho(doc: Documento): DadosDaInstituicao | undefined {
   const saida: DadosDaInstituicao = {};
@@ -183,9 +186,12 @@ export function dadosDaInstituicaoDoTrabalho(doc: Documento): DadosDaInstituicao
   }
   for (const b of pecasDe(doc)) {
     if (saida.logo || !ehPaginaDaAbertura(b) || !b.linhas) continue;
-    const id = b.linhas.find((p) => p.tipo === "logo")?.imagem;
-    const imagem = id ? doc.imagens.find((i) => i.id === id) : undefined;
-    if (imagem) saida.logo = imagem;
+    const logos = b.linhas.flatMap((p) => (p.tipo === "logo" ? (doc.imagens.find((i) => i.id === p.imagem) ?? []) : []));
+    if (!logos.length) continue;
+    saida.logo = logos[0];
+    const segunda = b.linhas.find((p, i) => i > 0 && p.tipo === "logo" && p.imagem !== logos[0].id && (p.aoLado || (b.linhas![i - 1] as { aoLado?: true }).aoLado));
+    const daSegunda = segunda?.tipo === "logo" ? logos.find((i) => i.id === segunda.imagem) : undefined;
+    if (daSegunda) saida.segundaLogo = daSegunda;
   }
   return Object.keys(saida).length ? saida : undefined;
 }

@@ -177,6 +177,7 @@ import {
   estilosDoWord,
   ESTILOS,
   marcasDoDestaque,
+  alinhamentoDaEpigrafe,
 } from "./estilos";
 import {
   alinhamento,
@@ -1729,6 +1730,7 @@ function montar(
     const ps = b.paragrafos.filter((p) => p.some((t) => t.texto.trim()));
     if (!ps.length && !b.autoria.trim()) return;
     const epigrafe = forma.abertura.epigrafe;
+    const alinhamento = alinhamentoDaEpigrafe(epigrafe);
     const recuada = !["em cima", "no meio", "embaixo"].includes(
       epigrafe.posicao,
     );
@@ -1741,12 +1743,12 @@ function montar(
         }
       : {};
     for (const p of ps)
-      por({ style: ESTILOS.epigrafe, ...recuo, children: corrido(p, semTermos) });
+      por({ style: ESTILOS.epigrafe, ...recuo, ...alinhamento.frase, children: corrido(p, semTermos) });
     if (epigrafe.autoria && b.autoria.trim())
       por({
         style: ESTILOS.epigrafe,
         ...recuo,
-        alignment: AlignmentType.RIGHT,
+        ...alinhamento.autoria,
         children: [
           new TextRun(
             new TrocaDeAspas().trocar(b.autoria.trim(), doc.dados.idioma),

@@ -5,7 +5,8 @@
 //   node scripts/prova-das-figuras.mjs caminho\do\apud.exe [pasta das fotos]
 //
 // O que o Chrome daqui não diz: o arquivo arrastado e o arquivo colado do próprio Windows (o que chega ao programa é do WebView2); o
-// gráfico desenhado pelo programa montado, na tela e para o PDF/A e o Word; o arquivo no disco; e os três exportados.
+// gráfico desenhado pelo programa montado, na tela e para o PDF/A e o Word; o arquivo no disco; e os três exportados. No fim, a capa
+// com duas logos e a figura "onde couber melhor" (R27o-4), que o motor do programa monta mais de uma vez.
 // As teclas e o mouse são do Windows (scripts/prova-do-zoom.ps1), o que se arrasta é de scripts/prova-arrastar.ps1, e a janela "Salvar
 // como" também é do Windows (scripts/prova-das-anotacoes.ps1).
 import { existsSync, mkdirSync, readFileSync, renameSync, statSync, writeFileSync } from "node:fs";
@@ -17,6 +18,7 @@ const [exe, pastaDasFotos = "fotos-das-figuras"] = process.argv.slice(2);
 if (!exe || process.platform !== "win32") throw new Error("uso, só no Windows de provas: node scripts/prova-das-figuras.mjs <apud.exe> [pasta das fotos]");
 const FOTOS = resolve(pastaDasFotos);
 const NOME = "Trabalho com gráficos";
+const DA_CAPA = "Trabalho com duas logos";
 let falhas = 0;
 const conferir = (oQue, certo, mais = "") => {
   if (!certo) falhas++;
@@ -30,7 +32,7 @@ let canto = [0, 0];
 let porPixel = 1;
 const pedir = maos("prova-do-zoom.ps1", () => programa?.processo.pid);
 const janelas = maos("prova-das-anotacoes.ps1", () => programa?.processo.pid);
-const T = { ctrl: 0x11, enter: 0x0d, fim: 0x23, direita: 0x27, v: 0x56 };
+const T = { ctrl: 0x11, enter: 0x0d, fim: 0x23, direita: 0x27, v: 0x56, esc: 0x1b, virgula: 0xbc };
 const teclar = async (...codigos) => (await pedir("teclar", { codigos }), await espera(150));
 const escrever = async (texto) => (await pedir("escrever", { texto }), await espera(300));
 const foto = (nome) => pedir("foto", { caminho: join(FOTOS, `${nome}.png`) });
@@ -48,7 +50,7 @@ async function clicarEm(elemento) {
 const botao = (nome, dentroDe = "document") => `[...${dentroDe}.querySelectorAll("button, [role=radio], [role^=menuitem]")].find((b) => b.offsetWidth && (b.getAttribute("aria-label") ?? b.textContent).trim().startsWith(${JSON.stringify(nome)}))`;
 const NA_JANELA = `[...document.querySelectorAll("[role=dialog]")].at(-1)`;
 
-async function abrir() {
+async function abrir(nome = NOME) {
   await ate("o programa de antes sair", async () => !(await paginasAbertas().then((p) => p.length, () => 0)));
   programa = abrirOPrograma(exe);
   pagina = await entrar((u) => !u.includes("anotar-lendo"));
@@ -57,7 +59,7 @@ async function abrir() {
   canto = await pedir("janela");
   porPixel = await pagina("devicePixelRatio");
   await espera(500);
-  await clicarEm(botao(NOME));
+  await clicarEm(botao(nome));
   await ate("o texto do trabalho", () => pagina(`!!document.querySelector(".folha .ProseMirror.texto p")`));
   await espera(1500);
 }
@@ -120,7 +122,7 @@ const alinhadas = async (oQue) => {
 
 async function exportar(formato, arquivo) {
   await clicarEm(botao("Exportar…"));
-  await clicarEm(`[...${NA_JANELA}.querySelectorAll("[role=radio]")].find((b) => b.textContent.trim().split(/[\\s?]/)[0] === ${JSON.stringify(formato)})`);
+  await clicarEm(`[...${NA_JANELA}.querySelectorAll("[role=radio]")].find((b) => (b.querySelector(".ap-escolha-descrita__nome") ?? b).textContent.trim().split(/[\\s?]/)[0] === ${JSON.stringify(formato)})`);
   await espera(500);
   await clicarEm(botao("Salvar…", NA_JANELA));
   await janelas("arquivo", { caminho: arquivo });
@@ -212,6 +214,30 @@ async function prova() {
   const word = await exportar("Word", join(documentos, "Graficos da prova.docx"));
   const noWord = new Set(word.match(/word\/media\/\w+\.(png|jpe?g|pdf|svg)/g) ?? []);
   conferir("no Word, os três gráficos desenhados", noWord.size >= 3 && ![...noWord].some((n) => n.endsWith(".pdf")), [...noWord].join(", "));
+  await fechar();
+
+  // R27o-4: a capa com duas logos, o coorientador e uma figura "onde couber melhor", num trabalho feito pelas telas (capa-e-figura.apud).
+  passo("A capa com duas logos e a figura que se ajeita");
+  trabalho = join(raiz, `${DA_CAPA}.apud`);
+  writeFileSync(trabalho, JSON.stringify({ ...JSON.parse(readFileSync(join(GRAFICOS, "capa-e-figura.apud"), "utf8")), nome: DA_CAPA }));
+  await abrir(DA_CAPA);
+  const logos = `[...document.querySelectorAll(".ab-peca.logo")].map((l) => l.textContent)`;
+  const vistas = await pagina(logos);
+  conferir("as duas logos na tela, uma de cada lado", vistas.length === 2 && vistas[0].includes("à esquerda") && vistas[1].includes("à direita"), vistas.join(", "));
+  const paginas = (pdf) => (pdf.match(/\/Type\s*\/Page\b/g) ?? []).length;
+  const couber = await exportar("PDF", join(FOTOS, "Figura onde couber melhor.pdf"));
+  const daCapa = await exportar("Word", join(FOTOS, "Capa com duas logos.docx"));
+  conferir("no Word, as duas logos e a figura", new Set(daCapa.match(/word\/media\/\w+\.png/g) ?? []).size === 3);
+  await teclar(T.ctrl, T.virgula);
+  await clicarEm(botao("O que mudou", NA_JANELA));
+  await espera(500);
+  await clicarEm(botao("Voltar ao modelo: Lugar na página", NA_JANELA));
+  conferir("“Voltar ao modelo” tira a escolha do arquivo", await ate("o arquivo", () => !JSON.stringify(JSON.parse(readFileSync(trabalho, "utf8")).ajustes).includes("onde couber melhor"), 12_000).catch(() => false));
+  await foto("6-o-que-mudou");
+  await teclar(T.esc);
+  await espera(500);
+  const noTexto = await exportar("PDF", join(FOTOS, "Figura onde esta no texto.pdf"));
+  conferir("onde couber melhor, uma página a menos", paginas(couber) >= 8 && paginas(noTexto) === paginas(couber) + 1, `${paginas(couber)} e ${paginas(noTexto)}`);
   await fechar();
 }
 

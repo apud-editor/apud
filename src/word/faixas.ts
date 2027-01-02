@@ -21,11 +21,14 @@ import {
   Bookmark,
   BorderStyle,
   FootnoteReferenceRun,
+  HorizontalPositionRelativeFrom,
   ImageRun,
   LineRuleType,
   Paragraph,
   Tab,
   TextRun,
+  TextWrappingType,
+  VerticalPositionRelativeFrom,
   type IRunOptions,
   type ParagraphChild,
 } from "docx";
@@ -49,6 +52,9 @@ const UM_PONTO = 20;
 
 /** Um centímetro em pixels de 96 por polegada (a medida das figuras na `docx`). */
 export const PIXELS_POR_CM = 96 / 2.54;
+
+/** Um centímetro em EMU (a medida das posições no Word). */
+export const EMU_POR_CM = 360000;
 
 /** O que a folha precisa saber do trabalho. */
 export interface ContextoDaFolha {
@@ -126,10 +132,11 @@ export function folhaEmFaixasNoWord(folha: FolhaEmFaixas, arrumada: FolhaArrumad
       });
     });
 
-  // Um trecho de texto: as linhas das peças, com quebra de linha entre elas; o título e o subtítulo juntos, depois de dois-pontos.
-  const filhosDoTexto = (t: TrechoDaFolha): ParagraphChild[] => {
-    const filhos: ParagraphChild[] = [];
-    const quebra = () => filhos.push(new TextRun({ break: 1 }));
+  // Um trecho de texto, linha por linha; o título e o subtítulo juntos, depois de dois-pontos.
+  const linhasDoTexto = (t: TrechoDaFolha): ParagraphChild[][] => {
+    let filhos: ParagraphChild[] = [];
+    const linhas = [filhos];
+    const quebra = () => linhas.push((filhos = []));
     t.pecas.forEach((p, i) => {
       if (p.tipo !== "texto") return;
       const run: IRunOptions = { ...marcasDoDestaque(p.destaque, p.destaque.maiusculas), ...letraDaPeca(p, forma) };
@@ -147,16 +154,57 @@ export function folhaEmFaixasNoWord(folha: FolhaEmFaixas, arrumada: FolhaArrumad
         filhos.push(...pedacos(linha, run));
       });
     });
-    return filhos;
+    return linhas;
   };
 
   const paragrafosDoTrecho = (t: TrechoDaFolha, antes: number): ParagrafoDoWord[] => {
     const p = t.pecas[0];
     const espaco = antes ? { before: antes } : {};
     if (p.tipo === "logo") return [{ ...posicaoDaPeca(p.posicao, forma), spacing: { ...espaco, ...entrelinha(1) }, children: logo(p) }];
+    if (p.tipo === "logos") return linhaDeLogos(p, antes);
     if (p.tipo === "notaDoAutor") return notaDoAutor(p, espaco);
     if (p.tipo === "banca") return banca(p, espaco);
-    return [{ ...posicaoDaPeca(p.posicao, forma), spacing: { ...espaco, ...entrelinha(p.entrelinha) }, children: filhosDoTexto(t) }];
+    const linhas = linhasDoTexto(t);
+    const paragrafo = (children: ParagraphChild[], k = 0) => ({ ...posicaoDaPeca(p.posicao, forma), spacing: { ...(k ? {} : espaco), ...entrelinha(p.entrelinha) }, children });
+    // Justificado, um parágrafo por linha: o Word estica a linha que termina numa quebra (o orientador e o coorientador, R27o-4).
+    if (p.posicao === "do meio para a direita") return linhas.map(paragrafo);
+    return [paragrafo(linhas.flatMap((l, k) => [...(k ? [new TextRun({ break: 1 })] : []), ...l]))];
+  };
+
+  /**
+   * A linha de logos (R27o-4): cada imagem presa à linha dela, no lugar que a forma deu, num parágrafo vazio com a altura
+   * da mais alta. O espaço antes vai num parágrafo à parte: o Word e o LibreOffice não contam igual o espaço de um
+   * parágrafo que segura uma imagem.
+   */
+  const linhaDeLogos = (p: Extract<PecaVisivel, { tipo: "logos" }>, antes: number): ParagrafoDoWord[] => {
+    const naBeira = p.daBeira !== undefined;
+    const medidas = p.logos.flatMap((l) => {
+      const imagem = c.imagens.get(l.imagem);
+      const img = imagem && imagemNoWord(imagem);
+      return img ? [{ ...l, img, altura: img.largura && img.altura ? (l.largura * img.altura) / img.largura : l.largura }] : [];
+    });
+    const altura = Math.max(0, ...medidas.map((l) => l.altura));
+    const sobra = p.noAlto ? altura - (forma.pagina.impressa.margens.superior - p.daBeira!) : altura;
+    const vazio = (twips: number) => ({ indent: { firstLine: 0 }, spacing: { before: 0, after: 0, line: Math.max(UM_PONTO, Math.round(twips)), lineRule: LineRuleType.EXACT } });
+    const filhos = medidas.map(
+      (l) =>
+        new ImageRun({
+          type: l.img.tipo,
+          data: l.img.dados,
+          transformation: { width: Math.round(l.largura * PIXELS_POR_CM), height: Math.round(l.altura * PIXELS_POR_CM) },
+          altText: { name: "Logo", description: "Logo", title: "Logo" },
+          floating: {
+            horizontalPosition: { relative: naBeira ? HorizontalPositionRelativeFrom.PAGE : HorizontalPositionRelativeFrom.COLUMN, offset: Math.round(l.x * EMU_POR_CM) },
+            verticalPosition: {
+              relative: p.noAlto ? VerticalPositionRelativeFrom.PAGE : VerticalPositionRelativeFrom.PARAGRAPH,
+              offset: Math.round(((altura - l.altura) / 2 + (p.noAlto ? p.daBeira! : 0)) * EMU_POR_CM),
+            },
+            allowOverlap: true,
+            wrap: { type: TextWrappingType.NONE },
+          },
+        }),
+    );
+    return [...(antes >= UM_PONTO ? [{ ...vazio(antes), children: [] }] : []), { ...vazio(twipsDeCm(sobra)), children: filhos }];
   };
 
   const logo = (p: Extract<PecaVisivel, { tipo: "logo" }>): ParagraphChild[] => {
@@ -214,7 +262,13 @@ export function folhaEmFaixasNoWord(folha: FolhaEmFaixas, arrumada: FolhaArrumad
     }
     const assinatura = espacoEmTwips(b.espacoParaAssinatura, forma);
     p.membros.forEach((m, k) => {
-      const linhas = [m.nome, ...m.deBaixo].filter(Boolean);
+      // R27o-4: a titulação e o nome com o destaque deles; a função e a instituição da mesma linha, não.
+      const doNome: IRunOptions = { ...marcasDoDestaque(b.destaqueDoNome, b.destaqueDoNome.maiusculas), ...letra };
+      const normal = JSON.stringify(doNome) === JSON.stringify(letra);
+      const primeira = normal
+        ? [{ ...letra, text: curvas(m.nome + m.resto) }]
+        : [...(m.nome ? [{ ...doNome, text: curvas(m.nome) }] : []), ...(m.resto ? [{ ...letra, text: curvas(m.resto) }] : [])];
+      const linhas: IRunOptions[][] = [primeira, ...m.deBaixo.map((l) => [{ ...letra, text: curvas(l) }])].filter((l) => l.some((r) => r.text));
       const antes = k === 0 && !b.rotulo ? (espaco.before ?? 0) + assinatura : assinatura;
       // O espaço para a assinatura num parágrafo vazio, sem borda, de um ponto: o Word junta as bordas de dois
       // parágrafos iguais seguidos numa caixa só, e a linha do segundo membro sumiria.
@@ -230,7 +284,7 @@ export function folhaEmFaixasNoWord(folha: FolhaEmFaixas, arrumada: FolhaArrumad
         spacing: { before: 0, ...entrelinha(p.entrelinha) },
         border: { top: { style: BorderStyle.SINGLE, size: 4, space: 4, color: "auto" } },
         keepLines: true,
-        children: linhas.flatMap((l, i) => [...(i ? [new TextRun({ break: 1 })] : []), new TextRun({ ...letra, text: curvas(l) })]),
+        children: linhas.flatMap((l, i) => [...(i ? [new TextRun({ break: 1 })] : []), ...l.map((r) => new TextRun(r))]),
       });
     });
     return saida;

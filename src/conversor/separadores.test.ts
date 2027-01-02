@@ -11,6 +11,7 @@ import { join } from "node:path";
 import { carregarModelo, carregarNorma, modeloDaPessoaCom, normaDoModeloDaPessoa } from "../../scripts/prova-lib";
 import { documentoParaTypstComLista as documentoParaTypst } from "./com-lista";
 import { membrosDaBanca } from "../forma/pecas";
+import { nomeDasParadas } from "../modelos/ajustes";
 import { documentoVazio, type Bloco, type Documento } from "../documento/modelo";
 import { SINAIS_DOS_SEPARADORES, SEPARADORES_DA_FUNCAO, SEPARADORES_DA_IDENTIFICACAO, SEPARADORES_DA_PARTE, SEPARADORES_DO_TERMO } from "../modelos/elementos";
 import { ajustesDaVersao43, separadoresDaVersao43 } from "../modelos/arquivo";
@@ -62,7 +63,7 @@ describe("o sinal de cada separador (3n-2b, decisão A)", () => {
     // O glossário da ABNT continua com os dois-pontos.
     expect(typst).toMatch(/Acolhimento\]\\: A escuta/);
     const banca = membrosDaBanca({ ...documentoVazio().dados, orientador: "Marta Ribeiro", banca: [{ orientador: true, titulacao: "Profa. Dra." }] }, n.modelo);
-    expect(banca[0].nome).toBe("Profa. Dra. Marta Ribeiro – Orientador(a)");
+    expect(banca[0].nome + banca[0].resto).toBe("Profa. Dra. Marta Ribeiro – Orientador(a)");
     // A tela mostra o mesmo sinal: o divisor do apêndice no editor e as linhas da lista de ilustrações.
     expect(rotuloDaParte(n.modelo, "apendice", "A", 1, true).texto).toBe("APÊNDICE A —");
     expect(linhasDaLista(textoDe(documento()), n.modelo, "ilustracoes")[0].prefixo).toBe("Figura 1 –");
@@ -91,7 +92,7 @@ describe("o sinal de cada separador (3n-2b, decisão A)", () => {
     expect(typst).toContain("[APÊNDICE A – Roteiro da entrevista]");
     expect(typst).toContain("[ANEXO A — Termo de consentimento]");
     const banca = membrosDaBanca({ ...documentoVazio().dados, orientador: "Marta Ribeiro", banca: [{ orientador: true, titulacao: "Profa. Dra." }] }, n.modelo);
-    expect(banca[0].nome).toBe("Profa. Dra. Marta Ribeiro — Orientador(a)");
+    expect(banca[0].nome + banca[0].resto).toBe("Profa. Dra. Marta Ribeiro — Orientador(a)");
   });
 });
 
@@ -141,7 +142,8 @@ describe("os arquivos de antes da 3n-2b: “travessão” passa a “meia-risca�
     for (const [el, nome] of [["ilustracoes.identificacao", "separador"], ["depois.apendice", "separador"], ["depois.anexo", "separador"], ["abertura.pecas.banca", "separador da função"]]) {
       expect(valorEfetivo(copia, el, nome)?.texto, `${el} › ${nome}`).toBe("meia-risca");
     }
-    expect(r.trabalho.ajustes.ABNT["Depois do texto › Anexo › separador"]).toBe("meia-risca");
+    // Até a 69 ele era recusado (o separador é da montagem), e nenhuma escolha valia: ficam à parte (R27o-4).
+    expect(r.trabalho.ajustes[nomeDasParadas("ABNT")]["Depois do texto › Anexo › separador"]).toBe("meia-risca");
   });
 
   it("o .apudmodelo da versão 15: o “travessão” escrito pela pessoa passa a “meia-risca”; o da 16 fica", () => {

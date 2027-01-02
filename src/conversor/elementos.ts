@@ -15,6 +15,7 @@ import {
 } from "../documento/modelo";
 import type { FormaResolvida } from "../forma";
 import { larguraDaArea } from "../forma/ilustracoes";
+import { imagensDoModelo } from "../modelos/tipos";
 import type { ModeloResolvido } from "../modelos/tipos";
 
 /**
@@ -91,10 +92,9 @@ export function caminhoDaImagem(imagem: Imagem, i: number): string {
  * cópia dele no .apud), e não nas imagens do trabalho.
  */
 export function imagensDoTrabalho(doc: Documento, modelo?: ModeloResolvido): Imagem[] {
-  // 3n-1a: a imagem de fundo do modelo vem depois da logo (as posições de antes não mudam).
-  const doModelo = [modelo?.dadosDaInstituicao?.logo, modelo?.dadosDaInstituicao?.imagemDeFundo];
+  // 3n-1a: a imagem de fundo do modelo e a segunda logo vêm depois da logo (as posições de antes não mudam).
   const saida = [...doc.imagens];
-  for (const im of doModelo) if (im && !saida.some((x) => x.id === im.id)) saida.push(im);
+  for (const im of imagensDoModelo(modelo)) if (!saida.some((x) => x.id === im.id)) saida.push(im);
   return saida.length === doc.imagens.length ? doc.imagens : saida;
 }
 
@@ -125,7 +125,7 @@ export interface ArquivoDoTypst {
  */
 export function arquivosDasImagens(doc: Documento, modelo?: ModeloResolvido): ArquivoDoTypst[] {
   const usadas = imagensUsadas(doc.blocos);
-  for (const im of [modelo?.dadosDaInstituicao?.logo, modelo?.dadosDaInstituicao?.imagemDeFundo]) if (im) usadas.add(im.id);
+  for (const im of imagensDoModelo(modelo)) usadas.add(im.id);
   return imagensDoTrabalho(doc, modelo).flatMap((im, i) => (usadas.has(im.id) ? [{ caminho: caminhoDaImagem(im, i), dados: deBase64(im.dados) }] : []));
 }
 

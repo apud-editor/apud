@@ -13,6 +13,7 @@ import { NIVEIS_DO_SUMARIO } from "../modelos/elementos";
 import { deOndeVem, valorEfetivo } from "../modelos/herdar";
 import type { ModeloResolvido } from "../modelos/tipos";
 import { Leitor, LeitorDoBloco } from "./leitor";
+import { larguraDaLogo } from "./linha-de-logos";
 import type { Destaque, Medida } from "./medidas";
 import { ELEMENTO_DA_FOLHA, elementoDaPeca } from "./pecas";
 import { preguicoso } from "./preguicoso";
@@ -28,6 +29,8 @@ export interface FormaDaBanca {
   /** Vazio quando o modelo não põe rótulo. */
   rotulo: string;
   destaqueDoRotulo: Destaque;
+  /** A titulação e o nome de cada membro (R27o-4). */
+  destaqueDoNome: Destaque;
   larguraDaLinha: Medida;
   espacoParaAssinatura: TamanhoDoEspaco;
 }
@@ -46,6 +49,8 @@ export interface FormaDaPeca {
   entrelinha: number;
   /** A largura da logo. */
   largura?: Medida;
+  /** A logo fica mais perto da beira da folha, a esta distância dela (R27o-4). Ausente: na margem do texto. */
+  daBeira?: Medida;
   /** O destaque do texto da peça (as maiúsculas valem). */
   destaque?: Destaque;
   /** 3n-1b (decisão 38, item 3): o subtítulo na linha de baixo do título. */
@@ -67,16 +72,29 @@ export function formaDaPeca(modelo: ModeloResolvido, p: PecaDaFolha, folha: Folh
     tamanho: r.medida(el, "tamanho"),
     entrelinha: r.numero(el, "entrelinha"),
   };
-  if (p.tipo === "logo") return { ...base, largura: r.medida(el, "largura") };
+  if (p.tipo === "logo") {
+    const daBeira = r.texto(el, "lugar das logos") === "mais perto da beira" ? r.medida(el, "distância da beira") : undefined;
+    return { ...base, largura: r.medida(el, larguraDaLogo(p)), ...(daBeira ? { daBeira } : {}) };
+  }
   const campo = p.tipo === "dado" ? p.campo : undefined;
   if (campo === "notaDoAutor") return { ...base, notaDoAutor: { rotulo: r.texto(el, "rótulo").trim(), destaqueDoRotulo: r.destaque(el, "destaque do rótulo") } };
   const destaque = r.destaque(el, "destaque");
   if (campo === "banca") {
-    const banca = { rotulo: r.textoOuVazio(el, "rótulo").trim(), destaqueDoRotulo: r.destaque(el, "destaque do rótulo"), larguraDaLinha: r.medida(el, "largura da linha"), espacoParaAssinatura: r.espaco(el, "espaço para a assinatura") };
+    const banca = { rotulo: r.textoOuVazio(el, "rótulo").trim(), destaqueDoRotulo: r.destaque(el, "destaque do rótulo"), destaqueDoNome: r.destaque(el, "destaque do nome"), larguraDaLinha: r.medida(el, "largura da linha"), espacoParaAssinatura: r.espaco(el, "espaço para a assinatura") };
     return { ...base, destaque, banca };
   }
   if (campo === "titulo") return { ...base, destaque, subtituloNaLinhaDeBaixo: r.texto(el, "subtítulo") === "na linha de baixo" };
   return { ...base, destaque };
+}
+
+/** A epígrafe, na folha dela e no começo de um capítulo. */
+export interface FormaDaEpigrafe {
+  posicao: string;
+  /** A autoria sai, embaixo da frase. */
+  autoria: boolean;
+  /** O alinhamento da frase: "à esquerda", "justificado", "centralizado" ou "à direita" (R27o-4). Ausente: justificada ou à esquerda, como o Texto. */
+  alinhamento?: string;
+  alinhamentoDaAutoria: string;
 }
 
 /** A ficha catalográfica (etapa 3h). */
@@ -137,7 +155,7 @@ export interface FormaDaAbertura {
   readonly ficha: FormaDaFicha;
   /** A posição da dedicatória e da epígrafe (3n-1b): "em cima", "no meio", "embaixo" ou embaixo e recuada à direita. */
   readonly dedicatoria: { posicao: string };
-  readonly epigrafe: { posicao: string; /** A autoria à direita, embaixo. */ autoria: boolean };
+  readonly epigrafe: FormaDaEpigrafe;
   readonly agradecimentos: { titulo: string };
   readonly resumo: FormaDoResumo;
   readonly sumario: FormaDoSumario;
@@ -167,7 +185,16 @@ export function formaDaAbertura(modelo: ModeloResolvido): FormaDaAbertura {
     return { contada: r.sim(el, "contada"), posicaoNaPagina: r.texto(el, "posição na página"), largura: r.medida(el, "largura") };
   });
   preguicoso(forma, "dedicatoria", () => ({ posicao: r.texto("abertura.dedicatoria", "posição") }));
-  preguicoso(forma, "epigrafe", () => ({ posicao: r.texto("abertura.epigrafe", "posição"), autoria: r.sim("abertura.epigrafe", "autoria") }));
+  preguicoso(forma, "epigrafe", () => {
+    // O alinhamento que vem do Texto é o de sempre; o que alguém escolheu na Epígrafe (ou na Abertura) vale na frase (R27o-4).
+    const proprio = deOndeVem(modelo, "abertura.epigrafe", "alinhamento") !== "texto";
+    return {
+      posicao: r.texto("abertura.epigrafe", "posição"),
+      autoria: r.sim("abertura.epigrafe", "autoria"),
+      ...(proprio ? { alinhamento: r.texto("abertura.epigrafe", "alinhamento") } : {}),
+      alinhamentoDaAutoria: r.texto("abertura.epigrafe", "alinhamento da autoria"),
+    };
+  });
   preguicoso(forma, "agradecimentos", () => ({ titulo: r.tituloSemNumero("abertura.agradecimentos") }));
   preguicoso(forma, "resumo", () => {
     const el = "abertura.resumo.palavrasChave";

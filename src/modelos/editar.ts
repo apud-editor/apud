@@ -18,6 +18,7 @@ import { listarComE, normalizar } from "../perfis/texto";
 import { atalho as definicaoDoAtalho, caminho, propriedade as definicaoDaPropriedade } from "./elementos";
 import { avisoDeEscolha, avisoDeNorma } from "./excecoes";
 import { porCimaDe, valorEfetivo } from "./herdar";
+import { IMAGENS_DO_MODELO } from "./tipos";
 import type { Modelo, ModeloResolvido, Situacao, ValorNoModelo, ValoresPorElemento } from "./tipos";
 import { REGRAS_DA_LISTA_DO_MODELO_DE_CIMA } from "./arquivo-de-modelo";
 
@@ -186,13 +187,12 @@ export function mudancasNaoSalvas(salvo: Modelo, atual: Modelo): DiferencaEntreV
     const depois = atual.dadosDaInstituicao?.[campo];
     if (antes !== depois) saida.push({ elemento: "dadosDaInstituicao", propriedade: campo, ...(antes ? { antes } : {}), ...(depois ? { depois } : {}) });
   }
-  const logoAntes = salvo.dadosDaInstituicao?.logo?.id;
-  const logoDepois = atual.dadosDaInstituicao?.logo?.id;
-  if (logoAntes !== logoDepois) saida.push({ elemento: "dadosDaInstituicao", propriedade: "logo", ...(logoAntes ? { antes: logoAntes } : {}), ...(logoDepois ? { depois: logoDepois } : {}) });
-  // 3n-1a: a imagem de fundo, como a logo.
-  const fundoAntes = salvo.dadosDaInstituicao?.imagemDeFundo?.id;
-  const fundoDepois = atual.dadosDaInstituicao?.imagemDeFundo?.id;
-  if (fundoAntes !== fundoDepois) saida.push({ elemento: "dadosDaInstituicao", propriedade: "imagemDeFundo", ...(fundoAntes ? { antes: fundoAntes } : {}), ...(fundoDepois ? { depois: fundoDepois } : {}) });
+  // 3n-1a: a imagem de fundo e a segunda logo, como a logo.
+  for (const qual of IMAGENS_DO_MODELO) {
+    const antes = salvo.dadosDaInstituicao?.[qual]?.id;
+    const depois = atual.dadosDaInstituicao?.[qual]?.id;
+    if (antes !== depois) saida.push({ elemento: "dadosDaInstituicao", propriedade: qual, ...(antes ? { antes } : {}), ...(depois ? { depois } : {}) });
+  }
   return saida;
 }
 

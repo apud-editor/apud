@@ -217,6 +217,8 @@ const DAS_FAIXAS: Linha[] = ["peças do topo", "peças do meio", "peças do pé"
 const DAS_FAIXAS_COM_DATA: Linha[] = [...DAS_FAIXAS, DA_DATA];
 /** A nota do autor: o lugar do rótulo, o rótulo e o tamanho (os parágrafos seguem o alinhamento e o recuo do texto). */
 const DA_NOTA_DO_AUTOR: Linha[] = ["posição", "afastar", "espaço antes", "rótulo", "destaque do rótulo", "tamanho"];
+/** A logo: o lugar, a largura de cada uma e (R27o-4) a linha das logos perto da beira da folha. */
+const DA_LOGO: Linha[] = ["posição", "afastar", "espaço antes", "largura", "largura da segunda logo", "lugar das logos", "distância da beira"];
 /** A banca (etapa 3j): o lugar, o rótulo, a linha da assinatura e a forma de cada membro. */
 const DA_BANCA: Linha[] = [
   "posição",
@@ -228,6 +230,8 @@ const DA_BANCA: Linha[] = [
   "espaço para a assinatura",
   "separador da função",
   "função do orientador",
+  "função do coorientador",
+  "destaque do nome",
   // 3n-1b (decisão 38, item 6).
   "função",
   "instituição",
@@ -301,7 +305,7 @@ export const PROPRIEDADES_DO_PAINEL: Record<string, readonly Linha[]> = {
   equacoes: ["equação nova", "numeração", "forma do número", "lado do número", "alinhamento da equação", "na referência", "parágrafo depois da equação", "espaço em volta"],
   // R27c: o teorema, a definição, a demonstração.
   enunciados: ["contagem", "numeração", "tipos sem número", "texto do teorema", "depois do número", "fim da demonstração"],
-  "ilustracoes.figura": ["posição", "espaço antes", "espaço depois", "lugar da identificação", "alinhamento da identificação", "alinhamento da fonte", { p: "largura do título e da fonte", em: "ilustracoes" }, { p: "espécies", em: "ilustracoes" }, { p: "numeração", em: "ilustracoes" }, "letra das partes", "lugar da letra e da legenda", "na referência"],
+  "ilustracoes.figura": ["posição", "lugar na página", "espaço antes", "espaço depois", "lugar da identificação", "alinhamento da identificação", "alinhamento da fonte", { p: "largura do título e da fonte", em: "ilustracoes" }, { p: "espécies", em: "ilustracoes" }, { p: "numeração", em: "ilustracoes" }, "letra das partes", "lugar da letra e da legenda", "na referência"],
   "ilustracoes.tabela": [
     "rótulo",
     "posição",
@@ -354,7 +358,7 @@ export const PROPRIEDADES_DO_PAINEL: Record<string, readonly Linha[]> = {
   // 5d-3: a ordem das referências.
   referencias: ["título", "listas", "ordem", "título das obras consultadas", "fonte", "tamanho", "entrelinha", "espaço entre as referências", "recuo das linhas seguintes", "alinhamento", "página nova"],
   "abertura.capa": DAS_FAIXAS_COM_DATA,
-  "abertura.folhaDeRosto": [...DAS_FAIXAS_COM_DATA, "rótulo do orientador", "rótulo do professor"],
+  "abertura.folhaDeRosto": [...DAS_FAIXAS_COM_DATA, "rótulo do orientador", "rótulo do coorientador", "rótulo do professor"],
   // Etapa 3k-1b: a página de título no alto do texto (MLA), ligada (ocupa a página) em todos os modelos de hoje.
   "abertura.paginaDeTitulo": ["modo quando o trabalho é artigo", "campos no modo estudante", "campos no modo profissional", "posição do meio", "entrelinha", DA_DATA, "ocupa uma página própria"],
   "abertura.fichaCatalografica": ["contada", "posição na página", "largura"],
@@ -369,7 +373,7 @@ export const PROPRIEDADES_DO_PAINEL: Record<string, readonly Linha[]> = {
   "titulos.repetido": ["repetir no começo do texto"],
   // 3n-1b (ideia 17): a posição da dedicatória e da epígrafe na folha. A página em branco solta só "existe".
   "abertura.dedicatoria": ["posição"],
-  "abertura.epigrafe": ["autoria", "posição"],
+  "abertura.epigrafe": ["autoria", "posição", "alinhamento", "alinhamento da autoria"],
   "abertura.paginaEmBranco": [],
   "abertura.agradecimentos": ["título", "página nova"],
   // 3n-1b (NBR 6022): o texto logo depois do resumo, no artigo (a regra é da Abertura; aparece no resumo, onde se procura).
@@ -387,7 +391,7 @@ export const PROPRIEDADES_DO_PAINEL: Record<string, readonly Linha[]> = {
   "depois.apendice": [...DAS_PARTES],
   "depois.anexo": [...DAS_PARTES],
   "abertura.pecas": DAS_PECAS,
-  "abertura.pecas.logo": ["posição", "afastar", "espaço antes", "largura"],
+  "abertura.pecas.logo": DA_LOGO,
   "abertura.pecas.notaDoAutor": DA_NOTA_DO_AUTOR,
   "abertura.pecas.banca": DA_BANCA,
   "abertura.pecas.dataDeAprovacao": DA_DATA_DE_APROVACAO,
@@ -397,7 +401,7 @@ export const PROPRIEDADES_DO_PAINEL: Record<string, readonly Linha[]> = {
   "abertura.pecas.datasDeSubmissaoEAprovacao": DAS_DATAS_DO_ARTIGO,
   // As peças da página de título (etapa 3h): as mesmas linhas das da capa.
   "abertura.paginaDeTitulo.pecas": DAS_PECAS,
-  "abertura.paginaDeTitulo.pecas.logo": ["posição", "afastar", "espaço antes", "largura"],
+  "abertura.paginaDeTitulo.pecas.logo": DA_LOGO,
   "abertura.paginaDeTitulo.pecas.notaDoAutor": DA_NOTA_DO_AUTOR,
   "abertura.paginaDeTitulo.pecas.banca": DA_BANCA,
   "abertura.paginaDeTitulo.pecas.dataDeAprovacao": DA_DATA_DE_APROVACAO,

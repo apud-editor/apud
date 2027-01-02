@@ -14,11 +14,12 @@ import { nomeDentroDoMarkdown } from "./exportar-trabalho";
 const QUEM = {
   autores: ["Ana Xavantina", "Rui Quixeramobim"],
   orientador: "Profa. Dra. Zuleica Orientadora",
+  coorientadores: ["Prof. Dr. Coorientavino"],
   instituicao: "Universidade Instituvina",
   curso: "Curso de Cursovina",
   disciplina: "Disciplinavina",
 };
-const PALAVRAS = ["Xavantina", "Quixeramobim", "Zuleica", "Bancavina", "Notavina", "Afiliavina"];
+const PALAVRAS = ["Xavantina", "Quixeramobim", "Zuleica", "Coorientavino", "Bancavina", "Notavina", "Afiliavina"];
 const SO_NO_MARKDOWN = ["Instituvina", "Cursovina", "Disciplinavina"];
 
 function trabalho(arquivo: string, semIdentificacao: boolean) {

@@ -33,6 +33,7 @@ import { formaDeitada } from "../forma/pagina-deitada";
 import type { LugarDoNumero, ParteDaNumeracao } from "../forma/pagina";
 import { campoDoWord } from "./enunciados";
 import { marcasDoDestaque } from "./estilos";
+import { EMU_POR_CM } from "./faixas";
 import type { imagemNoWord } from "./imagens";
 import { meiosPontos, twipsDeCm } from "./medidas";
 
@@ -176,8 +177,6 @@ function paragrafo(p: PaginaDoWord, c: CabecalhoDaSecao, lado: "frente" | "verso
   });
 }
 
-/** Um centímetro em EMU (a medida das figuras no Word). */
-const EMU_POR_CM = 360000;
 /** Um centímetro em pixels de 96 por polegada (a medida das figuras na `docx`). */
 const PIXELS_POR_CM = 96 / 2.54;
 

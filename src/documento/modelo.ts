@@ -238,7 +238,7 @@ import type { Citacao, Data, Referencia } from "./referencias";
 export * from "./referencias";
 
 /** Versão do formato. Sobe quando o formato mudar, para os arquivos antigos serem convertidos. */
-export const VERSAO_DO_FORMATO = 69;
+export const VERSAO_DO_FORMATO = 70;
 
 /** A versão mais antiga do documento que este Apud lê (a primeira da versão 2). */
 export const PRIMEIRA_VERSAO_DO_FORMATO = 5;
@@ -1086,6 +1086,8 @@ export interface DadosDoTrabalho {
   instituicao?: string;
   /** Na APA aparece como "Professor". */
   orientador?: string;
+  /** Quem coorienta, um nome por pessoa, na ordem em que saem embaixo do orientador (R27o-4, versão 70). Ausente quando não há. */
+  coorientadores?: string[];
   cidade?: string;
   disciplina?: string;
   dataDeEntrega?: Data;
@@ -1192,11 +1194,34 @@ export interface MembroDaBanca {
   nome?: string;
   /** É o orientador: o nome vem dos dados. */
   orientador?: true;
+  /** É o coorientador dessa posição (1, 2…): o nome vem de DadosDoTrabalho.coorientadores (R27o-4, versão 70). */
+  coorientador?: number;
   /** "Prof. Dr.", "Profa. Dra.", "Me."... Sai antes do nome. */
   titulacao?: string;
   instituicao?: string;
   /** "Orientador", "Coorientadora", "Membro externo"... escrita pela pessoa. No orientador, sem função, vale a do modelo. */
   funcao?: string;
+}
+
+/** O nome de um membro da banca: o dele, ou o do campo Orientador ou Coorientador. */
+export const nomeDoMembro = (d: DadosDoTrabalho, m: MembroDaBanca): string | undefined => (m.orientador ? d.orientador : m.coorientador ? d.coorientadores?.[m.coorientador - 1] : m.nome);
+
+/**
+ * Os dados com os coorientadores na ordem dada (`ordem[n]` é a posição antiga de quem fica na posição n); quem não está na
+ * lista sai (R27o-4). O membro da banca que era um deles continua sendo; o de quem saiu fica na banca, com o nome escrito nele.
+ */
+export function reordenarCoorientadores(d: DadosDoTrabalho, ordem: number[]): DadosDoTrabalho {
+  const antes = d.coorientadores ?? [];
+  const { coorientadores: _antes, ...resto } = d;
+  const nova = new Map(ordem.map((antiga, n) => [antiga, n]));
+  const banca = d.banca?.map((m): MembroDaBanca => {
+    if (!m.coorientador) return m;
+    const para = nova.get(m.coorientador - 1);
+    const { coorientador: _qual, ...outros } = m;
+    const nome = antes[m.coorientador - 1];
+    return para === undefined ? { ...(nome ? { nome } : {}), ...outros } : { ...outros, coorientador: para + 1 };
+  });
+  return { ...resto, ...(ordem.length ? { coorientadores: ordem.map((i) => antes[i]) } : {}), ...(banca ? { banca } : {}) };
 }
 
 /**
@@ -1299,7 +1324,13 @@ export type CampoDaPeca = (typeof CAMPOS_DAS_PECAS)[number];
 export type PecaDaFolha =
   | { tipo: "dado"; campo: CampoDaPeca; texto?: string; excecoes?: Excecoes }
   | { tipo: "texto"; texto: string; excecoes?: Excecoes }
-  | { tipo: "logo"; imagem: string; excecoes?: Excecoes };
+  | {
+      tipo: "logo";
+      imagem: string;
+      /** R27o-4 (versão 70): na mesma linha da logo vizinha, e não embaixo dela. Basta uma das duas dizer. */
+      aoLado?: true;
+      excecoes?: Excecoes;
+    };
 
 export const FAIXAS = ["topo", "meio", "pe"] as const;
 export type NomeDaFaixa = (typeof FAIXAS)[number];

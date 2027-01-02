@@ -10,7 +10,7 @@
 
 import type { Excecoes, Ilustracao, TamanhoDoEspaco } from "../documento/modelo";
 import type { DestaqueDoCodigo } from "../codigo/destaque";
-import { SINAIS_DOS_SEPARADORES } from "../modelos/elementos";
+import { LUGARES_DA_FIGURA, SINAIS_DOS_SEPARADORES } from "../modelos/elementos";
 import { ELEMENTO_DO_QUADRO } from "../modelos/excecoes";
 import { formaDasPartes, type FormaDasPartes } from "../modelos/partes-da-figura";
 import type { ModeloResolvido } from "../modelos/tipos";
@@ -63,6 +63,8 @@ export interface FormaDaIlustracao {
   espacoAntes: TamanhoDoEspaco;
   espacoDepois: TamanhoDoEspaco;
   legenda: FormaDaLegenda;
+  /** Só na figura: ela fica no alto ou no pé da página, onde couber melhor, e não onde está no texto (R27o-4). */
+  ondeCouber?: true;
   /** Só na tabela (e no quadro feito como tabela, 3l-1, que lê o elemento dele). */
   tabela?: FormaDaTabela;
 }
@@ -173,6 +175,7 @@ export function formaDasIlustracoes(modelo: ModeloResolvido): FormaDasIlustracoe
       const el = elementoDaIlustracao(b);
       const rb = new LeitorDoBloco(modelo, el, b.excecoes ?? ({} as Excecoes));
       const forma = formaDoElemento(rb, el);
+      if (b.tipo === "figura" && rb.texto(el, "lugar na página") === LUGARES_DA_FIGURA[1]) return { ...forma, ondeCouber: true };
       if (b.tipo !== "tabela") return forma;
       // A continuidade da Tabela é a de todas; o Quadro lê a dele.
       const continuidade = el === "ilustracoes.tabela" ? tabela.continuidade : continuidadeDaTabela(rb, el);

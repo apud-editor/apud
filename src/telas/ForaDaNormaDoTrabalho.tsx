@@ -8,6 +8,8 @@ import type { VoltaDaMudanca } from "./o-que-mudou";
 import { Botao } from "../pecas/Botao";
 import Icone from "../pecas/Icone";
 import CartaoDeLinhas from "./CartaoDeLinhas";
+import type { AjustesDoTrabalho } from "../arquivos/formato";
+import { comAsParadas, semAEscolha, type EscolhaSemValer, type EscolhasSemValer } from "./escolhas-sem-valer";
 import { descreverLugar } from "./fora-da-norma-lista";
 
 /** O que "Voltar ao modelo" numa linha pede: uma mudança do trabalho todo volta ao valor do modelo; a de um bloco perde a exceção. */
@@ -19,6 +21,9 @@ interface Props {
   nomeDaNorma: string;
   /** Tudo o que o trabalho tem diferente do modelo (o-que-mudou.ts). */
   mudancas: readonly Mudanca[];
+  /** As escolhas do trabalho que não valem (R27o-4), e o que a pessoa decide delas. */
+  semValer?: EscolhasSemValer;
+  aoDecidirSemValer?: (f: (ajustes: AjustesDoTrabalho, modelo: string) => AjustesDoTrabalho) => void;
   aoIrAoBloco: (lugar: LugarDoBloco) => void;
   /** "Ir à configuração": abre a página do assunto na primeira linha mudada dele. */
   aoIrAConfiguracao: (primeira: Mudanca) => void;
@@ -86,6 +91,40 @@ function BlocoQueMudou({ titulo, pede, itens, ir, aoVoltar }: { titulo: string; 
   );
 }
 
+/** As escolhas que não valem: o nome, o valor guardado e, quando o modelo não a aceita, o motivo. */
+function EscolhasQueNaoValem({ titulo, explica, itens, usar, aoTirar }: { titulo: string; explica: string; itens: readonly EscolhaSemValer[]; usar?: (ev: React.MouseEvent<HTMLElement>) => void; aoTirar: (chave: string, ev: React.MouseEvent<HTMLElement>) => void }) {
+  return (
+    <CartaoDeLinhas titulo={`${titulo} · ${itens.length}`}>
+      <div className="fn-bloco">
+        <div className="fn-cabeca">
+          <span className="fn-explica">{explica}</span>
+          {usar && (
+            <Botao variante="comum" altura={28} data-voltar="" onClick={usar}>
+              {itens.length === 1 ? "Usar" : "Usar todas"}
+            </Botao>
+          )}
+        </div>
+        {itens.map((e) => (
+          <div key={e.chave} className="fn-item" data-sem-valer="">
+            <span className="fn-item__nome" data-dica={comInicial(e.chave)}>
+              {comInicial(e.chave)}
+            </span>
+            <span className="fn-item__troca">
+              <strong className="fn-item__valor" data-dica={e.valor}>
+                {e.valor}
+              </strong>
+            </span>
+            <Botao variante="quieto" altura={24} data-voltar="" aria-label={`Tirar: ${comInicial(e.chave)}`} onClick={(ev) => aoTirar(e.chave, ev)}>
+              Tirar
+            </Botao>
+            {e.motivo && <span className="fn-item__motivo">{e.motivo}</span>}
+          </div>
+        ))}
+      </div>
+    </CartaoDeLinhas>
+  );
+}
+
 /** O título do cartão de um assunto: o nome dele e, quando as mudanças são todas do número da página, isso também. */
 function tituloDoAssunto(assunto: AssuntoComLinhas, itens: readonly Mudanca[]): string {
   const parte = itens.every((m) => m.parte && m.parte === itens[0].parte) ? itens[0].parte : undefined;
@@ -97,26 +136,41 @@ function tituloDoAssunto(assunto: AssuntoComLinhas, itens: readonly Mudanca[]): 
  * fora da norma ou só ajustada, junta por assunto; "Só em alguns blocos" são os "só este" fora da norma, como a "Fora da
  * norma" mostrava (etapa 3e-3). Cada linha é "Propriedade, o do modelo → o do trabalho, a origem".
  */
-export default function ForaDaNormaDoTrabalho({ fora, documento, nomeDaNorma, mudancas, aoIrAoBloco, aoIrAConfiguracao, aoVoltarAoModelo }: Props) {
+export default function ForaDaNormaDoTrabalho({ fora, documento, nomeDaNorma, mudancas, semValer, aoDecidirSemValer, aoIrAoBloco, aoIrAConfiguracao, aoVoltarAoModelo }: Props) {
   const secao = useRef<HTMLElement>(null);
-  /** Depois de voltar, a linha some: o foco vai para o "Voltar ao modelo" que ocupa o lugar dela (ou o de antes, ou a seção). */
-  const voltar = (v: VoltaDeUmaLinha, ev: React.MouseEvent<HTMLElement>) => {
+  /** Depois de voltar (ou de tirar), a linha some: o foco vai para o botão que ocupa o lugar dela (ou o de antes, ou a seção). */
+  const comOFoco = (ev: React.MouseEvent<HTMLElement>, fazer: () => void) => {
     const botoes = () => Array.from(secao.current?.querySelectorAll<HTMLElement>("[data-voltar]") ?? []);
     const indice = botoes().indexOf(ev.currentTarget);
-    aoVoltarAoModelo?.(v);
+    fazer();
     requestAnimationFrame(() => {
       const agora = botoes();
       (agora[Math.min(indice, agora.length - 1)] ?? secao.current)?.focus();
     });
   };
+  const voltar = (v: VoltaDeUmaLinha, ev: React.MouseEvent<HTMLElement>) => comOFoco(ev, () => aoVoltarAoModelo?.(v));
+  const { recusadas = [], paradas = [] } = semValer ?? {};
+  const decidir = (ev: React.MouseEvent<HTMLElement>, f: (ajustes: AjustesDoTrabalho, modelo: string) => AjustesDoTrabalho) => comOFoco(ev, () => aoDecidirSemValer?.(f));
   const porAssunto = new Map<AssuntoComLinhas, Mudanca[]>();
   for (const m of mudancas) porAssunto.set(m.assunto, [...(porAssunto.get(m.assunto) ?? []), m]);
   return (
     <section ref={secao} tabIndex={-1} className="ed fora-da-norma-lista" aria-label="O que mudou">
-      {mudancas.length + fora.blocos.length === 0 ? (
+      {mudancas.length + fora.blocos.length + recusadas.length + paradas.length === 0 ? (
         <p className="pc-nota">Nada mudou: o trabalho está como o modelo.</p>
       ) : (
         <>
+          {recusadas.length > 0 && (
+            <EscolhasQueNaoValem titulo="Não estão valendo" explica="O modelo não aceita estas escolhas. As outras valem." itens={recusadas} aoTirar={(chave, ev) => decidir(ev, (a, m) => semAEscolha(a, m, "recusadas", chave))} />
+          )}
+          {paradas.length > 0 && (
+            <EscolhasQueNaoValem
+              titulo="Guardadas, sem valer"
+              explica="Uma escolha que o modelo não aceitava impedia todas de valer. Nada mudou no seu PDF: usar é com você."
+              itens={paradas}
+              usar={(ev) => decidir(ev, comAsParadas)}
+              aoTirar={(chave, ev) => decidir(ev, (a, m) => semAEscolha(a, m, "paradas", chave))}
+            />
+          )}
           {porAssunto.size > 0 && (
             <CartaoDeLinhas titulo={`Em todo o trabalho · ${mudancas.length}`}>
               {[...porAssunto].map(([assunto, itens]) => (

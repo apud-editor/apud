@@ -75,7 +75,7 @@ export function linhasDoModeloMudou(mudou: ModeloMudou): LinhaDoModeloMudou[] {
     }
     if (m.tipo === "logo") {
       // 3n-1a: a imagem de fundo é uma imagem do modelo, como a logo.
-      const [uma, sem, titulo] = m.chave === "logo" ? ["uma logo", "sem logo", "Logo da instituição"] : ["uma imagem", "sem imagem de fundo", "Imagem de fundo"];
+      const [uma, sem, titulo] = m.chave === "logo" ? ["uma logo", "sem logo", "Logo da instituição"] : m.chave === "segundaLogo" ? ["uma logo", "sem a segunda logo", "Segunda logo"] : ["uma imagem", "sem imagem de fundo", "Imagem de fundo"];
       const antes = m.antes ? (m.antes.nome ?? uma) : sem;
       const depois = m.depois ? (m.depois.nome ?? uma) : sem;
       linhas.push({ chaves: [m.chave], titulo, tipo: "logo", valores: [{ antes, depois }], quem: m.quem, escolhas: [] });

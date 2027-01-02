@@ -57,12 +57,13 @@
 import type { Situacao } from "../perfis/tipos";
 import { estilosNecessarios, fichaDoEstilo, type EstiloDoModelo } from "../citacoes/estilo-importado";
 import type { Trabalho } from "../arquivos/formato";
-import { aplicarAjustes, camadaDosAjustes, destinoDaEscolha } from "./ajustes";
+import { aplicarAjustes, camadaDosAjustes, destinoDaEscolha, nomeDasParadas } from "./ajustes";
 import { atalho as definicaoDoAtalho, elementoPeloId, propriedade as definicaoDaPropriedade, linhagem } from "./elementos";
 import { ehCodigoDaPessoa } from "./arquivo-de-modelo";
 import { valorEfetivo } from "./herdar";
 import { emMaiusculas, maiusculasNosSemNumero } from "./titulos";
-import type { DadosDaInstituicao, IdentificacaoDoModelo, ModeloResolvido, Recusada, ValorNoModelo, ValoresPorElemento } from "./tipos";
+import { IMAGENS_DO_MODELO } from "./tipos";
+import type { ImagemDoModelo, DadosDaInstituicao, IdentificacaoDoModelo, ModeloResolvido, Recusada, ValorNoModelo, ValoresPorElemento } from "./tipos";
 
 /** Um lado da mudança: o valor que vale ali (o do próprio elemento, ou o herdado de um elemento de cima). */
 export interface LadoDaMudanca {
@@ -112,7 +113,7 @@ export interface MudancaNoEstilo {
 
 /**
  * A logo da instituição que o modelo trocou, pôs ou tirou (os dados da
- * instituição, 4a-4). Desde a 3n-1a, também a imagem de fundo: a chave diz qual.
+ * instituição, 4a-4). Desde a 3n-1a, também a imagem de fundo e, desde a R27o-4, a segunda logo: a chave diz qual.
  */
 export interface MudancaNaLogo {
   tipo: "logo";
@@ -127,13 +128,10 @@ export type Mudanca = MudancaNoValor | MudancaNoEstilo | MudancaNaLogo;
 
 /** A chave da mudança na logo, para `aceitas`. */
 export const CHAVE_DA_LOGO = "logo";
-/** As imagens que o modelo guarda inteiras (a logo, 4a-4; a imagem de fundo, 3n-1a): cada uma é a chave da mudança nela. */
-export const IMAGENS_DO_MODELO = [CHAVE_DA_LOGO, "imagemDeFundo"] as const;
-export type ImagemDoModelo = (typeof IMAGENS_DO_MODELO)[number];
 
 /** A recusa de uma imagem do modelo: o código da imagem nova (vazio: a pessoa recusou tirar a imagem). */
 function recusaDaImagem(qual: ImagemDoModelo, id: string): Recusada {
-  return qual === "logo" ? { logo: id } : { imagemDeFundo: id };
+  return qual === "logo" ? { logo: id } : qual === "segundaLogo" ? { segundaLogo: id } : { imagemDeFundo: id };
 }
 
 /** A revisão de um modelo da cadeia: a da cópia e a de agora. */
@@ -208,6 +206,7 @@ function recusaDoValor(m: MudancaNoValor): Recusada {
 function mesmaRecusa(a: Recusada, b: Recusada): boolean {
   if ("logo" in a || "logo" in b) return "logo" in a && "logo" in b && a.logo === b.logo;
   if ("imagemDeFundo" in a || "imagemDeFundo" in b) return "imagemDeFundo" in a && "imagemDeFundo" in b && a.imagemDeFundo === b.imagemDeFundo;
+  if ("segundaLogo" in a || "segundaLogo" in b) return "segundaLogo" in a && "segundaLogo" in b && a.segundaLogo === b.segundaLogo;
   if ("estilo" in a || "estilo" in b) return "estilo" in a && "estilo" in b && a.estilo === b.estilo && a.impressao === b.impressao;
   return a.elemento === b.elemento && a.propriedade === b.propriedade && a.valor === b.valor && mesmaSituacao(a.situacao, b.situacao);
 }
@@ -340,7 +339,7 @@ function comparar(copia: ModeloResolvido, atual: ModeloResolvido, ajustes: Recor
   let jaRecusadas = 0;
 
   // Os valores, na ordem dos elementos de agora e depois os que só a cópia tem.
-  const maiusculasLigadas = maiusculasNosSemNumero(aplicarAjustes(copia, ajustes).modelo ?? copia);
+  const maiusculasLigadas = maiusculasNosSemNumero(aplicarAjustes(copia, ajustes).modelo);
   const chaves: Array<[string, string]> = [];
   const vistas = new Set<string>();
   for (const m of [atual, copia]) {
@@ -496,7 +495,7 @@ export function aplicarMudancas(
   // Os valores: os de agora, e os recusados de volta como estavam na cópia (ou sem valor, se a cópia não tinha).
   const valores: ValoresPorElemento = new Map([...atual.valores].map(([el, props]) => [el, new Map([...props].map(([p, v]) => [p, semLugar(v)]))]));
   for (const chave of deVolta) {
-    if (chave.startsWith(chaveDoEstilo("")) || chave === CHAVE_DA_LOGO) continue;
+    if (chave.startsWith(chaveDoEstilo("")) || (IMAGENS_DO_MODELO as readonly string[]).includes(chave)) continue;
     const [elemento, propriedade] = chave.split(SEP);
     const antes = copia.valores.get(elemento)?.get(propriedade);
     if (antes) {
@@ -526,7 +525,7 @@ export function aplicarMudancas(
   const estilos = estilosNecessarios([...porNome.values()], valores.get("citacoes")?.get("estilo csl")?.texto).map(({ nome, conteudo }) => ({ nome, conteudo }));
 
   // Os dados da instituição: os de agora; a logo e a imagem de fundo recusadas voltam como estavam.
-  const { logo: _logo, imagemDeFundo: _fundo, ...textosAgora } = atual.dadosDaInstituicao ?? {};
+  const { logo: _logo, imagemDeFundo: _fundo, segundaLogo: _segunda, ...textosAgora } = atual.dadosDaInstituicao ?? {};
   const dadosDaInstituicao: DadosDaInstituicao = { ...textosAgora };
   for (const qual of IMAGENS_DO_MODELO) {
     const imagem = deVolta.has(qual) ? copia.dadosDaInstituicao?.[qual] : atual.dadosDaInstituicao?.[qual];
@@ -587,8 +586,7 @@ export function oQueMudouNoTrabalho(t: Pick<Trabalho, "modelo" | "ajustes"> & Pa
  *     elas ficavam no nome velho e deixavam de valer);
  *   - uma escolha que o modelo novo não aceita mais (a pessoa aceitou que o
  *     valor ficasse fixo na norma) sai, e volta em `escolhasQueSairam`, para
- *     a tela contar. As outras continuam (uma escolha com erro faria todas
- *     deixarem de valer).
+ *     a tela contar. As outras continuam.
  */
 export function trabalhoComModeloNovo(t: Trabalho, atual: ModeloResolvido, aceitas: Iterable<string>): { trabalho: Trabalho; escolhasQueSairam: string[] } {
   const nomeAntes = t.modelo.identificacao.nome;
@@ -598,11 +596,17 @@ export function trabalhoComModeloNovo(t: Trabalho, atual: ModeloResolvido, aceit
   const ficam: Record<string, string> = {};
   const escolhasQueSairam: string[] = [];
   for (const [chave, valor] of Object.entries(doModelo)) {
-    if (camadaDosAjustes(modelo, { [chave]: valor }).camada) ficam[chave] = valor;
+    if (!camadaDosAjustes(modelo, { [chave]: valor }).recusadas.length) ficam[chave] = valor;
     else escolhasQueSairam.push(chave);
   }
   const ajustes = { ...t.ajustes };
   delete ajustes[nomeAntes];
   if (Object.keys(ficam).length) ajustes[nomeAgora] = ficam;
+  // As que não valiam antes da R27o-4 acompanham o nome do modelo.
+  const paradas = ajustes[nomeDasParadas(nomeAntes)];
+  if (paradas && nomeAgora !== nomeAntes) {
+    delete ajustes[nomeDasParadas(nomeAntes)];
+    ajustes[nomeDasParadas(nomeAgora)] = paradas;
+  }
   return { trabalho: { ...t, modelo, ajustes }, escolhasQueSairam };
 }

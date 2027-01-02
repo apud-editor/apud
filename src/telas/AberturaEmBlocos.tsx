@@ -79,7 +79,7 @@ import { LinhasDoEngrenagem, PeDoEngrenagem } from "../editor/JanelinhaDeAjustes
 import ListaDaJanela from "./ListaDaJanela";
 import type { LugarNaAbertura } from "./alvo-da-abertura";
 import FolhaEmFaixas, { type Arrumar } from "./FolhaEmFaixas";
-import { comFaixas, copiaDasFaixas, ehFolhaEmFaixas, folhaArrumada, folhasComLogo, logoDoTrabalho, trocarImagemDaLogo } from "./pecas";
+import { comFaixas, copiaDasFaixas, ehFolhaEmFaixas, folhaArrumada, logosDoTrabalho } from "./pecas";
 import { comAMudanca } from "../documento/atalhos";
 import { atalhosDaqui, ouvirOsAtalhos } from "../editor/atalhos-no-texto";
 import { HistoricoDaAbertura, teclaDoHistorico } from "./historico-da-abertura";
@@ -478,8 +478,6 @@ export default function AberturaEmBlocos({ abertura, dados, nomeDaNorma, modelo,
       if (JSON.stringify(novo.faixas) === JSON.stringify(b.faixas)) return a;
       return { ...a, blocos: a.blocos.map((x, i) => (i === indice ? novo : x)) };
     }, true);
-  /** A logo com outra imagem, nas duas folhas (o Ctrl+Z traz a de antes). */
-  const trocarLogo = (imagem: string) => aoMudar((a) => (folhasComLogo(a).length ? trocarImagemDaLogo(a, imagem) : a), true);
 
   /** Muda um bloco. Sem redesenhar, é o texto que a pessoa digita: a rajada no mesmo bloco é um passo só do Ctrl+Z. */
   const mudarBloco = (indice: number, fazer: (b: BlocoDaAbertura) => BlocoDaAbertura, redesenhar = false) =>
@@ -654,8 +652,7 @@ export default function AberturaEmBlocos({ abertura, dados, nomeDaNorma, modelo,
                   aoDesfazer={desfazer}
                   aoRefazer={refazer}
                   imagens={imagens}
-                  logoDoTrabalho={logoDoTrabalho(abertura)}
-                  aoTrocarLogo={trocarLogo}
+                  logosDoTrabalho={logosDoTrabalho(abertura)}
                   lerBlocos={lerBlocos}
                   mudancas={mudancas}
                   aoIrAoTitulo={aoIrAoTitulo}
@@ -774,8 +771,7 @@ interface PropsDoBloco {
   aoDesfazer: () => void;
   aoRefazer: () => void;
   imagens: ImagensNoEditor;
-  logoDoTrabalho?: string;
-  aoTrocarLogo: (imagem: string) => void;
+  logosDoTrabalho?: readonly string[];
   lerBlocos?: () => Bloco[];
   mudancas?: EventTarget;
   /** O cartão selecionado: o contorno do bloco selecionado, e o nome em `destaque`. */
@@ -889,8 +885,7 @@ function BlocoNaTela(p: PropsDoBloco) {
           aoDesfazer={p.aoDesfazer}
           aoRefazer={p.aoRefazer}
           imagens={p.imagens}
-          logoDoTrabalho={p.logoDoTrabalho}
-          aoTrocarLogo={p.aoTrocarLogo}
+          logosDoTrabalho={p.logosDoTrabalho}
         />
       )}
       {b.tipo === "sumario" && <SumarioNaTela lerBlocos={p.lerBlocos} mudancas={p.mudancas} titulos={p.titulos} rotuloDasReferencias={p.rotuloDasReferencias} aoIrAoTitulo={p.aoIrAoTitulo} />}

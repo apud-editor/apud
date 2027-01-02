@@ -87,6 +87,7 @@ import { JanelaDoNome } from "./trabalhos/JanelasDaTela";
 import { Interruptor } from "../pecas/Interruptor";
 import { modeloParaSalvar, oQueOsDadosLevam, trabalhoNoModeloNovo } from "./salvar-como-modelo";
 import { normaDoTrabalho, nomeDoModelo } from "../modelos/norma";
+import { escolhasSemValer } from "./escolhas-sem-valer";
 import { foraDaNormaNoTrabalho, type LugarDoBloco } from "../modelos/fora-da-norma";
 import { paraOndeIr } from "./fora-da-norma-lista";
 import type { AlvoDoPainel } from "../editor/PainelCompleto";
@@ -309,8 +310,9 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAb
     () =>
       new ImagensNoEditor(
         () => {
-          const logo = modeloAtual.current.dadosDaInstituicao?.logo;
-          return logo && !imagens.current.some((i) => i.id === logo.id) ? [...imagens.current, logo] : imagens.current;
+          const { logo, segundaLogo } = modeloAtual.current.dadosDaInstituicao ?? {};
+          const faltam = [logo, segundaLogo].filter((l): l is Imagem => !!l && !imagens.current.some((i) => i.id === l.id));
+          return faltam.length ? [...imagens.current, ...faltam] : imagens.current;
         },
         (i) => (imagens.current = [...imagens.current, i]),
       ),
@@ -426,7 +428,8 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAb
     const usadas = imagensUsadas(doc.blocos);
     // Uma folha arrumada à mão que mostra a logo do modelo guarda a imagem no trabalho (escolha do Francisco, 4b):
     // se o modelo trocar ou tirar a logo depois, a folha continua como a pessoa deixou.
-    imagens.current = comALogoDoModelo(imagens.current, usadas, modeloAtual.current.dadosDaInstituicao?.logo);
+    const { logo, segundaLogo } = modeloAtual.current.dadosDaInstituicao ?? {};
+    imagens.current = comALogoDoModelo(comALogoDoModelo(imagens.current, usadas, logo), usadas, segundaLogo);
     return {
       ...doc,
       imagens: imagens.current.filter((i) => usadas.has(i.id)),
@@ -2347,6 +2350,7 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAb
           aoMudarTodos={mudarTodos}
           paginaDeTitulo={situacaoDaPaginaDeTitulo(lerNorma.current().modelo, dados.current, abertura.current)}
           funcaoDoOrientador={funcaoPadraoDoOrientador(lerNorma.current().modelo)}
+          funcaoDoCoorientador={funcaoPadraoDoOrientador(lerNorma.current().modelo, "coorientador")}
           formaDasAfiliacoes={formaDasAfiliacoes(lerNorma.current().modelo, abertura.current)}
           ajustes={ajustes.current[modeloAtual.current.identificacao.nome] ?? {}}
           lerForaDaNorma={() => {
@@ -2355,6 +2359,7 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAb
           }}
           aoIrAoBloco={irAoBloco}
           aoTirarExcecaoDoBloco={tirarExcecaoDoBloco}
+          {...(edicao ? {} : { semValer: { escolhas: escolhasSemValer(modeloAtual.current, ajustes.current), aoDecidir: (f) => void configuracao.decidirSemValer(f) } })}
           tiposNoTexto={textoDe(lerDocumento.current()).map((b) => b.tipo)}
           aoEditarNaAbertura={editarNaAbertura}
           {...(edicao

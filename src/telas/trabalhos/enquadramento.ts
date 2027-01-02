@@ -54,7 +54,7 @@ export function enquadramentoDoTrabalho(t: DoModelo): Enquadramento {
   if (e) return e;
   try {
     const ajustes = t.ajustes[t.modelo.identificacao.nome] ?? {};
-    const modelo = Object.keys(ajustes).length ? (aplicarAjustes(t.modelo, ajustes).modelo ?? t.modelo) : t.modelo;
+    const modelo = Object.keys(ajustes).length ? aplicarAjustes(t.modelo, ajustes).modelo : t.modelo;
     const p = paginaImpressa(modelo);
     e = enquadrar({ papel: p.tamanho.largura, esquerda: p.margens.esquerda, direita: p.margens.direita, superior: p.margens.superior, capa: t.capa });
   } catch {

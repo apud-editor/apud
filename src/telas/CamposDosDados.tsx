@@ -1,5 +1,5 @@
 import { useId, useState, type ReactNode } from "react";
-import { moverAutor, tirarAutor, type DadosDoTrabalho } from "../documento/modelo";
+import { moverAutor, reordenarCoorientadores, tirarAutor, type DadosDoTrabalho } from "../documento/modelo";
 import { comOTitulo, trechosDoTitulo } from "../documento/titulo-com-forma";
 import CampoDoTitulo from "../editor/CampoDoTitulo";
 import { Ajuda } from "../pecas/Ajuda";
@@ -34,12 +34,14 @@ interface Props {
   paginaDeTitulo?: SituacaoDaPaginaDeTitulo;
   /** A função que o modelo dá ao orientador na banca (em cinza no campo Função dele). */
   funcaoDoOrientador?: string;
+  /** A que o modelo dá ao coorientador (R27o-4). */
+  funcaoDoCoorientador?: string;
   /** A forma das afiliações no modelo (lista com números ou nota de rodapé), para a prévia da linha dos autores (etapa 3k-2). */
   formaDasAfiliacoes?: FormaNaTela;
 }
 
 /** Os campos dos dados do trabalho: o assistente (passo 2) e as Configurações usam os mesmos. */
-export default function CamposDosDados({ dados, aoMudar, completo = true, erros = {}, paginaDeTitulo, funcaoDoOrientador, formaDasAfiliacoes }: Props) {
+export default function CamposDosDados({ dados, aoMudar, completo = true, erros = {}, paginaDeTitulo, funcaoDoOrientador, funcaoDoCoorientador, formaDasAfiliacoes }: Props) {
   const base = useId();
   const id = (n: string) => `${base}-${n}`;
   const [textoDoAno, setTextoDoAno] = useState(dados.ano?.toString() ?? "");
@@ -99,6 +101,7 @@ export default function CamposDosDados({ dados, aoMudar, completo = true, erros 
           {completo && (
             <>
               {campo("orientador", comoProfessor ? "Professor (ou orientador)" : "Orientador ou professor", { ajuda: comoProfessor ? "Neste modelo, aparece como “Professor”." : "Aparece como Orientador ou Professor, conforme o tipo." })}
+              <Coorientadores dados={dados} aoMudar={aoMudar} id={id("coorientador")} />
               {campo("disciplina", "Disciplina", { opcional: true })}
               <CampoEmGrade id={id("entrega")} rotulo="Data de entrega" ajuda="Sai na página de título da APA.">
                 <CampoDeTexto id={id("entrega")} rotulo="Data de entrega" type="date" value={dataParaCampo(dados.dataDeEntrega)} onChange={(v) => mudar({ dataDeEntrega: dataDoCampo(v) })} />
@@ -202,11 +205,38 @@ export default function CamposDosDados({ dados, aoMudar, completo = true, erros 
 
             {paginaDeTitulo && <DadosDaPaginaDeTitulo dados={dados} aoMudar={aoMudar} situacao={paginaDeTitulo} id={id} />}
 
-            <DadosDaFolhaDeAprovacao dados={dados} aoMudar={aoMudar} id={id} funcaoDoOrientador={funcaoDoOrientador} />
+            <DadosDaFolhaDeAprovacao dados={dados} aoMudar={aoMudar} id={id} funcaoDoOrientador={funcaoDoOrientador} funcaoDoCoorientador={funcaoDoCoorientador} />
           </div>
         </section>
       )}
     </div>
+  );
+}
+
+/** Quem coorienta (R27o-4), ao lado do orientador: um campo por pessoa, e pode ficar vazio. */
+function Coorientadores({ dados, aoMudar, id }: { dados: DadosDoTrabalho; aoMudar: (d: DadosDoTrabalho) => void; id: string }) {
+  const nomes = dados.coorientadores?.length ? dados.coorientadores : [""];
+  const por = (lista: string[]) => aoMudar({ ...dados, coorientadores: lista });
+  return (
+    <CampoEmGrade id={id} rotulo="Coorientador" ajuda="Sai na folha de rosto, logo abaixo do orientador. Em branco, não sai.">
+      <div className="dd-coorientadores">
+        {nomes.map((nome, i) => (
+          <div key={i} className="dd-autor">
+            <CampoDeTexto id={i ? undefined : id} rotulo={i ? `Coorientador ${i + 1}` : "Coorientador"} value={nome} placeholder="Opcional" autoComplete="off" spellCheck={false} onChange={(v) => por(nomes.map((x, j) => (j === i ? v : x)))} />
+            {nomes.length > 1 && (
+              <BotaoDeIcone
+                nome={`Tirar o coorientador ${i + 1}`}
+                icone="fechar"
+                altura={28}
+                perigoso
+                onClick={() => aoMudar(reordenarCoorientadores(dados, nomes.map((_, j) => j).filter((j) => j !== i)))}
+              />
+            )}
+            {i === nomes.length - 1 && <BotaoDeIcone nome="Mais um coorientador" icone="novo" altura={28} disabled={!nome.trim()} onClick={() => por([...nomes, ""])} />}
+          </div>
+        ))}
+      </div>
+    </CampoEmGrade>
   );
 }
 
@@ -329,11 +359,13 @@ function DadosDaFolhaDeAprovacao({
   aoMudar,
   id,
   funcaoDoOrientador,
+  funcaoDoCoorientador,
 }: {
   dados: DadosDoTrabalho;
   aoMudar: (d: DadosDoTrabalho) => void;
   id: (n: string) => string;
   funcaoDoOrientador?: string;
+  funcaoDoCoorientador?: string;
 }) {
   const quantos = membrosNaTela(dados).length;
   const data = dataCurta(dados.dataDeAprovacao);
@@ -362,10 +394,10 @@ function DadosDaFolhaDeAprovacao({
             <span id={id("banca")}>Banca examinadora</span>
             <Ajuda
               nome="Sobre a banca examinadora"
-              frase="A data e as assinaturas vêm depois da aprovação: sem data, a folha sai com o espaço para preencher à mão. O orientador é o do campo “Orientador”: o nome é um só nos dois lugares. A folha só sai se estiver na abertura (Modelo › Adicionar à abertura)."
+              frase="A data e as assinaturas vêm depois da aprovação: sem data, a folha sai com o espaço para preencher à mão. O orientador e o coorientador são os dos campos lá em cima: o nome é um só nos dois lugares. A folha só sai se estiver na abertura (Modelo › Adicionar à abertura)."
             />
           </div>
-          <MembrosDaBanca dados={dados} aoMudar={aoMudar} funcaoDoOrientador={funcaoDoOrientador} emTabela />
+          <MembrosDaBanca dados={dados} aoMudar={aoMudar} funcaoDoOrientador={funcaoDoOrientador} funcaoDoCoorientador={funcaoDoCoorientador} emTabela />
         </div>
       </div>
     </LinhaQueAbre>

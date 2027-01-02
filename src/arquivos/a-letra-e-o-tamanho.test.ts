@@ -11,6 +11,7 @@ import { describe, expect, it } from "vitest";
 import { gabaritoDo } from "../../scripts/word-lib";
 import { documentoParaTypstComLista } from "../conversor/com-lista";
 import { documentoParaMarkdownComLista } from "../markdown/com-lista";
+import { nomeDasParadas } from "../modelos/ajustes";
 import { lerArquivoDeModelo, escreverArquivoDeModelo } from "../modelos/arquivo-de-modelo";
 import { conferirModelosDaPessoa } from "../modelos/da-pessoa";
 import { estilosEmbutidos, modeloEmbutido, modeloEmbutidoSeHouver, textosDosModelos } from "../modelos/embutidos";
@@ -95,11 +96,11 @@ describe("as escolhas guardadas da outra norma", () => {
     expect(abrir(JSON.stringify(dados)).ajustes.APA).toEqual({ "Texto › tamanho": "14 pt", "Parágrafo › entrelinha": "1,5" });
   });
 
-  it("um par que não se lê fica como está, e as outras escolhas não se perdem ao abrir", () => {
+  it("um par que não se lê fica à parte, com as outras escolhas que ele derrubava, e nada se perde ao abrir (R27o-4)", () => {
     const dados = JSON.parse(texto("letra-georgia-apa-versao-56.apud"));
     dados.ajustes.APA["Texto › fonte e tamanho"] = "Georgia";
     dados.ajustes.APA["Parágrafo › entrelinha"] = "1,5";
-    expect(abrir(JSON.stringify(dados)).ajustes.APA).toEqual({ "Texto › fonte e tamanho": "Georgia", "Parágrafo › entrelinha": "1,5" });
+    expect(abrir(JSON.stringify(dados)).ajustes).toEqual({ ABNT: { "Texto › fonte": "Arial" }, [nomeDasParadas("APA")]: { "Texto › fonte e tamanho": "Georgia", "Parágrafo › entrelinha": "1,5" } });
   });
 });
 

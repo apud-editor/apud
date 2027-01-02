@@ -135,6 +135,9 @@ lang: "pt-BR"
 instituicao: "Universidade do Vale do Itajaí"
 curso: "Psicologia"
 orientador: "Profa. Dra. Marta Ribeiro"
+coorientador:
+  - "Carla Mendes"
+  - "Rui Prado"
 cidade: "Itajaí"
 bibliography: "trabalho.bib"
 ---
@@ -168,6 +171,7 @@ O acolhimento é o primeiro cuidado [@silva2020, p. 15]. Segundo @lima2018 [p. 1
       instituicao: "Universidade do Vale do Itajaí",
       curso: "Psicologia",
       orientador: "Profa. Dra. Marta Ribeiro",
+      coorientadores: ["Carla Mendes", "Rui Prado"],
       cidade: "Itajaí",
     });
     expect(r.trazido.abertura.map((b) => b.tipo)).toEqual(["resumo"]);

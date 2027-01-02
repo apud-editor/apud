@@ -9,6 +9,7 @@
 
 import { join } from "node:path";
 import { NodeCompiler } from "@myriaddreamin/typst-ts-node-compiler";
+import { ETIQUETA_DOS_LUGARES, type LugaresMedidos } from "../src/conversor/lugar-das-figuras";
 
 /** A pasta das letras que o Apud entrega. */
 export const PASTA_DAS_FONTES = join(import.meta.dirname, "..", "public", "fontes");
@@ -16,4 +17,9 @@ export const PASTA_DAS_FONTES = join(import.meta.dirname, "..", "public", "fonte
 /** O compilador dos testes; `raiz` é a pasta de onde o Typst lê arquivos (as imagens). */
 export function criarCompiladorDeTeste(raiz?: string): NodeCompiler {
   return NodeCompiler.create({ ...(raiz ? { workspace: raiz } : {}), fontArgs: [{ fontPaths: [PASTA_DAS_FONTES] }] });
+}
+
+/** Onde cada figura ficou numa montagem (R27o-4, `comOsLugares`): o que o motor do programa mede, aqui no compilador dos testes. */
+export function lugaresNoCompilador(compilador: NodeCompiler, typst: string): LugaresMedidos | undefined {
+  return compilador.query({ mainFileContent: typst }, { selector: `<${ETIQUETA_DOS_LUGARES}>` })[0]?.value as LugaresMedidos | undefined;
 }

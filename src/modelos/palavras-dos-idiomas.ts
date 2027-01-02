@@ -48,7 +48,7 @@ export const GRUPOS_DE_PALAVRAS: ReadonlyArray<{ grupo: string; palavras: readon
   },
   {
     grupo: "As peças da capa, da folha de rosto, da folha de aprovação e do artigo",
-    palavras: ["Orientador(a)", "Professor(a)", "Nota do autor", "Aprovado em", "Banca examinadora", "Área de concentração", "Data de submissão", "Data de aprovação"],
+    palavras: ["Orientador(a)", "Coorientador(a)", "Professor(a)", "Nota do autor", "Aprovado em", "Banca examinadora", "Área de concentração", "Data de submissão", "Data de aprovação"],
   },
   {
     grupo: "As ilustrações (as espécies da NBR 14724:2024, a tabela, a fonte e a nota)",

@@ -7,7 +7,7 @@
 // lugar. O membro marcado como orientador não guarda o nome: ele é o do campo
 // Orientador (um dado só), então editar o nome dele muda o Orientador.
 
-import type { DadosDoTrabalho, MembroDaBanca } from "../documento/modelo";
+import { nomeDoMembro, type DadosDoTrabalho, type MembroDaBanca } from "../documento/modelo";
 
 /** Os campos de texto de um membro, na ordem em que a tela os mostra. */
 export const PARTES_DO_MEMBRO = ["nome", "titulacao", "instituicao", "funcao"] as const;
@@ -24,6 +24,8 @@ export const ROTULO_DA_PARTE: Record<ParteDoMembro, { rotulo: string; exemplo: s
 /** Um membro como a tela o mostra: o orientador já com o nome do campo Orientador. */
 export interface MembroNaTela {
   orientador: boolean;
+  /** R27o-4: qual dos coorientadores (1, 2…); 0 quando não é. */
+  coorientador: number;
   nome: string;
   titulacao: string;
   instituicao: string;
@@ -34,7 +36,8 @@ export interface MembroNaTela {
 export function membrosNaTela(d: DadosDoTrabalho): MembroNaTela[] {
   return (d.banca ?? []).map((m) => ({
     orientador: !!m.orientador,
-    nome: (m.orientador ? d.orientador : m.nome) ?? "",
+    coorientador: m.coorientador ?? 0,
+    nome: nomeDoMembro(d, m) ?? "",
     titulacao: m.titulacao ?? "",
     instituicao: m.instituicao ?? "",
     funcao: m.funcao ?? "",
@@ -64,6 +67,20 @@ export function comMembroNovo(d: DadosDoTrabalho): DadosDoTrabalho {
 export function comOrientadorNaBanca(d: DadosDoTrabalho): DadosDoTrabalho {
   if (haOrientadorNaBanca(d)) return d;
   return comBanca(d, [{ orientador: true }, ...(d.banca ?? [])]);
+}
+
+/** Os coorientadores que ainda não estão na banca (1, 2…), só os que têm nome. */
+export const coorientadoresForaDaBanca = (d: DadosDoTrabalho): number[] =>
+  (d.coorientadores ?? []).flatMap((c, i) => (c.trim() && !(d.banca ?? []).some((m) => m.coorientador === i + 1) ? [i + 1] : []));
+
+/** "+ Coorientador": o membro que usa o nome do primeiro coorientador que falta, logo depois do orientador e dos outros coorientadores do alto. */
+export function comCoorientadorNaBanca(d: DadosDoTrabalho): DadosDoTrabalho {
+  const [qual] = coorientadoresForaDaBanca(d);
+  if (!qual) return d;
+  const banca = [...(d.banca ?? [])];
+  const onde = banca.findIndex((m) => !m.orientador && !m.coorientador);
+  banca.splice(onde < 0 ? banca.length : onde, 0, { coorientador: qual });
+  return comBanca(d, banca);
 }
 
 /**
@@ -104,6 +121,9 @@ export function comParteDoMembro(d: DadosDoTrabalho, indice: number, parte: Part
     else delete novo.orientador;
     return novo;
   }
+  if (parte === "nome" && membro.coorientador) {
+    return { ...d, coorientadores: (d.coorientadores ?? []).map((c, i) => (i === membro.coorientador! - 1 ? escrito : c)) };
+  }
   const novoMembro: MembroDaBanca = { ...membro };
   if (escrito) novoMembro[parte] = escrito;
   else delete novoMembro[parte];
@@ -113,5 +133,5 @@ export function comParteDoMembro(d: DadosDoTrabalho, indice: number, parte: Part
   );
 }
 
-/** Um membro sem nada escrito (e que não é o orientador): a banca já tem uma linha em branco esperando. */
-export const membroEmBranco = (m: MembroNaTela) => !m.orientador && !m.nome.trim() && !m.titulacao.trim() && !m.instituicao.trim() && !m.funcao.trim();
+/** Um membro sem nada escrito (e que não é o orientador nem um coorientador): a banca já tem uma linha em branco esperando. */
+export const membroEmBranco = (m: MembroNaTela) => !m.orientador && !m.coorientador && !m.nome.trim() && !m.titulacao.trim() && !m.instituicao.trim() && !m.funcao.trim();

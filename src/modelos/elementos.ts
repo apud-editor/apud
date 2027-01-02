@@ -275,9 +275,23 @@ export const PECAS_DA_FOLHA = {
 } as const;
 const NOMES_DAS_PECAS = Object.keys(PECAS_DA_FOLHA);
 
+/** R27o-4: a linha das logos, na margem do texto ou mais perto da beira da folha (com a "distância da beira"). */
+export const LUGARES_DAS_LOGOS = ["na margem do texto", "mais perto da beira"] as const;
+/** R27o-4: o alinhamento da autoria da epígrafe. */
+export const ALINHAMENTOS_DA_AUTORIA = ["à esquerda", "centralizado", "à direita"] as const;
+/** R27o-4: a figura fica onde está no texto, ou vai para o alto ou o pé de uma página, onde couber melhor. */
+export const LUGARES_DA_FIGURA = ["onde está no texto", "onde couber melhor"] as const;
+
 /** O elemento de cada peça: os dados, mais a logo e o texto a mais. */
 const ELEMENTOS_DAS_PECAS: { chave: string; nome: string; descricao: string; propriedades?: DefinicaoDePropriedade[] }[] = [
-  { chave: "logo", nome: "Logo", descricao: "A logo da instituição, uma imagem do trabalho.", propriedades: [aparencia("largura", medida("cm", 1, 16))] },
+  { chave: "logo", nome: "Logo", descricao: "A logo da instituição, uma imagem do trabalho.", propriedades: [
+      aparencia("largura", medida("cm", 1, 16)),
+      // R27o-4: a segunda logo que o modelo traz, ao lado da primeira, com a largura dela; e a linha das logos mais perto da beira da folha.
+      aparencia("largura da segunda logo", medida("cm", 1, 16)),
+      aparencia("lugar das logos", opcao(...LUGARES_DAS_LOGOS)),
+      aparencia("distância da beira", medida("cm", 0, 5)),
+    ],
+  },
   { chave: "instituicao", nome: "Instituição", descricao: "O nome da instituição." },
   { chave: "curso", nome: "Curso", descricao: "O curso (ou o departamento)." },
   { chave: "autor", nome: "Autor", descricao: "Os nomes de quem escreveu, um por linha." },
@@ -333,6 +347,9 @@ const ELEMENTOS_DAS_PECAS: { chave: string; nome: string; descricao: string; pro
       aparencia("espaço para a assinatura", espacoEmBranco()),
       montagem("separador da função", opcao(...SEPARADORES_DA_FUNCAO)),
       montagem("função do orientador", textoOuNenhum()),
+      // R27o-4: a função de quem coorienta e a letra da titulação e do nome de cada membro.
+      montagem("função do coorientador", textoOuNenhum()),
+      montagem("destaque do nome", destaque()),
       // 3n-1b (decisão 38, item 6): "Prof. Dr. Pedro Alves – UNIVALI" e, embaixo, "Orientador".
       montagem("função", opcao(...LUGARES_NA_BANCA)),
       montagem("instituição", opcao(...LUGARES_NA_BANCA)),
@@ -404,7 +421,9 @@ const CAMPOS_DA_PAGINA_DE_TITULO = [
  * no modelo, a peça não sai).
  */
 export const PECA_DA_LOGO = "logo";
-const NOMES_NAS_FAIXAS = [PECA_DA_LOGO, ...NOMES_DAS_PECAS];
+/** R27o-4: a segunda logo do modelo, na linha da primeira quando as duas estão seguidas. */
+export const PECA_DA_SEGUNDA_LOGO = "segunda logo";
+const NOMES_NAS_FAIXAS = [PECA_DA_LOGO, PECA_DA_SEGUNDA_LOGO, ...NOMES_DAS_PECAS];
 
 /** As três faixas de uma folha com peças e o lugar do Meio entre o Topo e o Pé. */
 function faixasDaFolha(): DefinicaoDePropriedade[] {
@@ -757,6 +776,8 @@ export const ELEMENTOS: readonly DefinicaoDeElemento[] = [
       montagem("lugar da letra e da legenda", opcao(...LUGARES_DA_IDENTIFICACAO)),
       // R27o-3: só a figura chamada "Figura" tem abreviação; o gráfico e o mapa vão por inteiro.
       montagem("na referência", opcao(...FORMAS_NA_REFERENCIA_DA_FIGURA)),
+      // R27o-4: a figura que se ajeita na página, com "só esta". No Word e na tela, ela fica onde está no texto.
+      opcoes("lugar na página", opcao(...LUGARES_DA_FIGURA)),
     ],
   },
   {
@@ -892,6 +913,7 @@ export const ELEMENTOS: readonly DefinicaoDeElemento[] = [
       existe(),
       ...faixasDaFolha(),
       montagem("rótulo do orientador", texto()),
+      montagem("rótulo do coorientador", texto()),
       montagem("rótulo do professor", texto()),
       ...daNorma("folha de rosto", "folha de rosto, natureza"),
     ],
@@ -962,7 +984,7 @@ export const ELEMENTOS: readonly DefinicaoDeElemento[] = [
     nome: "Epígrafe",
     pai: "abertura",
     descricao: "A epígrafe, sem título, numa folha só dela (na ABNT, no pé da página, à direita), e a do começo de um capítulo, no texto.",
-    propriedades: [existe(), aparencia("posição", opcao(...POSICOES_DA_FOLHA_CURTA)), opcoes("autoria", simNao()), ...daNorma("epígrafe", "epígrafe, posição")],
+    propriedades: [existe(), aparencia("posição", opcao(...POSICOES_DA_FOLHA_CURTA)), opcoes("autoria", simNao()), aparencia("alinhamento da autoria", opcao(...ALINHAMENTOS_DA_AUTORIA)), ...daNorma("epígrafe", "epígrafe, posição")],
   },
   {
     // 3n-1b (ideia 22): a página em branco solta da Abertura (entre a capa e a folha de rosto, por exemplo).

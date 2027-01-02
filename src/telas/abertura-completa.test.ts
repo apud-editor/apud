@@ -26,8 +26,8 @@ describe("a banca", () => {
   it("o orientador mostra o nome do campo Orientador; os outros, o nome deles", () => {
     const d = dados({ orientador: "Marta Ribeiro", banca: [{ orientador: true, titulacao: "Profa. Dra." }, { nome: "Caio Matos", instituicao: "USP", funcao: "Membro externo" }] });
     expect(membrosNaTela(d)).toEqual([
-      { orientador: true, nome: "Marta Ribeiro", titulacao: "Profa. Dra.", instituicao: "", funcao: "" },
-      { orientador: false, nome: "Caio Matos", titulacao: "", instituicao: "USP", funcao: "Membro externo" },
+      { orientador: true, coorientador: 0, nome: "Marta Ribeiro", titulacao: "Profa. Dra.", instituicao: "", funcao: "" },
+      { orientador: false, coorientador: 0, nome: "Caio Matos", titulacao: "", instituicao: "USP", funcao: "Membro externo" },
     ]);
   });
 

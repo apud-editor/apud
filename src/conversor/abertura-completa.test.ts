@@ -73,28 +73,28 @@ describe("a folha de aprovação e a banca", () => {
       ],
     });
     expect(membrosDaBanca(d, abnt)).toEqual([
-      { nome: "Profa. Dra. Marta Ribeiro – Orientador(a)", deBaixo: ["Univali"] },
-      { nome: "Profa. Ma. Carla Mendes – Coorientadora", deBaixo: [] },
-      { nome: "Rafael Prado", deBaixo: ["UFSC"] },
+      { nome: "Profa. Dra. Marta Ribeiro", resto: " – Orientador(a)", deBaixo: ["Univali"] },
+      { nome: "Profa. Ma. Carla Mendes", resto: " – Coorientadora", deBaixo: [] },
+      { nome: "Rafael Prado", resto: "", deBaixo: ["UFSC"] },
     ]);
     // Mudar o campo Orientador muda a banca (um dado só); a titulação que já está no campo não sai duas vezes.
-    expect(membrosDaBanca({ ...d, orientador: "Profa. Dra. Marta Ribeiro" }, abnt)[0].nome).toBe("Profa. Dra. Marta Ribeiro – Orientador(a)");
+    expect(membrosDaBanca({ ...d, orientador: "Profa. Dra. Marta Ribeiro" }, abnt)[0]).toMatchObject({ nome: "Profa. Dra. Marta Ribeiro", resto: " – Orientador(a)" });
     // A função do modelo e o separador são ajustáveis na ABNT.
     const ajustado = aplicarAjustes(abnt, { "Abertura › Peças › Banca › separador da função": "entre parênteses", "Abertura › Peças › Banca › função do orientador": "Orientadora" });
     expect(ajustado.mensagens).toEqual([]);
-    expect(membrosDaBanca(d, ajustado.modelo!)[0].nome).toBe("Profa. Dra. Marta Ribeiro (Orientadora)");
+    expect(membrosDaBanca(d, ajustado.modelo!)[0]).toMatchObject({ nome: "Profa. Dra. Marta Ribeiro", resto: " (Orientadora)" });
   });
 
   it("3n-1b (decisão 38, item 6): a função na linha de baixo e a instituição na linha do nome (a Univali)", () => {
     const d = dados({ orientador: "Pedro Alves", banca: [{ orientador: true, titulacao: "Prof. Dr.", instituicao: "UNIVALI" }, { nome: "Ana Lima", funcao: "Membro" }] });
     const univali = carregarNorma("abnt.txt", { "Abertura › Peças › Banca › função": "na linha de baixo", "Abertura › Peças › Banca › instituição": "na linha do nome" });
     expect(membrosDaBanca(d, univali.modelo)).toEqual([
-      { nome: "Prof. Dr. Pedro Alves – UNIVALI", deBaixo: ["Orientador(a)"] },
-      { nome: "Ana Lima", deBaixo: ["Membro"] },
+      { nome: "Prof. Dr. Pedro Alves", resto: " – UNIVALI", deBaixo: ["Orientador(a)"] },
+      { nome: "Ana Lima", resto: "", deBaixo: ["Membro"] },
     ]);
     // As duas na linha do nome: a função e depois a instituição, com o mesmo separador.
     const juntas = carregarNorma("abnt.txt", { "Abertura › Peças › Banca › instituição": "na linha do nome" });
-    expect(membrosDaBanca(d, juntas.modelo)[0]).toEqual({ nome: "Prof. Dr. Pedro Alves – Orientador(a) – UNIVALI", deBaixo: [] });
+    expect(membrosDaBanca(d, juntas.modelo)[0]).toEqual({ nome: "Prof. Dr. Pedro Alves", resto: " – Orientador(a) – UNIVALI", deBaixo: [] });
   });
 
   it("na versão sem identificação, a banca fica escondida (tem o orientador)", () => {

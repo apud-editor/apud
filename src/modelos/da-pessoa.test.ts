@@ -140,7 +140,7 @@ describe("os modelos da pessoa (decisão 4), em arquivos .apudmodelo", () => {
 
   it("vai para o arquivo e volta igual", () => {
     const escrito = escreverArquivoDeModelo(revista);
-    expect(JSON.parse(escrito)).toMatchObject({ formato: "apud-modelo", versao: 27, modelo: { id: "m-aaaaaaaaaaaa", herdaDe: { id: "apa" } } });
+    expect(JSON.parse(escrito)).toMatchObject({ formato: "apud-modelo", versao: 28, modelo: { id: "m-aaaaaaaaaaaa", herdaDe: { id: "apa" } } });
     // Os valores não dizem de que modelo vêm: são todos deste (o nome pode mudar).
     expect(JSON.parse(escrito).modelo.valores.texto.fonte).toEqual({ valor: "Arial", origem: "Normas da Revista X" });
     expect(lerArquivoDeModelo(escrito)).toEqual({ ok: true, modelo: revista, deCima: [] });
@@ -195,7 +195,7 @@ describe("os modelos da pessoa (decisão 4), em arquivos .apudmodelo", () => {
     };
     expect(lerArquivoDeModelo("{ quebrado")).toEqual({ ok: false, erro: "o arquivo do modelo está estragado (o texto está incompleto ou foi alterado)" });
     expect(ler((j) => (j.formato = "apud"))).toEqual({ ok: false, erro: "o arquivo não é um modelo do Apud Editor" });
-    expect(ler((j) => (j.versao = 28))).toEqual({ ok: false, erro: "este modelo foi feito numa versão mais nova do Apud Editor. Atualize o programa para usá-lo" });
+    expect(ler((j) => (j.versao = 29))).toEqual({ ok: false, erro: "este modelo foi feito numa versão mais nova do Apud Editor. Atualize o programa para usá-lo" });
     // A versão 1 (4a-2, antes dos estilos importados) abre como está.
     expect(ler((j) => (j.versao = 1)).ok).toBe(true);
     expect(ler((j) => (j.modelo.id = "apa"))).toEqual({ ok: false, erro: "o código do modelo (apa) está estragado" });
@@ -241,9 +241,9 @@ describe("“Salvar como modelo” por dentro: as escolhas do trabalho viram um 
     }
   });
 
-  it("uma escolha que não vale volta como erro, e o modelo não é feito", () => {
-    const r = modeloDoTrabalho(abnt, { "Texto › tamanho": "99 pt" }, "X");
-    expect(r.modelo).toBeUndefined();
+  it("uma escolha que não vale volta como erro, e as outras vão para o modelo (R27o-4)", () => {
+    const r = modeloDoTrabalho(abnt, { "Texto › tamanho": "99 pt", "Texto › fonte": "Arial" }, "X");
+    expect([...r.modelo!.diferencas].map(([el, ps]) => [el, [...ps].map(([p, v]) => [p, v.texto])])).toEqual([["texto", [["fonte", "Arial"]]]]);
     expect(r.mensagens[0]).toMatchObject({ gravidade: "erro" });
   });
 });
@@ -255,7 +255,7 @@ describe("o trabalho feito com um modelo da pessoa (o .apud na versão 21)", () 
     const trabalho: Trabalho = { nome: "Artigo", modelo: resolvido, ajustes: {}, criadoEm: "", modificadoEm: "", documento: documentoVazio() };
     const escrito = escreverArquivo(trabalho);
     const json = JSON.parse(escrito);
-    expect(json.versao).toBe(69);
+    expect(json.versao).toBe(70);
     expect(json.modelo).toMatchObject({ id: "m-ffffffffffff", herdaDe: { id: "abnt", nome: "ABNT", versao: "2025", revisao: REV_ABNT }, citacoesDe: { id: "apa", nome: "APA", versao: "7", revisao: REV_APA } });
     const lido = lerArquivo(escrito, (nome) => (nome === "Em branco" ? doApudPeloNome("Em branco") : undefined));
     if (!lido.ok) throw new Error(lido.erro);

@@ -42,6 +42,7 @@ import { ELEMENTOS, NIVEIS_DO_SUMARIO, atalho, propriedade } from "./elementos";
 import { deOndeVem, valorEfetivo } from "./herdar";
 import { semEscolhaEmPar } from "./letra-e-tamanho";
 import { COMO_NO_ESTILO } from "./valores";
+import { IMAGENS_DO_MODELO } from "./tipos";
 import type { DadosDaInstituicao, IdentificacaoDoModelo, ModeloResolvido, Recusada, ReferenciaAModelo, ValorNoModelo, ValoresPorElemento } from "./tipos";
 
 type Json = Record<string, unknown>;
@@ -202,8 +203,7 @@ export function dadosDaInstituicaoParaArquivo(d: DadosDaInstituicao): Json {
     ...(d.instituicao !== undefined ? { instituicao: d.instituicao } : {}),
     ...(d.curso !== undefined ? { curso: d.curso } : {}),
     ...(d.cidade !== undefined ? { cidade: d.cidade } : {}),
-    ...(d.logo ? { logo: { ...d.logo } } : {}),
-    ...(d.imagemDeFundo ? { imagemDeFundo: { ...d.imagemDeFundo } } : {}),
+    ...Object.fromEntries(IMAGENS_DO_MODELO.flatMap((qual) => (d[qual] ? [[qual, { ...d[qual] }]] : []))),
   };
 }
 
@@ -227,12 +227,18 @@ export function dadosDaInstituicaoDoArquivo(v: unknown): DadosDaInstituicao | st
     if (!fundo) return "a imagem de fundo do modelo está estragada";
     saida.imagemDeFundo = fundo;
   }
+  if (v.segundaLogo !== undefined) {
+    const segunda = imagemDoArquivo(v.segundaLogo);
+    if (!segunda) return "a segunda logo da instituição está estragada";
+    saida.segundaLogo = segunda;
+  }
   return saida;
 }
 
 function recusadaParaArquivo(r: Recusada): Json {
   if ("logo" in r) return { logo: r.logo };
   if ("imagemDeFundo" in r) return { imagemDeFundo: r.imagemDeFundo };
+  if ("segundaLogo" in r) return { segundaLogo: r.segundaLogo };
   if ("estilo" in r) return { estilo: r.estilo, impressao: r.impressao };
   const situacao = situacaoParaArquivo(r.situacao);
   return { elemento: r.elemento, propriedade: r.propriedade, valor: r.valor, ...(situacao !== undefined ? { situacao } : {}) };
@@ -249,6 +255,10 @@ function recusadasDoArquivo(v: unknown): Recusada[] | string {
     }
     if (objeto(r) && texto(r.imagemDeFundo)) {
       saida.push({ imagemDeFundo: r.imagemDeFundo });
+      continue;
+    }
+    if (objeto(r) && texto(r.segundaLogo)) {
+      saida.push({ segundaLogo: r.segundaLogo });
       continue;
     }
     if (objeto(r) && texto(r.estilo) && texto(r.impressao)) {
@@ -898,6 +908,23 @@ export const PROPRIEDADES_NOVAS_DA_R27O_3: ReadonlyArray<readonly [string, strin
   ["depois.apendice", "numerar as seções"],
   ["depois.anexo", "numerar as seções"],
 ];
+
+/** As opções da R27o-4 (versão 70 do .apud): as logos, o coorientador, a banca, a autoria da epígrafe e o lugar da figura na página. */
+export const PROPRIEDADES_NOVAS_DA_R27O_4: ReadonlyArray<readonly [string, string]> = [
+  ...["abertura.pecas", "abertura.paginaDeTitulo.pecas"].flatMap((g) => [
+    ...["largura da segunda logo", "lugar das logos", "distância da beira"].map((p) => [`${g}.logo`, p] as const),
+    ...["função do coorientador", "destaque do nome"].map((p) => [`${g}.banca`, p] as const),
+  ]),
+  ["abertura.folhaDeRosto", "rótulo do coorientador"],
+  ["abertura.epigrafe", "alinhamento da autoria"],
+  ["ilustracoes.figura", "lugar na página"],
+  ...IDIOMAS_DO_APUD.flatMap((i) => (i.elemento ? [[i.elemento, "Coorientador(a)"] as const] : [])),
+];
+
+/** A cópia de um trabalho até a versão 69, com essas opções no valor do Em branco: o de como o trabalho já saía. */
+export function copiaDaVersao69(copia: ModeloResolvido, emBranco: ModeloResolvido | undefined): ModeloResolvido {
+  return comAsDoEmBranco(copia, emBranco, PROPRIEDADES_NOVAS_DA_R27O_4);
+}
 
 /** A cópia de um trabalho até a versão 68, com essas opções no valor do Em branco: o de como o trabalho já saía. */
 export function copiaDaVersao68(copia: ModeloResolvido, emBranco: ModeloResolvido | undefined): ModeloResolvido {

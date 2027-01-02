@@ -448,14 +448,18 @@ A etapa 7 não mudou código: entregou a lista dos problemas, com a prioridade. 
   - **um conjunto colado de fora** (`\{1,2\}`) se lê como "1,2" decimal, como nos trabalhos que já existem. Mudar isso mudaria as fórmulas guardadas;
   - **um .docx trazido de volta** perde as listas da Abertura, a de figuras como as outras: quem importa ignora os índices do Word (`src/trazer/texto/docx.ts`).
 - **O que a R27o-3 deixou** (`documentos/estado/R27o-3.md`):
-  - **no PDF, um título do texto que corre no parágrafo perde o número** (APA, níveis 4 e 5), o do programa e o escrito à mão; no Word ele sai. É de antes. Nas seções de um apêndice já está certo: é o mesmo conserto (`tituloNaMesmaLinha`, em `src/conversor/typst.ts`), mas muda o PDF de trabalhos que já existem;
-  - **no PDF, o número de um título centralizado do texto fica na margem,** longe do título; no Word, ao lado. É de antes, e com o mesmo conserto (`regraDosTitulos`);
   - **as notas que recomeçam a cada capítulo** recomeçam também a cada título de nível 1 dentro de um apêndice. É de antes;
   - **o espaço antes e depois dos títulos é um só para todos os níveis;** o LaTeX tem um para cada;
   - **no Word, com a Latin Modern, as linhas são mais altas** que no PDF (a medida vem da própria letra): a capa cheia pode passar para a segunda página. É da R22;
   - **a busca das Configurações não acha** as opções do apêndice, do anexo e do glossário; elas estão em "Mostrar todas";
   - **no Word, "Atualizar o índice inteiro"** troca o título curto pelo inteiro na lista de ilustrações: o Word refaz a lista pelas legendas;
   - **no Markdown,** a seção de um apêndice escrita no nível 1 sai com o mesmo "#" do título do apêndice.
+- **O que a R27o-4 deixou** (`documentos/estado/R27o-4.md`):
+  - **as escolhas recusadas guardadas para outro modelo da pessoa:** num trabalho até a versão 69 que já passou por um modelo dela e hoje está em outro, as escolhas que aquele modelo recusava não ficam à parte, porque o modelo não está no arquivo. Se ela voltar a ele, passam a valer. O PDF de agora não muda (`ajustesDaVersao69`, `src/modelos/ajustes.ts`);
+  - **"Referências" em minúsculas** se liga em Títulos, "Maiúsculas sozinho" do nível 1. Quem procura em Referências vê o campo "Título" já com "Referências" e não entende por que sai em maiúsculas;
+  - **"Destaque do nome" da banca** só aparece em Opções avançadas, no alcance "Iguais"; e **"Lugar na página"** da figura, em "Todas as configurações de ilustrações";
+  - **a miniatura do trabalho na tela inicial** corta as margens da folha, e com elas um pedaço das logos perto da beira;
+  - **na tela da escrita, a legenda fica sempre embaixo da figura,** mesmo com "em cima" no modelo. É de antes.
 
 ## A conferir no Windows pelo Francisco
 O que só dá para testar no instalador. **Se você já conferiu algum, diga, e ele vai para as resolvidas.**
@@ -790,3 +794,6 @@ O que só dá para testar no instalador. **Se você já conferiu algum, diga, e 
 100. **A fórmula no título e nas referências (R27e-3)** (`documentos/estado/R27e-3.md`). O Claude faz no seu computador, junto com os outros, quando você pedir, com os .docx de prova:
     1. No Word, a capa mostra a fórmula no título, sem negrito e no tamanho certo?
     2. Na lista de referências, a fórmula e o subscrito estão no lugar?
+105. **As duas logos e a folha de aprovação no Word (R27o-4)** (`documentos/estado/R27o-4.md`). O Claude faz no seu computador, junto com os outros, quando você pedir, com o .docx de prova:
+    1. As duas logos estão na mesma linha, uma em cada lado, à mesma distância da beira, e a capa cabe numa página?
+    2. O orientador e os coorientadores saem um por linha, sem espaços esticados, e os nomes da banca, em negrito?

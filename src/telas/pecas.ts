@@ -23,17 +23,19 @@ import {
   type FaixasDaFolha,
   type FolhaEmFaixas,
   type FolhaMontada,
+  type Imagem,
   type NomeDaFaixa,
   type PecaDaFolha,
 } from "../documento/modelo";
 import { camposDaFolha, ELEMENTO_DA_FOLHA, elementoDaPeca, faixasDaFolha as faixasDasPecas, faixasDoModelo, valorDaPeca } from "../forma/pecas";
+import { larguraDaLogo } from "../forma/linha-de-logos";
 import { valorEfetivo } from "../modelos/herdar";
 import { textoNaTela } from "../modelos/valores";
 import { alternarDestaque, comPersonalizar, ehEsteTamanho, type AplicarA, type Escrita, type LinhaDaJanelinha } from "../editor/janelinha";
 import { lacunaDaSoltura, type Faixa as FaixaNaTela } from "../editor/mover";
-import { elemento as definicaoDoElemento, LUGARES_DO_SUBTITULO, LUGARES_NA_BANCA, PECA_DA_LOGO, PECAS_DA_FOLHA } from "../modelos/elementos";
+import { elemento as definicaoDoElemento, LUGARES_DO_SUBTITULO, LUGARES_DAS_LOGOS, LUGARES_NA_BANCA, PECA_DA_LOGO, PECA_DA_SEGUNDA_LOGO, PECAS_DA_FOLHA } from "../modelos/elementos";
 import { deOndeVemNoBloco, mudarSoEste, propriedadesComExcecao, tirarExcecao } from "../modelos/excecoes";
-import type { ModeloResolvido } from "../modelos/tipos";
+import type { DadosDaInstituicao, ModeloResolvido } from "../modelos/tipos";
 import { normalizar } from "../perfis/texto";
 
 /** Onde uma peça está: a faixa e a posição dentro dela (0 = a primeira). */
@@ -70,7 +72,7 @@ function formaDaPeca(p: PecaDaFolha): unknown {
   const ex = p.excecoes ? Object.fromEntries(Object.entries(p.excecoes).sort(([a], [b]) => a.localeCompare(b))) : undefined;
   if (p.tipo === "dado") return ["dado", p.campo, p.texto ?? null, ex ?? null];
   if (p.tipo === "texto") return ["texto", p.texto, ex ?? null];
-  return ["logo", p.imagem, ex ?? null];
+  return ["logo", p.imagem, !!p.aoLado, ex ?? null];
 }
 
 export const faixasIguais = (a: FaixasDaFolha, b: FaixasDaFolha) => JSON.stringify(FAIXAS.map((f) => a[f].map(formaDaPeca))) === JSON.stringify(FAIXAS.map((f) => b[f].map(formaDaPeca)));
@@ -252,6 +254,7 @@ const POSICOES = [
 ];
 const TAMANHOS = [10, 11, 12, 14, 16, 18];
 const LARGURAS_DA_LOGO = [2, 3, 4, 5, 6, 8];
+const DISTANCIAS_DA_BEIRA = [0.5, 1, 1.5, 2];
 // Os botões do espaço antes da peça; o resto (1,5 linha, 6 pt…) é do "Personalizar…" (4b-5).
 const ESPACOS = [
   { rotulo: "Nenhum", escrito: "nenhuma", tamanho: { linhas: 0 } },
@@ -295,14 +298,24 @@ export function linhasDaPeca(modelo: ModeloResolvido, peca: PecaDaFolha, aplicar
   const posicoes = peca.tipo === "logo" ? POSICOES.slice(0, 3) : POSICOES;
   linhas.push(linha("Posição na página", "posição", posicoes.map((p) => ({ ...p, ativa: posicao === p.escrito }))));
   if (peca.tipo === "logo") {
-    const largura = numero("largura");
+    // R27o-4: a que nasceu ao lado de outra tem a largura dela.
+    const daLargura = larguraDaLogo(peca);
+    const largura = numero(daLargura);
     linhas.push(
       comPersonalizar(
-        linha("Largura da logo", "largura", LARGURAS_DA_LOGO.map((n) => ({ rotulo: `${n} cm`, escrito: `${n} cm`, ativa: largura === n }))),
-        [{ rotulo: "Largura da logo", propriedade: "largura", valor: v("largura")?.texto ?? "", unidade: "cm" }],
+        linha("Largura da logo", daLargura, LARGURAS_DA_LOGO.map((n) => ({ rotulo: `${n} cm`, escrito: `${n} cm`, ativa: largura === n }))),
+        [{ rotulo: "Largura da logo", propriedade: daLargura, valor: v(daLargura)?.texto ?? "", unidade: "cm" }],
         "3,5 cm, 7 cm",
       ),
     );
+    // A linha das logos é uma só para a folha inteira: não tem "só esta peça".
+    const lugar = opcao("lugar das logos");
+    const paraTodas = (l: Omit<LinhaDaJanelinha, "deExcecao">) => ({ ...l, opcoes: l.opcoes.map((o) => ({ ...o, todosEm: elementoDaPeca(peca, folha) })) });
+    linhas.push(paraTodas(linha("Lugar das logos", "lugar das logos", LUGARES_DAS_LOGOS.map((e) => ({ rotulo: e === "na margem do texto" ? "Na margem do texto" : "Mais perto da beira", escrito: e, ativa: lugar === e })))));
+    if (lugar === "mais perto da beira") {
+      const distancia = numero("distância da beira");
+      linhas.push(paraTodas(linha("Até a beira", "distância da beira", DISTANCIAS_DA_BEIRA.map((n) => ({ rotulo: `${String(n).replace(".", ",")} cm`, escrito: `${String(n).replace(".", ",")} cm`, ativa: distancia === n })))));
+    }
   } else {
     const d = v("destaque");
     const dv = d?.valor.tipo === "destaque" ? d.valor : undefined;
@@ -362,7 +375,7 @@ export function linhasDaPeca(modelo: ModeloResolvido, peca: PecaDaFolha, aplicar
 }
 
 /** As propriedades que o ⚙ da peça mostra (R6m-1): onde ela fica, o tamanho (ou a largura da logo) e o destaque. */
-const PROPRIEDADES_DO_ENGRENAGEM_DA_PECA = ["posição", "largura", "tamanho", "destaque"];
+const PROPRIEDADES_DO_ENGRENAGEM_DA_PECA = ["posição", "largura", "largura da segunda logo", "lugar das logos", "distância da beira", "tamanho", "destaque"];
 
 /**
  * As linhas que o ⚙ da peça mostra (R6m-1): posição, tamanho e destaque, como o ⚙ dos blocos do texto. O resto de
@@ -421,45 +434,27 @@ function comExcecoes(peca: PecaDaFolha, excecoes: Excecoes | undefined): PecaDaF
 // O desfazer da arrumação das folhas ficou no histórico da Abertura inteira (historico-da-abertura.ts, 02/12/2026).
 
 // ---------------------------------------------------------------------------
-// A logo (parte 3c-2b): uma imagem só por trabalho, usada em todas as folhas
+// As logos (parte 3c-2b; desde a R27o-4, mais de uma por folha)
 
 /** As faixas da folha têm uma logo. */
 export const temLogo = (faixas: FaixasDaFolha) => FAIXAS.some((f) => faixas[f].some((p) => p.tipo === "logo"));
 
-/**
- * A imagem da logo do trabalho: a da primeira logo da capa, da folha de rosto
- * ou da página de título. Undefined quando nenhuma tem logo.
- */
-export function logoDoTrabalho(abertura: Abertura): string | undefined {
-  for (const b of abertura.blocos) {
-    if (!ehFolhaMontada(b) || !b.faixas) continue;
-    for (const f of FAIXAS) {
-      const logo = b.faixas[f].find((p) => p.tipo === "logo");
-      if (logo?.tipo === "logo") return logo.imagem;
-    }
-  }
-  return undefined;
-}
-
-/** As folhas que usam a logo (para o desfazer guardar as duas ao trocar a imagem). */
-export function folhasComLogo(abertura: Abertura): FolhaEmFaixas[] {
-  return abertura.blocos.flatMap((b) => (ehFolhaMontada(b) && ehFolhaEmFaixas(b.tipo) && b.faixas && temLogo(b.faixas) ? [b.tipo] : []));
+/** As imagens das logos do trabalho, na ordem das folhas, cada uma uma vez (R27o-4: uma folha pode ter mais de uma). */
+export function logosDoTrabalho(abertura: Abertura): string[] {
+  const logos = abertura.blocos.flatMap((b) => (ehFolhaMontada(b) && b.faixas ? FAIXAS.flatMap((f) => b.faixas![f].flatMap((p) => (p.tipo === "logo" ? [p.imagem] : []))) : []));
+  return [...new Set(logos)];
 }
 
 /**
- * "Trocar a imagem": a imagem nova vale para toda logo de todas as folhas (a
- * forma de cada uma fica). A imagem antiga deixa de ser usada e sai do arquivo
- * ao salvar; até fechar o trabalho, o desfazer a traz de volta.
+ * "+ Logo": a primeira entra onde a pessoa clicou (`indice` da `faixa`); as outras, ao lado da última, na mesma linha
+ * (R27o-4). Se a pessoa tirou a primeira, a que entra volta para o lugar dela, antes da que nasceu ao lado. Devolve também o lugar dela, para o foco.
  */
-export function trocarImagemDaLogo(abertura: Abertura, imagem: string): Abertura {
-  return {
-    ...abertura,
-    blocos: abertura.blocos.map((b) => {
-      if (!ehFolhaMontada(b) || !b.faixas || !temLogo(b.faixas)) return b;
-      const faixas = Object.fromEntries(FAIXAS.map((f) => [f, b.faixas![f].map((p) => (p.tipo === "logo" ? { ...p, imagem } : p))])) as FaixasDaFolha;
-      return { ...b, faixas };
-    }),
-  };
+export function porLogo(faixas: FaixasDaFolha, faixa: NomeDaFaixa, indice: number, imagem: string): { faixas: FaixasDaFolha; lugar: LugarDaPeca } {
+  const logos = FAIXAS.flatMap((f) => faixas[f].flatMap((p, i) => (p.tipo === "logo" ? [{ faixa: f, indice: i, aoLado: p.aoLado }] : [])));
+  const aoLado = logos.some((l) => !l.aoLado);
+  const vizinha = aoLado ? logos[logos.length - 1] : logos[0];
+  const lugar = vizinha ? { faixa: vizinha.faixa, indice: vizinha.indice + (aoLado ? 1 : 0) } : { faixa, indice };
+  return { faixas: porPeca(faixas, lugar.faixa, { tipo: "logo", imagem, ...(aoLado ? { aoLado: true as const } : {}) }, lugar.indice).faixas, lugar };
 }
 
 // ---------------------------------------------------------------------------
@@ -484,7 +479,7 @@ export function escritaDasFaixasNoModelo(faixas: FaixasDaFolha, modelo: ModeloRe
     const nomes: string[] = [];
     for (const p of faixas[f]) {
       if (p.tipo === "texto") return { ok: false, erro: "Um texto escrito só numa folha é do trabalho, e não do modelo." };
-      if (p.tipo === "logo") nomes.push(PECA_DA_LOGO);
+      if (p.tipo === "logo") nomes.push(p.aoLado ? PECA_DA_SEGUNDA_LOGO : PECA_DA_LOGO);
       else {
         const nome = NOME_DO_CAMPO.get(p.campo);
         if (!nome) return { ok: false, erro: `A peça “${p.campo}” não pode ir para o modelo.` };
@@ -499,4 +494,29 @@ export function escritaDasFaixasNoModelo(faixas: FaixasDaFolha, modelo: ModeloRe
     escrita.push([propriedade, nomes.length ? nomes.join(", ") : "nenhuma"]);
   }
   return { ok: true, escrita };
+}
+
+/** Os dados do modelo com uma das logos trocada (null tira). Sem a primeira, a segunda passa para o lugar dela (R27o-4). */
+export function comALogoTrocada(dados: DadosDaInstituicao, qual: "logo" | "segundaLogo", imagem: Imagem | null, temNoDeCima: boolean): DadosDaInstituicao {
+  const novos: DadosDaInstituicao = { ...dados };
+  delete novos[qual];
+  if (imagem) novos[qual] = imagem;
+  else if (qual === "logo" && novos.segundaLogo && !temNoDeCima) {
+    novos.logo = novos.segundaLogo;
+    delete novos.segundaLogo;
+  }
+  return novos;
+}
+
+/** O que escrever no modelo para a segunda logo ficar ao lado da primeira, nas folhas que já têm a primeira (R27o-4). */
+export function comASegundaLogoNasFolhas(modelo: ModeloResolvido): [folha: string, escrita: [string, string][]][] {
+  return ["abertura.capa", "abertura.folhaDeRosto", "abertura.folhaDeAprovacao"].flatMap((folha): [string, [string, string][]][] => {
+    const listas = ["peças do topo", "peças do meio", "peças do pé"].map((p) => {
+      const v = valorEfetivo(modelo, folha, p)?.valor;
+      return [p, v?.tipo === "lista" ? v.itens : []] as const;
+    });
+    const onde = listas.find(([, itens]) => itens.includes(PECA_DA_LOGO));
+    if (!onde || listas.some(([, itens]) => itens.includes(PECA_DA_SEGUNDA_LOGO))) return [];
+    return [[folha, [[onde[0], onde[1].flatMap((n) => (n === PECA_DA_LOGO ? [n, PECA_DA_SEGUNDA_LOGO] : [n])).join(", ")]]]];
+  });
 }
