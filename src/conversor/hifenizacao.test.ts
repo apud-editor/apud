@@ -70,7 +70,9 @@ describe("no PDF, só o texto justificado se parte", () => {
 
   it("desligada, ninguém se parte, e o código é o de antes da R23", async () => {
     expect(quemSePartiu(await pdf(trabalho, semHifen))).toEqual([]);
-    expect(typst(trabalho, semHifen).match(/hyphenate/g)).toHaveLength(1);
+    // A conta das colunas das tabelas (R27r) parte a palavra que não cabe na coluna, com ou sem a hifenização.
+    expect(typst(trabalho, semHifen).split("#let apud-cabe(")[0].match(/hyphenate/g)).toHaveLength(1);
+    expect(typst(trabalho, semHifen)).not.toContain("hyphenate: auto");
   }, 60_000);
 
   it("com o texto à esquerda, ligar a hifenização não parte nada", async () => {

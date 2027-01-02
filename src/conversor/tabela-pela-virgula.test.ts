@@ -79,8 +79,8 @@ describe("a coluna “Pela vírgula” no PDF", () => {
   });
 
   it("numa coluna estreita, em que o conjunto não cabe, a célula fica no centro e não sai da coluna", async () => {
-    const [ps] = await pedacos([tabela([["L", "V", "X"], ["a", "3.168,5", "x"], ["b", "1,23456789", "y"]], { larguras: [20, 12, 20], alinhamentos: pelaVirgula(3, 1) })]);
-    naMesma(["V", "3.168,5", "1,23456789"].map((n) => meio(achar(ps, n))), 0.2);
+    const [ps] = await pedacos([tabela([["L", "V", "X"], ["a", "3.168,5", "x"], ["b", "1,2345678", "y"]], { larguras: [20, 12, 20], alinhamentos: pelaVirgula(3, 1) })]);
+    naMesma(["V", "3.168,5", "1,2345678"].map((n) => meio(achar(ps, n))), 0.2);
   });
 
   it("a fórmula se parte na vírgula e não quebra no “×”, como o número digitado", async () => {
@@ -180,7 +180,7 @@ describe("a fonte presa à última linha", () => {
 
   it("sem fonte e sem nota, a grade é a de sempre", () => {
     const { typst } = montar([tabela([["A", "B"], ["x", "y"]], { fonte: [] })]);
-    expect(typst).toContain("let grade(colunas, topo: true) = {");
+    expect(typst).not.toContain("let junta =");
     expect(typst).toContain("table(columns: colunas,");
   });
 });

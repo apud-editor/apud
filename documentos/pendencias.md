@@ -482,6 +482,9 @@ A etapa 7 não mudou código: entregou a lista dos problemas, com a prioridade. 
 - **O que a R27s deixou** (`documentos/estado/R27s.md`), de antes dela: o chapéu e o til comuns (`\hat{ABC}`, `\tilde{ABC}`) sobre várias letras saem, na tela, um pouco à direita do meio. É a conta da MathLive; no PDF saem certos.
 - **O que a R27q deixou** (`documentos/estado/R27q.md`), de antes dela, achado na revisão:
   - **uma imagem em pé na largura toda da folha comum** (numa coluna só) pode ficar mais alta que a página: no Word, a legenda fica sozinha na página anterior. A medida que limita a altura só existe na folha deitada e no fim de um trabalho em duas colunas. Ver também a figura com partes na folha deitada, que tem outra conta.
+- **O que a R27r deixou** (`documentos/estado/R27r.md`), os dois de antes dela e raros:
+  - **mais de umas 500 siglas num parágrafo só,** com a hifenização ligada, impedem o PDF de sair (`MAIUSCULAS_INTEIRAS`, em `src/conversor/typst.ts`): o Typst tem um limite de trocas por parágrafo;
+  - **o cabeçalho de uma tabela mais alto que a página, com uma nota de rodapé na tabela,** impede o PDF de sair, mesmo quando nenhuma palavra se parte.
 
 ## A conferir no Windows pelo Francisco
 O que só dá para testar no instalador. **Se você já conferiu algum, diga, e ele vai para as resolvidas.**
