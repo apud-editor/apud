@@ -3849,7 +3849,8 @@ function tabelaParaTypst(b: Tabela, m: Medidas, escrita: Escrita): string {
       `  let natural = measure(${medir}, width: espaco.width).width`,
       `  let doTitulo = measure([${titulo}], width: espaco.width).width`,
       // Medido com o recuo das linhas de baixo, o título de uma linha só ganha a largura do número, e a tabela saía mais larga que ele (R27s).
-      ...(titulo === tituloSemRecuo ? [] : [`  let numaLinha = measure([${tituloSemRecuo}]).width`, `  if numaLinha <= espaco.width { doTitulo = numaLinha }`]),
+      // Com a nota na linha do título, a legenda quase sempre tem mais linhas, e o recuo é delas.
+      ...(titulo === tituloSemRecuo || comANota !== titulo ? [] : [`  let numaLinha = measure([${tituloSemRecuo}]).width`, `  if numaLinha <= espaco.width { doTitulo = numaLinha }`]),
       `  let largura = calc.min(calc.max(natural, doTitulo), espaco.width)`,
       // Colunas iguais poderiam ficar estreitas para os números alinhados: aí a sobra é que se divide por igual.
       ...(metades.size ? [medirCelula, `  let naturais = (${Array.from({ length: colunas }, (_, k) => naturalDaColuna(k)).join(", ")},)`, `  let sobra = (largura - naturais.sum()) / ${colunas}`] : []),

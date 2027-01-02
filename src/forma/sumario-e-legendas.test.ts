@@ -99,6 +99,14 @@ describe("as linhas de baixo da legenda", () => {
       }
   });
 
+  it("com a nota na linha do título, a tabela guarda o lugar do recuo, e a nota não fica espremida (R27s)", async () => {
+    const regras = { ...SOB, "Ilustrações › Fonte e nota › lugar da nota": "na linha do título" };
+    const b = tabela({ titulo: t("Uso"), nota: t("A nota segue aqui com a explicação dos dados"), larguras: undefined });
+    const [pagina] = await lerPdf({ doc: doc([b]), modelo: abnt(regras), typst: documentoParaTypstComLista(doc([b]), abnt(regras), { titulo: "T" }) });
+    // Só com a largura do título, sairia uma palavra por linha.
+    expect(linhas(pagina).map((l) => l.texto)).toContain("segue aqui");
+  });
+
   it("no Word, o recuo é o da largura do número, somado ao da largura da tabela", async () => {
     const figura = (largura: number): Bloco => ({ tipo: "figura", imagem: "", titulo: t(COMPRIDO), fonte: [], largura });
     const recuo = async (regras: Record<string, string>, b: Bloco = tabela()) => paragrafos((await word(doc([b]), abnt(regras))).documento).find((p) => /^(Tabela|Figura) 1/.test(textoDe(p)))!.match(/<w:ind [^>]*\/>/)?.[0];
