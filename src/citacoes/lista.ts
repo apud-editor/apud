@@ -19,7 +19,7 @@ import { textoProntoDoItem, type ItemCsl } from "./csl-json";
 import { TERMOS_DO_CSL } from "./termos-do-csl";
 import type { PlanoDasListas } from "./dados-da-lista";
 import { naOrdemPedida, ordemDasListas, ordemNoEstilo, type OrdemDasListas } from "./ordem-da-lista";
-import { estiloNumerado } from "./numerico";
+import { estiloNumerado, numerosNaOrdemDasObras } from "./numerico";
 import { comFormulas, tirarFormulas } from "./titulo-marcado";
 import { porAsPecasNoLugar, recadoDaLista, semAsMarcas, semPontoDepoisDaPergunta, soAsMarcas, type RecadoDaLista } from "./lugar-das-pecas";
 
@@ -445,6 +445,20 @@ function guardar<T>(mapa: Map<string, T>, chave: string, valor: T, maximo: numbe
   while (mapa.size > maximo) mapa.delete(mapa.keys().next().value!);
 }
 
+/**
+ * O processador numera pela ordem em que as citações chegam, com as obras sem citação no fim. Aqui ele passa a numerar pela
+ * ordem das obras do pedido (R27o-8), que já traz as das tabelas depois das do texto.
+ */
+function numerarNaOrdemDasObras(motor: Engine, itens: ReadonlyMap<string, ItemCsl>) {
+  const registro = (motor as unknown as { registry: { mylist: string[]; init: (ids: string[], semCitacao?: boolean) => void } }).registry;
+  const original = registro.init;
+  registro.init = function (ids, semCitacao) {
+    original.call(this, ids, semCitacao);
+    const lugar = new Map([...itens.keys()].map((id, i) => [id, i]));
+    this.mylist = [...this.mylist].sort((a, b) => (lugar.get(a) ?? itens.size) - (lugar.get(b) ?? itens.size));
+  };
+}
+
 function estiloPronto(csl: string): EstiloPronto {
   const guardado = estilos.get(csl);
   if (guardado) {
@@ -468,6 +482,7 @@ function estiloPronto(csl: string): EstiloPronto {
   // As URLs e os DOIs saem como endereço (link), como o Typst fazia.
   motor.opt.development_extensions.wrap_url_and_doi = true;
   motor.setOutputFormat("apud");
+  if (numerosNaOrdemDasObras(csl)) numerarNaOrdemDasObras(motor, itens);
   const pronto: EstiloPronto = { motor, obras: new Map<string, string>(), itens, numeroNaPagina: new Map(), sondas: 0, recado: recadoDaLista(csl) };
   guardar(estilos, csl, pronto, MAXIMO_DE_ESTILOS);
   return pronto;
@@ -625,6 +640,8 @@ export interface ListasProntas {
   /** As obras consultadas numa lista à parte, que sai logo depois da última lista. */
   consultadas?: ListaPronta;
   porCapitulo: boolean;
+  /** Uma lista em cada bloco, só com as obras que ainda não saíram (R27o-8). */
+  umaPorBloco?: true;
   /** A ordem das listas (5d-3), para as mudanças à mão (citacoes/lista-a-mao.ts). */
   ordem?: OrdemDasListas;
   /**
@@ -646,6 +663,7 @@ export function listasNaOrdem(csl: string, plano: PlanoDasListas, porBloco: Arra
   return {
     porBloco: porBloco.map(({ bloco, lista }) => ({ bloco, lista: naOrdemPedida(lista, itensDoBloco.get(bloco) ?? [], ordem) })),
     porCapitulo: plano.porCapitulo,
+    ...(plano.umaPorBloco ? { umaPorBloco: true as const } : {}),
     ...(consultadas ? { consultadas: naOrdemPedida(consultadas, plano.consultadas, ordem) } : {}),
     ordem: ordemDasListas(csl, ordem),
   };
@@ -658,14 +676,40 @@ export function listasNaOrdem(csl: string, plano: PlanoDasListas, porBloco: Arra
  * (o Vancouver, o IEEE; 14a-2), a principal só com as obras do capítulo, para
  * a numeração ser uma só no trabalho, a mesma das citações (montada por
  * capítulo, cada lista recomeçava do 1). Fora disso, undefined: o bloco monta
- * a sua.
+ * a sua. Com uma lista em cada bloco (R27o-8), nenhuma obra se repete, e todo
+ * estilo sai da principal: as letras do ano (2020a, 2020b) são as das citações,
+ * também quando as duas obras caem em listas diferentes. `semTraco`: a mesma
+ * lista, sem o traço no lugar do autor repetido (citacoes/montagem.ts).
  */
-export function listaDaPrincipal(csl: string, plano: PlanoDasListas, itens: ItemCsl[], principal: ListaPronta | undefined): ListaPronta | undefined {
+export function listaDaPrincipal(csl: string, plano: PlanoDasListas, itens: ItemCsl[], principal: ListaPronta | undefined, semTraco?: ListaPronta): ListaPronta | undefined {
   if (!principal) return undefined;
-  if (!plano.porCapitulo) return principal;
-  if (!estiloNumerado(csl)) return undefined;
-  const doCapitulo = new Set(itens.map((i) => i.id));
-  return { ...principal, referencias: principal.referencias.filter((r) => doCapitulo.has(r.id)) };
+  if (!plano.porCapitulo && !plano.umaPorBloco) return principal;
+  if (plano.porCapitulo && !estiloNumerado(csl)) return undefined;
+  const daqui = new Set(itens.map((i) => i.id));
+  const referencias = principal.referencias.filter((r) => daqui.has(r.id));
+  return { ...principal, referencias: semTraco ? comOTracoDaqui(principal, semTraco, referencias) : referencias };
+}
+
+const TRACO_DO_AUTOR = /\s(subsequent-author-substitute(?:-rule)?)="[^"]*"/g;
+
+/** O estilo sem o traço no lugar do autor repetido, ou undefined quando ele não tem um. */
+export function estiloSemTraco(csl: string): string | undefined {
+  const sem = csl.replace(TRACO_DO_AUTOR, "");
+  return sem === csl ? undefined : sem;
+}
+
+/**
+ * O traço vale para a referência de antes na mesma lista (R27o-8). Na principal, a de antes pode ter ido para outro bloco: a
+ * referência fica com o traço só se, da última que está aqui até ela, todas o têm (são do mesmo autor). Senão, sai com o autor.
+ */
+function comOTracoDaqui(principal: ListaPronta, semTraco: ListaPronta, daqui: ReferenciaPronta[]): ReferenciaPronta[] {
+  const inteiras = new Map(semTraco.referencias.map((r) => [r.id, r]));
+  const temTraco = (r: ReferenciaPronta) => textoDaReferencia(r) !== textoDaReferencia(inteiras.get(r.id) ?? r);
+  const lugar = new Map(principal.referencias.map((r, i) => [r.id, i]));
+  return daqui.map((r, k) => {
+    const doMesmoAutor = k > 0 && principal.referencias.slice(lugar.get(daqui[k - 1].id)! + 1, lugar.get(r.id)! + 1).every(temTraco);
+    return doMesmoAutor ? r : (inteiras.get(r.id) ?? r);
+  });
 }
 
 /** A referência de uma obra numa das listas prontas, com o recuo da lista. */

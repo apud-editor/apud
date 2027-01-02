@@ -21,7 +21,7 @@ const paragrafo = (texto: string) => [[{ texto }]];
 const dedicatoria: BlocoDoTrabalho = { tipo: "dedicatoria", paragrafos: paragrafo("À minha família.") };
 const agradecimentos: BlocoDoTrabalho = { tipo: "agradecimentos", paragrafos: paragrafo("Aos colegas do estágio.") };
 const epigrafe: BlocoDoTrabalho = { tipo: "epigrafe", paragrafos: paragrafo("Viver é muito perigoso."), autoria: "Guimarães Rosa" };
-const resumo = (idioma: string, texto: string): BlocoDoTrabalho => ({ tipo: "resumo", idioma, trechos: [{ texto }], palavrasChave: ["estágio"] });
+const resumo = (idioma: string, texto: string): BlocoDoTrabalho => ({ tipo: "resumo", idioma, paragrafos: [[{ texto }]], palavrasChave: ["estágio"] });
 const texto: BlocoDoTrabalho[] = [
   { tipo: "titulo", nivel: 1, trechos: [{ texto: "Introdução" }] },
   { tipo: "paragrafo", trechos: [{ texto: "O texto começa aqui." }] },

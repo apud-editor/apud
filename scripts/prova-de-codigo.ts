@@ -147,7 +147,7 @@ export function trabalhoDeCodigo(norma: Pick<NormaDoTrabalho, "modelo">, qual: P
     {
       ...documentoVazio(),
       dados: { ...documentoVazio().dados, tipo: "artigo", titulo: "Cinética da decomposição da água oxigenada: do dado ao programa", autores: ["Lia Campos Nery", "Davi Rocha Pinto"], ano: 2026 },
-      abertura: { guardados: [], semIdentificacao: true, blocos: daProva ? [{ tipo: "resumo", idioma: "pt-BR", trechos: resumo as TrechoDoResumo[], palavrasChave: ["cinética", "método de Euler"] }] : [] },
+      abertura: { guardados: [], semIdentificacao: true, blocos: daProva ? [{ tipo: "resumo", idioma: "pt-BR", paragrafos: [resumo as TrechoDoResumo[]], palavrasChave: ["cinética", "método de Euler"] }] : [] },
       blocos: comOsEnunciadosCertos(blocos),
       referencias: daProva ? REFERENCIAS : [],
       imagens: daProva ? [{ id: "ajuste", formato: "png", dados: readFileSync(join(PASTA_DA_PROVA, "prova-3-ajuste.png")).toString("base64"), largura: 1020, altura: 720, nome: "ajuste.png" }] : [],

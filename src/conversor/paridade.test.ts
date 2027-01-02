@@ -95,7 +95,7 @@ const umDeCada = (): BlocoDaAbertura[] =>
       case "epigrafe":
         return { tipo, paragrafos: p("Uma frase."), autoria: "Rubem Alves" };
       case "resumo":
-        return { tipo, idioma: "pt-BR", trechos: [{ texto: "Este trabalho relata." }], palavrasChave: ["acolhimento"] };
+        return { tipo, idioma: "pt-BR", paragrafos: [[{ texto: "Este trabalho relata." }]], palavrasChave: ["acolhimento"] };
       case "fichaCatalografica":
         return { tipo };
       // Etapa 3j.

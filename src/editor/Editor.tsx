@@ -23,6 +23,8 @@ import { posicoesDasListasQueFaltam } from "./listas-que-faltam";
 import { avisar } from "../pecas/Aviso";
 import BarraDeFerramentas from "../telas/moldura/BarraDeFerramentas";
 import type { AlcanceDaTela } from "./menu-do-campo";
+import { mudarTodos } from "../modelos/excecoes";
+import { LUGAR_DAS_LISTAS } from "../modelos/elementos";
 import Estrutura from "../telas/moldura/Estrutura";
 import { AntesDeMudar } from "../tema/AntesDeMudar";
 import { GavetaDaMoldura } from "../telas/moldura/GavetaDaMoldura";
@@ -107,7 +109,7 @@ import { algoritmoDoCursor, inserirAlgoritmo, linhaDepoisDoAlgoritmo } from "./a
 import { blocoDeCodigoNovo, codigoDoCursor, inicioDoPrograma, inserirCodigo, linhaDepoisDoCodigo, programaDe } from "./codigo-no-texto";
 import { foraDoNome, porEnunciado } from "./enunciado";
 import MenuDoEnunciado from "./MenuDoEnunciado";
-import { ALTURA_DA_LISTA_DE_INSERIR, especieDaOpcao, ITENS_DE_INSERIR, itensDoMenuDeInserir, jaExistem, poeEnunciado } from "./lista-de-inserir";
+import { ALTURA_DA_LISTA_DE_INSERIR, especieDaOpcao, ITENS_DE_INSERIR, cabeMaisUmaLista, itensDoMenuDeInserir, jaExistem, poeEnunciado } from "./lista-de-inserir";
 import { contarAsPaginas } from "./folha-deitada";
 import { deitarOuPorEmPe } from "./pagina-deitada";
 import { larguraDoTextoDeitado, larguraDoTextoNaPagina } from "../forma/tabelas";
@@ -1053,8 +1055,8 @@ export default function Editor({
         if (tr) editor.view.dispatch(tr);
         editor.commands.focus();
       } else if (o === "lista-de-referencias") {
-        // Um trabalho tem uma lista só: se já existe, o menu leva até ela em vez de pôr outra.
-        if (!irAteOBloco(editor, NO_DA_LISTA_DE_REFERENCIAS)) porPeca(NO_DA_LISTA_DE_REFERENCIAS);
+        // Um trabalho tem uma lista só: se já existe, o menu leva até ela em vez de pôr outra. Com uma por capítulo ou por bloco, põe outra.
+        if (cabeMaisUmaLista(editor.storage) || !irAteOBloco(editor, NO_DA_LISTA_DE_REFERENCIAS)) porPeca(NO_DA_LISTA_DE_REFERENCIAS);
       } else if (o === "epigrafe") inserirEpigrafe(editor.chain().focus()).run();
       else if (o === "pagina-em-branco") porPeca(NO_DA_PAGINA_EM_BRANCO);
       else if (o === "pagina-deitada") {
@@ -1151,7 +1153,7 @@ export default function Editor({
       mostrarOndeCai: (texto) => ondeCai.current?.mostrar(campoDaNota.current ? null : texto),
       obraNoCursor: () => (editor.isDestroyed ? null : obraNoCursor(editor.state)),
       escrevendoNaNota: () => !!campoDaNota.current,
-      jaExistem: () => jaExistem(editor.state),
+      jaExistem: () => jaExistem(editor.state, editor.storage),
       contarAsDeitadas: (paginas) => {
         if (!editor.isDestroyed) contarAsPaginas(editor.view, paginas);
       },
@@ -1331,7 +1333,7 @@ export default function Editor({
       <ListaDoArroba controle={arroba} previa={previaNoLugar(editor ? () => ({ modo: "inserir", de: editor.state.selection.from, ate: editor.state.selection.from }) : null)} referenciaDaNota={listas.referenciaDaNota} nomeDaNorma={nomeDaNorma} />
       <ListaDoArroba controle={outraObra} previa={previaDaCitacao} referenciaDaNota={listas.referenciaDaNota} nomeDaNorma={nomeDaNorma} />
       <MenuDaReferenciaCruzada controle={listaDaReferencia} />
-      <ListasDosBlocos listas={listas} editor={editor} controle={referenciaNaLista} tituloDasConsultadas={listas.pronta?.tituloDasConsultadas ?? "Obras consultadas"} />
+      <ListasDosBlocos listas={listas} editor={editor} controle={referenciaNaLista} tituloDasConsultadas={listas.pronta?.tituloDasConsultadas ?? "Obras consultadas"} {...(alcanceDoMenu ? { aoFazerUmaEmCadaBloco: () => fazerUmaListaEmCadaBloco(alcanceDoMenu) } : {})} />
       <BlocosDaObra listas={listas} editor={editor} controle={obraNoBloco} />
       <JanelinhaDaObraNoBloco controle={obraNoBloco} listas={listas} editor={editor} {...(lerReferencias ? { lerReferencias } : {})} aoFechar={() => voltarAoTexto(editor)} {...(aoCadastrarReferencia ? { aoCadastrar: () => aoCadastrarReferencia() } : {})} />
       <JanelinhaDaReferenciaNaLista controle={referenciaNaLista} listas={listas} editor={editor} />
@@ -1696,6 +1698,14 @@ export { rotuloDaTabela } from "../telas/moldura/BarraDeFerramentas";
 
 // ---------------------------------------------------------------------------
 
+/** O segundo bloco da lista, com uma lista só no trabalho: liga "uma em cada bloco de lista", num passo do Ctrl+Z (R27o-8). */
+function fazerUmaListaEmCadaBloco(alcance: AlcanceDaTela) {
+  const { base, escolhas } = alcance.ler();
+  const mudadas = mudarTodos(base, escolhas, "referencias", "listas", LUGAR_DAS_LISTAS[2]);
+  const r = mudadas.ok ? alcance.gravar(escolhas, mudadas.resultado) : mudadas;
+  if (!r.ok) avisar({ texto: r.erro, erro: true });
+}
+
 /** Leva o cursor ao bloco que já existe e é único (a lista de referências, o glossário), no meio da tela. Devolve se ele existia. */
 function irAteOBloco(editor: EditorTipTap, nome: string): boolean {
   let onde = -1;
@@ -1719,7 +1729,7 @@ function MenuDeBlocos({ controle, editor }: { controle: ControleDaBarra; editor:
   const naSeta = estado.itens[estado.selecionado]?.id ?? null;
   // O ✓ fica no tipo que o bloco já tem, e a seta só pinta a linha (R14c).
   const atual = editor ? blocoAtual(editor).id : null;
-  const itens = itensDaBarra(estado.itens, naSeta, atual, (t) => controle.confirmar(estado.itens.findIndex((x) => x.id === t)), editor ? jaExistem(editor.state) : undefined);
+  const itens = itensDaBarra(estado.itens, naSeta, atual, (t) => controle.confirmar(estado.itens.findIndex((x) => x.id === t)), editor ? jaExistem(editor.state, editor.storage) : undefined);
   return <Menu papel="lista" id={idDaLista} rotulo="Escolha o tipo de bloco" itens={itens} ancora={ancora} aoFechar={() => controle.fechar()} largura={272} alturaMaxima={ALTURA_DA_LISTA_DE_INSERIR} escolhaNoTexto />;
 }
 

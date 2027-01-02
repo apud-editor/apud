@@ -29,7 +29,7 @@ const caminho = async (tecla: string, no = 40) => {
   }
   return saida;
 };
-const CAPA_E_RESUMO = [{ tipo: "capa" }, { tipo: "folhaDeRosto" }, { tipo: "dedicatoria", paragrafos: [] }, { tipo: "resumo", idioma: "pt-BR", trechos: [], palavrasChave: [] }] as unknown as BlocoDaAbertura[];
+const CAPA_E_RESUMO = [{ tipo: "capa" }, { tipo: "folhaDeRosto" }, { tipo: "dedicatoria", paragrafos: [] }, { tipo: "resumo", idioma: "pt-BR", paragrafos: [], palavrasChave: [] }] as unknown as BlocoDaAbertura[];
 const primeiraPeca = () => p.rodar(`void document.querySelector("button.ab-peca:not(.logo)").click()`);
 
 describe.skipIf(!CHROME && !process.env.CI)("a Abertura pelo teclado, num Chrome de verdade", () => {
@@ -98,6 +98,18 @@ describe.skipIf(!CHROME && !process.env.CI)("a Abertura pelo teclado, num Chrome
     await p.digitar("B");
     await folego();
     expect((await p.rodar<{ abertura: { blocos: { paragrafos: unknown[] }[] } }>("agora()")).abertura.blocos[0].paragrafos).toEqual([[{ texto: "A" }], [{ texto: "B" }]]);
+  });
+
+  it("no resumo, o Enter faz outro parágrafo, e o Tab vai às palavras-chave (R27o-8)", async () => {
+    await por([{ tipo: "resumo", idioma: "pt-BR", paragrafos: [], palavrasChave: [] }]);
+    await p.clicar(".campo-da-abertura .ProseMirror, .campo-da-abertura.ProseMirror");
+    await p.digitar("A");
+    await p.tecla("Enter");
+    await p.digitar("B");
+    await p.tecla("Tab");
+    expect(await onde()).toMatch(/^Palavras-chave/i);
+    const [resumo] = (await p.rodar<{ abertura: { blocos: { paragrafos: unknown[] }[] } }>("agora()")).abertura.blocos;
+    expect(resumo.paragrafos).toEqual([[{ texto: "A" }], [{ texto: "B" }]]);
   });
 
   it("depois do Esc, o Tab leva aos botões do campo", async () => {

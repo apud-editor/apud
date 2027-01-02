@@ -238,7 +238,7 @@ import type { Citacao, Data, Referencia } from "./referencias";
 export * from "./referencias";
 
 /** Versão do formato. Sobe quando o formato mudar, para os arquivos antigos serem convertidos. */
-export const VERSAO_DO_FORMATO = 72;
+export const VERSAO_DO_FORMATO = 73;
 
 /** A versão mais antiga do documento que este Apud lê (a primeira da versão 2). */
 export const PRIMEIRA_VERSAO_DO_FORMATO = 5;
@@ -1417,8 +1417,11 @@ export interface Resumo {
   titulo?: string;
   /** A forma dele (R27e-3), como em DadosDoTrabalho. */
   formaDoTitulo?: TrechoDoTitulo[];
-  /** Um parágrafo só (NBR 6028: parágrafo único). */
-  trechos: TrechoDoResumo[];
+  /**
+   * Os parágrafos. O de costume é um só (NBR 6028: parágrafo único); o resumo em partes ("Objetivo", "Métodos") tem um para cada
+   * uma (R27o-8; até a versão 72, o resumo era um parágrafo, em `trechos`). Vazio: o resumo ainda não foi escrito.
+   */
+  paragrafos: TrechoDoResumo[][];
   palavrasChave: string[];
   /** "Só este": { "página nova": "não" } põe o resumo na mesma página do anterior. */
   excecoes?: Excecoes;
@@ -1869,7 +1872,7 @@ export function temTextoNaAbertura(b: BlocoDaAbertura): boolean {
     case "epigrafe":
       return b.paragrafos.some(algum) || !!b.autoria.trim();
     case "resumo":
-      return algum(b.trechos) || b.palavrasChave.some((p) => p.trim()) || !!b.titulo?.trim() || !!b.rotulo?.trim() || !!b.rotuloDasPalavrasChave?.trim();
+      return b.paragrafos.some(algum) || b.palavrasChave.some((p) => p.trim()) || !!b.titulo?.trim() || !!b.rotulo?.trim() || !!b.rotuloDasPalavrasChave?.trim();
     case "errata":
       return algum(b.referencia) || b.linhas.some((l) => !!l.folha.trim() || !!l.linha.trim() || algum(l.ondeSeLe) || algum(l.leiaSe));
     case "listaDeSiglas":
@@ -1911,7 +1914,7 @@ export function blocoVazioDaAbertura(tipo: TipoDaAbertura, idioma = "pt-BR", rot
         idioma,
         ...(rotulos?.rotulo.trim() ? { rotulo: rotulos.rotulo.trim() } : {}),
         ...(rotulos?.rotuloDasPalavrasChave?.trim() ? { rotuloDasPalavrasChave: rotulos.rotuloDasPalavrasChave.trim() } : {}),
-        trechos: [],
+        paragrafos: [],
         palavrasChave: [],
       };
     case "errata":

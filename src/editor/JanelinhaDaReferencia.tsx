@@ -44,12 +44,12 @@ function Aberta({ estado, controle, listas, editor }: Props & { estado: ReturnTy
 
   const no = editor.state.doc.nodeAt(estado.pos);
   const dados = no ? listas.daPosicao(estado.pos) : undefined;
-  const prontas = no ? listasDoBloco(dados, no.attrs) : null;
+  const prontas = no ? listasDoBloco(dados, no.attrs, listas.mudancasDeTodos()) : null;
   const naPrincipal = prontas?.principal.referencias.find((r) => r.id === estado.referencia);
   const naConsultada = prontas?.consultadas?.referencias.find((r) => r.id === estado.referencia);
   const ref = naPrincipal ?? naConsultada;
   const estilo = (naPrincipal ? dados?.estilo : dados?.consultadas)?.find((r) => r.id === estado.referencia);
-  const mudancas = no ? mudancasDoNo(no.attrs) : {};
+  const mudancas = no ? mudancasDoNo(no.attrs, listas.mudancasDeTodos()) : {};
   const listaDoEstilo = (naPrincipal ? dados?.estilo : dados?.consultadas) ?? [];
   const avisos = ((naPrincipal ? prontas?.principal.avisos : prontas?.consultadas?.avisos) ?? []).filter((a) => a.referencia === estado.referencia);
 
@@ -62,7 +62,7 @@ function Aberta({ estado, controle, listas, editor }: Props & { estado: ReturnTy
   });
 
   const gravar = (parcial: Parameters<typeof gravarNoBloco>[2]) => {
-    gravarNoBloco(editor, estado.pos, parcial);
+    gravarNoBloco(editor, estado.pos, parcial, !!listas.pronta?.umaPorBloco);
     listas.blocoMudou();
   };
   const textoDaRef = ref ? textoDaReferenciaAMao(semONumero(ref).pedacos) : "";

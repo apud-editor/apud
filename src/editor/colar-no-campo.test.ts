@@ -23,7 +23,7 @@ describe("colar nos campos pequenos", () => {
     editor =
       jeito === "nota"
         ? new Editor({ element: document.createElement("div"), extensions: extensoesDaNota(), content: notaParaCampo(null) })
-        : new Editor({ element: document.createElement("div"), extensions: extensoesDoCampo("", { unico: jeito === "unico" }), content: paragrafosParaCampo([]) });
+        : new Editor({ element: document.createElement("div"), extensions: extensoesDoCampo("", { unico: jeito === "unico", comFormulas: jeito === "resumo" }), content: paragrafosParaCampo([]) });
     let conferencia = null as Conferencia | null;
     const r = colarNoCampo(editor, { html, texto, soTexto }, { jeito, aoColar: () => (c) => (conferencia = c) });
     await r.pronto;
@@ -66,6 +66,40 @@ describe("colar nos campos pequenos", () => {
     editor.destroy();
     await colar("paragrafos", "<p><i>um</i></p><p>dois</p>", "um\ndois", true);
     expect(campoParaParagrafos(editor.getJSON())).toEqual([[{ texto: "um" }], [{ texto: "dois" }]]);
+  });
+
+  describe("no resumo (R27o-8)", () => {
+    const partes = () => campoParaParagrafos(editor.getJSON()).map((p) => p.map((t) => ("texto" in t ? t.texto : "∑")).join(""));
+    const PDF = [
+      "Objetivo: saber se um pluviômetro de garrafa, feito pelos alunos, mede a",
+      "chuva tão bem quanto o da estação do bairro. Métodos: cinco turmas anotaram",
+      "a chuva do pátio durante um semestre, sempre às sete da manhã, e compararam",
+      "os números. Conclusão: a diferença média foi pequena.",
+    ];
+    it("o texto de um PDF, com uma quebra em cada linha, é um parágrafo só", async () => {
+      for (const soTexto of [false, true]) {
+        await colar("resumo", "", PDF.join("\n"), soTexto);
+        expect(partes()).toEqual([PDF.join(" ")]);
+        editor.destroy();
+      }
+    });
+    it("e, em partes, cada parte é um parágrafo", async () => {
+      const emPartes = ["Objetivo: saber se um pluviômetro de garrafa, feito pelos alunos, mede a", "chuva tão bem quanto o da estação do bairro.", "Métodos: cinco turmas anotaram a chuva do pátio durante um semestre inteiro.", "Resultados: a diferença média foi de um milímetro e quatro décimos, pequena", "o bastante para o uso em aula."];
+      await colar("resumo", "", emPartes.join("\r\n"));
+      expect(partes()).toEqual([`${emPartes[0]} ${emPartes[1]}`, emPartes[2], `${emPartes[3]} ${emPartes[4]}`]);
+    });
+    it("linhas que não são de PDF continuam parágrafos, também na dedicatória", async () => {
+      await colar("resumo", "", "Objetivo: medir a chuva.\nMétodos: cinco turmas anotaram a chuva do pátio durante um semestre.\nConclusão: funciona.");
+      expect(partes()).toHaveLength(3);
+      editor.destroy();
+      await colar("paragrafos", "", PDF.join("\n"));
+      expect(partes()).toHaveLength(4);
+    });
+    it("a equação em linha própria entra na frase, e a parte seguinte continua outra", async () => {
+      const e = "<math display='block'><mi>x</mi><mo>=</mo><mn>2</mn></math>";
+      await colar("resumo", `<p>A conta é</p>${e}<p>com dois termos.</p><p>Conclusão: funciona.</p>`);
+      expect(partes()).toEqual(["A conta é ∑ com dois termos.", "Conclusão: funciona."]);
+    });
   });
 
   it("o que veio do próprio Apud (com citações) o editor cola como está", async () => {

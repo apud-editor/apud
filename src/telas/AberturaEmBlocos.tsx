@@ -71,6 +71,8 @@ import {
   problemaDoOutroIdioma,
   situacaoDoBloco,
   notaDaNorma,
+  notaDoResumoEmPartes,
+  pedeResumoDeUmParagrafo,
   quemPedeCurto,
   temEscolhaDePaginaNova,
   type FolhaComPecas,
@@ -811,14 +813,17 @@ function BlocoNaTela(p: PropsDoBloco) {
   const nome = nomeDoBlocoDaAbertura(b);
   const situacao = situacaoDoBloco(b);
   const nota = notaDaNorma(b, p.modelo, p.nomeDaNorma, p.dados.tipo);
+  const emPartes = notaDoResumoEmPartes(b, p.modelo, p.nomeDaNorma);
   const base = useId();
   const pdf = usePdfPronto(b, p.imagens, p.aoMudar);
 
   // M-33: nenhuma frase de explicação no cartão. O que era frase vira etiqueta no alto, com a frase inteira na dica.
+  const quem = quemPedeCurto(p.nomeDaNorma).replace(/^A /, "a ").replace(/^O /, "o ");
   const etiquetas: { texto: string; dica: string }[] = [
     ...(situacao ? [{ texto: "vazio", dica: situacao }] : []),
     ...(b.tipo === "paginaDeTitulo" && !paginaDeTituloPropria(p.modelo) ? [{ texto: "no alto da primeira página", dica: "Fica no alto da primeira página, sem página própria: o que vem depois começa logo abaixo (muda no ⚙)." }] : []),
-    ...(nota ? [{ texto: `${quemPedeCurto(p.nomeDaNorma).replace(/^A /, "a ").replace(/^O /, "o ")} não pede`, dica: nota }] : []),
+    ...(nota ? [{ texto: `${quem} não pede`, dica: nota }] : []),
+    ...(emPartes ? [{ texto: `${quem} pede um parágrafo só`, dica: emPartes }] : []),
   ];
   // "Usar um PDF…" à vista no alto da capa e da folha de rosto (R3b, M-29); na página em branco, no ⚙, como antes.
   const pdfNoAlto = pdf.aceita && !pdf.emBranco && !pdf.imagem && !pdf.faltaNoArquivo;
@@ -1402,11 +1407,10 @@ function ResumoNaTela({
         id={`${base}-texto`}
         rotulo={`Texto do resumo em ${idioma}`}
         idioma={lang}
-        inicial={[b.trechos]}
-        unico
+        inicial={b.paragrafos}
         comFormulas
-        convite="Escreva o resumo, num parágrafo só…"
-        aoMudar={(ps) => aoMudar((x) => ({ ...x, trechos: ps[0] ?? [] }) as BlocoDaAbertura)}
+        convite={pedeResumoDeUmParagrafo(modelo) ? "Escreva o resumo, num parágrafo só…" : "Escreva o resumo…"}
+        aoMudar={(ps) => aoMudar((x) => ({ ...x, paragrafos: ps }) as BlocoDaAbertura)}
       />
       {outro && (
         <label className="ab-linha">

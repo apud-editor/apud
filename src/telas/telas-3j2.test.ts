@@ -192,7 +192,7 @@ describe("a errata, as siglas e os símbolos na Abertura", () => {
 describe("o Resumo e seus rótulos", () => {
   it("em “outro idioma”, o título do resumo e o rótulo das palavras-chave são campos da pessoa", () => {
     const html = area(
-      abertura({ blocos: [{ tipo: "resumo", idioma: IDIOMA_OUTRO, rotulo: "Резюме", rotuloDasPalavrasChave: "Ключевые слова:", trechos: [], palavrasChave: [] }] }),
+      abertura({ blocos: [{ tipo: "resumo", idioma: IDIOMA_OUTRO, rotulo: "Резюме", rotuloDasPalavrasChave: "Ключевые слова:", paragrafos: [], palavrasChave: [] }] }),
     );
     expect(html).toContain('data-etiqueta="Resumo (Резюме)"');
     expect(html).toContain("Título do resumo");
@@ -202,7 +202,7 @@ describe("o Resumo e seus rótulos", () => {
   });
 
   it("nos idiomas que o Apud conhece, os rótulos são do modelo e não há campo para eles", () => {
-    const html = area(abertura({ blocos: [{ tipo: "resumo", idioma: "en", trechos: [], palavrasChave: [] }] }));
+    const html = area(abertura({ blocos: [{ tipo: "resumo", idioma: "en", paragrafos: [], palavrasChave: [] }] }));
     expect(html).not.toContain("Rótulo das palavras-chave");
     expect(html).toContain("Keywords");
   });
@@ -278,7 +278,7 @@ describe("salvar e reabrir não perde nada", () => {
           ],
         },
         { tipo: "folhaDeAprovacao" },
-        { tipo: "resumo", idioma: IDIOMA_OUTRO, rotulo: "Резюме", rotuloDasPalavrasChave: "Ключевые слова:", trechos: t("Текст."), palavrasChave: ["a", "b"] },
+        { tipo: "resumo", idioma: IDIOMA_OUTRO, rotulo: "Резюме", rotuloDasPalavrasChave: "Ключевые слова:", paragrafos: [t("Текст.")], palavrasChave: ["a", "b"] },
         { tipo: "listaDeSiglas", itens: [{ termo: t("ABNT"), significado: t("Associação Brasileira de Normas Técnicas") }, { termo: t("CNPq"), significado: t("Conselho Nacional") }] },
         { tipo: "listaDeSimbolos", itens: [{ termo: t("ω"), significado: t("Frequência angular") }] },
         { tipo: "sumario" },

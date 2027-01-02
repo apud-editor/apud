@@ -140,7 +140,7 @@ describe("os modelos da pessoa (decisão 4), em arquivos .apudmodelo", () => {
 
   it("vai para o arquivo e volta igual", () => {
     const escrito = escreverArquivoDeModelo(revista);
-    expect(JSON.parse(escrito)).toMatchObject({ formato: "apud-modelo", versao: 30, modelo: { id: "m-aaaaaaaaaaaa", herdaDe: { id: "apa" } } });
+    expect(JSON.parse(escrito)).toMatchObject({ formato: "apud-modelo", versao: 31, modelo: { id: "m-aaaaaaaaaaaa", herdaDe: { id: "apa" } } });
     // Os valores não dizem de que modelo vêm: são todos deste (o nome pode mudar).
     expect(JSON.parse(escrito).modelo.valores.texto.fonte).toEqual({ valor: "Arial", origem: "Normas da Revista X" });
     expect(lerArquivoDeModelo(escrito)).toEqual({ ok: true, modelo: revista, deCima: [] });
@@ -255,7 +255,7 @@ describe("o trabalho feito com um modelo da pessoa (o .apud na versão 21)", () 
     const trabalho: Trabalho = { nome: "Artigo", modelo: resolvido, ajustes: {}, criadoEm: "", modificadoEm: "", documento: documentoVazio() };
     const escrito = escreverArquivo(trabalho);
     const json = JSON.parse(escrito);
-    expect(json.versao).toBe(72);
+    expect(json.versao).toBe(73);
     expect(json.modelo).toMatchObject({ id: "m-ffffffffffff", herdaDe: { id: "abnt", nome: "ABNT", versao: "2025", revisao: REV_ABNT }, citacoesDe: { id: "apa", nome: "APA", versao: "7", revisao: REV_APA } });
     const lido = lerArquivo(escrito, (nome) => (nome === "Em branco" ? doApudPeloNome("Em branco") : undefined));
     if (!lido.ok) throw new Error(lido.erro);

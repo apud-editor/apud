@@ -562,7 +562,7 @@ describe("a Abertura no papel (6b-1b)", () => {
   it("o artigo com a Abertura de duas páginas (pendência 18): a página 1 sem o número e a página em que o texto começa com ele, como no PDF", async () => {
     const p = doCaso("artigo-abnt-6022");
     const longo = (b: BlocoNaAbertura) =>
-      b.tipo === "resumo" ? { ...b, trechos: Array.from({ length: 8 }, () => b.trechos).flat() } : b;
+      b.tipo === "resumo" ? { ...b, paragrafos: [Array.from({ length: 8 }, () => b.paragrafos.flat()).flat()] } : b;
     p.doc = comAbertura(p.doc, aberturaDe(p.doc).map(longo));
     const pp = paginas(p);
     // A Abertura toma a página 1 inteira e o texto começa na 2, ainda na seção da Abertura.

@@ -272,10 +272,9 @@ class Traducao {
     switch (a.tipo) {
       case "resumo": {
         const ps = a.paragrafos.map((p) => this.comFormulas(p)).filter(temTexto);
-        if (ps.length > 1) this.avisar({ grupo: "simples", rotulo: "Resumo com mais de um parágrafo (ficou num só)", perto: comecoDoTexto(textoSimples(ps[0])) });
         const titulo = comOTitulo<ComTitulo>({}, "titulo", semEspacosNasPontas(a.titulo ? this.comFormulas(a.titulo) : []));
-        const trechos = normalizar(ps.flatMap((p, i) => (i ? [{ texto: " " }, ...p] : p))) as TrechoDoResumo[];
-        this.abertura.push({ tipo: "resumo", idioma: a.idioma, ...(titulo.titulo ? titulo : {}), trechos, palavrasChave: a.palavrasChave });
+        const paragrafos = ps.map((p) => normalizar(p) as TrechoDoResumo[]);
+        this.abertura.push({ tipo: "resumo", idioma: a.idioma, ...(titulo.titulo ? titulo : {}), paragrafos, palavrasChave: a.palavrasChave });
         break;
       }
       case "agradecimentos":

@@ -43,12 +43,12 @@ const abertura = (p: Partial<Abertura> = {}): Abertura => ({ ...aberturaVazia(),
 
 describe("nome, chave e situação dos blocos", () => {
   it("o resumo leva o idioma no nome", () => {
-    expect(nomeDoBlocoDaAbertura({ tipo: "resumo", idioma: "es", trechos: [], palavrasChave: [] })).toBe("Resumo (Espanhol)");
+    expect(nomeDoBlocoDaAbertura({ tipo: "resumo", idioma: "es", paragrafos: [], palavrasChave: [] })).toBe("Resumo (Espanhol)");
     expect(nomeDoBlocoDaAbertura({ tipo: "folhaDeRosto" })).toBe("Folha de rosto");
   });
 
   it("a chave não muda com os blocos de antes e separa resumos do mesmo idioma", () => {
-    const r = (idioma: string) => ({ tipo: "resumo" as const, idioma, trechos: [], palavrasChave: [] });
+    const r = (idioma: string) => ({ tipo: "resumo" as const, idioma, paragrafos: [], palavrasChave: [] });
     const blocos = [{ tipo: "capa" as const }, r("pt-BR"), r("en"), r("pt-BR")];
     expect(blocos.map((_, i) => chaveDoBloco(blocos, i))).toEqual(["capa", "resumo-pt-BR-0", "resumo-en-0", "resumo-pt-BR-1"]);
     expect(chaveDoBloco(blocos.slice(1), 1)).toBe("resumo-en-0");
@@ -58,7 +58,7 @@ describe("nome, chave e situação dos blocos", () => {
     expect(situacaoDoBloco({ tipo: "capa" })).toBeNull();
     expect(situacaoDoBloco({ tipo: "sumario" })).toBeNull();
     expect(situacaoDoBloco({ tipo: "dedicatoria", paragrafos: [[{ texto: "  " }]] })).toBe("Vazio: só sai no PDF depois de ter texto.");
-    expect(situacaoDoBloco({ tipo: "resumo", idioma: "en", trechos: [{ texto: "A." }], palavrasChave: [] })).toBeNull();
+    expect(situacaoDoBloco({ tipo: "resumo", idioma: "en", paragrafos: [[{ texto: "A." }]], palavrasChave: [] })).toBeNull();
   });
 
   it("a nota discreta do que a norma não pede: sai no PDF do mesmo jeito", () => {
@@ -74,7 +74,7 @@ describe("nome, chave e situação dos blocos", () => {
 
 describe("Adicionar à abertura", () => {
   it("ABNT: oferece tudo o que falta, na ordem da norma, com o Resumo como um item só; a página de título vem marcada", () => {
-    const a = abertura({ blocos: [{ tipo: "capa" }, { tipo: "resumo", idioma: "pt-BR", trechos: [], palavrasChave: [] }] });
+    const a = abertura({ blocos: [{ tipo: "capa" }, { tipo: "resumo", idioma: "pt-BR", paragrafos: [], palavrasChave: [] }] });
     const o = opcoesDeAdicionar(a, abnt);
     expect(o.map((x) => x.rotulo)).toEqual([
       "Folha de rosto",
@@ -104,7 +104,7 @@ describe("Adicionar à abertura", () => {
   });
 
   it("a página em branco (3n-1b): entra logo depois da capa (ou no começo) e fica presa ao bloco de antes", () => {
-    const capa = abertura({ blocos: [{ tipo: "capa" }, { tipo: "resumo", idioma: "pt-BR", trechos: [], palavrasChave: [] }] });
+    const capa = abertura({ blocos: [{ tipo: "capa" }, { tipo: "resumo", idioma: "pt-BR", paragrafos: [], palavrasChave: [] }] });
     let a = adicionarAAbertura(capa, "paginaEmBranco");
     expect(a.blocos.map((b) => b.tipo)).toEqual(["capa", "paginaEmBranco", "resumo"]);
     // A folha de rosto, que vem depois, entra depois da página em branco: ela fica entre a capa e a folha de rosto.
@@ -128,7 +128,7 @@ describe("Adicionar à abertura", () => {
   });
 
   it("a página em branco anda de bloco em bloco: as âncoras de cima e de baixo, e mover para uma delas (3n-4b)", () => {
-    const blocos = abertura({ blocos: [{ tipo: "capa" }, { tipo: "paginaEmBranco" }, { tipo: "folhaDeRosto" }, { tipo: "paginaEmBranco" }, { tipo: "resumo", idioma: "pt-BR", trechos: [], palavrasChave: [] }] }).blocos;
+    const blocos = abertura({ blocos: [{ tipo: "capa" }, { tipo: "paginaEmBranco" }, { tipo: "folhaDeRosto" }, { tipo: "paginaEmBranco" }, { tipo: "resumo", idioma: "pt-BR", paragrafos: [], palavrasChave: [] }] }).blocos;
     const tipos = (bs: typeof blocos) => bs.map((b) => b.tipo);
     // Entre a capa e a folha de rosto: não há bloco antes da capa, então não sobe; desce para depois da folha de rosto.
     expect(ancorasDoSolto(blocos, 1)).toEqual({ cima: null, baixo: 2 });
@@ -158,7 +158,7 @@ describe("Adicionar à abertura", () => {
   });
 
   it("o Resumo é um item só, que abre a escolha do idioma: os seis conhecidos, o que já está na abertura marcado, e “Outro idioma…” no fim", () => {
-    const a = abertura({ blocos: [{ tipo: "resumo", idioma: "pt-BR", trechos: [], palavrasChave: [] }] });
+    const a = abertura({ blocos: [{ tipo: "resumo", idioma: "pt-BR", paragrafos: [], palavrasChave: [] }] });
     const resumos = opcoesDeAdicionar(a, abnt).filter((x) => x.tipo === "resumo");
     expect(resumos).toHaveLength(1);
     const idiomas = resumos[0].idiomas!;
@@ -171,8 +171,8 @@ describe("Adicionar à abertura", () => {
   it("um resumo guardado volta com o texto, e um idioma que a lista não conhece também aparece", () => {
     const a = abertura({
       guardados: [
-        { tipo: "resumo", idioma: "en", trechos: [{ texto: "A." }], palavrasChave: [] },
-        { tipo: "resumo", idioma: "ca", trechos: [{ texto: "B." }], palavrasChave: [] },
+        { tipo: "resumo", idioma: "en", paragrafos: [[{ texto: "A." }]], palavrasChave: [] },
+        { tipo: "resumo", idioma: "ca", paragrafos: [[{ texto: "B." }]], palavrasChave: [] },
       ],
     });
     const idiomas = opcoesDeAdicionar(a, abnt).find((x) => x.tipo === "resumo")!.idiomas!;
@@ -185,7 +185,7 @@ describe("Adicionar à abertura", () => {
     const russo: RotulosDoResumo = { rotulo: "Резюме", rotuloDasPalavrasChave: "Ключевые слова:" };
     let a = adicionarAAbertura(abertura(), "resumo", IDIOMA_OUTRO, russo);
     expect(opcoesDeAdicionar(a, abnt).find((x) => x.tipo === "resumo")!.idiomas!.find((x) => x.rotulo === "Resumo (Резюме)")).toMatchObject({ idioma: IDIOMA_OUTRO, naAbertura: true, indice: 0 });
-    a = tirarDaAbertura({ ...a, blocos: [{ ...(a.blocos[0] as Resumo), trechos: [{ texto: "Текст." }] }] }, 0);
+    a = tirarDaAbertura({ ...a, blocos: [{ ...(a.blocos[0] as Resumo), paragrafos: [[{ texto: "Текст." }]] }] }, 0);
     const guardado = opcoesDeAdicionar(a, abnt).find((x) => x.tipo === "resumo")!.idiomas!.find((x) => x.rotulo === "Resumo (Резюме)");
     expect(guardado).toMatchObject({ idioma: IDIOMA_OUTRO, naAbertura: false, guardado: true, rotulos: russo });
   });
@@ -198,8 +198,8 @@ describe("Adicionar à abertura", () => {
   });
 
   it("trocar o idioma de “Outro idioma…” para um que o Apud conhece tira os rótulos da pessoa; o texto fica", () => {
-    const r: Resumo = { tipo: "resumo", idioma: IDIOMA_OUTRO, rotulo: "Резюме", rotuloDasPalavrasChave: "Ключевые слова:", trechos: [{ texto: "Texto." }], palavrasChave: ["a"] };
-    expect(comIdiomaDoResumo(r, "en")).toEqual({ tipo: "resumo", idioma: "en", trechos: [{ texto: "Texto." }], palavrasChave: ["a"] });
+    const r: Resumo = { tipo: "resumo", idioma: IDIOMA_OUTRO, rotulo: "Резюме", rotuloDasPalavrasChave: "Ключевые слова:", paragrafos: [[{ texto: "Texto." }]], palavrasChave: ["a"] };
+    expect(comIdiomaDoResumo(r, "en")).toEqual({ tipo: "resumo", idioma: "en", paragrafos: [[{ texto: "Texto." }]], palavrasChave: ["a"] });
     expect(comIdiomaDoResumo({ ...r, idioma: "en", rotulo: undefined }, IDIOMA_OUTRO).idioma).toBe(IDIOMA_OUTRO);
   });
 });
@@ -271,7 +271,7 @@ describe("mudar uma peça muda os dados do trabalho", () => {
 });
 
 describe("a página nova entre os blocos da abertura", () => {
-  const r = (idioma: string, excecoes?: Record<string, string>) => ({ tipo: "resumo" as const, idioma, trechos: [{ texto: "A." }], palavrasChave: [], ...(excecoes ? { excecoes } : {}) });
+  const r = (idioma: string, excecoes?: Record<string, string>) => ({ tipo: "resumo" as const, idioma, paragrafos: [[{ texto: "A." }]], palavrasChave: [], ...(excecoes ? { excecoes } : {}) });
 
   it("uma linha acima de cada bloco menos o primeiro; só sai depois de um bloco que não ocupa a folha inteira", () => {
     const blocos = [{ tipo: "capa" as const }, { tipo: "folhaDeRosto" as const }, r("pt-BR"), r("en"), { tipo: "sumario" as const }];

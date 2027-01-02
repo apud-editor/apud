@@ -30,7 +30,7 @@ import {
 } from "docx";
 import type { FormaResolvida } from "../forma";
 import { formaDeitada } from "../forma/pagina-deitada";
-import type { LugarDoNumero, ParteDaNumeracao } from "../forma/pagina";
+import { lugarNaPagina, type LugarDoNumero, type ParteDaNumeracao } from "../forma/pagina";
 import { campoDoWord } from "./enunciados";
 import { marcasDoDestaque } from "./estilos";
 import { EMU_POR_CM } from "./faixas";
@@ -111,7 +111,7 @@ const ladoDoNumero = (l: LugarDoNumero): Lado => (l.lado === "centro" ? "centro"
 function paragrafo(p: PaginaDoWord, c: CabecalhoDaSecao, lado: "frente" | "verso", onde: "alto" | "pe"): Paragraph {
   const forma = p.forma;
   const pagina = forma.pagina;
-  const lugar = lado === "verso" && pagina.numeracao.lugarNoVerso ? pagina.numeracao.lugarNoVerso : c.parte.lugar;
+  const lugar = lugarNaPagina(pagina.numeracao, c.parte, lado === "verso");
   const margens = margensDoLado(forma, lado);
   const largura = pagina.impressa.tamanho.largura;
   const grupos: Record<Lado, ParagraphChild[]> = { esquerda: [], centro: [], direita: [] };

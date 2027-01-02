@@ -12,7 +12,7 @@ const abnt = carregarModelo("abnt.txt");
 const abertura = (): Abertura => ({
   semIdentificacao: false,
   guardados: [],
-  blocos: [{ tipo: "capa" }, { tipo: "resumo", idioma: "pt-BR", trechos: [], palavrasChave: [] }, { tipo: "agradecimentos", paragrafos: [] }],
+  blocos: [{ tipo: "capa" }, { tipo: "resumo", idioma: "pt-BR", paragrafos: [], palavrasChave: [] }, { tipo: "agradecimentos", paragrafos: [] }],
 });
 
 describe("o alvo do painel na Abertura", () => {

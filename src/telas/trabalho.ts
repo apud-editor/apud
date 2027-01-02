@@ -195,7 +195,7 @@ export function resumoDoAssistente(idioma: string, texto: string, palavras: stri
   const t = texto.replace(/\s+/g, " ").trim();
   const chaves = palavrasChaveDoTexto(palavras);
   if (!t && chaves.length === 0) return null;
-  return { tipo: "resumo", idioma, trechos: t ? [{ texto: t }] : [], palavrasChave: chaves };
+  return { tipo: "resumo", idioma, paragrafos: t ? [[{ texto: t }]] : [], palavrasChave: chaves };
 }
 
 /** O texto de um resumo de volta para o campo (palavras separadas por ponto e vírgula). */

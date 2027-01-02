@@ -98,7 +98,7 @@ describe("os caracteres de controle no .docx (a saída de A-D10 e B-D13)", () =>
     const n = carregarNorma("abnt.txt", {});
     const doc = comoNaNorma(documentoDeProva().documento, n.modelo);
     const resumo = pecasDe(doc).find((b): b is Resumo => b.tipo === "resumo")!;
-    resumo.trechos = trechoSujo("Resumo");
+    resumo.paragrafos = [trechoSujo("Resumo")];
     resumo.palavrasChave = [sujo("Palavra")];
     const errata: Errata = { tipo: "errata", referencia: trechoSujo("Referência"), linhas: [{ folha: sujo("1"), linha: "2", ondeSeLe: trechoSujo("onde"), leiaSe: trechoSujo("leia") }] };
     doc.blocos.splice(1, 0, { tipo: "quebra" }, errata);

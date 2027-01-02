@@ -106,7 +106,7 @@ describe("o que é claro, sem perguntar", () => {
     const comPecas = (texto: string): BlocoDeFora => ({ tipo: "paragrafo", conteudo: [t(texto, { tamanho: 12 }), citacao, nota, t(".", { tamanho: 12 })] });
     const lido = await traduzir({ blocos: [negrito("RESUMO"), comPecas("A escuta importa "), corpo("Palavras-chave: escuta."), negrito("AGRADECIMENTOS"), comPecas("A todos "), negrito("1 Introdução"), corpo(LONGO)], abertura: [], avisos: [], obras: [{ chave: "silva", referencia: obra }] });
     const r = reconhecer(lido, {});
-    expect(r.abertura).toEqual([{ tipo: "resumo", idioma: "pt-BR", trechos: [{ texto: "A escuta importa (Silva, 2020) (dados de 2024)." }], palavrasChave: ["escuta"] }]);
+    expect(r.abertura).toEqual([{ tipo: "resumo", idioma: "pt-BR", paragrafos: [[{ texto: "A escuta importa (Silva, 2020) (dados de 2024)." }]], palavrasChave: ["escuta"] }]);
     const [s] = doTipo(r.conferencia.sugestoes, "abertura");
     expect(s.bloco.tipo === "agradecimentos" && s.bloco.paragrafos.map((x) => x.map((y) => y.texto).join(""))).toEqual(["A todos (Silva, 2020) (dados de 2024)."]);
     expect(r.conferencia.simples.map((l) => l.rotulo)).toContain("Citação num texto da Abertura (ficou como texto)");
@@ -126,7 +126,7 @@ describe("o que é claro, sem perguntar", () => {
 
   it("o resumo com o rótulo na mesma linha vai para a Abertura; sem as palavras-chave, fica no texto", async () => {
     const r = await reconhecido([corpo("Resumo: este estudo trata da escuta."), corpo("Palavras-chave: escuta; clínica."), negrito("ABSTRACT"), corpo("This study is about listening."), negrito("1 Introdução"), corpo(LONGO)]);
-    expect(r.abertura).toEqual([{ tipo: "resumo", idioma: "pt-BR", trechos: [{ texto: "este estudo trata da escuta." }], palavrasChave: ["escuta", "clínica"] }]);
+    expect(r.abertura).toEqual([{ tipo: "resumo", idioma: "pt-BR", paragrafos: [[{ texto: "este estudo trata da escuta." }]], palavrasChave: ["escuta", "clínica"] }]);
     expect(r.blocos.map(textoDe)).toEqual(["ABSTRACT", "This study is about listening.", "1 Introdução", LONGO]);
     expect(r.conferencia.reconhecido.textosDaAbertura).toBe(1);
   });

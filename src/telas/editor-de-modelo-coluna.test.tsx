@@ -2,6 +2,7 @@
 // peça, `Linha`, e a mesma conta, `cartoesDoPainel`): o nome à esquerda, o controle à direita, o alinhamento em quatro ícones.
 // Nenhuma regra se perde: a lista do que a coluna mostrava antes (gerada com o código da R8e, editor-de-modelo-coluna-antes.json)
 // continua inteira, elemento por elemento. A R22b pôs nela o tamanho do Texto da APA, que antes ia junto da fonte, e a R26b, as duas da figura com partes. A R27o-2, o espaço depois das palavras-chave. A R27o-3, as opções do PDF como o do LaTeX. A R27o-4, as da capa, da folha de rosto, da banca, da epígrafe e do lugar da figura. A R27o-5, as onze da forma das referências, no lugar da do destaque do título.
+// A R27o-8, onde começa a numeração das linhas e o lugar das obras citadas só em tabelas e figuras.
 
 import { readFileSync } from "node:fs";
 import { renderToStaticMarkup } from "react-dom/server";

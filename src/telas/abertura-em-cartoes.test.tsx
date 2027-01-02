@@ -76,7 +76,7 @@ describe("a Abertura em cartões", () => {
   };
 
   it("todo campo de um resumo leva o idioma dele, para o corretor, também depois de trocado (R27o-1, item 14)", async () => {
-    await montar(abertura({ blocos: [{ tipo: "resumo", idioma: "en", trechos: [], palavrasChave: ["one"], titulo: "A title" }, { tipo: "resumo", idioma: "pt-BR", trechos: [], palavrasChave: ["um"] }, { tipo: "resumo", idioma: "outro", rotulo: "Резюме", trechos: [], palavrasChave: [] }] }));
+    await montar(abertura({ blocos: [{ tipo: "resumo", idioma: "en", paragrafos: [], palavrasChave: ["one"], titulo: "A title" }, { tipo: "resumo", idioma: "pt-BR", paragrafos: [], palavrasChave: ["um"] }, { tipo: "resumo", idioma: "outro", rotulo: "Резюме", paragrafos: [], palavrasChave: [] }] }));
     const idiomas = () => [...div.querySelectorAll(".ab-bloco")].map((b) => [...b.querySelectorAll("input, textarea, [contenteditable]")].map((c) => c.getAttribute("lang")));
     expect(idiomas()).toEqual([["en", "en", "en"], ["pt-BR", "pt-BR"], ["", "", "", "", ""]]);
     await act(async () => mudar((x) => ({ ...x, blocos: x.blocos.map((b, i) => (i ? b : ({ ...b, idioma: "es" } as typeof b))) })));
@@ -84,7 +84,7 @@ describe("a Abertura em cartões", () => {
   });
 
   it("as palavras-chave e o título do resumo noutro idioma crescem com o texto; o Enter não cria linha e a quebra colada vira espaço (R18a)", async () => {
-    await montar(abertura({ blocos: [{ tipo: "resumo", idioma: "en-US", trechos: [], palavrasChave: ["one"], titulo: "A title" }] }));
+    await montar(abertura({ blocos: [{ tipo: "resumo", idioma: "en-US", paragrafos: [], palavrasChave: ["one"], titulo: "A title" }] }));
     const campo = (rotulo: RegExp) => Array.from(div.querySelectorAll<HTMLElement>(".ab-linha")).find((l) => rotulo.test(l.textContent!))!.querySelector<HTMLTextAreaElement>("textarea, .campo-do-titulo")!;
     const escrever = async (el: HTMLTextAreaElement, texto: string) =>
       act(async () => {
@@ -191,7 +191,7 @@ describe("a Abertura em cartões", () => {
   });
 
   it("a quebra que se tira tem o ✕; tirada, o “+” daquele vão oferece pôr a quebra de volta", async () => {
-    await montar(abertura({ blocos: [{ tipo: "resumo", idioma: "pt-BR", trechos: [], palavrasChave: [] }, { tipo: "resumo", idioma: "en", trechos: [], palavrasChave: [] }] }));
+    await montar(abertura({ blocos: [{ tipo: "resumo", idioma: "pt-BR", paragrafos: [], palavrasChave: [] }, { tipo: "resumo", idioma: "en", paragrafos: [], palavrasChave: [] }] }));
     const lugarDoIngles = bloco("Resumo (Inglês)").parentElement!;
     expect(lugarDoIngles.querySelector(".ab-pagina-nova")).not.toBeNull();
     await act(async () => botao("Tirar a quebra de página antes de Resumo (Inglês)")!.click());

@@ -154,13 +154,18 @@ type NaSituacao = NonNullable<ItemDeInserir["unico"]> | "na-pagina-deitada" | "s
 /** O que a lista precisa saber do trabalho: os itens de um só que já existem, se o cursor está numa página deitada e se ali não cabe um teorema. */
 export type SituacaoDaLista = ReadonlySet<NaSituacao>;
 
+/** O modelo do trabalho pede uma lista de referências por capítulo ou por bloco (o que o bloco da lista guarda no editor). */
+export const cabeMaisUmaLista = (storage: object | undefined): boolean => !!(storage as Record<string, { varias?: () => boolean } | undefined> | undefined)?.[NO_DA_LISTA_DE_REFERENCIAS]?.varias?.();
+
 /** O que, entre os itens de um só, já existe no trabalho; "na-pagina-deitada", quando o cursor está numa (R26a); "sem-enunciado", num título ou numa célula (R27c). */
-export function jaExistem(estado: EditorState): SituacaoDaLista {
+export function jaExistem(estado: EditorState, storage?: object): SituacaoDaLista {
+  // Com mais de uma lista de referências no trabalho, o item põe outra, em vez de ir até a que existe (R27o-8).
+  const varias = cabeMaisUmaLista(storage);
   const achados = new Set<NaSituacao>();
   if (!cabeEnunciado(estado)) achados.add("sem-enunciado");
   if (selecaoDeitada(estado)) achados.add("na-pagina-deitada");
   estado.doc.forEach((no) => {
-    if (no.type.name === NO_DA_LISTA_DE_REFERENCIAS) achados.add("lista-de-referencias");
+    if (no.type.name === NO_DA_LISTA_DE_REFERENCIAS && !varias) achados.add("lista-de-referencias");
     else if (no.type.name === NO_DO_GLOSSARIO) achados.add("glossario");
   });
   return achados;

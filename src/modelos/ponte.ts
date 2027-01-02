@@ -8,10 +8,12 @@
 // mais um esquema pela "norma do modelo" (o primeiro da cadeia depois do Em
 // branco) nem relê os valores pelo tipo dela.
 
-import { ehEstiloDeNotas, estiloParaMontar } from "../citacoes/estilo-importado";
+import { ehEstiloDeNotas, ehEstiloDoApud, estiloParaMontar } from "../citacoes/estilo-importado";
+import { estiloNumerado } from "../citacoes/numerico";
 import { normalizar } from "../perfis/texto";
 import type { PerfilResolvido, Regra } from "../perfis/tipos";
-import { LUGARES_DAS_NOTAS, NUMERACOES_DAS_NOTAS } from "./elementos";
+import { SISTEMAS_DE_CHAMADA } from "./citacoes";
+import { LUGAR_DAS_LISTAS, LUGARES_DAS_NOTAS, NUMERACOES_DAS_NOTAS, OBRAS_SO_EM_TABELAS_E_FIGURAS } from "./elementos";
 import { valorEfetivo } from "./herdar";
 import type { ModeloResolvido } from "./tipos";
 
@@ -30,6 +32,7 @@ export function perfilDeCitacoes(modelo: ModeloResolvido): PerfilResolvido {
       linha: v.linha ?? 0,
     });
   }
+  const numeros = ordemDosNumeros(modelo);
   const herdaDe = modelo.cadeia.length > 2 ? modelo.cadeia[modelo.cadeia.length - 2] : undefined;
   return {
     identificacao: {
@@ -42,13 +45,38 @@ export function perfilDeCitacoes(modelo: ModeloResolvido): PerfilResolvido {
     },
     regras,
     ...(numeracaoPorCapitulo(modelo) ? { notasPorCapitulo: true as const } : {}),
+    ...(numeros ? { ordemDosNumeros: numeros } : {}),
     ...(modelo.traducao ? { palavra: modelo.traducao.palavra } : {}),
     ...(estiloDeNotasDoModelo(modelo, regras.get("estilo csl")?.texto) ? { estiloDeNotas: true as const } : {}),
   };
 }
 
 /** O último estilo conferido: o perfil é refeito a cada mudança, e o estilo quase nunca muda. */
-let ultimoConferido: { conteudo: string; deNotas: boolean } | undefined;
+let ultimoConferido: { conteudo: string; deNotas: boolean; numerado: boolean } | undefined;
+
+/** O que o Apud precisa saber do estilo importado que o modelo escolheu; undefined quando ele é do Apud. */
+function estiloConferido(modelo: ModeloResolvido, nome: string | undefined): { deNotas: boolean; numerado: boolean } | undefined {
+  if (!nome || !modelo.estilos?.length) return undefined;
+  const estilo = estiloParaMontar(nome, modelo.estilos, []);
+  if (typeof estilo === "string" || !estilo.importado) return undefined;
+  if (ultimoConferido?.conteudo !== estilo.conteudo) ultimoConferido = { conteudo: estilo.conteudo, deNotas: ehEstiloDeNotas(estilo.conteudo), numerado: estiloNumerado(estilo.conteudo) };
+  return ultimoConferido;
+}
+
+/** O trabalho sai numerado: pelo Apud, com a regra, ou pelo estilo importado. */
+export function saiNumerado(modelo: ModeloResolvido): boolean {
+  const regra = (nome: string) => valorEfetivo(modelo, "citacoes", nome)?.texto;
+  const nome = regra("estilo csl");
+  return nome && ehEstiloDoApud(nome) ? regra("sistema de chamada") === SISTEMAS_DE_CHAMADA.numerico : !!estiloConferido(modelo, nome)?.numerado;
+}
+
+/** A ordem dos números, quando o modelo pede mais do que a da primeira citação e o trabalho sai numerado (R27o-8). */
+function ordemDosNumeros(modelo: ModeloResolvido): PerfilResolvido["ordemDosNumeros"] {
+  const ilustracoesDepois = valorEfetivo(modelo, "referencias", "obras só em tabelas e figuras")?.texto === OBRAS_SO_EM_TABELAS_E_FIGURAS[1];
+  const listas = valorEfetivo(modelo, "referencias", "listas")?.texto;
+  if (!ilustracoesDepois && listas !== LUGAR_DAS_LISTAS[2]) return undefined;
+  return saiNumerado(modelo) ? { ilustracoesDepois, porLista: listas !== LUGAR_DAS_LISTAS[0] } : undefined;
+}
 
 /**
  * O estilo importado que o modelo escolheu é de notas (14d-3): a citação vai
@@ -56,11 +84,7 @@ let ultimoConferido: { conteudo: string; deNotas: boolean } | undefined;
  * manda). Os estilos do Apud não são de notas: neles, quem decide é a regra.
  */
 function estiloDeNotasDoModelo(modelo: ModeloResolvido, nome: string | undefined): boolean {
-  if (!nome || !modelo.estilos?.length) return false;
-  const estilo = estiloParaMontar(nome, modelo.estilos, []);
-  if (typeof estilo === "string" || !estilo.importado) return false;
-  if (ultimoConferido?.conteudo !== estilo.conteudo) ultimoConferido = { conteudo: estilo.conteudo, deNotas: ehEstiloDeNotas(estilo.conteudo) };
-  return ultimoConferido.deNotas;
+  return estiloConferido(modelo, nome)?.deNotas ?? false;
 }
 
 /**

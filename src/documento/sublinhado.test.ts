@@ -2,6 +2,7 @@
 // O sublinhado no texto (R15a), de ponta a ponta: o trabalho de prova (scripts/sublinhado-de-prova.ts) tem um sublinhado em
 // cada lugar em que o negrito vale, e vai e volta pelo .apud, pelo editor, pelo .docx e pelo Markdown.
 
+import { comOsResumosDeAntes } from "../arquivos/resumos-para-os-testes";
 import { Editor, getSchema } from "@tiptap/core";
 import { Node as NoPM } from "@tiptap/pm/model";
 import { strToU8, zipSync } from "fflate";
@@ -58,7 +59,7 @@ describe("o trabalho com um sublinhado em cada lugar vai e volta", () => {
       const a = JSON.parse(escreverArquivo(trabalho));
       a.versao = versao;
       a.documento.versao = versao;
-      a.documento.blocos = blocos;
+      a.documento.blocos = comOsResumosDeAntes(blocos);
       return lerArquivo(JSON.stringify(a)).ok;
     };
     const semNada = semSublinhado(doc.blocos);

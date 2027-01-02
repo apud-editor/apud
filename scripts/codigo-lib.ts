@@ -215,7 +215,7 @@ const resumoEmEspanhol: Resumo = {
   tipo: "resumo",
   idioma: "es",
   titulo: "La acogida en salud mental",
-  trechos: [{ texto: "Este trabajo relata una experiencia de pasantía en un servicio de salud mental." }],
+  paragrafos: [[{ texto: "Este trabajo relata una experiencia de pasantía en un servicio de salud mental." }]],
   palavrasChave: ["acogida", "salud mental"],
 };
 
@@ -619,7 +619,7 @@ export const CASOS: CasoDeCodigo[] = [
         ...doc.abertura,
         blocos: [
           ...doc.abertura.blocos,
-          { tipo: "resumo", idioma: "outro", rotulo: "Резюме", rotuloDasPalavrasChave: "Ключевые слова:", trechos: [{ texto: "Отчёт о стажировке в центре психосоциальной помощи." }], palavrasChave: ["психология", "стажировка"] },
+          { tipo: "resumo", idioma: "outro", rotulo: "Резюме", rotuloDasPalavrasChave: "Ключевые слова:", paragrafos: [[{ texto: "Отчёт о стажировке в центре психосоциальной помощи." }]], palavrasChave: ["психология", "стажировка"] },
         ],
       };
       doc.tituloRepetido = { excecoes: { "repetir no começo do texto": "não" } };

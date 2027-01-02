@@ -104,7 +104,7 @@ export async function trabalhoDeMatematica(norma: Pick<NormaDoTrabalho, "modelo"
     {
       ...documentoVazio(),
       dados: { ...documentoVazio().dados, tipo: "tcc", titulo: "O teorema do ponto fixo de Banach em espaços métricos completos", autores: ["Otávio Reis Lima"], cidade: "Florianópolis", ano: 2026, instituicao: "Universidade de Exemplo", curso: "Matemática" },
-      abertura: { guardados: [], semIdentificacao: false, blocos: [{ tipo: "capa" }, { tipo: "resumo", idioma: "pt-BR", trechos: resumo as TrechoDoResumo[], palavrasChave: ["contração", "ponto fixo"] }, { tipo: "sumario" }] },
+      abertura: { guardados: [], semIdentificacao: false, blocos: [{ tipo: "capa" }, { tipo: "resumo", idioma: "pt-BR", paragrafos: [resumo as TrechoDoResumo[]], palavrasChave: ["contração", "ponto fixo"] }, { tipo: "sumario" }] },
       blocos: comOsEnunciadosCertos(BLOCOS),
       referencias: REFERENCIAS,
       imagens: await imagens(paraOWord),

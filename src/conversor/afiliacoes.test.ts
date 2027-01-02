@@ -286,7 +286,7 @@ describe("as marcas do MLA", () => {
     const comResumo = (excecoes?: Record<string, string>): Documento => {
       const a = paginaDeTitulo();
       return naListaDoTrabalho(
-        antes(dados(), { ...a, blocos: [...a.blocos, { tipo: "resumo", idioma: "pt-BR", trechos: [{ texto: "Um resumo." }], palavrasChave: [], ...(excecoes ? { excecoes } : {}) }] }),
+        antes(dados(), { ...a, blocos: [...a.blocos, { tipo: "resumo", idioma: "pt-BR", paragrafos: [[{ texto: "Um resumo." }]], palavrasChave: [], ...(excecoes ? { excecoes } : {}) }] }),
         mla.modelo,
       );
     };

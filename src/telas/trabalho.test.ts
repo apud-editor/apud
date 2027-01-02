@@ -94,7 +94,7 @@ describe("dados do trabalho", () => {
 
   it("resumo do assistente: pulado dá null; com texto, um parágrafo no idioma do trabalho", () => {
     expect(resumoDoAssistente("pt-BR", "  ", " ")).toBeNull();
-    expect(resumoDoAssistente("pt-BR", "Este trabalho\n  estuda.", "a; b")).toEqual({ tipo: "resumo", idioma: "pt-BR", trechos: [{ texto: "Este trabalho estuda." }], palavrasChave: ["a", "b"] });
+    expect(resumoDoAssistente("pt-BR", "Este trabalho\n  estuda.", "a; b")).toEqual({ tipo: "resumo", idioma: "pt-BR", paragrafos: [[{ texto: "Este trabalho estuda." }]], palavrasChave: ["a", "b"] });
   });
 
   it("data do campo de data e de volta", () => {

@@ -498,10 +498,10 @@ function resumosComRotulo(pecas: Peca[], abertura: BlocoDaAbertura[], conta: Con
       textos.push(p.trechos);
     }
     if (!palavras || !textos.length) continue;
-    const trechos = textos
-      .map((p) => textoComFormulas(p, (escrita) => conta.avisar("simples", "Citação num texto da Abertura (ficou como texto)", { detalhe: escrita })))
-      .flatMap((p, k) => (k ? [{ texto: " " }, ...p] : p));
-    abertura.push({ tipo: "resumo", idioma, trechos: aparar(trechos) as TrechoDoResumo[], palavrasChave: palavras });
+    const paragrafos = textos
+      .map((p) => aparar(textoComFormulas(p, (escrita) => conta.avisar("simples", "Citação num texto da Abertura (ficou como texto)", { detalhe: escrita }))) as TrechoDoResumo[])
+      .filter((p) => p.length);
+    abertura.push({ tipo: "resumo", idioma, paragrafos, palavrasChave: palavras });
     for (let k = i; k <= j; k++) fora.add(k);
     quantos++;
     i = j;

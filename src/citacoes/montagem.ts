@@ -22,6 +22,7 @@ import { planoDasListas, temOQueMontar, type PlanoDasListas } from "./dados-da-l
 import { citacoesDoEstilo, pedidoAoEstilo } from "./do-estilo";
 import {
   comOsBlocosDaObra,
+  estiloSemTraco,
   listaDaPrincipal,
   listasNaOrdem,
   montarCitacoes,
@@ -66,8 +67,8 @@ function* pedir<P extends PedidoAoProcessador>(pedido: P): Montagem<RespostaDoPr
  * num estilo que numera, a de cada capítulo) sai da lista principal do
  * processador das citações (`principal`), para os números e as letras baterem.
  */
-function* montarAsListas(csl: string, plano: PlanoDasListas, principal?: ListaPronta): Montagem<ListasProntas> {
-  const daPrincipal = plano.listas.map((l) => listaDaPrincipal(csl, plano, l.itens, principal));
+function* montarAsListas(csl: string, plano: PlanoDasListas, principal?: ListaPronta, semTraco?: ListaPronta): Montagem<ListasProntas> {
+  const daPrincipal = plano.listas.map((l) => listaDaPrincipal(csl, plano, l.itens, principal, semTraco));
   // As que não saem da principal e as consultadas vão num pedido só.
   const pedidas = [...plano.listas.flatMap((l, k) => (daPrincipal[k] ? [] : [l.itens])), ...(plano.consultadas.length ? [plano.consultadas] : [])];
   const feitas = pedidas.length ? yield* pedir({ tipo: "listas", csl, listas: pedidas }) : [];
@@ -95,7 +96,10 @@ export function* montagemDoProcessador(doc: Documento, modelo: ModeloResolvido, 
   const pedido = pedidoAoEstilo(doc, perfil, csl);
   // Sem obras, o processador não tem o que citar: as citações saem só com o que é do Apud.
   const pronto: CitacoesDoEstilo = pedido.itens.length ? yield* pedir({ tipo: "citar", csl, itens: pedido.itens, chamadas: pedido.chamadas, comLista: true, notas: pedido.notas ?? [] }) : { citacoes: [] };
-  return { ...(temListas ? { listas: yield* montarAsListas(csl, plano, pronto.lista) } : {}), citacoes: citacoesDoEstilo(doc, perfil, csl, pronto.citacoes) };
+  // Uma lista em cada bloco, num estilo que troca o autor repetido por um traço: a mesma lista sem o traço, para nenhuma começar por ele (R27o-8).
+  const cslSemTraco = plano.umaPorBloco && temListas && pronto.lista ? estiloSemTraco(csl) : undefined;
+  const semTraco = cslSemTraco ? (yield* pedir({ tipo: "citar", csl: cslSemTraco, itens: pedido.itens, chamadas: pedido.chamadas, comLista: true, notas: pedido.notas ?? [] })).lista : undefined;
+  return { ...(temListas ? { listas: yield* montarAsListas(csl, plano, pronto.lista, semTraco) } : {}), citacoes: citacoesDoEstilo(doc, perfil, csl, pronto.citacoes) };
 }
 
 /**

@@ -7,7 +7,8 @@
 // O que o Chrome daqui não diz: o arquivo arrastado e o arquivo colado do próprio Windows (o que chega ao programa é do WebView2); o
 // gráfico desenhado pelo programa montado, na tela e para o PDF/A e o Word; o arquivo no disco; e os três exportados. No fim, a capa
 // com duas logos e a figura "onde couber melhor" (R27o-4), que o motor do programa monta mais de uma vez, e um artigo com as figuras e as
-// tabelas no texto, no fim do trabalho e de volta (R27o-7).
+// tabelas no texto, no fim do trabalho e de volta (R27o-7). Por último, um artigo com dois blocos “Lista de referências” e o resumo em partes
+// (R27o-8).
 // As teclas e o mouse são do Windows (scripts/prova-do-zoom.ps1), o que se arrasta é de scripts/prova-arrastar.ps1, e a janela "Salvar
 // como" também é do Windows (scripts/prova-das-anotacoes.ps1).
 import { existsSync, mkdirSync, readFileSync, renameSync, statSync, writeFileSync } from "node:fs";
@@ -21,6 +22,7 @@ const FOTOS = resolve(pastaDasFotos);
 const NOME = "Trabalho com gráficos";
 const DA_CAPA = "Trabalho com duas logos";
 const DO_FIM = "Figuras e tabelas";
+const DAS_LISTAS = "Duas listas";
 let falhas = 0;
 const conferir = (oQue, certo, mais = "") => {
   if (!certo) falhas++;
@@ -280,6 +282,49 @@ async function prova() {
   conferir("o texto, as imagens e as obras ficam como eram", oTexto() === deAntes);
   const pdfDeVolta = await exportar("PDF", join(FOTOS, "Figuras e tabelas de volta no texto.pdf"));
   conferir("de volta no texto, as páginas de antes", paginas(pdfDeVolta) === paginas(pdfNoTexto), String(paginas(pdfDeVolta)));
+  await fechar();
+
+  // R27o-8: o segundo bloco oferece uma lista em cada um, o Enter no Resumo abre outra parte, e a página sai sem número (duas-listas.apud).
+  passo("Uma lista em cada bloco, o resumo em partes e a página sem número");
+  trabalho = join(raiz, `${DAS_LISTAS}.apud`);
+  writeFileSync(trabalho, readFileSync(join(GRAFICOS, "duas-listas.apud")));
+  await abrir(DAS_LISTAS);
+  const umaSo = await exportar("PDF", join(FOTOS, "Uma lista so.pdf"));
+  const listas = `[...document.querySelectorAll("[data-lista-corpo]")].map((l) => l.textContent)`;
+  await pagina(`void document.querySelectorAll("[data-lista-corpo]")[1].scrollIntoView({ block: "center" })`);
+  await espera(500);
+  conferir("o segundo bloco diz que a lista já saiu", (await pagina(listas))[1].includes("já saiu"));
+  await clicarEm(botao("Fazer uma lista em cada bloco"));
+  const nasDuas = await ate("as duas listas", async () => { const l = await pagina(listas); return l[1].includes("COUTO") && l; }, 15_000).catch(() => pagina(listas));
+  conferir("cada bloco com as obras dele", nasDuas[0].includes("NERY") && !nasDuas[0].includes("COUTO") && nasDuas[1].includes("COUTO") && !nasDuas[1].includes("PINTO"), nasDuas.join(" | ").slice(0, 400));
+  await foto("8-uma-lista-em-cada-bloco");
+  await ajustesAte("a escolha no arquivo", (a) => a["Lista de referências › listas"] === "uma em cada bloco de lista");
+  await pagina(`void document.querySelector('.ab-recolher[aria-expanded="false"]')?.click()`);
+  const RESUMO = `[...document.querySelectorAll("[contenteditable=true]")].find((e) => e.textContent.startsWith("Objetivo"))`;
+  await ate("o Resumo na tela", () => pagina(`!!${RESUMO}`));
+  await pagina(`void ${RESUMO}.scrollIntoView({ block: "center" })`);
+  await espera(600);
+  await clicarEm(`[...${RESUMO}.querySelectorAll("p")].at(-1)`);
+  await teclar(T.ctrl, T.fim);
+  await teclar(T.enter);
+  await escrever("Quarta parte.");
+  const partes = () => documento().blocos.find((b) => b.tipo === "resumo").paragrafos.map((p) => p.map((t) => t.texto).join(""));
+  conferir("o Enter no Resumo abre a quarta parte", await ate("o arquivo", () => partes().length === 4 && partes()[3] === "Quarta parte.", 15_000).catch(() => false), JSON.stringify(partes()).slice(0, 400));
+  await foto("9-resumo-em-partes");
+  await teclar(T.ctrl, T.virgula);
+  await clicarEm(botao("Página e texto", NA_JANELA));
+  await espera(500);
+  const POSICAO = `${NA_JANELA}.querySelector('[data-lugar="pagina.numero/posição"] input')`;
+  await pagina(`void ${POSICAO}.scrollIntoView({ block: "center" })`);
+  await espera(400);
+  await clicarEm(POSICAO);
+  await clicarEm(`[...document.querySelectorAll("[role=option]")].find((o) => o.offsetWidth && o.textContent.trim() === "nenhum")`);
+  await foto("10-sem-numero-de-pagina");
+  await teclar(T.esc);
+  await ajustesAte("“nenhum” no arquivo", (a) => a["Página › Número da página › posição"] === "nenhum");
+  const asDuas = await exportar("PDF", join(FOTOS, "Uma lista em cada bloco.pdf"));
+  await exportar("Word", join(FOTOS, "Uma lista em cada bloco.docx"));
+  conferir("os dois PDFs com duas páginas", paginas(umaSo) === 2 && paginas(asDuas) === 2, `${paginas(umaSo)} e ${paginas(asDuas)}`);
   await fechar();
 }
 

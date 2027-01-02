@@ -12,7 +12,7 @@
 
 import { LineNumberRestartFormat, NoteNumberRestart, NumberFormat, PageOrientation, Paragraph, SectionType, Table, TableOfContents, VerticalAlignSection, type IParagraphOptions, type ISectionOptions } from "docx";
 import type { FormaResolvida } from "../forma";
-import type { FormatoDoNumero } from "../forma/pagina";
+import { lugaresDoNumero, type FormatoDoNumero } from "../forma/pagina";
 import { cabecalhosDaSecao, chaveDoCabecalho, type CabecalhoDaSecao, type PaginaDoWord, type TituloDaSecao } from "./cabecalho";
 import { twips, twipsDeCm } from "./medidas";
 
@@ -51,6 +51,8 @@ export interface SecaoDoWord {
   inicio?: number;
   /** As páginas dela não mostram o número (a capa que não conta, a página em branco da Abertura). */
   semNumero?: boolean;
+  /** Na Abertura: as linhas dela levam número (o título e os resumos, quando a contagem começa na primeira página; R27o-8). */
+  linhasNumeradas?: boolean;
   /** É a folha da capa (a imagem de fundo "só a capa"). */
   capa?: boolean;
   /** O título da seção no cabeçalho (nas seções do texto, quando o modelo o pede). */
@@ -101,8 +103,8 @@ export function secoesParaWord(secoes: SecaoDoWord[], forma: FormaResolvida, pag
   const numeracao = p.numeracao;
   const fundo = pagina.fundo ? p.fundo.onde : "em nenhuma página";
   // A distância do cabeçalho (e do rodapé) até a borda: a do número; sem número em cima, a do título curto.
-  const alto = [numeracao.antesDoTexto.lugar, numeracao.texto.lugar, numeracao.lugarNoVerso].find((l) => l?.vertical === "alto");
-  const pe = [numeracao.antesDoTexto.lugar, numeracao.texto.lugar, numeracao.lugarNoVerso].find((l) => l?.vertical === "pe");
+  const alto = lugaresDoNumero(numeracao).find((l) => l.vertical === "alto");
+  const pe = lugaresDoNumero(numeracao).find((l) => l.vertical === "pe");
   const linhas = p.numeracaoDasLinhas;
   // A página nova do primeiro parágrafo vira a quebra da seção.
   const quebras = secoes.map((s, k) => {
@@ -179,8 +181,8 @@ export function secoesParaWord(secoes: SecaoDoWord[], forma: FormaResolvida, pag
           },
           pageNumbers: { formatType: FORMATO_NO_WORD[parte.formato], ...(inicio !== undefined ? { start: inicio } : {}) },
         },
-        // 3n-1a (ideia 4): a numeração das linhas, do texto em diante (a Abertura e as notas não levam número).
-        ...(texto && linhas ? { lineNumbers: { countBy: 1, restart: linhas.aCadaPagina ? LineNumberRestartFormat.NEW_PAGE : LineNumberRestartFormat.CONTINUOUS } } : {}),
+        // 3n-1a (ideia 4): a numeração das linhas, do texto em diante (as notas não levam número) ou desde o título (R27o-8).
+        ...(linhas && (texto || s.linhasNumeradas) ? { lineNumbers: { countBy: 1, restart: linhas.aCadaPagina ? LineNumberRestartFormat.NEW_PAGE : LineNumberRestartFormat.CONTINUOUS } } : {}),
         // 3n-1a (ideia 36): o texto em duas colunas; a Abertura numa só.
         ...(texto && p.colunas.duas && !s.umaColuna && !s.deitada ? { column: { count: 2, space: twips(p.colunas.espaco), equalWidth: true } } : {}),
         ...notas,

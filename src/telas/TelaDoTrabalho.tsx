@@ -71,7 +71,7 @@ import type { CadastroPeloArroba } from "./JanelinhaDoColado";
 import { lerOsTrabalhosDaPasta } from "../biblioteca/dos-trabalhos";
 import { corrigiuNaBiblioteca, fraseDaCorrecao, outrosQueUsam } from "./obras/correcao-em-outros";
 import { listaDosTrabalhos } from "../arquivos/lista-dos-trabalhos";
-import { anosComLetra, listasPorCapitulo } from "../citacoes/dados-da-lista";
+import { anosComLetra, listasPorCapitulo, umaListaEmCadaBloco } from "../citacoes/dados-da-lista";
 import { listasDoEditor } from "../citacoes/lista-no-editor";
 import { ListasNoTexto } from "../editor/listas-no-texto";
 import { citacoesDoEstiloNoWorker, doProcessadorNoWorker, motorDaLista } from "../citacoes/lista-no-worker";
@@ -397,6 +397,7 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAb
         // Os avisos do texto (5d-2): com a lista ao fim de cada capítulo, vários blocos são o esperado; e uma obra
         // marcada "nas referências" ou "consultada" pede a lista mesmo sem citação.
         porCapitulo: listasPorCapitulo(lerNorma.current().modelo),
+        umaPorBloco: umaListaEmCadaBloco(lerNorma.current().modelo),
         semCitacao: temObraSemCitacao(obrasSemCitacao.current, referencias.current.map((r) => r.id)),
         // O sistema numérico com notas de rodapé (14a): avisa, sem impedir. Num estilo importado, o numérico é o do estilo (14a-2).
         numericoSemNotas: numericoSemNotas(lerNorma.current().perfil, lerNorma.current().csl),

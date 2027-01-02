@@ -27,6 +27,12 @@ import {
 import type { FormaResolvida } from "./index";
 import { paginaNaoContadaSai } from "./pagina";
 
+/**
+ * As partes da Abertura que levam número nas linhas quando ele começa na primeira página (R27o-8): o título com os autores e os
+ * resumos. A capa, a folha de rosto, o sumário e as outras folhas não levam.
+ */
+export const levaNumeroNasLinhas = (tipo: ElementoDaAbertura["tipo"]): boolean => tipo === "paginaDeTitulo" || tipo === "resumo";
+
 /** Um elemento da Abertura na página. */
 export interface FolhaDaAbertura {
   elemento: ElementoDaAbertura;

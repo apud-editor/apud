@@ -98,7 +98,7 @@ export interface AvisoDoTexto {
  * - há citações de obras (ou obras que entram sem citação, 5d-1b) e nenhum
  *   bloco "Lista de referências": as obras não aparecem no PDF (a que tem o
  *   bloco "Referência da obra", como num fichamento, aparece nele; R15f);
- * - há mais de um bloco "Lista de referências": a lista sai repetida. Com a
+ * - há mais de um bloco "Lista de referências": a lista sai só no primeiro, a não ser que o modelo peça uma em cada bloco (R27o-8). Com a
  *   lista ao fim de cada capítulo (5d-1b), vários blocos são o esperado, e o
  *   aviso é o do capítulo com citações e sem o bloco no fim: as obras dele saem
  *   na lista de outro capítulo.
@@ -109,7 +109,7 @@ export interface AvisoDoTexto {
  * - (R27a-1) a fórmula que o programa não entende, com o lugar: ela sai como o código.
  * `titulo`: o título do trabalho, por extenso (o bloco dele no começo do texto não é um capítulo; R14h).
  */
-export function avisosDoTexto(blocos: Bloco[], opcoes: { porCapitulo?: boolean; semCitacao?: boolean; numericoSemNotas?: boolean; titulo?: string } = {}): AvisoDoTexto[] {
+export function avisosDoTexto(blocos: Bloco[], opcoes: { porCapitulo?: boolean; umaPorBloco?: boolean; semCitacao?: boolean; numericoSemNotas?: boolean; titulo?: string } = {}): AvisoDoTexto[] {
   const listas = blocos.filter((b) => b.tipo === "referencias").length;
   // A que tem o bloco "Referência da obra" já está ali, e só entraria na lista com a marca "também na lista" (como no motor).
   const soNoBloco = new Set(blocosDaObra(blocos).filter((b) => !b.naLista).map((b) => b.obra));
@@ -123,10 +123,10 @@ export function avisosDoTexto(blocos: Bloco[], opcoes: { porCapitulo?: boolean; 
   }
   if (opcoes.porCapitulo) {
     if (listas > 0) avisos.push(...capitulosSemLista(blocos, opcoes.titulo ?? ""));
-  } else if (listas > 1) {
+  } else if (listas > 1 && !opcoes.umaPorBloco) {
     avisos.push({
       tipo: "lista-repetida",
-      mensagem: `A lista de referências aparece ${listas} vezes. Deixe só uma: apague as outras.`,
+      mensagem: `O texto tem ${listas} blocos “Lista de referências”, e a lista sai uma vez só, no primeiro. Apague os outros ou, em Configurações, escolha uma lista em cada bloco.`,
     });
   }
   if (opcoes.numericoSemNotas && textosDosBlocos(blocos).some((trechos) => trechos.some(ehNota))) {

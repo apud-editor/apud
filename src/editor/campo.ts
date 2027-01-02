@@ -12,7 +12,7 @@ export function paragrafosParaCampo(paragrafos: TrechoDoResumo[][]) {
 
 /**
  * O que a pessoa escreveu, como parágrafos. As fórmulas (R27a-1) só existem no campo que as aceita, o do resumo. Parágrafos vazios saem. Com
- * `unico`, tudo se junta num parágrafo só (o resumo da ABNT é um parágrafo).
+ * `unico`, tudo se junta num parágrafo só (uma célula da errata).
  */
 export function campoParaParagrafos(json: Parameters<typeof blocosDoEditor>[0], unico = false): TrechoDoResumo[][] {
   const paragrafos: TrechoDoResumo[][] = [];

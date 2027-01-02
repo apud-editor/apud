@@ -31,8 +31,8 @@ function trabalho(): Documento {
     [
       { tipo: "errata", referencia: [{ texto: "SILVA, A." }], linhas: [{ folha: "1", linha: "2", ondeSeLe: [{ texto: "a" }], leiaSe: [{ texto: "b" }] }] },
       { tipo: "agradecimentos", paragrafos: [[{ texto: "Obrigada." }]] },
-      { tipo: "resumo", idioma: "pt-BR", trechos: [{ texto: "Este trabalho." }], palavrasChave: ["a"] },
-      { tipo: "resumo", idioma: "en", trechos: [{ texto: "This paper." }], palavrasChave: ["a"] },
+      { tipo: "resumo", idioma: "pt-BR", paragrafos: [[{ texto: "Este trabalho." }]], palavrasChave: ["a"] },
+      { tipo: "resumo", idioma: "en", paragrafos: [[{ texto: "This paper." }]], palavrasChave: ["a"] },
       { tipo: "listaDeSiglas", itens: [{ termo: [{ texto: "SUS" }], significado: [{ texto: "Sistema" }] }] },
       { tipo: "listaDeSimbolos", itens: [{ termo: [{ texto: "x" }], significado: [{ texto: "Peso" }] }] },
       { tipo: "sumario" },

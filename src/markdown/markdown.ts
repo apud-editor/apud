@@ -70,7 +70,7 @@ import { dadosParaAsPropriedades } from "../forma/pecas";
 import { enfaseNosParagrafos, posicionarEnfase } from "../citacoes/enfase";
 import type { CitacaoMontada } from "../citacoes/motor";
 import type { ListaPronta, ListasProntas, PedacoDaLista } from "../citacoes/lista";
-import { comAsMudancas, referenciaDoBloco, referenciasDasNotas } from "../citacoes/lista-a-mao";
+import { blocosDasListas, comAsMudancas, mudancasDoBloco, referenciaDoBloco, referenciasDasNotas } from "../citacoes/lista-a-mao";
 import { pedacosDaNota, type NotaMontada } from "../citacoes/notas";
 import { textoDoLocalizador } from "../citacoes/leve";
 import { deBase64, pontoDaCitacaoLonga } from "../conversor/elementos";
@@ -569,7 +569,7 @@ export function documentoParaMarkdown(original: Documento, modeloDoTrabalho: Mod
     // obras consultadas, que o Pandoc não separa, saem como texto pronto.
     const uma = (l: ListaPronta, tituloDaLista: string, noPandoc: boolean) => {
       bloco(linhaDeTitulo(1, escrever([pecaDeTexto(tituloDaLista)], { comecoDeLinha: false })));
-      const itens = comAsMudancas(l.referencias, b, prontas!.ordem).referencias;
+      const itens = comAsMudancas(l.referencias, mudancasDoBloco(b, blocosDasListas(doTexto), prontas!.umaPorBloco), prontas!.ordem).referencias;
       itens.forEach((r) => obrasDoBib.add(r.id));
       if (noPandoc) {
         itens.forEach((r) => naListaDoPandoc.add(r.id));
@@ -602,7 +602,7 @@ export function documentoParaMarkdown(original: Documento, modeloDoTrabalho: Mod
     const { rotulo, rotuloDasPalavrasChave } = rotulosDoResumo(modelo, r);
     if (rotulo) bloco(linhaDeTitulo(1, escrever([pecaDeTexto(rotulo)], { comecoDeLinha: false })));
     if (r.titulo?.trim()) bloco(escrever(marcar(pecasDoTitulo(trechosDoTitulo(r)), { negrito: true })));
-    paragrafo(r.trechos);
+    for (const p of r.paragrafos) paragrafo(p);
     const f = forma.abertura.resumo.palavrasChave;
     const palavras = palavrasChave(r.palavrasChave, f.separador, f.final);
     if (palavras) bloco(escrever([...comDestaque([pecaDeTexto(`${rotuloDasPalavrasChave} `)], f.destaqueDoRotulo), pecaDeTexto(palavras)]));
@@ -714,12 +714,12 @@ export function documentoParaMarkdown(original: Documento, modeloDoTrabalho: Mod
 
   const obras = comoPandoc ? doc.referencias.filter((r) => obrasDoBib.has(r.id)).map((r) => ({ ...r, chave: chaves[r.id] })) : [];
   const semCitar = obras.filter((o) => naListaDoPandoc.has(o.id) && !citadasNoPandoc.has(o.id)).map((o) => o.chave);
-  const cabecalho = metadados(doc, comoPandoc && obras.length ? opcoes.arquivoBib : undefined, semCitar);
+  const cabecalho = metadados(doc, comoPandoc && obras.length ? opcoes.arquivoBib : undefined, semCitar, !!prontas?.umaPorBloco && prontas.porBloco.length > 1);
   return { texto: `${cabecalho}${saida.join("\n\n")}\n`, imagens, obras };
 }
 
 /** Os dados do trabalho no alto do arquivo (YAML): o que o Obsidian mostra como propriedades e o Pandoc lê. */
-function metadados(doc: Documento, bib: string | undefined, semCitar: string[] = []): string {
+function metadados(doc: Documento, bib: string | undefined, semCitar: string[] = [], semListaDoPandoc = false): string {
   const d = dadosParaAsPropriedades(doc);
   const texto = (s: string) => JSON.stringify(s);
   const linhas: string[] = [];
@@ -743,6 +743,8 @@ function metadados(doc: Documento, bib: string | undefined, semCitar: string[] =
     if (coorientadores.length) linhas.push("coorientador:", ...coorientadores.map((c) => `  - ${texto(c)}`));
   }
   if (bib) linhas.push(`bibliography: ${texto(bib)}`);
+  // Com uma lista em cada bloco (R27o-8), as listas já estão escritas: sem isto, o Pandoc poria outra, com todas as obras, no fim.
+  if (bib && semListaDoPandoc) linhas.push("suppress-bibliography: true");
   // As obras da lista que nenhuma citação do texto chama: o `nocite` faz o Pandoc listá-las.
   if (bib && semCitar.length) linhas.push("nocite: |", `  ${semCitar.map((c) => `@${c}`).join(", ")}`);
   return linhas.length ? `---\n${linhas.join("\n")}\n---\n\n` : "";

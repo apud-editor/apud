@@ -27,6 +27,8 @@ export interface ListaDoBlocoNoEditor {
 export interface ListasDoEditor {
   /** O modelo pede uma lista ao fim de cada capítulo. */
   porCapitulo: boolean;
+  /** O modelo pede uma lista em cada bloco, só com as obras que ainda não saíram (R27o-8). */
+  umaPorBloco?: true;
   blocos: ListaDoBlocoNoEditor[];
   /** O título da lista das obras consultadas (do modelo). */
   tituloDasConsultadas: string;
@@ -59,6 +61,7 @@ export function listasDoEditor(doc: Pick<Documento, "blocos">, prontas: ListasPr
   const ondeAsConsultadas = prontas?.consultadas ? (prontas.porBloco[prontas.porBloco.length - 1]?.bloco ?? posicoes[0]) : undefined;
   return {
     porCapitulo: !!prontas?.porCapitulo,
+    ...(prontas?.umaPorBloco ? { umaPorBloco: true as const } : {}),
     tituloDasConsultadas,
     dasNotas,
     daObra: Object.fromEntries(Object.entries(prontas?.daObra ?? {}).flatMap(([id, l]) => (l.referencias[0] ? [[id, l.referencias[0]]] : []))),

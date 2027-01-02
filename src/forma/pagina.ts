@@ -18,7 +18,7 @@
 
 import type { ModeloResolvido } from "../modelos/tipos";
 import { valorEfetivo } from "../modelos/herdar";
-import { ALGARISMOS_DA_PAGINA, ONDE_VAI_A_IMAGEM_DE_FUNDO, type Papel } from "../modelos/elementos";
+import { COMECOS_DAS_LINHAS, SEM_NUMERO_DA_PAGINA, ALGARISMOS_DA_PAGINA, ONDE_VAI_A_IMAGEM_DE_FUNDO, type Papel } from "../modelos/elementos";
 import { Leitor } from "./leitor";
 import { emCm, LINHA_SIMPLES, type Destaque, type Medida } from "./medidas";
 
@@ -41,8 +41,8 @@ export interface LugarDoNumero {
   /** "canto superior direito", "centro inferior"... (o valor do modelo). */
   posicao: string;
   lado: LadoDoNumero;
-  /** Em cima ou embaixo. */
-  vertical: "alto" | "pe";
+  /** Em cima ou embaixo; "nenhum": a página sai sem número (R27o-8), e a contagem continua. */
+  vertical: "alto" | "pe" | "nenhum";
   /** A distância da borda de cima (ou de baixo), em cm: a do modelo, ou a que cabe na margem (R27o-2; `distanciaQueCabe`). */
   distanciaVertical: number;
   /** A distância da lateral, em cm; "na margem" alinha o número à margem do texto. */
@@ -121,7 +121,7 @@ const comCabecalho = (r: Leitor): boolean => r.sim("pagina.cabecalho", "título 
  * margem sem encostar no texto; quando não, a maior que cabe com uma folga: o número vai para mais perto da borda, e o texto continua na
  * margem pedida. O PDF e o Word leem daqui (o Word, sozinho, empurraria o texto).
  */
-function distanciaQueCabe(modelo: ModeloResolvido, onde: LugarDoNumero["vertical"], pedida: number): number {
+function distanciaQueCabe(modelo: ModeloResolvido, onde: "alto" | "pe", pedida: number): number {
   const r = new Leitor(modelo);
   const letra = Math.max(emCm(r.medida("pagina.numero", "tamanho")), comCabecalho(r) ? emCm(r.medida("pagina.cabecalho", "tamanho")) : 0);
   // A altura da letra, com a perna do "g" do cabeçalho; e a linha do Word, que tem também a altura da letra do texto.
@@ -145,9 +145,9 @@ export interface DistanciaMudada {
 export function distanciasMudadas(modelo: ModeloResolvido): DistanciaMudada[] {
   const { cm } = leitura(modelo);
   const numeracao = numeracaoDasPaginas(modelo);
-  const lugares = [numeracao.texto.lugar, ...(numeracao.lugarNoVerso ? [numeracao.lugarNoVerso] : [])];
+  const lugares = [numeracao.texto.lugar, lugarNaPagina(numeracao, numeracao.texto, true)];
   const pedida = cm("pagina.numero", "distância vertical");
-  const mudada = (oQue: DistanciaMudada["oQue"], onde: LugarDoNumero["vertical"]): DistanciaMudada[] => {
+  const mudada = (oQue: DistanciaMudada["oQue"], onde: "alto" | "pe"): DistanciaMudada[] => {
     const distancia = distanciaQueCabe(modelo, onde, pedida);
     const margem = onde === "alto" ? "superior" : "inferior";
     return distancia === pedida ? [] : [{ oQue, margem, tamanhoDaMargem: cm("pagina", `margem ${margem}`), distancia }];
@@ -161,15 +161,26 @@ function lugar(modelo: ModeloResolvido, elemento: string, propriedade: string): 
   const { texto, cm } = leitura(modelo);
   const posicao = texto(elemento, propriedade);
   const lateral = texto(elemento, "distância lateral");
-  const vertical = posicao.includes("superior") ? "alto" : "pe";
+  const vertical = posicao === SEM_NUMERO_DA_PAGINA ? "nenhum" : posicao.includes("superior") ? "alto" : "pe";
   return {
     posicao,
     lado: posicao.includes("direito") ? "direita" : posicao.includes("esquerdo") ? "esquerda" : "centro",
     vertical,
-    distanciaVertical: distanciaQueCabe(modelo, vertical, cm(elemento, "distância vertical")),
+    distanciaVertical: vertical === "nenhum" ? cm(elemento, "distância vertical") : distanciaQueCabe(modelo, vertical, cm(elemento, "distância vertical")),
     distanciaLateral: lateral === "na margem" ? "na margem" : cm(elemento, "distância lateral"),
   };
 }
+
+/**
+ * O lugar do número numa página de uma parte: no verso, o do verso. Sem número na frente, o verso também sai sem ele (R27o-8): a
+ * posição do verso só diz de que lado o número fica.
+ */
+export const lugarNaPagina = (numeracao: NumeracaoDasPaginas, parte: ParteDaNumeracao, noVerso: boolean): LugarDoNumero =>
+  noVerso && numeracao.lugarNoVerso && parte.lugar.vertical !== "nenhum" ? numeracao.lugarNoVerso : parte.lugar;
+
+/** Os lugares em que o número pode sair neste trabalho (nenhum, quando as páginas saem sem ele). */
+export const lugaresDoNumero = (numeracao: NumeracaoDasPaginas): LugarDoNumero[] =>
+  [numeracao.antesDoTexto, numeracao.texto].flatMap((parte) => [parte.lugar, lugarNaPagina(numeracao, parte, true)]).filter((l) => l.vertical !== "nenhum");
 
 /** Se o trabalho sai em frente e verso (e, por isso, as regras do verso valem). */
 export function emFrenteEVerso(modelo: ModeloResolvido): boolean {
@@ -253,8 +264,8 @@ export interface FormaDaPagina {
   numeroSoNoTexto: boolean;
   /** 3n-1a (ideia 36): o texto em duas colunas e o espaço entre elas. */
   colunas: { duas: false } | { duas: true; espaco: Medida };
-  /** 3n-1a (ideia 4): a numeração das linhas, do texto em diante; null quando não há. */
-  numeracaoDasLinhas: { aCadaPagina: boolean; lado: "esquerdo" | "direito" } | null;
+  /** 3n-1a (ideia 4): a numeração das linhas, do texto em diante ou (R27o-8) desde o título e o resumo; null quando não há. */
+  numeracaoDasLinhas: { aCadaPagina: boolean; lado: "esquerdo" | "direito"; desdeAPrimeiraPagina: boolean } | null;
   /** 3n-1a (ideia 25): onde a imagem de fundo do modelo aparece e o tamanho dela (a imagem está nos dados da instituição). */
   fundo: { onde: (typeof ONDE_VAI_A_IMAGEM_DE_FUNDO)[number]; dentroDasMargens: boolean };
   /** O cabeçalho (etapa 3h, 3n-1a): o título da seção, o destaque, a posição, o tamanho e a distância da borda de cima. */
@@ -281,7 +292,7 @@ export function formaDaPagina(modelo: ModeloResolvido): FormaDaPagina {
     numeroSoNoTexto: r.texto("pagina.numero", "mostrar desde") === "primeira folha do texto",
     colunas: duas ? { duas, espaco: r.medida("pagina", "espaço entre as colunas") } : { duas },
     numeracaoDasLinhas: r.sim("pagina", "numeração das linhas")
-      ? { aCadaPagina: r.texto("pagina", "numeração das linhas, contagem") === "a cada página", lado: r.texto("pagina", "numeração das linhas, lado") === "direito" ? "direito" : "esquerdo" }
+      ? { aCadaPagina: r.texto("pagina", "numeração das linhas, contagem") === "a cada página", lado: r.texto("pagina", "numeração das linhas, lado") === "direito" ? "direito" : "esquerdo", desdeAPrimeiraPagina: r.texto("pagina", "numeração das linhas, começa") === COMECOS_DAS_LINHAS[1] }
       : null,
     fundo: {
       onde: r.texto("pagina", "imagem de fundo") as FormaDaPagina["fundo"]["onde"],

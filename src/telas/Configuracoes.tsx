@@ -20,6 +20,7 @@ import { completarValor, escritaDaLinha, linhasNaTela, valorDoModeloNaLinha, typ
 import type { OpcoesDoBloco } from "../editor/opcoes-do-bloco";
 import type { Atalho } from "../equacoes/atalhos";
 import type { MudancaDosAtalhos } from "../equacoes/lista-de-atalhos";
+import { ehDaForma } from "../citacoes/forma-na-tela";
 import AtalhosDasFormulas from "./AtalhosDasFormulas";
 import CartaoDeLinhas from "./CartaoDeLinhas";
 import PaginaDoBloco from "./PaginaDoBloco";
@@ -387,7 +388,7 @@ export default function Configuracoes(p: Props) {
     const daLista = escolhasDeReferencias(p.escolhas);
     const grupos = lido[a].map((g) => desenharGrupo(g));
     // A forma das referências (R27o-5): as três à vista e as de "Todas as configurações de referências" voltam juntas ao estilo.
-    const daForma = [...lido[a], ...doResto.resto[a]].filter((g) => g.secao.elemento === "citacoes").flatMap((g) => g.linhas);
+    const daForma = [...lido[a], ...doResto.resto[a]].filter((g) => g.secao.elemento === "citacoes").flatMap((g) => g.linhas.filter((l) => ehDaForma(l.propriedade)));
     const voltarAForma = (mudadas: readonly LinhaDoPainel[]) => {
       const r = p.aoMudarTodos("citacoes", mudadas.flatMap((l) => escritaDaLinha(l, valorDoModeloNaLinha(p.modelo, l) ?? l.valor)));
       setMensagem(r.ok ? null : { chave: chaveDaMensagem(mudadas[0]), erro: r.erro, avisos: [] });

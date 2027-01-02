@@ -9,6 +9,9 @@ import { numeroNaForma, numeroRomano } from "../modelos/algarismos";
 import { numeracaoPorCapitulo } from "../modelos/ilustracoes";
 import { formaDoNumeroDosTitulos } from "../modelos/titulos";
 import type { ModeloResolvido } from "../modelos/tipos";
+import { COMECOS_DAS_LINHAS, LUGAR_DAS_LISTAS } from "../modelos/elementos";
+import { saiNumerado } from "../modelos/ponte";
+import { valorEfetivo } from "../modelos/herdar";
 
 const escrito = (n: number, formato: FormatoDoNumero) => (formato === "1" ? String(n) : formato === "i" ? numeroRomano(n).toLocaleLowerCase("pt-BR") : numeroRomano(n));
 const tres = (de: number, formato: FormatoDoNumero) => `${[de, de + 1, de + 2].map((n) => escrito(n, formato)).join(", ")}…`;
@@ -16,6 +19,8 @@ const tres = (de: number, formato: FormatoDoNumero) => `${[de, de + 1, de + 2].m
 /** O exemplo da numeração em partes: "i, ii, iii… e depois 1, 2, 3…". */
 export function exemploDaNumeracao(modelo: ModeloResolvido): string {
   const { antesDoTexto: antes, texto } = numeracaoDasPaginas(modelo);
+  // R27o-8: sem número em página nenhuma.
+  if (texto.lugar.vertical === "nenhum") return "As páginas contam, mas o número não aparece nelas; o sumário e as listas mostram a página.";
   // Com três páginas antes do texto, no exemplo.
   const doTexto = tres(texto.contagem === "recomeça em 1" ? 1 : 4, texto.formato);
   if (!antes.aparece) return `Exemplo, com três páginas antes do texto: elas contam, mas o número não aparece; o texto segue ${doTexto}`;
@@ -48,7 +53,15 @@ export function explicacaoDaLinha(modelo: ModeloResolvido, elemento: string, pro
     case "margens, inverter no verso":
     case "página no verso, posição do número":
     case "seção primária, em frente e verso":
-      return emFrenteEVerso(modelo) ? undefined : SO_EM_FRENTE_E_VERSO;
+      if (!emFrenteEVerso(modelo)) return SO_EM_FRENTE_E_VERSO;
+      return propriedade === "página no verso, posição do número" && numeracaoDasPaginas(modelo).texto.lugar.vertical === "nenhum" ? "As páginas estão sem número: o verso também." : undefined;
+    case "numeração das linhas, começa":
+      return v === COMECOS_DAS_LINHAS[1] && valorEfetivo(modelo, "pagina", "colunas")?.texto === "duas" ? "O título e o resumo que ficam por cima das duas colunas saem sem número." : undefined;
+    // R27o-8: a segunda lista põe-se no texto, e a pessoa não a procuraria ali.
+    case "listas":
+      return elemento === "referencias" && v === LUGAR_DAS_LISTAS[2] ? "Cada lista traz as obras citadas desde a anterior. Para pôr outra, digite / no texto e escolha “Lista de referências”." : undefined;
+    case "obras só em tabelas e figuras":
+      return saiNumerado(modelo) ? undefined : "Só vale quando as citações são por número.";
     case "hifenização":
       return v === "sim" ? "No texto justificado, as palavras se dividem com hífen no fim da linha." : "Nenhuma palavra se divide no fim da linha.";
     case "forma do número": {

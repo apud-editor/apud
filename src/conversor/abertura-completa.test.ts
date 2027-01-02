@@ -177,7 +177,7 @@ describe("a errata e as listas de siglas e de símbolos", () => {
 });
 
 describe("o Resumo em “Outro idioma…”", () => {
-  const russo: Resumo = { tipo: "resumo", idioma: "outro", rotulo: "Резюме", rotuloDasPalavrasChave: "Ключевые слова:", trechos: tx("Текст."), palavrasChave: ["психология"] };
+  const russo: Resumo = { tipo: "resumo", idioma: "outro", rotulo: "Резюме", rotuloDasPalavrasChave: "Ключевые слова:", paragrafos: [tx("Текст.")], palavrasChave: ["психология"] };
 
   it("os rótulos escritos pela pessoa valem; sem eles, os do modelo para o idioma", () => {
     expect(rotulosDoResumo(abnt, russo)).toEqual({ rotulo: "Резюме", rotuloDasPalavrasChave: "Ключевые слова:" });
@@ -204,7 +204,7 @@ describe("o Resumo em “Outro idioma…”", () => {
     expect(a.guardados).toEqual([russo]);
     // Um resumo novo em outro idioma leva os rótulos.
     expect(adicionarAAbertura(aberturaVazia(), "resumo", "outro", { rotulo: " Sammanfattning ", rotuloDasPalavrasChave: "Nyckelord:" }).blocos).toEqual([
-      { tipo: "resumo", idioma: "outro", rotulo: "Sammanfattning", rotuloDasPalavrasChave: "Nyckelord:", trechos: [], palavrasChave: [] },
+      { tipo: "resumo", idioma: "outro", rotulo: "Sammanfattning", rotuloDasPalavrasChave: "Nyckelord:", paragrafos: [], palavrasChave: [] },
     ]);
   });
 });
