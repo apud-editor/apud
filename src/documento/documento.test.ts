@@ -276,7 +276,7 @@ describe("fase 3: blocos novos entre o Apud e o editor", () => {
   it("figura e tabela têm as partes na ordem do PDF: título, imagem ou grade, fonte e nota", () => {
     const [figura, tabela] = editorDosBlocos([BLOCOS_DA_FASE_3[2], BLOCOS_DA_FASE_3[5]]).content!;
     expect(figura.content!.map((c) => c.type)).toEqual([NO_DO_TITULO_DA_ILUSTRACAO, NO_DA_FONTE_DA_ILUSTRACAO, NO_DA_NOTA_DA_ILUSTRACAO]);
-    expect(figura.attrs).toEqual({ id: null, imagem: "img-a1b2", porLinha: null, especie: "grafico", largura: 60, duasColunas: false, fontePropria: false });
+    expect(figura.attrs).toEqual({ id: null, imagem: "img-a1b2", porLinha: null, especie: "grafico", largura: 60, duasColunas: false, fontePropria: false, tituloCurto: null });
     expect(tabela.content!.map((c) => c.type)).toEqual([NO_DO_TITULO_DA_ILUSTRACAO, "table", NO_DA_FONTE_DA_ILUSTRACAO, NO_DA_NOTA_DA_ILUSTRACAO]);
     const linhas = tabela.content![1].content!;
     expect(linhas.map((l) => l.content!.map((c) => c.type))).toEqual([

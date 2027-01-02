@@ -65,7 +65,7 @@ describe("a contagem", () => {
   });
 
   it("as opções são as mesmas, com os mesmos valores iniciais, em toda norma", () => {
-    for (const norma of ["abnt.txt", "apa.txt", "em-branco.txt"]) expect(formaDasEquacoes(carregarModelo(norma))).toEqual({ novaComNumero: true, porCapitulo: false, colchetes: false, numeroNaEsquerda: false, aEsquerda: false, parentesesNaReferencia: false, recuoDepois: "sem recuo quando começa com letra minúscula" });
+    for (const norma of ["abnt.txt", "apa.txt", "em-branco.txt"]) expect(formaDasEquacoes(carregarModelo(norma))).toEqual({ novaComNumero: true, porCapitulo: false, colchetes: false, numeroNaEsquerda: false, aEsquerda: false, parentesesNaReferencia: false, recuoDepois: "sem recuo quando começa com letra minúscula", abreviadaNaReferencia: false, comoNoLatex: false });
   });
 });
 

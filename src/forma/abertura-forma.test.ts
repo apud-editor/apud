@@ -24,6 +24,8 @@ describe("as peças das folhas", () => {
       posicao: "centralizada",
       afastar: false,
       espacoAntes: { linhas: 0 },
+      // A letra do título é a dos títulos do trabalho (item 24 da R27o-3): na ABNT, a do Texto.
+      fonte: "Times New Roman",
       tamanho: pt(12),
       entrelinha: 1.5,
       destaque: { ...semDestaque, negrito: true },

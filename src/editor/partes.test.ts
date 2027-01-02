@@ -236,7 +236,7 @@ describe("Enter no glossário", () => {
 describe("títulos dentro de um apêndice", () => {
   it("ficam sem número automático e com o número escrito à mão", () => {
     const d = doc([{ tipo: "titulo", nivel: 1, trechos: t("1 Introdução") }, ...BLOCOS]);
-    expect(dentroDeParteNoEditor(d)).toEqual([false, false, false, false, false, false, false, true, false]);
+    expect(dentroDeParteNoEditor(d)).toEqual([undefined, undefined, undefined, undefined, undefined, undefined, undefined, { tipo: "apendice", letra: "A" }, undefined]);
     expect(titulosDoEditor(d, abnt, "tcc").map((x) => x.forma)).toEqual([
       { paginaNova: true, maiusculas: true, numero: "1" },
       { paginaNova: false, maiusculas: true },

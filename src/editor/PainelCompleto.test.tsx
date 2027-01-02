@@ -209,8 +209,8 @@ describe("os cartões do painel (R6l: as abas viraram cartões, como nas Configu
     expect(html).toContain('data-propriedade="posição"');
   });
 
-  it("a aba vazia não ganha cartão: a Montagem dos títulos não aparece", () => {
-    const html = desenhar(elemento("titulos.nivel1", "Título 1"));
+  it("a aba vazia não ganha cartão: a Montagem do parágrafo não aparece", () => {
+    const html = desenhar(elemento("paragrafo", "Parágrafo"));
     expect(titulos(html)).toEqual(["Aparência", "Opções"]);
     expect(html).not.toContain("Montagem");
     expect(html).not.toContain("Nada nesta aba");

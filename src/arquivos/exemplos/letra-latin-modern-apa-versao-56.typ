@@ -1,10 +1,16 @@
 // Gerado pelo Apud com o modelo APA 7, revisão 37.
 #set document(title: "10 anos de \"acolhimento\" #1 & *cuidado*")
 #set super(typographic: false, baseline: -0.35em, size: 0.6em)
+#let apud-no-desenho-de-10(it) = context if text.font.at(0) == "latin modern roman 12" { set text(font: ("Latin Modern Roman", "Liberation Serif")); it } else { it }
+#set strong(delta: 0)
+#show strong: set text(weight: "bold")
+#show emph: it => context { set text(style: if text.style == "italic" { "normal" } else { "italic" }); it.body }
+#show text.where(weight: "bold", style: "italic"): apud-no-desenho-de-10
+#show super: apud-no-desenho-de-10
 #set page(
   paper: "a4",
   margin: (left: 2.54cm, top: 2.54cm, right: 2.54cm, bottom: 2.54cm),
-  foreground: context place(top + right, dx: -2.54cm, dy: 1.27cm, text(size: 10pt, top-edge: "cap-height", bottom-edge: "baseline", counter(page).display("1"))),
+  foreground: context place(top + right, dx: -2.54cm, dy: 1.27cm, text(size: 10pt, font: ("Latin Modern Roman", "Liberation Serif"), top-edge: "cap-height", bottom-edge: "baseline", counter(page).display("1"))),
 )
 #set text(font: ("Latin Modern Roman", "Liberation Serif"), size: 10pt, lang: "pt", region: "BR", top-edge: 0.8em, bottom-edge: -0.35em, hyphenate: false, overhang: false)
 #set par(justify: false, leading: 1.15em, spacing: 1.15em, first-line-indent: (amount: 1.27cm, all: true))
@@ -34,7 +40,7 @@
 #set footnote.entry(separator: box(height: 0.5em, line(length: 5cm, stroke: 0.5pt)), clearance: 1.8em, gap: 0em, indent: 0pt)
 #show footnote.entry: it => {
   let n = numbering(it.note.numbering, ..counter(footnote).at(it.note.location()))
-  set text(size: 10pt)
+  set text(size: 10pt, font: ("Latin Modern Roman", "Liberation Serif"))
   set par(justify: false, leading: 0em, spacing: 0em, first-line-indent: 0pt)
   [#super(n) #it.note.body]
 }

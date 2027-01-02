@@ -153,7 +153,7 @@ describe("a barra da figura e da tabela", () => {
     expect(botaoDoMais().getAttribute("aria-expanded")).toBe("true");
     expect(document.getElementById(janelinha.getAttribute("aria-labelledby") ?? "")?.textContent).toBe("Propriedades da tabela");
     // A tabela nova tem cabeçalho: a coluna e a linha dizem o nome, para a pessoa saber qual muda.
-    expect(secoes()).toEqual(["Tabela toda", expect.stringMatching(/^Esta coluna/), expect.stringMatching(/^Esta linha/), "Fonte"]);
+    expect(secoes()).toEqual(["Tabela toda", expect.stringMatching(/^Esta coluna/), expect.stringMatching(/^Esta linha/), "Título", "Fonte"]);
     // Nada de várias linhas acesas num menu: o que liga e desliga é interruptor. "Ocupar as duas colunas" só no modelo de
     // duas colunas.
     expect(Array.from(janelinha.querySelectorAll(".ap-interruptor")).map((l) => l.textContent?.trim())).toEqual([
@@ -172,21 +172,21 @@ describe("a barra da figura e da tabela", () => {
     // A coluna do meio, só no corpo (o arrasto de quem quer mudar a coluna dos números): conta como a coluna inteira.
     await selecionar(4, 7);
     await abrirPropriedades();
-    expect(secoes()).toEqual(["Tabela toda", expect.stringMatching(/^Esta coluna/), "Fonte"]);
+    expect(secoes()).toEqual(["Tabela toda", expect.stringMatching(/^Esta coluna/), "Título", "Fonte"]);
     // Duas colunas inteiras.
     await selecionar(0, 7);
-    expect(secoes()).toEqual(["Tabela toda", "Colunas selecionadas (2)", "Fonte"]);
+    expect(secoes()).toEqual(["Tabela toda", "Colunas selecionadas (2)", "Título", "Fonte"]);
     // As duas linhas do corpo, de ponta a ponta (sem o cabeçalho): são linhas, e não a tabela toda.
     await selecionar(3, 8);
-    expect(secoes()).toEqual(["Tabela toda", "Linhas selecionadas (2)", "Fonte"]);
+    expect(secoes()).toEqual(["Tabela toda", "Linhas selecionadas (2)", "Título", "Fonte"]);
     expect(interruptor("Borda inferior")).toBeTruthy();
     // Um bloco de células soltas: só alinhar.
     await selecionar(3, 4);
-    expect(secoes()).toEqual(["Tabela toda", "Células selecionadas (2)", "Fonte"]);
+    expect(secoes()).toEqual(["Tabela toda", "Células selecionadas (2)", "Título", "Fonte"]);
     expect(interruptor("Borda inferior")).toBeUndefined();
     // A tabela toda: alinhar entra na parte da tabela toda.
     await selecionar(0, 8);
-    expect(secoes()).toEqual(["Tabela toda", "Fonte"]);
+    expect(secoes()).toEqual(["Tabela toda", "Título", "Fonte"]);
     expect(document.querySelector('[role="dialog"] [role="radiogroup"]:not([aria-label="Linhas do cabeçalho"])')?.getAttribute("aria-label")).toBe("Alinhar o texto da tabela toda");
   });
 
@@ -399,7 +399,7 @@ describe("a barra da figura e da tabela", () => {
     await act(async () => Array.from(div.querySelectorAll("button")).find((b) => b.textContent?.trim() === "Trocar…")!.click());
     expect(trocar).toHaveBeenCalled();
     await abrirOMenu();
-    expect(itensDoMenu()).toEqual(["Figura", "Gráfico", "Quadro", "Elaborado pelo próprio autor"]);
+    expect(itensDoMenu()).toEqual(["Figura", "Gráfico", "Quadro", "Título curto para a lista…", "Elaborado pelo próprio autor"]);
   });
 
   it("a figura, na janela estreita: só “Figura ▾”, adicionar imagem e apagar; trocar, largura e fonte vão para o menu", async () => {
