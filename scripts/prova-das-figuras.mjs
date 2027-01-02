@@ -122,7 +122,7 @@ const alinhadas = async (oQue) => {
 
 async function exportar(formato, arquivo) {
   await clicarEm(botao("Exportar…"));
-  await clicarEm(`[...${NA_JANELA}.querySelectorAll("[role=radio]")].find((b) => b.textContent.trim().split(/[\\s?]/)[0] === ${JSON.stringify(formato)})`);
+  await clicarEm(`[...${NA_JANELA}.querySelectorAll("[role=radio]")].find((b) => (b.querySelector(".ap-escolha-descrita__nome") ?? b).textContent.trim().split(/[\\s?]/)[0] === ${JSON.stringify(formato)})`);
   await espera(500);
   await clicarEm(botao("Salvar…", NA_JANELA));
   await janelas("arquivo", { caminho: arquivo });
@@ -232,7 +232,7 @@ async function prova() {
   await clicarEm(botao("O que mudou", NA_JANELA));
   await espera(500);
   await clicarEm(botao("Voltar ao modelo: Lugar na página", NA_JANELA));
-  conferir("“Voltar ao modelo” tira a escolha do arquivo", await ate("o arquivo", () => !readFileSync(trabalho, "utf8").includes("onde couber melhor"), 12_000).catch(() => false));
+  conferir("“Voltar ao modelo” tira a escolha do arquivo", await ate("o arquivo", () => !JSON.stringify(JSON.parse(readFileSync(trabalho, "utf8")).ajustes).includes("onde couber melhor"), 12_000).catch(() => false));
   await foto("6-o-que-mudou");
   await teclar(T.esc);
   await espera(500);
