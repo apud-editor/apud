@@ -59,17 +59,19 @@ import {
   type ITableCellBorders,
   type ParagraphChild,
 } from "docx";
-import { ehCitacao, ehFormula, ehTexto, type Algoritmo, type Bloco, type Codigo, type Figura, type FiguraComPartes, type Ilustracao, type Imagem, type Tabela, type Trecho } from "../documento/modelo";
+import { ehCitacao, ehFormula, ehNota, ehTexto, type Algoritmo, type Bloco, type Codigo, type Figura, type FiguraComPartes, type Ilustracao, type Imagem, type Tabela, type Trecho } from "../documento/modelo";
 import { alinhamentosPorCelula, chaveDaCelula, juncoesPorCelula, mapaDaGrade } from "../documento/tabela";
 import { ESTILO_DO_NUMERO } from "./estilo-do-numero";
 import { numerosNoWord, type LugarDoNumero } from "./numeros-da-tabela";
 import type { FormaResolvida } from "../forma";
 import { larguraDaArea, type FormaDaIlustracao } from "../forma/ilustracoes";
-import { emPontos, mesmaMedida, PONTOS_POR_CM, type Destaque } from "../forma/medidas";
+import { emPontos, LINHA_SIMPLES, mesmaMedida, PONTOS_POR_CM, type Destaque } from "../forma/medidas";
 import { fiosDaTabela, larguraDasColunas } from "../forma/tabelas";
+import { finalQueFalta } from "../percurso/titulos";
 import { arranjoDasPartes } from "../forma/figura-com-partes";
 import { letraNaFigura } from "../modelos/partes-da-figura";
 import { larguraDaFigura } from "../conversor/elementos";
+import { numeroNaForma, type FormaDoNumeroDoTitulo } from "../modelos/algarismos";
 import type { NumeroDaIlustracao } from "../modelos/ilustracoes";
 import { FIO_DO_TITULO, linhasDoAlgoritmoNoWord } from "./algoritmo";
 import { linhasDoAlgoritmo } from "../modelos/algoritmo";
@@ -111,7 +113,17 @@ export interface ContextoDasIlustracoes {
   linhasApontadas: ReadonlyMap<Codigo | Algoritmo, ReadonlySet<number>>;
   /** Na numeração por capítulo, de onde vem o número do capítulo de cada uma (sem ela, vazio). */
   capitulos: Map<Ilustracao, CapituloDaIlustracao>;
+  /** As que a conta do Word não numeraria certo, porque saem fora da ordem do texto (R27o-7): o campo delas diz o número. */
+  foraDaConta: ReadonlySet<Bloco>;
+  /** Quantos títulos há logo acima de cada tabela (R27o-7): eles ficam na página dela. */
+  titulosAntes: ReadonlyMap<Bloco, number>;
 }
+
+/** O espaço entre duas legendas, na lista delas (R27o-7): uma linha em branco do texto, metade de cada uma. */
+const ENTRE_AS_LEGENDAS = { linhas: 0.5 };
+
+/** A forma do número no campo SEQ. */
+const NO_CAMPO: Record<FormaDoNumeroDoTitulo, string> = { arábicos: "ARABIC", romanos: "ROMAN", letras: "ALPHABETIC" };
 
 /** Pixels (a 96 por polegada, a medida das imagens no Word) de um centímetro. */
 const PIXELS_POR_CM = 96 / 2.54;
@@ -160,12 +172,16 @@ function numeroDaLegenda(b: Ilustracao, c: ContextoDasIlustracoes): ParagraphChi
   const seq = sequenciaDoRotulo(n.rotulo);
   const capitulo = c.capitulos.get(b);
   const filhos: ParagraphChild[] = [];
+  // R27o-7: o número em romanos ou em letras; o resultado do campo é o que o Word escreveria.
+  const campo = `SEQ ${seq} \\* ${NO_CAMPO[n.forma ?? "arábicos"]}`;
+  const oNumero = numeroNaForma(n.numero, n.forma ?? "arábicos");
+  const escrito = c.foraDaConta.has(b) ? ` \\r ${n.numero}` : "";
   if (!capitulo) {
-    filhos.push(new SimpleField(`SEQ ${seq} \\* ARABIC`, String(n.numero)));
+    filhos.push(new SimpleField(`${campo}${escrito}`, oNumero));
   } else {
     const prefixo = n.numeroEscrito.slice(0, n.numeroEscrito.lastIndexOf("."));
     filhos.push(capitulo === "campo" ? new SimpleField("STYLEREF 1 \\s", prefixo) : new TextRun(prefixo), new TextRun("."));
-    filhos.push(new SimpleField(capitulo === "campo" ? `SEQ ${seq} \\* ARABIC \\s 1` : `SEQ ${seq} \\* ARABIC \\r ${n.numero}`, String(n.numero)));
+    filhos.push(new SimpleField(capitulo === "campo" && !escrito ? `${campo} \\s 1` : `${campo} \\r ${n.numero}`, oNumero));
   }
   const k = c.ordem.get(b)!;
   const numero = c.soPeloNumero.has(b) ? [new Bookmark({ id: marcadorDoNumero(k), children: filhos })] : filhos;
@@ -214,7 +230,7 @@ const tituloDaLegenda = (b: Ilustracao, c: ContextoDasIlustracoes): ParagraphChi
  * (a fonte dentro da nota, APA), na letra e na entrelinha do rodapé, cada uma
  * com o respiro de cima.
  */
-function rodape(b: Ilustracao, f: FormaDaIlustracao, c: ContextoDasIlustracoes): ParagrafoDoWord[] {
+function rodape(b: Ilustracao, f: FormaDaIlustracao, c: ContextoDasIlustracoes): Rodape {
   const il = c.forma.ilustracoes;
   const fonte: ParagraphChild[] = b.fontePropria ? (il.fonteSua ? [new TextRun(il.fonteSua)] : []) : temTexto(b.fonte) ? corrido(b.fonte, semTermos(c.escrita)) : [];
   const nota: ParagraphChild[] = b.nota && temTexto(b.nota) ? corrido(b.nota, semTermos(c.escrita)) : [];
@@ -224,13 +240,41 @@ function rodape(b: Ilustracao, f: FormaDaIlustracao, c: ContextoDasIlustracoes):
     spacing: { before: respiro(emPontos(il.tamanhoDoRodape)) },
     children: filhos,
   });
-  if (il.fonteDentroDaNota) {
-    const corpo = [...nota, ...(nota.length && fonte.length ? [new TextRun(" ")] : []), ...fonte];
-    return corpo.length ? [paragrafo([new TextRun({ text: il.rotuloDaNota, ...destaqueEscrito(il.destaqueDoRotuloDaNota) }), new TextRun(" "), ...corpo])] : [];
-  }
+  const juntas = [...nota, ...(nota.length && fonte.length ? [new TextRun(" ")] : []), ...fonte];
+  // O rótulo da nota pode ser nenhum (R27o-7): ela começa direto no texto dela.
+  const comORotulo = il.rotuloDaNota ? [new TextRun({ text: il.rotuloDaNota, ...destaqueEscrito(il.destaqueDoRotuloDaNota) }), new TextRun(" "), ...juntas] : juntas;
+  const notaInteira = !il.fonteDentroDaNota ? nota : juntas.length ? comORotulo : [];
   // O rótulo entra como texto antes da fonte: a chamada sobrescrita cola nele ("Fonte:¹"), como no PDF (6c).
   const comRotulo = !b.fontePropria && temTexto(b.fonte) ? corrido([{ texto: `${il.rotuloDaFonte} ` }, ...b.fonte], semTermos(c.escrita)) : [new TextRun(`${il.rotuloDaFonte} `), ...fonte];
-  return [...(fonte.length ? [paragrafo(comRotulo)] : []), ...(nota.length ? [paragrafo(nota)] : [])];
+  return {
+    abaixo: [...(fonte.length && !il.fonteDentroDaNota ? [paragrafo(comRotulo)] : []), ...(notaInteira.length && !il.notaNoTitulo ? [paragrafo(notaInteira)] : [])],
+    corrida: il.notaNoTitulo ? notaInteira : [],
+  };
+}
+
+/** A fonte e a nota de uma ilustração: o que vai embaixo e, na legenda corrida (R27o-7), a nota que segue o título. */
+interface Rodape {
+  abaixo: ParagrafoDoWord[];
+  corrida: ParagraphChild[];
+}
+
+/**
+ * A legenda com a nota na mesma linha (R27o-7): "Fig. 1 | Título. A nota segue aqui". A nota é um parágrafo depois da legenda, e a marca
+ * de fim da legenda fica escondida (o "separador de estilo" do Word, como nos títulos que correm no parágrafo): as listas leem só a
+ * legenda. O ponto que falta ao título vai na nota, com o destaque dele.
+ */
+function comANotaCorrida(b: Ilustracao, daLegenda: ParagrafoDoWord, corrida: ParagraphChild[], c: ContextoDasIlustracoes): ParagrafoDoWord[] {
+  if (!corrida.length) return [daLegenda];
+  const il = c.forma.ilustracoes;
+  const temTitulo = temTexto(b.titulo);
+  const final = temTitulo ? finalQueFalta(b.titulo, ".") : "";
+  const antes = temTitulo ? [...(final ? [new TextRun({ text: final, ...destaqueEscrito(il.destaqueDoTitulo) })] : []), new TextRun(" ")] : il.tituloNaLinhaDeBaixo ? [new TextRun({ break: 1 })] : [new TextRun(il.separador)];
+  const { before, after, ...linha } = daLegenda.spacing ?? {};
+  const { alignment, indent } = daLegenda;
+  return [
+    { ...daLegenda, run: { vanish: true, specVanish: true }, spacing: { ...linha, ...(before === undefined ? {} : { before }), after: 0 } },
+    { style: ESTILOS.notaCorrida, ...(alignment ? { alignment } : {}), ...(indent ? { indent } : {}), spacing: { ...linha, before: 0, ...(after === undefined ? {} : { after }) }, children: [...antes, ...corrida] },
+  ];
 }
 
 /** O parágrafo de 1 pt que leva o espaço antes ou depois de uma tabela na ponta da ilustração. */
@@ -278,12 +322,12 @@ export function figuraNoWord(b: Figura, c: ContextoDasIlustracoes): PecaDaIlustr
   const recuos = naLargura(larguraCm, f, c, area);
   const daLegenda = legendaComRecuos(legenda(b, f, c, titulo), recuos);
   const daImagem: ParagrafoDoWord = { style: ESTILOS.imagem, alignment: f.centralizada ? AlignmentType.CENTER : AlignmentType.LEFT, children: imagemDaFigura(imagem, larguraCm, c) };
-  const rodapes = embaixo.map((p) => ({ ...p, ...recuos }));
+  const rodapes = embaixo.abaixo.map((p) => ({ ...p, ...recuos }));
   if (f.legenda.identificacaoEmbaixo) {
     daLegenda.spacing = { ...daLegenda.spacing, before: respiro(emPontos(c.forma.texto.tamanho)) };
-    return arrumar([daImagem, daLegenda, ...rodapes], f, c);
+    return arrumar([daImagem, ...comANotaCorrida(b, daLegenda, embaixo.corrida, c), ...rodapes], f, c);
   }
-  return arrumar([daLegenda, daImagem, ...rodapes], f, c);
+  return arrumar([...comANotaCorrida(b, daLegenda, embaixo.corrida, c), daImagem, ...rodapes], f, c);
 }
 
 /** O código de programação (R27d-1; codigo.ts): a identificação, as linhas entre dois fios e a fonte, na largura de onde ele fica. */
@@ -297,7 +341,7 @@ export function codigoNoWord(b: Codigo, c: ContextoDasIlustracoes): PecaDaIlustr
     k: c.ordem.get(b)!,
     forma: c.forma,
     largura: larguraDaArea(b, c.forma) * PONTOS_POR_CM,
-    presoEmbaixo: embaixo.length > 0 || identificacaoEmbaixo,
+    presoEmbaixo: embaixo.abaixo.length > 0 || identificacaoEmbaixo,
     apontadas: c.linhasApontadas.get(b),
   });
   const pecas = linhas instanceof Table ? [linhas] : linhas;
@@ -306,9 +350,9 @@ export function codigoNoWord(b: Codigo, c: ContextoDasIlustracoes): PecaDaIlustr
   if (!(linhas instanceof Table)) linhas[linhas.length - 1].spacing = { ...linhas[linhas.length - 1].spacing, after: twipsDePontos(RESPIRO_DO_FIO) };
   if (identificacaoEmbaixo) {
     daLegenda.spacing = { ...daLegenda.spacing, before: respiro(emPontos(c.forma.texto.tamanho)) };
-    return arrumar([...pecas, daLegenda, ...embaixo], f, c, pecas);
+    return arrumar([...pecas, ...comANotaCorrida(b, daLegenda, embaixo.corrida, c), ...embaixo.abaixo], f, c, pecas);
   }
-  return arrumar([daLegenda, ...pecas, ...embaixo], f, c, pecas);
+  return arrumar([...comANotaCorrida(b, daLegenda, embaixo.corrida, c), ...pecas, ...embaixo.abaixo], f, c, pecas);
 }
 
 /** O algoritmo (R27d-2; algoritmo.ts): a identificação entre dois fios, as linhas e a fonte. Com a identificação embaixo, só as linhas têm fios. */
@@ -328,14 +372,15 @@ export function algoritmoNoWord(b: Algoritmo, c: ContextoDasIlustracoes): PecaDa
     semNumeros: !!b.semNumeros,
     forma: c.forma,
     largura: larguraDaArea(b, c.forma) * PONTOS_POR_CM,
-    presoEmbaixo: embaixo.length > 0 || identificacaoEmbaixo,
+    presoEmbaixo: embaixo.abaixo.length > 0 || identificacaoEmbaixo,
     apontadas: c.linhasApontadas.get(b),
   });
   if (identificacaoEmbaixo) {
     daLegenda.spacing = { ...daLegenda.spacing, before: respiro(emPontos(c.forma.texto.tamanho)) };
-    return arrumar([tabela, daLegenda, ...embaixo], f, c);
+    return arrumar([tabela, ...comANotaCorrida(b, daLegenda, embaixo.corrida, c), ...embaixo.abaixo], f, c);
   }
-  return arrumar([{ ...daLegenda, border: { top: FIO_DO_TITULO } }, tabela, ...embaixo], f, c);
+  const [primeira, ...resto] = comANotaCorrida(b, daLegenda, embaixo.corrida, c);
+  return arrumar([{ ...primeira, border: { top: FIO_DO_TITULO } }, ...resto.map((p) => ({ ...p, border: { top: FIO_DO_TITULO } })), tabela, ...embaixo.abaixo], f, c);
 }
 
 /** A figura com partes (R26b): a identificação, as imagens com as legendas numa tabela sem fios, e a fonte. */
@@ -343,14 +388,14 @@ function figuraComPartesNoWord(b: FiguraComPartes, f: FormaDaIlustracao, c: Cont
   const il = c.forma.ilustracoes;
   // A ordem das citações e das notas é a da leitura: o título, as legendas, a fonte, a nota (textosDosBlocos).
   const titulo = tituloDaLegenda(b, c);
-  const legendas = b.partes.map((p, i) => [new TextRun(letraNaFigura(il.partes, i)), ...(p.legenda && temTexto(p.legenda) ? [new TextRun(" "), ...corrido(p.legenda, semTermos(c.escrita))] : [])]);
+  const legendas = legendasDasPartes(b, c);
   const embaixo = rodape(b, f, c);
   const imagens = b.partes.map((p) => c.imagens.get(p.imagem));
   const arranjo = arranjoDasPartes(b, imagens, c.forma);
   const { colunas } = arranjo;
   const recuos = naLargura(arranjo.largura, f, c, larguraDaArea(b, c.forma));
   const daLegenda = legendaComRecuos(legenda(b, f, c, titulo), recuos);
-  const rodapes = embaixo.map((p) => ({ ...p, ...recuos }));
+  const rodapes = embaixo.abaixo.map((p) => ({ ...p, ...recuos }));
   // O que vem embaixo da tabela segura a última linha dela; sem nada embaixo, ela não se prende ao texto seguinte.
   const temEmbaixo = rodapes.length > 0 || f.legenda.identificacaoEmbaixo;
 
@@ -397,9 +442,24 @@ function figuraComPartesNoWord(b: FiguraComPartes, f: FormaDaIlustracao, c: Cont
   });
   if (f.legenda.identificacaoEmbaixo) {
     daLegenda.spacing = { ...daLegenda.spacing, before: respiro(emPontos(c.forma.texto.tamanho)) };
-    return arrumar([tabela, daLegenda, ...rodapes], f, c);
+    return arrumar([tabela, ...comANotaCorrida(b, daLegenda, embaixo.corrida, c), ...rodapes], f, c);
   }
-  return arrumar([daLegenda, tabela, ...rodapes], f, c);
+  return arrumar([...comANotaCorrida(b, daLegenda, embaixo.corrida, c), tabela, ...rodapes], f, c);
+}
+
+/** A letra e a legenda de cada parte. */
+const legendasDasPartes = (b: FiguraComPartes, c: ContextoDasIlustracoes): ParagraphChild[][] =>
+  b.partes.map((p, i) => [new TextRun(letraNaFigura(c.forma.ilustracoes.partes, i)), ...(p.legenda && temTexto(p.legenda) ? [new TextRun(" "), ...corrido(p.legenda, semTermos(c.escrita))] : [])]);
+
+/** A figura que sai no fim do trabalho só com a legenda (R27o-7): o número, o título, a legenda de cada parte, a fonte e a nota, à esquerda. */
+export function legendaSozinhaNoWord(b: Figura, c: ContextoDasIlustracoes): PecaDaIlustracao[] {
+  const daFigura = c.forma.ilustracoes.doBloco(b);
+  const f: FormaDaIlustracao = { ...daFigura, espacoAntes: ENTRE_AS_LEGENDAS, espacoDepois: ENTRE_AS_LEGENDAS, legenda: { identificacaoEmbaixo: false, alinhamentoDaIdentificacao: "à esquerda", alinhamentoDaFonte: "à esquerda" } };
+  const titulo = tituloDaLegenda(b, c);
+  const partes = b.partes ? legendasDasPartes(b, c).filter((_, i) => temTexto(b.partes[i].legenda)) : [];
+  const embaixo = rodape(b, f, c);
+  const daParte = (children: ParagraphChild[]): ParagrafoDoWord => ({ style: ESTILOS.notaCorrida, alignment: AlignmentType.LEFT, children });
+  return arrumar([...comANotaCorrida(b, legenda(b, f, c, titulo), embaixo.corrida, c), ...partes.map(daParte), ...embaixo.abaixo], f, c);
 }
 
 /** O texto alternativo de uma parte: a letra e a legenda dela. */
@@ -460,8 +520,10 @@ export function tabelaNoWord(b: Tabela, c: ContextoDasIlustracoes): PecaDaIlustr
   const n = c.numeros.get(b)!;
   const textoDoTitulo = textoSimples(b.titulo, c.escrita);
   const larguraDoTitulo = larguraDoTexto(il.tituloNaLinhaDeBaixo ? textoDoTitulo : `${n.rotulo} ${n.numeroEscrito}${textoDoTitulo ? il.separador + textoDoTitulo : ""}`, forma.texto.fonte, emPontos(forma.texto.tamanho));
-  if (!colunas) return arrumar([daLegenda, ...embaixo], f, c);
+  if (!colunas) return arrumar([...comANotaCorrida(b, daLegenda, embaixo.corrida, c), ...embaixo.abaixo], f, c);
   const medidas = grade.medidas(largura, larguraDoTitulo);
+  // R27o-7: a tabela que cabe numa página não se parte: cada linha fica com a de baixo.
+  const inteira = !!t.curtaInteira && cabeNumaPagina(b, c, f, medidas);
   if (dentro) {
     // A identificação na linha de cima do cabeçalho, que se repete; a fonte na de baixo; as duas sem fios nem respiro dos lados.
     const linhaSemFios = (paragrafos: ParagrafoDoWord[], cabecalho: boolean, embaixoDela: number) =>
@@ -477,19 +539,20 @@ export function tabelaNoWord(b: Tabela, c: ContextoDasIlustracoes): PecaDaIlustr
           }),
         ],
       });
-    const linhas = [linhaSemFios([daLegenda], true, respiro(emPontos(forma.texto.tamanho))), ...grade.linhas(false, medidas)];
-    if (embaixo.length) linhas.push(linhaSemFios(embaixo.map((p) => ({ ...p, alignment: alinhamento(f.legenda.alinhamentoDaFonte) })), false, 0));
+    const comANota = comANotaCorrida(b, daLegenda, embaixo.corrida, c);
+    const linhas = [linhaSemFios(inteira ? comANota.map((p) => ({ ...p, keepNext: true })) : comANota, true, respiro(emPontos(forma.texto.tamanho))), ...grade.linhas(inteira && embaixo.abaixo.length > 0, medidas, inteira)];
+    if (embaixo.abaixo.length) linhas.push(linhaSemFios(embaixo.abaixo.map((p) => ({ ...p, alignment: alinhamento(f.legenda.alinhamentoDaFonte) })), false, 0));
     return arrumar([grade.tabela(linhas, medidas, f)], f, c);
   }
   const recuos = naLargura(larguraCm, f, c, area);
   const legendaNaLargura = legendaComRecuos(daLegenda, recuos);
-  const rodapes = embaixo.map((p) => ({ ...p, ...recuos }));
-  const tabela = grade.tabela(grade.linhas(rodapes.length > 0 || f.legenda.identificacaoEmbaixo, medidas), medidas, f);
+  const rodapes = embaixo.abaixo.map((p) => ({ ...p, ...recuos }));
+  const tabela = grade.tabela(grade.linhas(rodapes.length > 0 || f.legenda.identificacaoEmbaixo, medidas, inteira), medidas, f);
   if (f.legenda.identificacaoEmbaixo) {
     legendaNaLargura.spacing = { ...legendaNaLargura.spacing, before: respiro(emPontos(forma.texto.tamanho)) };
-    return arrumar([tabela, legendaNaLargura, ...rodapes], f, c);
+    return arrumar([tabela, ...comANotaCorrida(b, legendaNaLargura, embaixo.corrida, c), ...rodapes], f, c);
   }
-  return arrumar([legendaNaLargura, tabela, ...rodapes], f, c);
+  return arrumar([...comANotaCorrida(b, legendaNaLargura, embaixo.corrida, c), tabela, ...rodapes], f, c);
 }
 
 /** A grade da tabela: as linhas (o texto de cada célula escrito uma vez, na ordem da leitura) e a tabela do Word com elas. */
@@ -529,8 +592,8 @@ function gradeDaTabela(b: Tabela, c: ContextoDasIlustracoes, f: FormaDaIlustraca
   // Os números "Pela vírgula" (R27e-2). Sem nenhum, a tabela sai como sempre saiu.
   const numeros = numerosNoWord(b, { idioma: c.escrita.idioma, fonte: forma.texto.fonte, tamanho, escrever: (x) => textoSimples([x], c.escrita) });
   const lado = twipsDePontos(0.4 * tamanho);
-  /** As linhas da grade; `comOProximo`: a última linha fica com o parágrafo de baixo (a fonte, a legenda). */
-  const linhas = (comOProximo: boolean, { columnWidths }: MedidasDaTabela): TableRow[] => {
+  /** As linhas da grade; `comOProximo`: a última linha fica com o parágrafo de baixo (a fonte, a legenda); `inteira`: cada uma, com a de baixo. */
+  const linhas = (comOProximo: boolean, { columnWidths }: MedidasDaTabela, inteira = false): TableRow[] => {
     const lugares = numeros?.lugares((k) => (columnWidths[k] - 2 * lado) / 20);
     return b.linhas.map((_, l) => {
       const celulas: TableCell[] = [];
@@ -549,7 +612,7 @@ function gradeDaTabela(b: Tabela, c: ContextoDasIlustracoes, f: FormaDaIlustraca
           ...daCelula(lugares?.get(chaveDaCelula(pos.linha, pos.coluna)), alinhamentoDa(pos.linha, pos.coluna)),
           ...(entrelinhaPropria ? { spacing: entrelinha(t.entrelinha) } : {}),
           ...(propria ? { run: extra } : {}),
-          ...(comOProximo && l === ultima ? { keepNext: true } : {}),
+          ...((l === ultima ? comOProximo : inteira) ? { keepNext: true } : {}),
           children: pos.dona ? textos[l][k] : [],
         });
         celulas.push(
@@ -620,6 +683,45 @@ function gradeDaTabela(b: Tabela, c: ContextoDasIlustracoes, f: FormaDaIlustraca
     });
   };
   return { linhas, medidas, tabela };
+}
+
+/**
+ * Se a tabela cabe numa página (R27o-7), com o título, a fonte, a nota, as notas de rodapé que ela chama e os títulos logo acima. O Word
+ * não diz a altura: ela sai da largura das letras e da entrelinha. Uma conta que erre por pouco não perde nada: o Word parte a tabela que
+ * não cabe, mesmo com as linhas presas.
+ */
+function cabeNumaPagina(b: Tabela, c: ContextoDasIlustracoes, f: FormaDaIlustracao, { columnWidths }: MedidasDaTabela): boolean {
+  const { forma } = c;
+  const il = forma.ilustracoes;
+  const t = f.tabela!;
+  const fonte = forma.texto.fonte;
+  const { tamanho: papel, margens } = forma.pagina.impressa;
+  const pagina = (papel.altura - margens.superior - margens.inferior) * PONTOS_POR_CM;
+  const area = larguraDaArea(b, forma) * PONTOS_POR_CM;
+  /** A altura de um texto: as linhas que ele ocupa numa largura, na entrelinha dele. */
+  const altura = (texto: string, largura: number, tamanho: number, entrelinha: number) => Math.max(1, Math.ceil((larguraDoTexto(texto, fonte, tamanho) * 1.02) / Math.max(largura, tamanho))) * tamanho * LINHA_SIMPLES * entrelinha;
+  const doTexto = emPontos(forma.texto.tamanho);
+  const daCelula = emPontos(t.tamanho);
+  const doRodape = emPontos(il.tamanhoDoRodape);
+  const juncoes = juncoesPorCelula(b.juncoes);
+  const mapa = mapaDaGrade(b.linhas.length, columnWidths.length, b.juncoes);
+  let soma = (c.titulosAntes.get(b) ?? 0) * 3 * doTexto * LINHA_SIMPLES * forma.texto.entrelinha;
+  soma += altura(textoSimples(b.titulo, c.escrita), area, doTexto, il.entrelinhaDaIdentificacao) + (il.tituloNaLinhaDeBaixo ? doTexto * LINHA_SIMPLES * il.entrelinhaDaIdentificacao : 0);
+  b.linhas.forEach((linha, l) => {
+    const celulas = linha.map((trechos, k) => {
+      const dona = juncoes.get(chaveDaCelula(l, k));
+      if (!mapa[l][k].dona) return 0;
+      const largura = columnWidths.slice(k, k + (dona?.colunas ?? 1)).reduce((a, x) => a + x, 0) / 20 - 0.8 * daCelula;
+      return altura(textoSimples(trechos, c.escrita), largura, daCelula, t.entrelinha) / (dona?.linhas ?? 1);
+    });
+    soma += Math.max(daCelula * LINHA_SIMPLES * t.entrelinha, ...celulas) + 0.3 * daCelula;
+  });
+  for (const trechos of [b.fonte, b.nota]) if (temTexto(trechos)) soma += altura(textoSimples(trechos!, c.escrita), area, doRodape, il.entrelinhaDoRodape) + 0.3 * doRodape;
+  // As notas de rodapé dela vão no pé da mesma página.
+  if (!c.escrita.notas.fim)
+    for (const trechos of [b.titulo, ...b.linhas.flat(), b.fonte, b.nota ?? []])
+      for (const trecho of trechos) if (ehNota(trecho)) soma += altura(textoSimples(trecho.nota.trechos, c.escrita), area, emPontos(forma.notas.tamanho), forma.notas.entrelinha);
+  return soma <= pagina;
 }
 
 type MedidasDaTabela = Required<Pick<ITableOptions, "width" | "layout">> & { columnWidths: number[] };

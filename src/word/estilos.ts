@@ -42,6 +42,7 @@ export const ESTILOS = {
   legendaDaIlustracao: "LegendaDaIlustracao",
   legendaDaTabela: "LegendaDaTabela",
   fonteDaIlustracao: "FonteDaIlustracao",
+  notaCorrida: "NotaNaLinhaDoTitulo",
   textoDaTabela: "TextoDaTabela",
   imagem: "ImagemDaFigura",
   indiceDeIlustracoes: "TableofFigures",
@@ -190,6 +191,8 @@ function estilosDasIlustracoes(forma: FormaResolvida): IParagraphStyleOptions[] 
   return [
     { id: ESTILOS.legendaDaIlustracao, name: NOME_DA_LEGENDA_DA_ILUSTRACAO, quickFormat: true, ...legenda },
     { id: ESTILOS.legendaDaTabela, name: NOME_DA_LEGENDA_DA_TABELA, quickFormat: true, ...legenda },
+    // R27o-7: a nota que segue o título e as legendas das partes, na lista das legendas. Como a legenda, sem o destaque do número e fora das listas.
+    ...(f.notaNoTitulo || f.noTrabalho.figuras === "legendas" ? [{ id: ESTILOS.notaCorrida, name: "Nota na linha do título", ...legenda, run: {} }] : []),
     {
       id: ESTILOS.fonteDaIlustracao,
       name: "Fonte da ilustração",

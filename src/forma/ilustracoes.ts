@@ -10,7 +10,7 @@
 
 import type { Excecoes, Ilustracao, TamanhoDoEspaco } from "../documento/modelo";
 import type { DestaqueDoCodigo } from "../codigo/destaque";
-import { LUGARES_DA_FIGURA, LUGARES_DA_NOTA, SINAIS_DOS_SEPARADORES, TABELAS_CURTAS } from "../modelos/elementos";
+import { LUGARES_DA_FIGURA, LUGARES_DA_NOTA, LUGARES_DAS_FIGURAS_NO_TRABALHO, LUGARES_DAS_TABELAS_NO_TRABALHO, SINAIS_DOS_SEPARADORES, TABELAS_CURTAS } from "../modelos/elementos";
 import { ELEMENTO_DO_QUADRO } from "../modelos/excecoes";
 import { formaDasPartes, type FormaDasPartes } from "../modelos/partes-da-figura";
 import type { ModeloResolvido } from "../modelos/tipos";
@@ -94,6 +94,8 @@ export interface FormaDasIlustracoes extends FormaDaIlustracao {
   rotuloDaNota: string;
   /** A nota segue o título, na mesma linha, e não embaixo da figura ou da tabela (R27o-7). */
   notaNoTitulo: boolean;
+  /** Onde as figuras e as tabelas saem (R27o-7; percurso/no-fim.ts). */
+  noTrabalho: LugarNoTrabalho;
   /** O título e a fonte na largura da ilustração (ABNT); senão, na largura do texto. */
   naLarguraDaIlustracao: boolean;
   /** O tamanho e a entrelinha da fonte e da nota (ABNT: menor, simples). */
@@ -111,6 +113,21 @@ export interface FormaDasIlustracoes extends FormaDaIlustracao {
   alturaDaFigura?: number;
   /** A forma de uma figura ou tabela: a do elemento dela, com as exceções "só esta". */
   doBloco(b: Ilustracao): FormaDaIlustracao;
+}
+
+/** Onde as figuras e as tabelas saem (R27o-7): no texto, no fim do trabalho ou, das figuras, só as legendas no fim. */
+export interface LugarNoTrabalho {
+  figuras: "texto" | "fim" | "legendas";
+  tabelas: "texto" | "fim";
+}
+
+export function lugarNoTrabalho(modelo: ModeloResolvido): LugarNoTrabalho {
+  const r = new Leitor(modelo);
+  const figuras = LUGARES_DAS_FIGURAS_NO_TRABALHO.indexOf(r.texto("ilustracoes.figura", "lugar no trabalho") as (typeof LUGARES_DAS_FIGURAS_NO_TRABALHO)[number]);
+  return {
+    figuras: figuras === 2 ? "legendas" : figuras === 1 ? "fim" : "texto",
+    tabelas: r.texto("ilustracoes.tabela", "lugar no trabalho") === LUGARES_DAS_TABELAS_NO_TRABALHO[1] ? "fim" : "texto",
+  };
 }
 
 /** O elemento de uma figura ou tabela no modelo (o quadro feito como tabela lê o dele, que herda da Tabela). */
@@ -170,6 +187,7 @@ export function formaDasIlustracoes(modelo: ModeloResolvido): FormaDasIlustracoe
     fonteSua: r.textoOuVazio("ilustracoes.fonte", "fonte quando é sua"),
     rotuloDaNota: r.textoOuVazio("ilustracoes.fonte", "rótulo da nota"),
     notaNoTitulo: r.texto("ilustracoes.fonte", "lugar da nota") === LUGARES_DA_NOTA[1],
+    noTrabalho: lugarNoTrabalho(modelo),
     naLarguraDaIlustracao: r.texto("ilustracoes", "largura do título e da fonte") === "largura da ilustração",
     tamanhoDoRodape: r.medida("ilustracoes.fonte", "tamanho"),
     entrelinhaDoRodape: r.numero("ilustracoes.fonte", "entrelinha"),

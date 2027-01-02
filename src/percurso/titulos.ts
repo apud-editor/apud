@@ -101,3 +101,14 @@ export function finalQueFalta(trechos: Trecho[], final: string): string {
   const termina = ultimo && ehTexto(ultimo) ? /[.?!:]$/.test(ultimo.texto.trim()) : false;
   return final && !termina ? final : "";
 }
+
+/** Quantos títulos vêm logo acima de cada tabela (R27o-7): eles ficam na página dela. */
+export function titulosAntesDasTabelas(doc: Documento): Map<Bloco, number> {
+  const saida = new Map<Bloco, number>();
+  let titulos = 0;
+  for (const b of textoDe(doc)) {
+    if (b.tipo === "tabela" && titulos) saida.set(b, titulos);
+    titulos = b.tipo === "titulo" ? titulos + 1 : 0;
+  }
+  return saida;
+}

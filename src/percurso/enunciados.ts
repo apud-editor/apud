@@ -31,7 +31,8 @@ export interface TextoComEnunciados {
 
 const oUltimo = <T>(lista: readonly T[], serve: (x: T) => boolean): T | undefined => [...lista].reverse().find(serve);
 
-export function prepararEnunciados(blocos: Bloco[], modelo: ModeloResolvido): TextoComEnunciados {
+/** `foraDali`: as figuras e as tabelas que vão para o fim do trabalho (R27o-7). O rótulo e o sinal do fim não contam com elas. */
+export function prepararEnunciados(blocos: Bloco[], modelo: ModeloResolvido, foraDali?: ReadonlySet<Bloco>): TextoComEnunciados {
   const indices = blocos.map((_, i) => i);
   const papeis = new Map<Bloco, PapelNoEnunciado>();
   if (!blocos.some((b) => b.tipo === "enunciado")) return { blocos, indices, papeis, numeros: [] };
@@ -43,8 +44,10 @@ export function prepararEnunciados(blocos: Bloco[], modelo: ModeloResolvido): Te
   });
   for (const e of numeros) {
     for (const b of e.blocos) papeis.set(b, { e });
-    const primeiro = e.blocos.findIndex(blocoTemAlgo);
-    const ultimo = oUltimo(e.blocos, blocoTemAlgo)!;
+    const ficam = e.blocos.some((b) => blocoTemAlgo(b) && !foraDali?.has(b));
+    const temAlgo = (b: Bloco) => blocoTemAlgo(b) && !(ficam && foraDali?.has(b));
+    const primeiro = e.blocos.findIndex(temAlgo);
+    const ultimo = oUltimo(e.blocos, temAlgo)!;
     papeis.get(ultimo)!.ultimo = true;
     const b = e.blocos[primeiro];
     if (b.tipo === "paragrafo") {

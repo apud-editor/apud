@@ -37,6 +37,8 @@ export class NotasDoWord {
   private contagem = 0;
   /** As notas da seção que está sendo montada (as notas de fim saem no fim dela). */
   naSecao = 0;
+  /** As notas do que se escreve agora e só sai mais adiante (`guardarAsDe`). */
+  private aparte: number[] | null = null;
   /** Se alguma expressão latina ou algum "ref." dependeu da página (o paginador faz falta). */
   pediuAPagina = false;
 
@@ -57,8 +59,22 @@ export class NotasDoWord {
     return this.forma.etiquetas && !this.fim && this.forma.numeracao !== "continua";
   }
 
+  /** Escreve agora uma figura ou uma tabela que sai no fim do trabalho (R27o-7): as notas dela só entram na conta quando ela sair (`registrar`). */
+  guardarAsDe<T>(escrever: () => T): { saida: T; guardadas: number[] } {
+    const guardadas: number[] = (this.aparte = []);
+    try {
+      return { saida: escrever(), guardadas };
+    } finally {
+      this.aparte = null;
+    }
+  }
+
   /** Uma nota a mais (pelo número do motor): o número que ela mostra. */
   registrar(numero: number): number {
+    if (this.aparte) {
+      this.aparte.push(numero);
+      return numero;
+    }
     this.ordem.push(numero);
     this.naSecao++;
     const mostrado = !this.continua && this.forma.numeracao === "pagina" ? (this.paginas?.naPagina.get(numero) ?? ++this.contagem) : ++this.contagem;
