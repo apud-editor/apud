@@ -309,22 +309,38 @@ function arrumar(pecas: PecaDaIlustracao[], f: FormaDaIlustracao, c: ContextoDas
   return saida;
 }
 
-/** A altura de um texto, em pontos: as linhas que ele ocupa numa largura, na entrelinha dele. O Word não a diz: ela é estimada pela largura das letras. */
-const alturaDoTexto = (fonte: string) => (texto: string, largura: number, tamanho: number, entrelinha: number) =>
-  Math.max(1, Math.ceil((larguraDoTexto(texto, fonte, tamanho) * 1.02) / Math.max(largura, tamanho))) * tamanho * LINHA_SIMPLES * entrelinha;
+/** A altura de um texto quebrado por palavra, em pontos. O Word não a diz: ela é estimada pela largura das letras. */
+const alturaQuebrada = (fonte: string) => (texto: string, largura: number, tamanho: number, entrelinha: number) => {
+  const medir = (t: string) => larguraDoTexto(t, fonte, tamanho) * 1.02;
+  const branco = medir(" ");
+  let linhas = 1;
+  let naLinha = 0;
+  for (const palavra of texto.split(/\s+/).filter(Boolean)) {
+    const dela = medir(palavra);
+    if (naLinha && naLinha + branco + dela > largura) {
+      linhas++;
+      naLinha = 0;
+    }
+    // A palavra maior que a linha se parte.
+    linhas += Math.max(0, Math.ceil(dela / Math.max(largura, tamanho)) - 1);
+    naLinha += (naLinha ? branco : 0) + dela;
+  }
+  return linhas * tamanho * LINHA_SIMPLES * entrelinha;
+};
 
 /**
- * A figura que tem a página só para ela (a da folha deitada, ou uma por página no fim do trabalho) cabe nela com a legenda e a fonte (R27q).
+ * A figura que tem a página só para ela (a da folha deitada, ou a do fim de um trabalho em duas colunas) cabe nela com a legenda e a fonte (R27q).
  * O modelo guarda uma medida fixa para as duas (`DA_LEGENDA`), que não chega para uma legenda de duas linhas em espaço duplo (APA): no
  * Word, a legenda ficava sozinha numa página, e a imagem ia para a outra. Se não cabe, sai primeiro o espaço antes dela, que no alto da
- * página o PDF também não põe; se ainda não cabe, a imagem diminui o que falta. Devolve a largura da imagem e se o espaço sai.
+ * página o PDF também não põe; se ainda não cabe, a imagem diminui só o que falta, até a metade: se nem assim cabe (um título
+ * enorme embaixo de uma imagem estreita), ela fica como estava. Devolve a largura da imagem e se o espaço sai.
  */
 function naPaginaDela(b: Figura, f: FormaDaIlustracao, c: ContextoDasIlustracoes, imagem: Imagem | undefined, larguraCm: number, area: number): { larguraCm: number; semEspacoAntes: boolean } {
   const { forma } = c;
   const il = forma.ilustracoes;
   if (il.alturaDaFigura === undefined || !imagem?.largura || !imagem.altura) return { larguraCm, semEspacoAntes: false };
   const { tamanho: papel, margens } = forma.pagina.impressa;
-  const altura = alturaDoTexto(forma.texto.fonte);
+  const altura = alturaQuebrada(forma.texto.fonte);
   const doTexto = emPontos(forma.texto.tamanho);
   const doRodape = emPontos(il.tamanhoDoRodape);
   const escrito = (trechos: Trecho[] | undefined) => (temTexto(trechos) ? textoSimples(trechos!, c.escrita) : "");
@@ -350,10 +366,12 @@ function naPaginaDela(b: Figura, f: FormaDaIlustracao, c: ContextoDasIlustracoes
   };
   const alturaCom = (cm: number) => ((cm * imagem.altura!) / imagem.largura!) * PONTOS_POR_CM;
   const semEspacoAntes = alturaCom(larguraCm) + espacoEmTwips(f.espacoAntes, forma) / 20 > livreCom(larguraCm);
-  let cabe = larguraCm;
-  // Mais estreita, a legenda pode ganhar uma linha: confere de novo.
-  for (let vez = 0; vez < 4 && alturaCom(cabe) > livreCom(cabe) && livreCom(cabe) > 0; vez++) cabe = (cabe * livreCom(cabe)) / alturaCom(cabe);
-  return { larguraCm: cabe, semEspacoAntes };
+  // A maior que cabe: mais estreita, a legenda pode ganhar linhas, então cada largura se confere de novo.
+  for (let parte = 100; parte >= 50; parte--) {
+    const cabe = (larguraCm * parte) / 100;
+    if (alturaCom(cabe) <= livreCom(cabe)) return { larguraCm: cabe, semEspacoAntes };
+  }
+  return { larguraCm, semEspacoAntes: false };
 }
 
 /** A figura: a identificação, a imagem e a fonte, na ordem do modelo. */
@@ -747,7 +765,8 @@ function cabeNumaPagina(b: Tabela, c: ContextoDasIlustracoes, f: FormaDaIlustrac
   const { tamanho: papel, margens } = forma.pagina.impressa;
   const pagina = (papel.altura - margens.superior - margens.inferior) * PONTOS_POR_CM;
   const area = larguraDaArea(b, forma) * PONTOS_POR_CM;
-  const altura = alturaDoTexto(fonte);
+  /** A altura de um texto: as linhas que ele ocupa numa largura, na entrelinha dele. */
+  const altura = (texto: string, largura: number, tamanho: number, entrelinha: number) => Math.max(1, Math.ceil((larguraDoTexto(texto, fonte, tamanho) * 1.02) / Math.max(largura, tamanho))) * tamanho * LINHA_SIMPLES * entrelinha;
   const doTexto = emPontos(forma.texto.tamanho);
   const daCelula = emPontos(t.tamanho);
   const doRodape = emPontos(il.tamanhoDoRodape);

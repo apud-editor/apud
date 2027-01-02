@@ -480,6 +480,8 @@ A etapa 7 não mudou código: entregou a lista dos problemas, com a prioridade. 
 - **O que a R27p deixou** (`documentos/estado/R27p.md`), os dois de antes dela:
   - **várias listas seguidas na mesma página da Abertura,** sem quebra entre elas: no Word recém-exportado, as páginas do sumário e das listas saem 1 a mais, porque a conta prevê uma folha que não existe. Atualizar corrige. Com cada lista na página dela, como o programa as põe, a conta bate;
   - **na APA, com o título na linha de baixo,** atualizar a lista no Word troca "Figura 1 – O caminho" por "Figura 1 O caminho": o Word copia a legenda, que não tem o traço.
+- **O que a R27q deixou** (`documentos/estado/R27q.md`), de antes dela, achado na revisão:
+  - **uma imagem em pé na largura toda da folha comum** (numa coluna só) pode ficar mais alta que a página: no Word, a legenda fica sozinha na página anterior. A medida que limita a altura só existe na folha deitada e no fim de um trabalho em duas colunas. Ver também a figura com partes na folha deitada, que tem outra conta.
 
 ## A conferir no Windows pelo Francisco
 O que só dá para testar no instalador. **Se você já conferiu algum, diga, e ele vai para as resolvidas.**

@@ -113,6 +113,22 @@ describe("a página deitada no Word (R26a)", () => {
     expect(abnt.imagem).toBeCloseTo((24.7 / 2.54) * 72 * (480 / 900), 0);
   });
 
+  it("R27q: a imagem em pé com um título comprido (ABNT, a legenda na largura da imagem) diminui só o que falta, e nunca some", async () => {
+    const medir = async (largura: number, titulo: string) => {
+      const imagem = { ...imagemDoDisco("testes/trabalho-de-teste/grafico-atendimentos.png", "g.png"), id: "g", largura, altura: 900 };
+      const figura = { tipo: "figura", imagem: "g", largura: 100, titulo: [{ texto: titulo }], fonte: [{ texto: "o livro." }], ...D } as unknown as Bloco;
+      const s = (await ler([p("Antes."), figura, p("Depois.")], { imagens: [imagem] })).find((x) => x.deitada)!;
+      return Number(s.corpo.match(/<wp:extent[^>]*cy="(\d+)"/)![1]) / 12700;
+    };
+    const titulo = (letras: number) => "atendimentos da enfermaria no ano ".repeat(20).slice(0, letras).trim();
+    const inteira = await medir(480, "Curto");
+    const comprido = await medir(480, titulo(120));
+    expect(comprido).toBeLessThan(inteira - 20);
+    expect(comprido).toBeGreaterThan(300);
+    // Nenhuma largura serve: fica como estava.
+    expect(await medir(300, titulo(400))).toBeCloseTo(inteira, 0);
+  });
+
   it("a folha vazia, no começo, no meio ou no fim, não deixa página em branco", async () => {
     expect(desenho(await ler([p("Antes."), p("", D), p("Depois.")]))).toBe("e");
     expect(desenho(await ler([p("Antes."), p("", D)]))).toBe("e");
