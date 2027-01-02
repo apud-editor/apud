@@ -85,8 +85,14 @@ function* folhasDe(nos: readonly No[]): Generator<No> {
 }
 const folhas = (n: No | readonly No[]): No[] => [...folhasDe(Array.isArray(n) ? n : [n as No])];
 const ehVazia = (n: No) => n.at.variable === VARIAVEL_VAZIA;
+const temDado = (f: No) => variavelDe(f) !== undefined && f.nome !== "label" && !ehVazia(f);
 /** As folhas que mostram um dado da obra. */
-const comDado = (n: No | readonly No[]) => folhas(n).filter((f) => variavelDe(f) !== undefined && f.nome !== "label" && !ehVazia(f));
+const comDado = (n: No | readonly No[]) => folhas(n).filter(temDado);
+/** Todas as folhas com dado passam? Para na primeira que não passa: a lista aberta de um estilo como o da APA tem milhares delas. */
+function todas(nos: readonly No[], passa: (f: No) => boolean): boolean {
+  for (const f of folhasDe(nos)) if (temDado(f) && !passa(f)) return false;
+  return true;
+}
 const mostra = (n: No | readonly No[], ...variaveis: string[]) => comDado(n).some((f) => variaveis.includes(variavelDe(f)!));
 /** Troca cada folha escolhida pelo que a função dá (a própria: fica). `acima`: os elementos em volta, do mais perto ao mais longe. */
 function trocarFolhas(nos: No[], troca: (folha: No, acima: readonly No[]) => No | undefined, acima: readonly No[] = []): void {
@@ -121,7 +127,11 @@ const DESTAQUES: Record<DestaqueNaLista, Partial<Record<AtributoDoDestaque, stri
 const nomesDoDestaque = Object.keys(ATRIBUTOS_DO_DESTAQUE) as AtributoDoDestaque[];
 const temDestaque = (n: No) => nomesDoDestaque.some((a) => n.at[a] !== undefined && n.at[a] !== ATRIBUTOS_DO_DESTAQUE[a]);
 /** Os elementos em volta que só têm esta peça (o rótulo e as peças que saíram não contam). */
-const soDela = (acima: readonly No[], dela: (f: No) => boolean) => acima.filter((n) => comDado(n).every(dela));
+function soDela(acima: readonly No[], dela: (f: No) => boolean): No[] {
+  // O elemento que tem outra peça está dentro de todos os que vêm depois dele: dali para fora, nenhum é só dela.
+  const fora = acima.findIndex((n) => !todas([n], dela));
+  return fora < 0 ? [...acima] : acima.slice(0, fora);
+}
 
 /** Põe o destaque na folha: sai o que ela e os elementos só dela tinham, e um destaque que vem de mais longe é desfeito nela. */
 function destacar(f: No, acima: readonly No[], dela: (f: No) => boolean, destaque: DestaqueNaLista): void {
@@ -153,7 +163,12 @@ function comAspas(f: No, acima: readonly No[], dados: DadosDoEstilo): No | undef
     return undefined;
   }
   f.at.quotes = "true";
-  return undefined;
+  // O destaque que vem de um elemento de fora e foi desfeito na folha é desfeito em volta das aspas também.
+  const desfeito = nomesDoDestaque.filter((a) => f.at[a] === ATRIBUTOS_DO_DESTAQUE[a]);
+  if (!desfeito.length) return undefined;
+  const at = Object.fromEntries(desfeito.map((a) => [a, f.at[a]]));
+  for (const a of desfeito) delete f.at[a];
+  return no("group", at, [f]);
 }
 
 const ehTitulo = (f: No) => f.nome === "text" && variavelDe(f) === "title";
@@ -352,8 +367,21 @@ export function motivosDaForma(csl: string, dados: DadosDoEstilo): Partial<Recor
   return motivos;
 }
 
-/** O estilo com a forma pedida na lista. Sem pedido, o estilo como veio, letra por letra; uma opção que ele não deixa mudar não muda nada. */
+/** As últimas formas aplicadas: uma mudança nas Configurações monta a mesma norma mais de uma vez, e a da APA leva quase meio segundo. */
+const aplicadas = new Map<string, string>();
 export function aplicarForma(csl: string, forma: FormaDaLista, idioma: string, dados: DadosDoEstilo): string {
+  const pedida = OPCOES.filter((o) => forma[o] !== undefined).map((o) => `${o}=${forma[o]}`);
+  if (!pedida.length) return csl;
+  const chave = [idioma, dados.anoEscrito, dados.subtituloAParte, ...pedida, csl].join("\u0000");
+  const feita = aplicadas.get(chave) ?? comAForma(csl, forma, idioma, dados);
+  aplicadas.delete(chave);
+  aplicadas.set(chave, feita);
+  while (aplicadas.size > 4) aplicadas.delete(aplicadas.keys().next().value!);
+  return feita;
+}
+
+/** O estilo com a forma pedida na lista. Sem pedido, o estilo como veio, letra por letra; uma opção que ele não deixa mudar não muda nada. */
+function comAForma(csl: string, forma: FormaDaLista, idioma: string, dados: DadosDoEstilo): string {
   const pedidas = OPCOES.filter((o) => forma[o] !== undefined);
   const estilo = pedidas.length ? lerEstilo(csl) : undefined;
   if (!estilo) return csl;
@@ -388,10 +416,14 @@ export function aplicarForma(csl: string, forma: FormaDaLista, idioma: string, d
     const dasMarcas = [...entram].map(([nome, corpo]) => `\n  <macro name="${nome}">${corpo}</macro>`).join("");
     let k = 0;
     // Só os <layout> da lista mudam; a ordem (<sort>) e tudo o que a citação usa ficam como estavam.
-    saida = csl.replace(/<bibliography\b[\s\S]*<\/bibliography>/, (bib) => `${(novas.xml() + dasMarcas).trimStart()}\n  ${bib.replace(/<!--[\s\S]*?-->/g, "").replace(/<layout\b[\s\S]*?<\/layout>/g, () => doLayout[k++])}`);
+    // Um comentário do estilo pode falar de "<bibliography>": a lista se procura fora deles.
+    const semComentarios = csl.replace(/<!--[\s\S]*?-->/g, (c) => " ".repeat(c.length));
+    const [de, ate] = [semComentarios.search(/<bibliography\b/), semComentarios.lastIndexOf("</bibliography>") + "</bibliography>".length];
+    const bib = csl.slice(de, ate).replace(/<!--[\s\S]*?-->/g, "").replace(/<layout\b[\s\S]*?<\/layout>/g, () => doLayout[k++]);
+    saida = `${csl.slice(0, de)}${(novas.xml() + dasMarcas).trimStart()}\n  ${bib}${csl.slice(ate)}`;
   }
   const paginas = se("paginas");
-  return escreverRecado(saida, { ...lugar, paginas: paginas && (paginas === "inteiras" ? "expanded" : "minimal-two"), semParticulas: forma.particulas === "tirar" ? true : undefined });
+  return escreverRecado(saida, { ...lugar, paginas: paginas && (paginas === "inteiras" ? "expanded" : "minimal-two"), semParticulas: forma.particulas === "tirar" ? true : undefined, aspas: se("tituloDoArtigo") === "entre aspas" || se("tituloDoLivro") === "entre aspas" || undefined });
 }
 
 const PREFIXO_DA_MARCA = `${PREFIXO_DA_FORMA}com-marca-`;

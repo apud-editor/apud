@@ -21,7 +21,7 @@ import type { PlanoDasListas } from "./dados-da-lista";
 import { naOrdemPedida, ordemDasListas, ordemNoEstilo, type OrdemDasListas } from "./ordem-da-lista";
 import { estiloNumerado } from "./numerico";
 import { comFormulas, tirarFormulas } from "./titulo-marcado";
-import { porAsPecasNoLugar, recadoDaLista, semAsMarcas, soAsMarcas, type RecadoDaLista } from "./lugar-das-pecas";
+import { porAsPecasNoLugar, recadoDaLista, semAsMarcas, semPontoDepoisDaPergunta, soAsMarcas, type RecadoDaLista } from "./lugar-das-pecas";
 
 export type { ItemCsl } from "./csl-json";
 
@@ -559,7 +559,7 @@ function soNaLista<T>({ motor, recado }: EstiloPronto, montar: () => T): T {
 function comAForma({ motor, recado }: EstiloPronto, pedacos: PedacoDaLista[], item: ItemCsl | undefined): PedacoDaLista[] {
   if (!item) return pedacos;
   const { fun, opt } = porDentro(motor);
-  return porAsPecasNoLugar(pedacos, recado, {
+  const prontos = porAsPecasNoLugar(pedacos, recado, {
     item,
     paginas: fun.page_mangler,
     semPaginas: Boolean(item[NUMERO_NO_LUGAR_DA_PAGINA]),
@@ -567,6 +567,7 @@ function comAForma({ motor, recado }: EstiloPronto, pedacos: PedacoDaLista[], it
     idioma: opt.lang ?? "",
     pontoNasAspas: Boolean(porDentro(motor).getOpt("punctuation-in-quote")),
   });
+  return recado.aspas ? semPontoDepoisDaPergunta(prontos) : prontos;
 }
 
 const listaDoProcessador = (estilo: EstiloPronto, temObras: boolean): ListaPronta => soNaLista(estilo, () => lerALista(estilo, temObras));

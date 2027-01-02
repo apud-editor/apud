@@ -103,11 +103,14 @@ export function Linha({
   // Nas Configurações, a linha mudada neste trabalho fica onde está, com o valor em `mudou` (R18c), também quando o modelo não fixa o valor.
   const mudada = !!chave && !soLer && !edicao;
   const diferente = !soLer && (edicao ? l.origem === "este trabalho" && doModeloDeCima !== undefined && doModeloDeCima.toLocaleLowerCase("pt-BR") !== valor.toLocaleLowerCase("pt-BR") : diferenteDaNorma(l, valor));
+  // O que o modelo (ou o de cima) deixa com o estilo volta ao estilo, e não a "o modelo".
+  const voltaAoEstilo = !!forma && !!doEstilo && (edicao ? doModeloDeCima : l.daNorma?.texto ?? doEstilo.frase) === doEstilo.frase;
+  const mudouDoEstilo = !segueOEstilo && !soLer && !forma?.motivo;
   // O valor do modelo, sem mais nada, não precisa de linha ("Do modelo ABNT" embaixo de tudo era ruído): a origem é um selo
   // só para o que mudou ("Deste trabalho"), para o "só este" ("Só neste parágrafo") e para o que vale para o texto todo.
   // O modelo de base ("Em branco") nunca aparece num trabalho. O que o cadeado dizia vai no nome da linha.
   const deOndeVem = !edicao && (soEste || (l.origem === "este trabalho" && !diferente)) ? l.deOndeVem : "";
-  const textoDaOrigem = [deOndeVem, l.doTrabalho && "vale para o texto todo"].filter(Boolean).join(" · ");
+  const textoDaOrigem = [voltaAoEstilo ? "" : deOndeVem, l.doTrabalho && "vale para o texto todo"].filter(Boolean).join(" · ");
   const mostrarOrigem = !!textoDaOrigem;
   // Onde o valor está guardado, quando não é na própria linha: mudar em "Títulos" muda os cinco níveis.
   const doutroElemento = l.origem === "este trabalho" && l.onde && l.onde !== l.todosEm;
@@ -128,8 +131,6 @@ export function Linha({
       .join(" ") || undefined;
   // No Editor de modelo, por que o valor sai da norma ("A APA pede…") só se lê na dica do nome: o Tab também chega nela (R14f).
   const dicaNoFoco = !!edicao && !!l.foraDaNorma && !soLer;
-  // O que o modelo (ou o de cima) deixa com o estilo volta ao estilo, e não a "o modelo".
-  const voltaAoEstilo = !!forma && !!doEstilo && (edicao ? doModeloDeCima : l.daNorma?.texto ?? doEstilo.frase) === doEstilo.frase;
   const pedaco = (texto: string) => <Pedaco p={pedacoDaLinha(l.propriedade, texto, doEstilo) ?? { texto }} />;
   const botaoDeVoltar = voltar && (
     <Botao
@@ -153,9 +154,11 @@ export function Linha({
             {textoDaOrigem[0].toLocaleUpperCase("pt-BR") + textoDaOrigem.slice(1)}
           </span>
         )}
-        {diferente && (edicao ? doModeloDeCima !== undefined : l.daNorma) && (
+        {voltaAoEstilo && mudouDoEstilo ? (
+          <span className="pc-fora-na-norma">no estilo: {pedaco(doEstilo.frase)}</span>
+        ) : diferente && (edicao ? doModeloDeCima !== undefined : l.daNorma) && (
           <span className="pc-fora-na-norma" data-dica={edicao ? (l.foraDaNorma ? avisoParaOModelo(l.foraDaNorma.aviso) : dicaDaOrigem) : l.foraDaNorma?.aviso}>
-            {voltaAoEstilo ? "no estilo" : `na ${edicao ? edicao.nomeDeCima : l.daNorma!.norma}`}: {forma ? pedaco((edicao ? doModeloDeCima : l.daNorma!.texto)!) : comOValorDoEstilo((edicao ? doModeloDeCima : l.daNorma!.texto)!, doEstilo)}
+            na {edicao ? edicao.nomeDeCima : l.daNorma!.norma}: {forma ? pedaco((edicao ? doModeloDeCima : l.daNorma!.texto)!) : comOValorDoEstilo((edicao ? doModeloDeCima : l.daNorma!.texto)!, doEstilo)}
           </span>
         )}
         {forma?.motivo ? <span className="pc-fora-na-norma">{forma.motivo}</span> : segueOEstilo && <span className="pc-fora-na-norma">como no estilo {doEstilo.nome}</span>}
@@ -173,11 +176,11 @@ export function Linha({
   );
 }
 
-/** Um pedaço de referência com o destaque dele. */
-const Pedaco = ({ p, depois }: { p: PedacoDaForma; depois?: string }) => (
+/** Um pedaço de referência com o destaque dele, que o leitor de tela ouve em palavras. */
+const Pedaco = ({ p }: { p: PedacoDaForma }) => (
   <>
     <span data-destaque={p.destaque}>{p.texto}</span>
-    {depois}
+    {p.destaque && <span className="ap-so-leitor">, em {p.destaque}</span>}
   </>
 );
 /** O pedaço de referência que uma opção da forma da lista mostra; a do estilo mostra o que o estilo escreve. */
@@ -421,12 +424,17 @@ function ListaDeValores({
   };
   const pedacoDa = (o: string) => (l.todosEm === "citacoes" ? pedacoDaLinha(l.propriedade, o, doEstilo) : undefined);
   const noCampo = pedacoDa(valor);
-  /** O pedaço de referência, e o destaque dele em palavras: quem ouve a tela não vê o negrito. */
+  /** O pedaço de referência na lista aberta. O `rotulo` é o que a busca do menu lê. */
   const pedacoNoMenu = (o: string) => {
     const p = pedacoDa(o);
     if (!p) return {};
-    const depois = doEstilo && o === doEstilo.frase ? " (como no estilo)" : "";
-    return { rotulo: `${p.texto}${p.destaque ? `, em ${p.destaque}` : ""}${depois}`, desenho: { rotulo: <Pedaco p={p} depois={depois} /> } };
+    return { rotulo: p.texto, desenho: { rotulo: <Pedaco p={p} /> }, ...(doEstilo && o === doEstilo.frase ? { detalhe: doEstilo.frase } : {}) };
+  };
+  /** A opção igual ao que o estilo já escreve não se repete na lista, a não ser que seja a que vale. */
+  const igualAoEstilo = (o: string) => {
+    if (!doEstilo || o === doEstilo.frase || o.toLocaleLowerCase("pt-BR") === minusculo) return false;
+    const [p, e] = [pedacoDa(o), pedacoDa(doEstilo.frase)];
+    return !!p && !!e && p.texto === e.texto && p.destaque === e.destaque;
   };
   const nomeDaOpcao = (o: string) => (doEstilo ? (o === doEstilo.frase ? opcaoDoEstilo(doEstilo) : comMaiuscula(o)) : o);
   const itens: ItemDoMenu[] = [
@@ -434,13 +442,13 @@ function ListaDeValores({
     ...(novo && !valores.some((o) => o.toLocaleLowerCase("pt-BR") === escrito.toLocaleLowerCase("pt-BR"))
       ? [{ tipo: "item" as const, id: "__usar__", rotulo: `Usar “${escrito}”`, atalho: "Enter", aoEscolher: () => aoEscrever(escrito) }, { tipo: "separador" as const, id: "__sep-usar__" }]
       : []),
-    ...valores.map<ItemDoMenu>((o) => ({
+    ...valores.filter((o) => !igualAoEstilo(o)).map<ItemDoMenu>((o) => ({
       tipo: "item",
       id: o,
       rotulo: nomeDaOpcao(o),
       ...pedacoNoMenu(o),
       marcado: o.toLocaleLowerCase("pt-BR") === minusculo,
-      ...(ehOPadraoDaNorma(o, l.daNorma) ? { atalho: l.daNorma!.norma } : {}),
+      ...(ehOPadraoDaNorma(o, l.daNorma) && !(doEstilo && pedacoDa(o)) ? { atalho: l.daNorma!.norma } : {}),
       aoEscolher: () => {
         setPersonalizando(false);
         setRascunho(doEstilo && o === doEstilo.frase ? valorDoEstiloNoCampo(doEstilo) : o);

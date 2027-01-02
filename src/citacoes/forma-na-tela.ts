@@ -124,7 +124,9 @@ export function pedacosNoEstilo(lista: ListaPronta): Map<string, PedacoDaForma> 
   por("entreCidadeEEditora", /São Paulo.{1,4}Vértice|Vértice.{1,4}São Paulo/.exec(livro)?.[0]);
   por("dataDoAcesso", dataEscrita(pagina, "14", 2, "fe[bv]|fév", "2020"));
   por("enderecoEntreSinais", /<?https?:\/\/exemplo\.org\/?>?/.exec(pagina)?.[0]);
-  por("particulas", /(?:pelegrini,? )?M\.? ?(?:de )?L\b\.?(?: pelegrini)?/i.exec(artigo)?.[0]);
+  // "Pelegrini M de L. Equidade": nas iniciais sem ponto, o ponto do fim é o da frase.
+  const iniciais = /(?:pelegrini,? )?M(\.?) ?(?:de )?L\b\.?(?: pelegrini)?/i.exec(artigo);
+  por("particulas", iniciais?.[1] ? iniciais[0] : iniciais?.[0].replace(/\.$/, ""));
   return saida;
 }
 

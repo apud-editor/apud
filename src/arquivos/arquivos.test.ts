@@ -13,6 +13,7 @@ import { fimDaAbertura, textoDe, comTexto } from "../documento/lista";
 import { tituloDoComecoDe } from "../documento/titulo-do-comeco";
 import { normaDoTrabalho } from "../modelos/norma";
 import { documentoParaTypstComLista, doProcessador } from "../conversor/com-lista";
+import { semAMargem, textoDaReferencia } from "../citacoes/lista";
 import { aMaoSemONumero, comAsMudancas } from "../citacoes/lista-a-mao";
 import { numeraNaMargem } from "../citacoes/numerico";
 import { carregarModelo, modeloComEstiloDoZotero, modeloComEstiloPronto, modeloDaPessoaCom, normaDoModeloDaPessoa } from "../../scripts/prova-lib";

@@ -190,6 +190,8 @@ export interface RecadoDaLista extends LugarDasPecas {
   paginas?: "expanded" | "minimal-two";
   /** Tira a partícula do meio das iniciais: "M. de L." vira "M. L.". */
   semParticulas?: true;
+  /** As opções puseram um título entre aspas: depois de "…?”", o ponto da frase não se repete. */
+  aspas?: true;
 }
 
 /** O recado, como um comentário no estilo: ele vai junto para a tela, o PDF, o Word e o Markdown. */
@@ -201,6 +203,7 @@ export function escreverRecado(csl: string, r: RecadoDaLista): string {
     r.entreCidadeEEditora && `cidade=${r.entreCidadeEEditora === "vírgula" ? "virgula" : "pontos"}`,
     r.paginas && `paginas=${r.paginas}`,
     r.semParticulas && "particulas=sem",
+    r.aspas && "aspas=sim",
   ].filter(Boolean);
   return partes.length ? csl.replace(/<style\b[^>]*>/, (s) => `${s}\n  <!-- na lista: ${partes.join(" ")} -->`) : csl;
 }
@@ -216,6 +219,7 @@ export function recadoDaLista(csl: string): RecadoDaLista {
     ...(p.cidade ? { entreCidadeEEditora: p.cidade === "virgula" ? "vírgula" : "dois-pontos" } : {}),
     ...(p.paginas ? { paginas: p.paginas as RecadoDaLista["paginas"] } : {}),
     ...(p.particulas ? { semParticulas: true } : {}),
+    ...(p.aspas ? { aspas: true } : {}),
   };
 }
 
@@ -609,4 +613,21 @@ export function porAsPecasNoLugar(pedacos: PedacoDaLista[], lugar: LugarDasPecas
   if (lugar.entreCidadeEEditora) mudarCidade(r, lugar.entreCidadeEEditora);
   if (lugar.ano && !DO_DIREITO.includes(d.item.type)) mudarAno(r, lugar.ano, d);
   return r.pedacos();
+}
+
+/** O título entre aspas que termina em "?" ou "!" já fecha a frase: o ponto logo depois das aspas sai. */
+export function semPontoDepoisDaPergunta(pedacos: PedacoDaLista[]): PedacoDaLista[] {
+  let antes = "";
+  return pedacos.flatMap((p) => {
+    if (p.formula !== undefined) {
+      antes = "";
+      return [p];
+    }
+    const texto = [...p.texto].filter((c) => {
+      if (c === "." && /[?!]\s?[”’"»]$/.test(antes)) return false;
+      antes = (antes + c).slice(-4);
+      return true;
+    });
+    return texto.length ? [{ ...p, texto: texto.join("") }] : [];
+  });
 }
