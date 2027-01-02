@@ -242,7 +242,7 @@ describe("a Abertura em cartões", () => {
     expect(tipos()).toEqual(["epigrafe"]);
   });
 
-  it("o “+” da folha (capa) põe um dado que falta, e só oferece a logo quando a folha não tem uma", async () => {
+  it("o “+” da folha (capa) põe um dado que falta, e a logo continua no menu depois da primeira, ao lado dela (R27o-4)", async () => {
     await montar(abertura({ blocos: [{ tipo: "capa" }] }));
     await act(async () => botao("Pôr uma linha no Topo, no começo")!.click());
     const nomes = linhasDoMenu().map((l) => l.textContent?.trim());
@@ -254,7 +254,7 @@ describe("a Abertura em cartões", () => {
     raiz = createRoot(div);
     await montar(comLogo);
     await act(async () => botao("Pôr uma linha no Topo, no começo")!.click());
-    expect(linhasDoMenu().some((l) => l.textContent?.trim().startsWith("Logo"))).toBe(false);
+    expect(linhasDoMenu().some((l) => l.textContent?.trim().startsWith("Logo"))).toBe(true);
   });
 
   it("com o cursor num campo de um cartão, a barra de ferramentas segue o cursor (M-10): o nome do elemento e o campo", async () => {

@@ -42,7 +42,7 @@ import {
   nomeDoMembro,
 } from "../documento/modelo";
 import { comUmEspaco, semEspacosNasPontas, temAparencia, trechosDoTitulo, type ComTitulo } from "../documento/titulo-com-forma";
-import { PECA_DA_LOGO, PECAS_DA_FOLHA } from "../modelos/elementos";
+import { PECA_DA_LOGO, PECA_DA_SEGUNDA_LOGO, PECAS_DA_FOLHA } from "../modelos/elementos";
 import { descricaoDoTipo } from "../documento/tipos-de-trabalho";
 import { valorNoBloco } from "../modelos/excecoes";
 import { valorEfetivo } from "../modelos/herdar";
@@ -145,9 +145,10 @@ export function faixasDoModelo(modelo: ModeloResolvido, folha: FolhaEmFaixas, da
     const v = valorEfetivo(modelo, ELEMENTO_DA_FOLHA[folha], propriedade)?.valor;
     const nomes = v?.tipo === "lista" ? v.itens : [];
     // A logo que o modelo traz (4a-4, decisão 5). Sem logo no modelo, a peça não sai.
-    const logo = modelo.dadosDaInstituicao?.logo?.id;
+    const { logo, segundaLogo } = modelo.dadosDaInstituicao ?? {};
     return nomes.flatMap((n): PecaDaFolha[] => {
-      if (n === PECA_DA_LOGO) return logo ? [{ tipo: "logo", imagem: logo }] : [];
+      if (n === PECA_DA_LOGO) return logo ? [{ tipo: "logo", imagem: logo.id }] : [];
+      if (n === PECA_DA_SEGUNDA_LOGO) return segundaLogo ? [{ tipo: "logo", imagem: segundaLogo.id, aoLado: true }] : [];
       const campo = (PECAS_DA_FOLHA as Record<string, CampoDaPeca>)[n];
       return campo ? [{ tipo: "dado" as const, campo }] : [];
     });

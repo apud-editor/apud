@@ -12,8 +12,8 @@ export interface EdicaoDoModelo {
   nome: string;
   /** O nome do modelo de cima ("APA"), para "Voltar ao da APA". */
   nomeDeCima: string;
-  /** A logo nova do modelo (4b-6c): "+ Logo" e "Trocar a imagem" na capa do exemplo mudam a logo do modelo. Null tira. */
-  aoTrocarLogo?: (imagem: Imagem | null) => void;
+  /** A logo nova do modelo (4b-6c): "+ Logo" e "Trocar a imagem" na capa do exemplo mudam a logo do modelo (ou a segunda, R27o-4). Null tira. */
+  aoTrocarLogo?: (imagem: Imagem | null, qual?: "logo" | "segundaLogo") => void;
 }
 
 export const EdicaoDoModeloContexto = createContext<EdicaoDoModelo | null>(null);

@@ -60,6 +60,7 @@ import { regraDeCitacao } from "./citacoes";
 import { dadosDaInstituicaoDoArquivo, dadosDaInstituicaoParaArquivo, identificacaoDoArquivo, identificacaoParaArquivo, regrasDaVersao24, REGRAS_QUE_VIRARAM_UMA, separadoresDaVersao43, espacosDaVersao16, valoresDoArquivo, valoresParaArquivo } from "./arquivo";
 import { caminho, elementoPeloId } from "./elementos";
 import { semEscolhaEmPar } from "./letra-e-tamanho";
+import { IMAGENS_DO_MODELO } from "./tipos";
 import type { DadosDaInstituicao, IdentificacaoDoModelo, Modelo, ModeloResolvido, ReferenciaAModelo, ValorNoModelo, ValoresPorElemento } from "./tipos";
 import { COMO_NO_ESTILO } from "./valores";
 
@@ -383,8 +384,7 @@ export function comDadosDaInstituicao(m: Modelo, dados: DadosDaInstituicao | und
     const t = dados?.[campo]?.trim();
     if (t) limpos[campo] = t;
   }
-  if (dados?.logo) limpos.logo = dados.logo;
-  if (dados?.imagemDeFundo) limpos.imagemDeFundo = dados.imagemDeFundo;
+  for (const qual of IMAGENS_DO_MODELO) if (dados?.[qual]) limpos[qual] = dados[qual];
   return Object.keys(limpos).length ? { ...resto, dadosDaInstituicao: limpos } : resto;
 }
 

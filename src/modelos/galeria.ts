@@ -40,7 +40,8 @@ export function linhasDoCartao(m: ModeloDaPessoa): string[] {
   if (id.citacoesDe) linhas.push(`citações ${id.citacoesDe.nome === "Em branco" ? "do" : "da"} ${nomeParaAPessoa(id.citacoesDe)}, revisão ${id.citacoesDe.revisao}`);
   const estilo = m.resolvido ? tituloDoEstiloImportado(m.resolvido) : undefined;
   if (estilo) linhas.push(`estilo da revista: ${estilo}`);
-  if (m.resolvido?.dadosDaInstituicao?.logo) linhas.push("com a logo da instituição");
+  const { logo, segundaLogo } = m.resolvido?.dadosDaInstituicao ?? {};
+  if (logo || segundaLogo) linhas.push(logo && segundaLogo ? "com duas logos" : "com a logo da instituição");
   linhas.push(`revisão ${id.revisao}, ${id.dataDaRevisao}`);
   return linhas;
 }

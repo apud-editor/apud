@@ -4,9 +4,12 @@
 
 import { describe, expect, it } from "vitest";
 import { carregarPerfil } from "../../scripts/prova-lib";
-import { aberturaVazia, dadosVazios, type Abertura, type FaixasDaFolha, type FolhaMontada, type PecaDaFolha } from "../documento/modelo";
+import { aberturaVazia, dadosVazios, type Abertura, type FaixasDaFolha, type FolhaMontada, type Imagem, type PecaDaFolha } from "../documento/modelo";
 import { escreverTodos } from "../editor/janelinha";
 import { estilosEmbutidos } from "../modelos/embutidos";
+import { modeloAPartirDe } from "../modelos/arquivo-de-modelo";
+import { mudarNoModelo } from "../modelos/editar";
+import { porCimaDe } from "../modelos/herdar";
 import { normaDoTrabalho } from "../modelos/norma";
 import { faixasDaFolha } from "./abertura";
 import {
@@ -18,13 +21,15 @@ import {
   escritaDasFaixasNoModelo,
   escreverNaPeca,
   escreverSoEstaPeca,
-  folhasComLogo,
   lacunaAoMoverPeca,
   lacunaDaSolturaNaFolha,
   lacunaNaFaixa,
   linhasDaPeca,
   linhasDoEngrenagemDaPeca,
-  logoDoTrabalho,
+  comALogoTrocada,
+  comASegundaLogoNasFolhas,
+  logosDoTrabalho,
+  porLogo,
   moverPeca,
   nomeDaPeca,
   nomeDoCampo,
@@ -33,7 +38,6 @@ import {
   pecaSemExcecoes,
   porPeca,
   temLogo,
-  trocarImagemDaLogo,
   voltarAoDado,
   type FaixaMedida,
 } from "./pecas";
@@ -258,7 +262,7 @@ describe("o ⚙ da peça", () => {
 
   it("a logo tem a largura, e não o destaque nem o tamanho da letra; posição sem “do meio para a direita”", () => {
     const linhas = linhasDaPeca(abnt, { tipo: "logo", imagem: "x" }, "este");
-    expect(linhas.map((l) => l.rotulo)).toEqual(["Posição na página", "Largura da logo", "Espaço antes", "Afastar da peça de cima"]);
+    expect(linhas.map((l) => l.rotulo)).toEqual(["Posição na página", "Largura da logo", "Lugar das logos", "Espaço antes", "Afastar da peça de cima"]);
     expect(linhas[0].opcoes.map((o) => o.rotulo)).toEqual(["À esquerda", "Ao centro", "À direita"]);
     expect(linhas[1].opcoes.find((o) => o.ativa)?.rotulo).toBe("3 cm");
   });
@@ -327,21 +331,66 @@ describe("a logo do trabalho", () => {
   const logo = (imagem: string, excecoes?: Record<string, string>): PecaDaFolha => ({ tipo: "logo", imagem, ...(excecoes ? { excecoes } : {}) });
   const comLogo = (imagem: string, excecoes?: Record<string, string>): FaixasDaFolha => ({ topo: [logo(imagem, excecoes), d("instituicao")], meio: [d("titulo")], pe: [d("ano")] });
 
-  it("é a imagem da primeira logo da capa ou da folha de rosto", () => {
-    const a: Abertura = { ...aberturaVazia(), blocos: [{ tipo: "capa" }, { tipo: "folhaDeRosto", faixas: comLogo("abc") }] };
-    expect(logoDoTrabalho(a)).toBe("abc");
-    expect(folhasComLogo(a)).toEqual(["folhaDeRosto"]);
-    expect(logoDoTrabalho({ ...aberturaVazia(), blocos: [{ tipo: "capa" }] })).toBeUndefined();
+  it("“+ Logo” usa as imagens das outras folhas, cada uma uma vez, na ordem delas", () => {
+    const a: Abertura = { ...aberturaVazia(), blocos: [{ tipo: "capa" }, { tipo: "folhaDeRosto", faixas: comLogo("abc") }, { tipo: "folhaDeAprovacao", faixas: { topo: [logo("abc"), logo("def")], meio: [], pe: [] } }] };
+    expect(logosDoTrabalho(a)).toEqual(["abc", "def"]);
+    expect(logosDoTrabalho({ ...aberturaVazia(), blocos: [{ tipo: "capa" }] })).toEqual([]);
     expect(temLogo(capaDaAbnt())).toBe(false);
   });
 
-  it("trocar a imagem troca nas duas folhas e mantém a forma de cada logo", () => {
-    const a: Abertura = { ...aberturaVazia(), blocos: [{ tipo: "capa", faixas: comLogo("velha", { largura: "2 cm" }) }, { tipo: "folhaDeRosto", faixas: comLogo("velha") }, { tipo: "sumario" }] };
-    const nova = trocarImagemDaLogo(a, "nova");
-    expect(logoDoTrabalho(nova)).toBe("nova");
-    expect((nova.blocos[0] as FolhaMontada).faixas!.topo[0]).toEqual(logo("nova", { largura: "2 cm" }));
-    expect((nova.blocos[1] as FolhaMontada).faixas!.topo[0]).toEqual(logo("nova"));
-    expect(nova.blocos[2]).toBe(a.blocos[2]);
+  it("a primeira entra onde a pessoa clicou; a segunda, ao lado dela, de onde quer que seja o clique (R27o-4)", () => {
+    const uma = porLogo(capaDaAbnt(), "pe", 1, "a");
+    expect(uma.lugar).toEqual({ faixa: "pe", indice: 1 });
+    expect(uma.faixas.pe[1]).toEqual(logo("a"));
+    const duas = porLogo(uma.faixas, "topo", 0, "b");
+    expect(duas.lugar).toEqual({ faixa: "pe", indice: 2 });
+    expect(duas.faixas.pe.slice(1, 3)).toEqual([logo("a"), { ...logo("b"), aoLado: true }]);
+    expect(duas.faixas.topo).toEqual(capaDaAbnt().topo);
+  });
+
+  it("cada uma guarda a sua largura: a segunda usa a dela, e a exceção não se mistura com a da primeira", () => {
+    const segunda = { ...logo("b"), aoLado: true as const };
+    expect(linhasDaPeca(abnt, logo("a"), "este").find((l) => l.rotulo === "Largura da logo")!.propriedades).toEqual(["largura"]);
+    const todos = escreverTodos(abnt, {}, "abertura.pecas.logo", [["largura", "5 cm"]]);
+    if (!todos.ok) throw new Error(todos.erro);
+    const m = normaDoTrabalho(abnt, estilosEmbutidos(), todos.ajustes).modelo;
+    const ativa = (p: PecaDaFolha) => linhasDaPeca(m, p, "este").find((l) => l.rotulo === "Largura da logo")!.opcoes.find((o) => o.ativa)?.rotulo;
+    expect([ativa(logo("a")), ativa(segunda)]).toEqual(["5 cm", "3 cm"]);
+    const r = escreverSoEstaPeca(m, segunda, [["largura da segunda logo", "5 cm"]]);
+    expect(r.ok && r.peca.excecoes).toEqual({ "largura da segunda logo": "5 cm" });
+  });
+
+  it("o lugar da linha das logos vale para todas, e a distância só aparece perto da beira", () => {
+    const rotulos = (m: typeof abnt) => linhasDaPeca(m, logo("a"), "este").map((l) => l.rotulo);
+    expect(rotulos(abnt)).toContain("Lugar das logos");
+    expect(rotulos(abnt)).not.toContain("Distância da beira da folha");
+    expect(linhasDaPeca(abnt, logo("a"), "este").find((l) => l.rotulo === "Lugar das logos")!.opcoes.every((o) => o.todosEm === "abertura.pecas.logo")).toBe(true);
+    const r = escreverTodos(abnt, {}, "abertura.pecas.logo", [["lugar das logos", "mais perto da beira"]]);
+    if (!r.ok) throw new Error(r.erro);
+    expect(rotulos(normaDoTrabalho(abnt, estilosEmbutidos(), r.ajustes).modelo)).toContain("Distância da beira da folha");
+  });
+});
+
+describe("a segunda logo no Editor de modelo (R27o-4)", () => {
+  const img = (id: string) => ({ id, nome: id + ".png", formato: "png", dados: "AAAA" }) as unknown as Imagem;
+
+  it("entra ao lado da primeira em toda folha que já tem a primeira, e só nelas", () => {
+    const escrito = mudarNoModelo(abnt, modeloAPartirDe(abnt, "Da casa", { codigo: "m-1a2b3c4d5e6f" }), "abertura.capa", [["peças do topo", "logo, instituição"]]);
+    if (!escrito.ok) throw new Error(escrito.erro);
+    const m = porCimaDe(abnt, escrito.modelo);
+    expect(comASegundaLogoNasFolhas(m)).toEqual([["abertura.capa", [["peças do topo", "logo, segunda logo, instituição"]]]]);
+    const comAsDuas = mudarNoModelo(abnt, escrito.modelo, "abertura.capa", [["peças do topo", "logo, segunda logo, instituição"]]);
+    if (!comAsDuas.ok) throw new Error(comAsDuas.erro);
+    expect(comASegundaLogoNasFolhas(porCimaDe(abnt, comAsDuas.modelo))).toEqual([]);
+    expect(comASegundaLogoNasFolhas(abnt)).toEqual([]);
+  });
+
+  it("tirar a primeira passa a segunda para o lugar dela; com a do modelo de cima, não", () => {
+    const duas = { curso: "X", logo: img("a"), segundaLogo: img("b") };
+    expect(comALogoTrocada(duas, "logo", null, false)).toEqual({ curso: "X", logo: img("b") });
+    expect(comALogoTrocada(duas, "logo", null, true)).toEqual({ curso: "X", segundaLogo: img("b") });
+    expect(comALogoTrocada(duas, "segundaLogo", null, false)).toEqual({ curso: "X", logo: img("a") });
+    expect(comALogoTrocada(duas, "logo", img("c"), false)).toEqual({ curso: "X", logo: img("c"), segundaLogo: img("b") });
   });
 });
 

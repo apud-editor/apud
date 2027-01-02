@@ -13,6 +13,7 @@ import { NIVEIS_DO_SUMARIO } from "../modelos/elementos";
 import { deOndeVem, valorEfetivo } from "../modelos/herdar";
 import type { ModeloResolvido } from "../modelos/tipos";
 import { Leitor, LeitorDoBloco } from "./leitor";
+import { larguraDaLogo } from "./linha-de-logos";
 import type { Destaque, Medida } from "./medidas";
 import { ELEMENTO_DA_FOLHA, elementoDaPeca } from "./pecas";
 import { preguicoso } from "./preguicoso";
@@ -48,6 +49,8 @@ export interface FormaDaPeca {
   entrelinha: number;
   /** A largura da logo. */
   largura?: Medida;
+  /** A logo fica mais perto da beira da folha, a esta distância dela (R27o-4). Ausente: na margem do texto. */
+  daBeira?: Medida;
   /** O destaque do texto da peça (as maiúsculas valem). */
   destaque?: Destaque;
   /** 3n-1b (decisão 38, item 3): o subtítulo na linha de baixo do título. */
@@ -69,7 +72,10 @@ export function formaDaPeca(modelo: ModeloResolvido, p: PecaDaFolha, folha: Folh
     tamanho: r.medida(el, "tamanho"),
     entrelinha: r.numero(el, "entrelinha"),
   };
-  if (p.tipo === "logo") return { ...base, largura: r.medida(el, "largura") };
+  if (p.tipo === "logo") {
+    const daBeira = r.texto(el, "lugar das logos") === "mais perto da beira" ? r.medida(el, "distância da beira") : undefined;
+    return { ...base, largura: r.medida(el, larguraDaLogo(p)), ...(daBeira ? { daBeira } : {}) };
+  }
   const campo = p.tipo === "dado" ? p.campo : undefined;
   if (campo === "notaDoAutor") return { ...base, notaDoAutor: { rotulo: r.texto(el, "rótulo").trim(), destaqueDoRotulo: r.destaque(el, "destaque do rótulo") } };
   const destaque = r.destaque(el, "destaque");

@@ -30,15 +30,13 @@ import {
   ehFolhaEmFaixas,
   escreverSoEstaPeca,
   excecoesDaPeca,
-  folhasComLogo,
   linhasDaPeca,
-  logoDoTrabalho,
+  logosDoTrabalho,
   moverPeca,
   nomeDaPeca,
   nomeDoCampo,
   origemDaPeca,
   pecaSemExcecoes,
-  trocarImagemDaLogo,
 } from "./pecas";
 
 const abnt = carregarPerfil("abnt.txt").modelo;
@@ -116,21 +114,8 @@ describe("a página de título é uma folha arrumável na tela", () => {
     expect(pecaSemExcecoes(r.peca, "paginaDeTitulo")).toEqual(titulo);
   });
 
-  it("a logo é uma só no trabalho: a da página de título conta, e trocar a imagem troca em todas as folhas", () => {
-    const logo: PecaDaFolha = { tipo: "logo", imagem: "aaa" };
-    const a = abertura({
-      blocos: [
-        { tipo: "capa", faixas: { topo: [logo], meio: [], pe: [] } },
-        paginaDeTitulo({ topo: [{ tipo: "logo", imagem: "aaa" }], meio: [], pe: [] }),
-      ],
-    });
-    expect(folhasComLogo(a)).toEqual(["capa", "paginaDeTitulo"]);
-    expect(logoDoTrabalho(abertura({ blocos: [paginaDeTitulo({ topo: [], meio: [], pe: [{ tipo: "logo", imagem: "zzz" }] })] }))).toBe("zzz");
-    const nova = trocarImagemDaLogo(a, "bbb");
-    expect(nova.blocos.map((b) => (b as FolhaMontada).faixas?.topo[0])).toEqual([
-      { tipo: "logo", imagem: "bbb" },
-      { tipo: "logo", imagem: "bbb" },
-    ]);
+  it("as logos da página de título contam nas do trabalho", () => {
+    expect(logosDoTrabalho(abertura({ blocos: [paginaDeTitulo({ topo: [], meio: [], pe: [{ tipo: "logo", imagem: "zzz" }] })] }))).toEqual(["zzz"]);
   });
 });
 

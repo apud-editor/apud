@@ -52,6 +52,7 @@ import {
   tituloCurtoDoTrabalho,
 } from "../forma/abertura";
 import { faixasDaFolha as faixasDasPecas, GRUPO_DAS_PECAS, linhasDoDado, resumosComTitulo } from "../forma/pecas";
+import { ladoDaLogo } from "../forma/linha-de-logos";
 import { comOTitulo, comUmEspaco, temAparencia, trechosDoTitulo, type CampoDoTitulo } from "../documento/titulo-com-forma";
 import { ENTRADAS_DO_SUMARIO, SINAIS_DOS_SEPARADORES } from "../modelos/elementos";
 import { comPersonalizar, type LinhaDaJanelinha } from "../editor/janelinha";
@@ -637,7 +638,11 @@ export function faixasDaFolha(
       const lugar = { faixa: f, indice };
       const excecoes = excecoesDaPeca(x, tipo);
       const extra = { lugar, ...(excecoes.length ? { excecoes } : {}) };
-      if (x.tipo === "logo") return { tipo: "logo", rotulo: "Logo", valor: "", editavel: "", imagem: x.imagem, ...extra };
+      if (x.tipo === "logo") {
+        // R27o-4: duas na mesma linha dizem o lado de cada uma.
+        const lado = ladoDaLogo(faixas[f], indice);
+        return { tipo: "logo", rotulo: lado ? `Logo (${lado})` : "Logo", valor: "", editavel: "", imagem: x.imagem, ...extra };
+      }
       if (x.tipo === "texto")
         return { tipo: "texto", rotulo: "Texto a mais", valor: x.texto, editavel: x.texto, linhas: true, dica: "Só nesta folha. Em branco, a peça sai.", ...extra };
       const doDado = doCampo(x.campo);

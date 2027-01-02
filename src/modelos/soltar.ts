@@ -40,6 +40,7 @@ import type { EstiloDoModelo } from "../citacoes/estilo-importado";
 import { escreverArquivoDeModelo } from "./arquivo-de-modelo";
 import { conferirModelos, type Arquivo } from "./conferir";
 import { porCimaDe } from "./herdar";
+import { IMAGENS_DO_MODELO } from "./tipos";
 import type { DadosDaInstituicao, Modelo, ModeloResolvido, ReferenciaAModelo, ValorNoModelo, ValoresPorElemento } from "./tipos";
 
 /** Os modelos da pessoa que vêm de um modelo: herdam dele ou tiram dele as citações. */
@@ -134,10 +135,10 @@ export function soltarDoModelo(
     const v = antes.dadosDaInstituicao?.[campo];
     if (v !== undefined && v !== base.dadosDaInstituicao?.[campo]) dados[campo] = v;
   }
-  const logo = antes.dadosDaInstituicao?.logo;
-  if (logo && JSON.stringify(logo) !== JSON.stringify(base.dadosDaInstituicao?.logo)) dados.logo = logo;
-  const fundo = antes.dadosDaInstituicao?.imagemDeFundo;
-  if (fundo && JSON.stringify(fundo) !== JSON.stringify(base.dadosDaInstituicao?.imagemDeFundo)) dados.imagemDeFundo = fundo;
+  for (const qual of IMAGENS_DO_MODELO) {
+    const imagem = antes.dadosDaInstituicao?.[qual];
+    if (imagem && JSON.stringify(imagem) !== JSON.stringify(base.dadosDaInstituicao?.[qual])) dados[qual] = imagem;
+  }
 
   return {
     identificacao,

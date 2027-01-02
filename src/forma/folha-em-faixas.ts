@@ -17,7 +17,10 @@ import { FAIXAS, type Documento, type FaixasDaFolha, type FolhaEmFaixas, type Pe
 import { alturaDaLinhaEmPontos } from "./texto";
 import type { FormaDaBanca, FormaDaNotaDoAutor } from "./folhas";
 import type { FormaResolvida } from "./index";
-import { LINHA_SIMPLES, mesmaMedida, type Destaque, type Medida } from "./medidas";
+import { emLinhas, lugaresDasLogos } from "./linha-de-logos";
+import { emCm, LINHA_SIMPLES, mesmaMedida, type Destaque, type Medida } from "./medidas";
+import { paginaImpressa } from "./pagina";
+import { larguraDoTextoNaPagina } from "./tabelas";
 import { afiliacoesDaFolha, faixasDaFolha, membrosDaBanca, textoDaPeca, type AfiliacoesNaFolha, type MembroNaFolha, type PedacoDaPeca } from "./pecas";
 
 /** O que toda peça arrumada tem: a forma dela na folha. */
@@ -34,10 +37,22 @@ interface BaseDaPeca {
   entrelinha: number;
 }
 
+/** Uma logo numa linha de logos, em cm: o `x` conta da margem do texto ou, com `daBeira`, da beira esquerda do papel. */
+export interface LogoNaLinha {
+  imagem: string;
+  largura: number;
+  x: number;
+}
+
 /** Uma peça pronta para a folha. */
 export type PecaArrumada = BaseDaPeca &
   (
     | { tipo: "logo"; imagem: string; largura: Medida }
+    /**
+     * R27o-4: duas logos ou mais na mesma linha, ou uma mais perto da beira da folha. `daBeira`: a distância da beira,
+     * em cm. `noAlto`: a linha abre a folha, e a distância vale também para a beira de cima.
+     */
+    | { tipo: "logos"; logos: LogoNaLinha[]; daBeira?: number; noAlto?: boolean }
     | {
         tipo: "texto";
         /** As linhas, cada uma em pedaços (o texto e as marcas das afiliações). */
@@ -118,6 +133,28 @@ export function folhaArrumada(doc: Documento, forma: FormaResolvida, folha: Folh
     return { ...base, tipo: "texto", linhas, destaque: f.destaque!, subtituloEmbaixo };
   };
 
+  // As peças de uma faixa: as logos da mesma linha são uma peça só, com o lugar da primeira na folha.
+  const daFaixa = (pecas: readonly PecaDaFolha[]): PecaArrumada[] =>
+    emLinhas(pecas).flatMap((g): PecaArrumada[] => {
+      const primeira = preparar(g[0]);
+      if (!primeira) return [];
+      const daBeira = primeira.tipo === "logo" ? forma.abertura.daPeca(g[0], folha).daBeira : undefined;
+      if (primeira.tipo !== "logo" || (g.length < 2 && !daBeira)) return [primeira];
+      const beira = daBeira && emCm(daBeira);
+      const total = beira === undefined ? larguraDoTextoNaPagina(modelo) : paginaImpressa(modelo).tamanho.largura - 2 * beira;
+      const larguras = g.map((p) => emCm(forma.abertura.daPeca(p, folha).largura!));
+      const logos = lugaresDasLogos(larguras, total, primeira.posicao).map((l, i) => ({ imagem: (g[i] as { imagem: string }).imagem, largura: l.largura, x: l.x + (beira ?? 0) }));
+      const { imagem: _imagem, largura: _largura, ...base } = primeira;
+      return [{ ...base, tipo: "logos", logos, ...(beira === undefined ? {} : { daBeira: beira }) }];
+    });
+  /** A linha de logos perto da beira que abre a folha sobe até a distância escolhida, sem o espaço antes dela. */
+  const comALinhaNoAlto = (linhas: LinhaDaFolha[]): LinhaDaFolha[] => {
+    const trecho = "grupo" in linhas[0] ? linhas[0].grupo[0] : undefined;
+    const p = trecho?.pecas[0];
+    if (trecho && p?.tipo === "logos" && p.daBeira !== undefined) trecho.pecas[0] = { ...p, noAlto: true, espacoAntes: { linhas: 0 } };
+    return linhas;
+  };
+
   // Um grupo: os trechos uma embaixo do outro. A peça escondida deixa o espaço antes dela para a de baixo.
   const linha = alturaDaLinhaEmPontos(modelo);
   const altura = (t: TamanhoDoEspaco) => ("pontos" in t ? t.pontos : t.linhas * linha);
@@ -141,8 +178,8 @@ export function folhaArrumada(doc: Documento, forma: FormaResolvida, folha: Folh
   };
 
   if (noAlto) {
-    const pecas = FAIXAS.flatMap((f) => faixas[f].map(preparar)).filter((p): p is PecaArrumada => !!p);
-    return { linhas: [{ grupo: grupoDe(pecas) }], ...(afiliacoes ? { afiliacoes } : {}), comNotas };
+    const pecas = FAIXAS.flatMap((f) => daFaixa(faixas[f]));
+    return { linhas: comALinhaNoAlto([{ grupo: grupoDe(pecas) }]), ...(afiliacoes ? { afiliacoes } : {}), comNotas };
   }
 
   const [acimaDoMeio, abaixoDoMeio] = ESPACO_DO_MEIO[forma.abertura.posicaoDoMeio(folha)] ?? ESPACO_DO_MEIO["no meio"];
@@ -151,8 +188,7 @@ export function folhaArrumada(doc: Documento, forma: FormaResolvida, folha: Folh
     if (faixa === "meio") linhas.push({ fracao: acimaDoMeio });
     if (faixa === "pe") linhas.push({ fracao: abaixoDoMeio });
     const grupos: PecaArrumada[][] = [];
-    for (const p of faixas[faixa].map(preparar)) {
-      if (!p) continue;
+    for (const p of daFaixa(faixas[faixa])) {
       if (!grupos.length || (p.afastar && grupos[grupos.length - 1].length)) grupos.push([]);
       grupos[grupos.length - 1].push(p);
     }
@@ -161,5 +197,5 @@ export function folhaArrumada(doc: Documento, forma: FormaResolvida, folha: Folh
       linhas.push({ grupo: grupoDe(g) });
     }
   }
-  return { linhas, ...(afiliacoes ? { afiliacoes } : {}), comNotas };
+  return { linhas: comALinhaNoAlto(linhas), ...(afiliacoes ? { afiliacoes } : {}), comNotas };
 }

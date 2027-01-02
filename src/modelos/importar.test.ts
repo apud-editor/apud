@@ -9,7 +9,7 @@ import { imagemDoDisco } from "../../scripts/prova-lib";
 import { escreverArquivo, lerArquivo, type Trabalho } from "../arquivos/formato";
 import { documentoParaTypstComLista } from "../conversor/com-lista";
 import { arquivosDasImagens } from "../conversor/elementos";
-import { faixasDoModelo } from "../forma/pecas";
+import { faixasDaFolha, faixasDoModelo } from "../forma/pecas";
 import { documentoVazio, FIM_DA_ABERTURA, type Imagem } from "../documento/modelo";
 import { trabalhoNovo } from "../telas/trabalho";
 import { comCitacoesDe, comDadosDaInstituicao, escreverArquivoDeModelo, lerArquivoDeModelo, modeloAPartirDe, novaRevisao, VERSAO_DO_ARQUIVO_DE_MODELO } from "./arquivo-de-modelo";
@@ -117,12 +117,42 @@ describe("os dados da instituição no modelo (decisão 5)", () => {
     expect(documentoParaTypstComLista(lido.trabalho.documento, depois.modelo, { csl: depois.csl })).toBe(documentoParaTypstComLista(t.documento, antes.modelo, { csl: antes.csl }));
   });
 
+  it("duas logos (R27o-4): vão no arquivo do modelo e no trabalho, e saem na mesma linha, a segunda com a largura dela", () => {
+    const m = comDadosDaInstituicao(daUniversidade(), { logo: LOGO, segundaLogo: OUTRA_LOGO });
+    m.diferencas.get("abertura.capa")!.set("peças do topo", valor("abertura.capa", "peças do topo", "logo, segunda logo, instituição", "ABNT – Universidade Y"));
+    const lido = lerArquivoDeModelo(escreverArquivoDeModelo(m));
+    if (!lido.ok) throw new Error(lido.erro);
+    expect(lido.modelo.dadosDaInstituicao).toEqual({ logo: LOGO, segundaLogo: OUTRA_LOGO });
+    const r = resolvidoDe(lido.modelo)(m.identificacao.id);
+    expect(faixasDoModelo(r, "capa").topo.slice(0, 2)).toEqual([{ tipo: "logo", imagem: LOGO.id }, { tipo: "logo", imagem: OUTRA_LOGO.id, aoLado: true }]);
+    const estragado = JSON.parse(escreverArquivoDeModelo(m));
+    estragado.modelo.dadosDaInstituicao.segundaLogo.dados = "não é base64";
+    expect(lerArquivoDeModelo(JSON.stringify(estragado))).toEqual({ ok: false, erro: "o modelo está estragado: a segunda logo da instituição está estragada" });
+  });
+
+  it("a logo nova da instituição não troca a que a pessoa pôs à direita, e cada uma se aceita ou se recusa sozinha (R27o-4)", () => {
+    const antes = resolvidoDe(daUniversidade())(daUniversidade().identificacao.id);
+    const nova = comDadosDaInstituicao(daUniversidade(OUTRA_LOGO), { logo: OUTRA_LOGO, segundaLogo: LOGO });
+    const agora = resolvidoDe(novaRevisao(nova, "as duas logos"))(nova.identificacao.id);
+    expect(oQueMudou(antes, agora)!.perguntar.map((m) => m.chave)).toEqual(["logo", "segundaLogo"]);
+    const soALogo = aplicarMudancas(antes, agora, ["logo"]);
+    expect([soALogo.dadosDaInstituicao?.logo?.id, soALogo.dadosDaInstituicao?.segundaLogo, soALogo.recusadas]).toEqual([OUTRA_LOGO.id, undefined, [{ segundaLogo: LOGO.id }]]);
+    // A capa que a pessoa arrumou, com a dela à direita, fica como está: as duas imagens são do trabalho.
+    const minhas = { topo: [{ tipo: "logo" as const, imagem: LOGO.id }, { tipo: "logo" as const, imagem: "a-minha", aoLado: true as const }], meio: [], pe: [] };
+    expect(faixasDaFolha(soALogo, "capa", minhas).topo).toEqual(minhas.topo);
+  });
+
   it("o \"Salvar como modelo\" acha os dados da instituição no trabalho, com a logo da capa", () => {
     const doc = documentoVazio();
     doc.dados = { ...doc.dados, instituicao: "Universidade Z", cidade: "Blumenau" };
     doc.imagens = [LOGO];
     doc.blocos = [{ tipo: "capa", linhas: [{ tipo: "logo", imagem: LOGO.id, faixa: "topo" }] }, { ...FIM_DA_ABERTURA }, ...doc.blocos.filter((b) => !(b.tipo === "titulo" && "repetido" in b))];
     expect(dadosDaInstituicaoDoTrabalho(doc)).toEqual({ instituicao: "Universidade Z", cidade: "Blumenau", logo: LOGO });
+    // R27o-4: com outra ao lado, as duas vão.
+    doc.imagens.push(OUTRA_LOGO);
+    const capa = doc.blocos[0] as { linhas: object[] };
+    capa.linhas.push({ tipo: "logo", imagem: OUTRA_LOGO.id, aoLado: true, faixa: "topo" });
+    expect(dadosDaInstituicaoDoTrabalho(doc)).toMatchObject({ logo: LOGO, segundaLogo: OUTRA_LOGO });
     expect(dadosDaInstituicaoDoTrabalho(documentoVazio())).toBeUndefined();
   });
 

@@ -62,7 +62,8 @@ import { atalho as definicaoDoAtalho, elementoPeloId, propriedade as definicaoDa
 import { ehCodigoDaPessoa } from "./arquivo-de-modelo";
 import { valorEfetivo } from "./herdar";
 import { emMaiusculas, maiusculasNosSemNumero } from "./titulos";
-import type { DadosDaInstituicao, IdentificacaoDoModelo, ModeloResolvido, Recusada, ValorNoModelo, ValoresPorElemento } from "./tipos";
+import { IMAGENS_DO_MODELO } from "./tipos";
+import type { ImagemDoModelo, DadosDaInstituicao, IdentificacaoDoModelo, ModeloResolvido, Recusada, ValorNoModelo, ValoresPorElemento } from "./tipos";
 
 /** Um lado da mudança: o valor que vale ali (o do próprio elemento, ou o herdado de um elemento de cima). */
 export interface LadoDaMudanca {
@@ -112,7 +113,7 @@ export interface MudancaNoEstilo {
 
 /**
  * A logo da instituição que o modelo trocou, pôs ou tirou (os dados da
- * instituição, 4a-4). Desde a 3n-1a, também a imagem de fundo: a chave diz qual.
+ * instituição, 4a-4). Desde a 3n-1a, também a imagem de fundo e, desde a R27o-4, a segunda logo: a chave diz qual.
  */
 export interface MudancaNaLogo {
   tipo: "logo";
@@ -127,13 +128,10 @@ export type Mudanca = MudancaNoValor | MudancaNoEstilo | MudancaNaLogo;
 
 /** A chave da mudança na logo, para `aceitas`. */
 export const CHAVE_DA_LOGO = "logo";
-/** As imagens que o modelo guarda inteiras (a logo, 4a-4; a imagem de fundo, 3n-1a): cada uma é a chave da mudança nela. */
-export const IMAGENS_DO_MODELO = [CHAVE_DA_LOGO, "imagemDeFundo"] as const;
-export type ImagemDoModelo = (typeof IMAGENS_DO_MODELO)[number];
 
 /** A recusa de uma imagem do modelo: o código da imagem nova (vazio: a pessoa recusou tirar a imagem). */
 function recusaDaImagem(qual: ImagemDoModelo, id: string): Recusada {
-  return qual === "logo" ? { logo: id } : { imagemDeFundo: id };
+  return qual === "logo" ? { logo: id } : qual === "segundaLogo" ? { segundaLogo: id } : { imagemDeFundo: id };
 }
 
 /** A revisão de um modelo da cadeia: a da cópia e a de agora. */
@@ -208,6 +206,7 @@ function recusaDoValor(m: MudancaNoValor): Recusada {
 function mesmaRecusa(a: Recusada, b: Recusada): boolean {
   if ("logo" in a || "logo" in b) return "logo" in a && "logo" in b && a.logo === b.logo;
   if ("imagemDeFundo" in a || "imagemDeFundo" in b) return "imagemDeFundo" in a && "imagemDeFundo" in b && a.imagemDeFundo === b.imagemDeFundo;
+  if ("segundaLogo" in a || "segundaLogo" in b) return "segundaLogo" in a && "segundaLogo" in b && a.segundaLogo === b.segundaLogo;
   if ("estilo" in a || "estilo" in b) return "estilo" in a && "estilo" in b && a.estilo === b.estilo && a.impressao === b.impressao;
   return a.elemento === b.elemento && a.propriedade === b.propriedade && a.valor === b.valor && mesmaSituacao(a.situacao, b.situacao);
 }
@@ -496,7 +495,7 @@ export function aplicarMudancas(
   // Os valores: os de agora, e os recusados de volta como estavam na cópia (ou sem valor, se a cópia não tinha).
   const valores: ValoresPorElemento = new Map([...atual.valores].map(([el, props]) => [el, new Map([...props].map(([p, v]) => [p, semLugar(v)]))]));
   for (const chave of deVolta) {
-    if (chave.startsWith(chaveDoEstilo("")) || chave === CHAVE_DA_LOGO) continue;
+    if (chave.startsWith(chaveDoEstilo("")) || (IMAGENS_DO_MODELO as readonly string[]).includes(chave)) continue;
     const [elemento, propriedade] = chave.split(SEP);
     const antes = copia.valores.get(elemento)?.get(propriedade);
     if (antes) {
@@ -526,7 +525,7 @@ export function aplicarMudancas(
   const estilos = estilosNecessarios([...porNome.values()], valores.get("citacoes")?.get("estilo csl")?.texto).map(({ nome, conteudo }) => ({ nome, conteudo }));
 
   // Os dados da instituição: os de agora; a logo e a imagem de fundo recusadas voltam como estavam.
-  const { logo: _logo, imagemDeFundo: _fundo, ...textosAgora } = atual.dadosDaInstituicao ?? {};
+  const { logo: _logo, imagemDeFundo: _fundo, segundaLogo: _segunda, ...textosAgora } = atual.dadosDaInstituicao ?? {};
   const dadosDaInstituicao: DadosDaInstituicao = { ...textosAgora };
   for (const qual of IMAGENS_DO_MODELO) {
     const imagem = deVolta.has(qual) ? copia.dadosDaInstituicao?.[qual] : atual.dadosDaInstituicao?.[qual];

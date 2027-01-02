@@ -11,6 +11,7 @@
 
 import { estilosNecessarios, type EstiloDoModelo } from "../citacoes/estilo-importado";
 import { atalho as definicaoDoAtalho, linhagem } from "./elementos";
+import { IMAGENS_DO_MODELO } from "./tipos";
 import type { DadosDaInstituicao, Modelo, ModeloResolvido, ValorNoModelo, ValoresPorElemento } from "./tipos";
 import { COMO_NO_TEXTO } from "./valores";
 
@@ -98,7 +99,7 @@ export function somarDadosDaInstituicao(...camadas: Array<DadosDaInstituicao | u
   const saida: DadosDaInstituicao = {};
   for (const c of camadas) {
     if (!c) continue;
-    for (const campo of ["instituicao", "curso", "cidade", "logo", "imagemDeFundo"] as const) if (c[campo] !== undefined) (saida as Record<string, unknown>)[campo] = c[campo];
+    for (const campo of ["instituicao", "curso", "cidade", ...IMAGENS_DO_MODELO] as const) if (c[campo] !== undefined) (saida as Record<string, unknown>)[campo] = c[campo];
   }
   return Object.keys(saida).length ? saida : undefined;
 }

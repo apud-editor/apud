@@ -163,6 +163,26 @@ export interface DadosDaInstituicao {
    * Onde ela aparece é uma regra da Página ("imagem de fundo").
    */
   imagemDeFundo?: Imagem;
+  /** R27o-4: a segunda logo (a do instituto), que nasce ao lado da primeira nas folhas que pedem "segunda logo". */
+  segundaLogo?: Imagem;
+}
+
+/** As imagens que o modelo guarda inteiras: a logo (4a-4), a imagem de fundo (3n-1a) e a segunda logo (R27o-4). */
+export const IMAGENS_DO_MODELO = ["logo", "imagemDeFundo", "segundaLogo"] as const;
+export type ImagemDoModelo = (typeof IMAGENS_DO_MODELO)[number];
+
+/** As imagens do modelo que existem, na ordem de sempre. */
+export const imagensDoModelo = (m: { dadosDaInstituicao?: DadosDaInstituicao } | undefined): Imagem[] =>
+  IMAGENS_DO_MODELO.flatMap((qual) => m?.dadosDaInstituicao?.[qual] ?? []);
+
+/** Os dados da instituição com cada imagem trocada pela que `trocar` devolve. */
+export function comAsImagensTrocadas(d: DadosDaInstituicao, trocar: (i: Imagem) => Imagem): DadosDaInstituicao {
+  const saida = { ...d };
+  for (const qual of IMAGENS_DO_MODELO) {
+    const imagem = d[qual];
+    if (imagem) saida[qual] = trocar(imagem);
+  }
+  return saida;
 }
 
 /** Um modelo lido e conferido: só os valores que ele mesmo escreve. */
@@ -204,7 +224,8 @@ export type Recusada =
   /** A logo nova que a pessoa recusou: o código da imagem (tirado do conteúdo). Vazio: ela recusou tirar a logo. */
   | { logo: string }
   /** 3n-1a: a imagem de fundo nova que a pessoa recusou, como a logo. */
-  | { imagemDeFundo: string };
+  | { imagemDeFundo: string }
+  | { segundaLogo: string };
 
 /** Um modelo já somado aos de cima: o que o Apud usa para montar o PDF. */
 export interface ModeloResolvido {

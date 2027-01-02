@@ -21,11 +21,14 @@ import {
   Bookmark,
   BorderStyle,
   FootnoteReferenceRun,
+  HorizontalPositionRelativeFrom,
   ImageRun,
   LineRuleType,
   Paragraph,
   Tab,
   TextRun,
+  TextWrappingType,
+  VerticalPositionRelativeFrom,
   type IRunOptions,
   type ParagraphChild,
 } from "docx";
@@ -49,6 +52,9 @@ const UM_PONTO = 20;
 
 /** Um centímetro em pixels de 96 por polegada (a medida das figuras na `docx`). */
 export const PIXELS_POR_CM = 96 / 2.54;
+
+/** Um centímetro em EMU (a medida das posições no Word). */
+export const EMU_POR_CM = 360000;
 
 /** O que a folha precisa saber do trabalho. */
 export interface ContextoDaFolha {
@@ -154,9 +160,46 @@ export function folhaEmFaixasNoWord(folha: FolhaEmFaixas, arrumada: FolhaArrumad
     const p = t.pecas[0];
     const espaco = antes ? { before: antes } : {};
     if (p.tipo === "logo") return [{ ...posicaoDaPeca(p.posicao, forma), spacing: { ...espaco, ...entrelinha(1) }, children: logo(p) }];
+    if (p.tipo === "logos") return linhaDeLogos(p, antes);
     if (p.tipo === "notaDoAutor") return notaDoAutor(p, espaco);
     if (p.tipo === "banca") return banca(p, espaco);
     return [{ ...posicaoDaPeca(p.posicao, forma), spacing: { ...espaco, ...entrelinha(p.entrelinha) }, children: filhosDoTexto(t) }];
+  };
+
+  /**
+   * A linha de logos (R27o-4): cada imagem presa à linha dela, no lugar que a forma deu, num parágrafo vazio com a altura
+   * da mais alta. O espaço antes vai num parágrafo à parte: o Word e o LibreOffice não contam igual o espaço de um
+   * parágrafo que segura uma imagem.
+   */
+  const linhaDeLogos = (p: Extract<PecaVisivel, { tipo: "logos" }>, antes: number): ParagrafoDoWord[] => {
+    const naBeira = p.daBeira !== undefined;
+    const medidas = p.logos.flatMap((l) => {
+      const imagem = c.imagens.get(l.imagem);
+      const img = imagem && imagemNoWord(imagem);
+      return img ? [{ ...l, img, altura: img.largura && img.altura ? (l.largura * img.altura) / img.largura : l.largura }] : [];
+    });
+    const altura = Math.max(0, ...medidas.map((l) => l.altura));
+    const sobra = p.noAlto ? altura - (forma.pagina.impressa.margens.superior - p.daBeira!) : altura;
+    const vazio = (twips: number) => ({ indent: { firstLine: 0 }, spacing: { before: 0, after: 0, line: Math.max(UM_PONTO, Math.round(twips)), lineRule: LineRuleType.EXACT } });
+    const filhos = medidas.map(
+      (l) =>
+        new ImageRun({
+          type: l.img.tipo,
+          data: l.img.dados,
+          transformation: { width: Math.round(l.largura * PIXELS_POR_CM), height: Math.round(l.altura * PIXELS_POR_CM) },
+          altText: { name: "Logo", description: "Logo", title: "Logo" },
+          floating: {
+            horizontalPosition: { relative: naBeira ? HorizontalPositionRelativeFrom.PAGE : HorizontalPositionRelativeFrom.COLUMN, offset: Math.round(l.x * EMU_POR_CM) },
+            verticalPosition: {
+              relative: p.noAlto ? VerticalPositionRelativeFrom.PAGE : VerticalPositionRelativeFrom.PARAGRAPH,
+              offset: Math.round(((altura - l.altura) / 2 + (p.noAlto ? p.daBeira! : 0)) * EMU_POR_CM),
+            },
+            allowOverlap: true,
+            wrap: { type: TextWrappingType.NONE },
+          },
+        }),
+    );
+    return [...(antes >= UM_PONTO ? [{ ...vazio(antes), children: [] }] : []), { ...vazio(twipsDeCm(sobra)), children: filhos }];
   };
 
   const logo = (p: Extract<PecaVisivel, { tipo: "logo" }>): ParagraphChild[] => {

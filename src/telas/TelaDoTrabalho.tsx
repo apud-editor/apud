@@ -310,8 +310,9 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAb
     () =>
       new ImagensNoEditor(
         () => {
-          const logo = modeloAtual.current.dadosDaInstituicao?.logo;
-          return logo && !imagens.current.some((i) => i.id === logo.id) ? [...imagens.current, logo] : imagens.current;
+          const { logo, segundaLogo } = modeloAtual.current.dadosDaInstituicao ?? {};
+          const faltam = [logo, segundaLogo].filter((l): l is Imagem => !!l && !imagens.current.some((i) => i.id === l.id));
+          return faltam.length ? [...imagens.current, ...faltam] : imagens.current;
         },
         (i) => (imagens.current = [...imagens.current, i]),
       ),
@@ -427,7 +428,8 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAb
     const usadas = imagensUsadas(doc.blocos);
     // Uma folha arrumada à mão que mostra a logo do modelo guarda a imagem no trabalho (escolha do Francisco, 4b):
     // se o modelo trocar ou tirar a logo depois, a folha continua como a pessoa deixou.
-    imagens.current = comALogoDoModelo(imagens.current, usadas, modeloAtual.current.dadosDaInstituicao?.logo);
+    const { logo, segundaLogo } = modeloAtual.current.dadosDaInstituicao ?? {};
+    imagens.current = comALogoDoModelo(comALogoDoModelo(imagens.current, usadas, logo), usadas, segundaLogo);
     return {
       ...doc,
       imagens: imagens.current.filter((i) => usadas.has(i.id)),

@@ -31,6 +31,7 @@ import { trechosDoTitulo } from "../documento/titulo-com-forma";
 import CampoDoTitulo from "../editor/CampoDoTitulo";
 import { TituloDesenhado } from "../editor/TituloDesenhado";
 import { elementoDaPeca, linhasDoDado } from "../forma/pecas";
+import { ladoDaLogo } from "../forma/linha-de-logos";
 import type { MudarTodos } from "../editor/Ajustes";
 import { JanelinhaDeAjustes } from "../editor/JanelinhaDeAjustes";
 import { Botao, BotaoDeIcone } from "../pecas/Botao";
@@ -68,7 +69,7 @@ import {
   pecaFicaNoMesmoLugar,
   pecaSemExcecoes,
   porPeca,
-  temLogo,
+  porLogo,
   trocarPeca,
   voltarAoDado,
   type FaixaMedida,
@@ -110,10 +111,8 @@ interface Props {
   aoRefazer: () => void;
   /** As imagens do trabalho (as mesmas das figuras): a logo é guardada ali. */
   imagens: ImagensNoEditor;
-  /** A imagem da logo do trabalho, se a outra folha já tem: "+ Logo" a usa sem perguntar de novo. */
-  logoDoTrabalho?: string;
-  /** "Trocar a imagem" no ⚙ da logo: a imagem nova vale em todas as folhas. */
-  aoTrocarLogo: (imagem: string) => void;
+  /** As imagens das logos do trabalho: "+ Logo" usa, sem perguntar de novo, a que esta folha ainda não tem. */
+  logosDoTrabalho?: readonly string[];
 }
 
 /**
@@ -208,13 +207,13 @@ export default function FolhaEmFaixas(p: Props) {
       setLendoLogo(false);
     }
   };
-  /** No Editor de modelo: a imagem escolhida vira a logo do modelo. */
-  const lerLogoDoModelo = async (): Promise<string | null> => {
+  /** No Editor de modelo: a imagem escolhida vira a logo do modelo (ou a segunda logo, R27o-4). */
+  const lerLogoDoModelo = async (qual: "logo" | "segundaLogo"): Promise<string | null> => {
     setProblemaDaLogo(null);
     try {
       const imagem = await escolherImagem(() => setLendoLogo(true));
       if (!imagem) return null;
-      edicao?.aoTrocarLogo?.(imagem);
+      edicao?.aoTrocarLogo?.(imagem, qual);
       return imagem.id;
     } catch (e) {
       setProblemaDaLogo(e instanceof ImagemRecusada ? e.message : "Não consegui usar essa imagem. Tente outro arquivo.");
@@ -223,12 +222,14 @@ export default function FolhaEmFaixas(p: Props) {
       setLendoLogo(false);
     }
   };
-  const porLogo = async (faixa: NomeDaFaixa, indice: number) => {
-    const imagem = noModelo ? (modelo.dadosDaInstituicao?.logo?.id ?? (await lerLogoDoModelo())) : (p.logoDoTrabalho ?? (await lerLogo()));
-    if (!imagem) return;
-    // A logo entra onde o "+" foi clicado.
-    const lugar = { faixa, indice };
-    arrumar((fx) => porPeca(fx, faixa, { tipo: "logo", imagem }, indice).faixas, { lugar, alvo: "peca" });
+  const logosDaFolha = noDocumento ? FAIXAS.flatMap((f) => noDocumento[f].flatMap((x) => (x.tipo === "logo" ? [x] : []))) : [];
+  /** A logo que o "+ Logo" põe sem perguntar: uma das outras folhas (ou do modelo, no Editor) que ainda não está nesta. */
+  const qualFalta = logosDaFolha.some((x) => !x.aoLado) ? "segundaLogo" : "logo";
+  const logoPronta = noModelo ? modelo.dadosDaInstituicao?.[qualFalta]?.id : p.logosDoTrabalho?.find((i) => !logosDaFolha.some((x) => x.imagem === i));
+  const porALogo = async (faixa: NomeDaFaixa, indice: number) => {
+    const imagem = logoPronta ?? (await (noModelo ? lerLogoDoModelo(qualFalta) : lerLogo()));
+    if (!imagem || !noDocumento) return;
+    arrumar((fx) => porLogo(fx, faixa, indice, imagem).faixas, { lugar: porLogo(noDocumento, faixa, indice, imagem).lugar, alvo: "peca" });
   };
   // O texto novo, só desta folha: o campo abre no lugar do "+" que foi clicado.
   const [novoTexto, setNovoTexto] = useState<LugarDaPeca | null>(null);
@@ -237,7 +238,9 @@ export default function FolhaEmFaixas(p: Props) {
   const maisNaFaixa = (faixa: NomeDaFaixa, indice: number, depoisDe: string | null, soTeclado = false) => {
     if (!arrumavel || !noDocumento || (edicao && !noModelo)) return null;
     const faltam = camposQueFaltam(noDocumento, tipo);
-    const comLogo = !temLogo(noDocumento);
+    // R27o-4: cabem várias numa folha; no modelo, as duas que ele guarda.
+    const comLogo = !noModelo || logosDaFolha.length < 2;
+    const primeira = !logosDaFolha.length;
     const itens = (): ItemDoMenu[] => [
       ...(faltam.length ? [{ tipo: "grupo", id: "g-dados", rotulo: "Dados do trabalho" } as ItemDoMenu] : []),
       ...faltam.map<ItemDoMenu>((c) => ({
@@ -259,11 +262,13 @@ export default function FolhaEmFaixas(p: Props) {
               tipo: "item",
               id: "logo",
               rotulo: "Logo",
-              dica: (noModelo ? !!modelo.dadosDaInstituicao?.logo : !!p.logoDoTrabalho)
-                ? "A logo do trabalho (a mesma imagem das outras folhas)"
-                : "Escolha a imagem no computador (PNG, JPEG, GIF, WebP ou SVG). Ela fica guardada no trabalho e vale para todas as folhas.",
+              dica: !primeira
+                ? "Ao lado da que já está na folha, na mesma linha"
+                : logoPronta
+                  ? "A mesma imagem das outras folhas"
+                  : "Escolha a imagem no computador (PNG, JPEG, GIF, WebP ou SVG)",
               desativado: lendoLogo || esperaDaLogo.visivel,
-              aoEscolher: () => void porLogo(faixa, indice),
+              aoEscolher: () => void porALogo(faixa, indice),
             } as ItemDoMenu,
           ]
         : []),
@@ -287,10 +292,12 @@ export default function FolhaEmFaixas(p: Props) {
         aoFimDoSoAqui={() => setNovoTexto(null)}
       />
     ) : null;
-  const trocarLogo = async () => {
-    if (edicao) return void (await lerLogoDoModelo());
+  /** "Trocar a imagem": só a desta peça (R27o-4); a largura e o resto dela ficam. */
+  const trocarLogo = async (lugar: LugarDaPeca, peca: PecaDaFolha) => {
+    if (peca.tipo !== "logo") return;
+    if (edicao) return void (await lerLogoDoModelo(peca.aoLado ? "segundaLogo" : "logo"));
     const imagem = await lerLogo();
-    if (imagem) p.aoTrocarLogo(imagem);
+    if (imagem) arrumar((fx) => trocarPeca(fx, lugar, { ...peca, imagem }), { lugar, alvo: "peca" });
   };
 
   // ---- R14b: a folha se preenche pelo teclado. Tab e Enter guardam o campo aberto e abrem o de baixo; Shift+Tab, o de cima.
@@ -543,7 +550,7 @@ export default function FolhaEmFaixas(p: Props) {
                         setAjustesDe(null);
                         arrumar((fx) => apagarPeca(fx, lugar));
                       }}
-                      aoTrocarImagem={trocarLogo}
+                      aoTrocarImagem={() => void trocarLogo(lugar, original)}
                       lendoImagem={lendoLogo}
                     />
                   )}
@@ -1144,7 +1151,10 @@ function AjustesDaPeca(p: PropsDosAjustes) {
       nome={`${nomeDaPeca(p.peca, p.folha)}${p.nome !== nomeDaPeca(p.peca, p.folha) ? ` (${p.nome})` : ""}`}
       ancora={engrenagem}
       devolverFoco={engrenagem}
-      linhas={linhasDoEngrenagemDaPeca(linhasDaPeca(p.modelo, p.peca, aplicarA, p.folha))}
+      linhas={linhasDoEngrenagemDaPeca(linhasDaPeca(p.modelo, p.peca, aplicarA, p.folha)).filter(
+        // R27o-4: numa linha de logos, o lugar de cada uma é o da ordem delas; a posição não teria efeito.
+        (l) => !(ladoDaLogo(p.faixas[p.lugar.faixa], p.lugar.indice) && l.propriedades.includes("posição")),
+      )}
       aoEscolher={escolher}
       excecoes={edicao ? [] : excecoesDaPeca(p.peca, p.folha)}
       soEste={aplicarA === "este"}
@@ -1179,7 +1189,7 @@ function AjustesDaPeca(p: PropsDosAjustes) {
             </div>
             {p.peca.tipo === "logo" && (
               <div className="aj-acoes">
-                <Botao variante="quieto" disabled={p.lendoImagem || esperaDaImagem.visivel} onClick={p.aoTrocarImagem} data-dica="Escolhe outra imagem; ela vale para todas as folhas">
+                <Botao variante="quieto" disabled={p.lendoImagem || esperaDaImagem.visivel} onClick={p.aoTrocarImagem} data-dica="Só nesta logo; a largura dela fica">
                   {p.lendoImagem || esperaDaImagem.visivel ? (
                     <>
                       {esperaDaImagem.visivel && <AbelhaDaEspera pronto={esperaDaImagem.pronto} aoTerminar={esperaDaImagem.terminou} />}

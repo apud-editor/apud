@@ -42,6 +42,7 @@ import { ELEMENTOS, NIVEIS_DO_SUMARIO, atalho, propriedade } from "./elementos";
 import { deOndeVem, valorEfetivo } from "./herdar";
 import { semEscolhaEmPar } from "./letra-e-tamanho";
 import { COMO_NO_ESTILO } from "./valores";
+import { IMAGENS_DO_MODELO } from "./tipos";
 import type { DadosDaInstituicao, IdentificacaoDoModelo, ModeloResolvido, Recusada, ReferenciaAModelo, ValorNoModelo, ValoresPorElemento } from "./tipos";
 
 type Json = Record<string, unknown>;
@@ -202,8 +203,7 @@ export function dadosDaInstituicaoParaArquivo(d: DadosDaInstituicao): Json {
     ...(d.instituicao !== undefined ? { instituicao: d.instituicao } : {}),
     ...(d.curso !== undefined ? { curso: d.curso } : {}),
     ...(d.cidade !== undefined ? { cidade: d.cidade } : {}),
-    ...(d.logo ? { logo: { ...d.logo } } : {}),
-    ...(d.imagemDeFundo ? { imagemDeFundo: { ...d.imagemDeFundo } } : {}),
+    ...Object.fromEntries(IMAGENS_DO_MODELO.flatMap((qual) => (d[qual] ? [[qual, { ...d[qual] }]] : []))),
   };
 }
 
@@ -227,12 +227,18 @@ export function dadosDaInstituicaoDoArquivo(v: unknown): DadosDaInstituicao | st
     if (!fundo) return "a imagem de fundo do modelo está estragada";
     saida.imagemDeFundo = fundo;
   }
+  if (v.segundaLogo !== undefined) {
+    const segunda = imagemDoArquivo(v.segundaLogo);
+    if (!segunda) return "a segunda logo da instituição está estragada";
+    saida.segundaLogo = segunda;
+  }
   return saida;
 }
 
 function recusadaParaArquivo(r: Recusada): Json {
   if ("logo" in r) return { logo: r.logo };
   if ("imagemDeFundo" in r) return { imagemDeFundo: r.imagemDeFundo };
+  if ("segundaLogo" in r) return { segundaLogo: r.segundaLogo };
   if ("estilo" in r) return { estilo: r.estilo, impressao: r.impressao };
   const situacao = situacaoParaArquivo(r.situacao);
   return { elemento: r.elemento, propriedade: r.propriedade, valor: r.valor, ...(situacao !== undefined ? { situacao } : {}) };
@@ -249,6 +255,10 @@ function recusadasDoArquivo(v: unknown): Recusada[] | string {
     }
     if (objeto(r) && texto(r.imagemDeFundo)) {
       saida.push({ imagemDeFundo: r.imagemDeFundo });
+      continue;
+    }
+    if (objeto(r) && texto(r.segundaLogo)) {
+      saida.push({ segundaLogo: r.segundaLogo });
       continue;
     }
     if (objeto(r) && texto(r.estilo) && texto(r.impressao)) {

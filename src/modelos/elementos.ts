@@ -421,7 +421,9 @@ const CAMPOS_DA_PAGINA_DE_TITULO = [
  * no modelo, a peça não sai).
  */
 export const PECA_DA_LOGO = "logo";
-const NOMES_NAS_FAIXAS = [PECA_DA_LOGO, ...NOMES_DAS_PECAS];
+/** R27o-4: a segunda logo do modelo, na linha da primeira quando as duas estão seguidas. */
+export const PECA_DA_SEGUNDA_LOGO = "segunda logo";
+const NOMES_NAS_FAIXAS = [PECA_DA_LOGO, PECA_DA_SEGUNDA_LOGO, ...NOMES_DAS_PECAS];
 
 /** As três faixas de uma folha com peças e o lugar do Meio entre o Topo e o Pé. */
 function faixasDaFolha(): DefinicaoDePropriedade[] {

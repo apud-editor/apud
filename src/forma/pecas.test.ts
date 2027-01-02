@@ -39,7 +39,7 @@ describe("as peças da capa e da folha de rosto (3c)", () => {
     expect(valorDaPeca(abnt, { tipo: "dado", campo: "titulo" }, "destaque")?.texto).toBe("negrito");
     expect(valorDaPeca(abnt, { tipo: "dado", campo: "cidade", excecoes: { posição: "à direita" } }, "posição")?.texto).toBe("à direita");
     expect(propriedadesComExcecao("abertura.pecas.autor")).toEqual(["posição", "afastar", "espaço antes", "destaque", "tamanho"]);
-    expect(propriedadesComExcecao("abertura.pecas.logo")).toEqual(["posição", "afastar", "espaço antes", "largura"]);
+    expect(propriedadesComExcecao("abertura.pecas.logo")).toEqual(["posição", "afastar", "espaço antes", "largura", "largura da segunda logo"]);
   });
 
   it("o texto da peça: o dado do trabalho, o escrito só aqui, e o escondido na versão sem identificação", () => {

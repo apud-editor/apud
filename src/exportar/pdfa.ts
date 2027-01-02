@@ -12,6 +12,7 @@
 // numa figura (R27e-2) deixa uma frase no lugar.
 
 import type { Documento, Imagem } from "../documento/modelo";
+import { comAsImagensTrocadas } from "../modelos/tipos";
 import type { ModeloResolvido } from "../modelos/tipos";
 import { arquivosDasImagens, caminhoDaImagem, imagensDoTrabalho, PNG_EM_BRANCO } from "../conversor/elementos";
 import type { DesenharPdf } from "../pdf/desenho";
@@ -45,7 +46,7 @@ export function trabalhoParaPdfa(doc: Documento, modelo: ModeloResolvido): Traba
   return {
     doc: { ...doc, imagens: doc.imagens.map(embranquecida) },
     modelo: inst
-      ? { ...modelo, dadosDaInstituicao: { ...inst, ...(inst.logo ? { logo: embranquecida(inst.logo) } : {}), ...(inst.imagemDeFundo ? { imagemDeFundo: embranquecida(inst.imagemDeFundo) } : {}) } }
+      ? { ...modelo, dadosDaInstituicao: comAsImagensTrocadas(inst, embranquecida) }
       : modelo,
     imagensEmPdf,
   };

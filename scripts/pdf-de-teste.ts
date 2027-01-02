@@ -34,6 +34,8 @@ export interface PaginaDoPdf {
   pedacos: Pedaco[];
   /** Quantas imagens a página desenha. */
   imagens: number;
+  /** Onde cada imagem está, da esquerda e do alto da folha, em pontos (R27o-4). */
+  lugaresDasImagens: { x: number; y: number; largura: number; altura: number }[];
   /** O tamanho da folha, em pontos. */
   largura: number;
   altura: number;
@@ -90,8 +92,20 @@ export async function lerPdf({ doc, modelo, typst }: { doc: Documento; modelo: M
     const altura = pagina.view[3];
     const { items } = await pagina.getTextContent();
     const pedacos = items.flatMap((it) => ("str" in it && it.str.trim() ? [{ texto: it.str, x: it.transform[4], y: altura - it.transform[5], fim: it.transform[4] + it.width, tamanho: Math.hypot(it.transform[2], it.transform[3]) }] : []));
-    const { fnArray } = await pagina.getOperatorList();
-    paginas.push({ pedacos, imagens: fnArray.filter((f) => f === pdfjs.OPS.paintImageXObject).length, largura: pagina.view[2], altura });
+    const { fnArray, argsArray } = await pagina.getOperatorList();
+    // A imagem é um quadrado de 1 por 1, levado ao lugar dela pelas transformações que valem na hora.
+    let m = [1, 0, 0, 1, 0, 0];
+    const guardadas: number[][] = [];
+    const lugaresDasImagens: PaginaDoPdf["lugaresDasImagens"] = [];
+    fnArray.forEach((f, k) => {
+      if (f === pdfjs.OPS.save) guardadas.push(m);
+      else if (f === pdfjs.OPS.restore) m = guardadas.pop() ?? m;
+      else if (f === pdfjs.OPS.transform) {
+        const [a, b, c, d, e, g] = argsArray[k] as number[];
+        m = [m[0] * a + m[2] * b, m[1] * a + m[3] * b, m[0] * c + m[2] * d, m[1] * c + m[3] * d, m[0] * e + m[2] * g + m[4], m[1] * e + m[3] * g + m[5]];
+      } else if (f === pdfjs.OPS.paintImageXObject) lugaresDasImagens.push({ x: m[4], y: altura - Math.max(m[5], m[5] + m[3]), largura: Math.abs(m[0]), altura: Math.abs(m[3]) });
+    });
+    paginas.push({ pedacos, imagens: fnArray.filter((f) => f === pdfjs.OPS.paintImageXObject).length, lugaresDasImagens, largura: pagina.view[2], altura });
   }
   return Object.assign(paginas, { inicio: inicio - 1 });
 }

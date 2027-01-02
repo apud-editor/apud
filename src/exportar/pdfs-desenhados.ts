@@ -23,6 +23,7 @@ import { formaResolvida } from "../forma";
 import { arranjoDasPartes } from "../forma/figura-com-partes";
 import { larguraDaArea } from "../forma/ilustracoes";
 import { formaDeitada } from "../forma/pagina-deitada";
+import { comAsImagensTrocadas, imagensDoModelo } from "../modelos/tipos";
 import type { ModeloResolvido } from "../modelos/tipos";
 import { deBase64, imagensDoTrabalho, larguraDaFigura, paraBase64 } from "../conversor/elementos";
 import { PONTOS_POR_POLEGADA, type DesenharPdf, type Desenhista, type PaginaDesenhada } from "../pdf/desenho";
@@ -37,7 +38,7 @@ export interface TrabalhoDesenhado {
 /** Os códigos das imagens que o trabalho usa (no texto, na Abertura e no modelo: a logo e a imagem de fundo). */
 function idsUsados(doc: Documento, modelo: ModeloResolvido): Set<string> {
   const usadas = imagensUsadas(doc.blocos);
-  for (const im of [modelo.dadosDaInstituicao?.logo, modelo.dadosDaInstituicao?.imagemDeFundo]) if (im) usadas.add(im.id);
+  for (const im of imagensDoModelo(modelo)) usadas.add(im.id);
   return usadas;
 }
 
@@ -102,7 +103,7 @@ export async function comOsPdfsDesenhados(doc: Documento, modelo: ModeloResolvid
   return {
     doc: { ...doc, imagens: doc.imagens.map(trocada) },
     modelo: inst
-      ? { ...modelo, dadosDaInstituicao: { ...inst, ...(inst.logo ? { logo: trocada(inst.logo) } : {}), ...(inst.imagemDeFundo ? { imagemDeFundo: trocada(inst.imagemDeFundo) } : {}) } }
+      ? { ...modelo, dadosDaInstituicao: comAsImagensTrocadas(inst, trocada) }
       : modelo,
     naoDesenhadas,
   };

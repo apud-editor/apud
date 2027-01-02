@@ -2,6 +2,7 @@
 // Os controles do Editor de modelo que não são linhas do painel (R6l): Como citar, estilo das referências, instituição e
 // logo, imagem de fundo e a janela de trocar o estilo. Tudo nas peças comuns, em cartões.
 
+import type { Imagem } from "../../documento/modelo";
 import { act, createElement, type ReactElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -67,7 +68,7 @@ describe("o cartão do estilo das referências", () => {
 
 describe("o cartão da instituição", () => {
   const montar = (aoMudar: (d: unknown) => void, proprios = {}) =>
-    desenhar(createElement(CartaoDaInstituicao, { proprios, deCima: { instituicao: "Universidade Y" }, logo: undefined, logoNaCapa: false, nomeDeCima: "ABNT", aoMudar, aoTrocarLogo: () => {}, aoPorNaCapa: () => {} }));
+    desenhar(createElement(CartaoDaInstituicao, { proprios, deCima: { instituicao: "Universidade Y" }, logo: undefined, logoNaCapa: false, nomeDeCima: "ABNT", aoMudar, aoTrocarLogo: () => {}, aoTrocarSegundaLogo: () => {}, aoPorNaCapa: () => {} }));
 
   it("três campos (nome, curso, cidade) e a logo; o campo vazio mostra o do modelo de cima como dica", () => {
     montar(() => {});
@@ -75,6 +76,12 @@ describe("o cartão da instituição", () => {
     const rotulos = Array.from(div.querySelectorAll(".pc-rotulo")).map((r) => r.textContent);
     expect(rotulos).toEqual(["Nome da instituição", "Curso", "Cidade", "Logo"]);
     expect(div.querySelector<HTMLInputElement>(".ap-campo__entrada")!.placeholder).toBe("Universidade Y");
+  });
+
+  it("a segunda logo aparece depois que há a primeira (R27o-4)", () => {
+    const logo = { id: "a", nome: "a.png", formato: "png", dados: "AAAA" } as unknown as Imagem;
+    desenhar(createElement(CartaoDaInstituicao, { proprios: { logo }, deCima: {}, logo, logoNaCapa: true, nomeDeCima: "ABNT", aoMudar: () => {}, aoTrocarLogo: () => {}, aoTrocarSegundaLogo: () => {}, aoPorNaCapa: () => {} }));
+    expect(Array.from(div.querySelectorAll(".pc-rotulo")).map((r) => r.textContent)).toEqual(["Nome da instituição", "Curso", "Cidade", "Logo", "Segunda logo"]);
   });
 
   it("escrever e sair do campo grava; Enter também; Esc desfaz o que se escreveu", () => {

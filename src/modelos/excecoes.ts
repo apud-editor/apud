@@ -46,7 +46,7 @@ const PROPRIEDADES_COM_EXCECAO: Record<string, readonly string[]> = {
   "abertura.sumario": ["página nova"],
   // Etapa 3c: cada peça da capa e da folha de rosto, "só esta peça".
   "abertura.pecas": ["posição", "afastar", "espaço antes", "destaque", "tamanho"],
-  "abertura.pecas.logo": ["posição", "afastar", "espaço antes", "largura"],
+  "abertura.pecas.logo": ["posição", "afastar", "espaço antes", "largura", "largura da segunda logo"],
   // A nota do autor (etapa 3h): o rótulo e os parágrafos têm a forma deles; muda o lugar e o tamanho.
   "abertura.pecas.notaDoAutor": ["posição", "afastar", "espaço antes", "tamanho"],
   // A banca (etapa 3j): o rótulo e os membros têm a forma deles; muda o lugar e o tamanho, como a nota do autor.

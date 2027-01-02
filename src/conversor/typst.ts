@@ -1558,15 +1558,15 @@ function folhaEmFaixasParaTypst(folha: FolhaEmFaixas, arrumadas: FaixasDaFolha |
   const tamanhoDe = (p: PecaVisivel) => medidaTypst(p.tamanho);
   const entreDe = (p: PecaVisivel) => entreLinhas(p.entrelinha);
   // O código do conteúdo de uma peça (sem a posição); o texto também antes do destaque, para juntar o título e o subtítulo.
+  const codigoDaLogo = (id: string, largura: string) => {
+    const achada = e.imagem(id);
+    return achada
+      ? `image(${texto(achada.caminho)}, width: ${largura})`
+      : `rect(width: ${largura}, height: ${largura}, stroke: 0.5pt + gray, align(center + horizon, text(size: 8pt)[Logo não encontrada no arquivo]))`;
+  };
   const codigoDaPeca = (p: PecaVisivel): { codigo: string; bruto?: string } => {
-    if (p.tipo === "logo") {
-      const achada = e.imagem(p.imagem);
-      const largura = medidaTypst(p.largura);
-      const codigo = achada
-        ? `image(${texto(achada.caminho)}, width: ${largura})`
-        : `rect(width: ${largura}, height: ${largura}, stroke: 0.5pt + gray, align(center + horizon, text(size: 8pt)[Logo não encontrada no arquivo]))`;
-      return { codigo };
-    }
+    if (p.tipo === "logo") return { codigo: codigoDaLogo(p.imagem, medidaTypst(p.largura)) };
+    if (p.tipo === "logos") return { codigo: linhaDeLogosParaTypst(p, codigoDaLogo, m) };
     if (p.tipo === "notaDoAutor") return { codigo: notaDoAutorParaTypst(p.paragrafos, p.nota, p.posicao, m, tamanhoDe(p) !== tamanhoDoTexto ? tamanhoDe(p) : undefined) };
     if (p.tipo === "banca") return { codigo: bancaParaTypst(p.membros, p.banca, { posicao: p.posicao, tamanho: tamanhoDe(p), entre: entreDe(p) }, m) };
     const d = p.destaque;
@@ -1593,7 +1593,7 @@ function folhaEmFaixasParaTypst(folha: FolhaEmFaixas, arrumadas: FaixasDaFolha |
         } else conteudo += tituloESub ? `${doisPontos}${codigos[i].codigo}` : ` \\\n${codigos[i].codigo}`;
       }
     }
-    if (primeira.tipo === "notaDoAutor" || primeira.tipo === "banca") return conteudo;
+    if (primeira.tipo === "notaDoAutor" || primeira.tipo === "banca" || primeira.tipo === "logos") return conteudo;
     if (primeira.tipo === "logo") {
       if (primeira.posicao === "do meio para a direita") return `pad(left: 50%, ${conteudo})`;
       return `align(${ALINHAMENTO_DA_PECA[primeira.posicao]}, ${conteudo})`;
@@ -1643,6 +1643,26 @@ function folhaEmFaixasParaTypst(folha: FolhaEmFaixas, arrumadas: FaixasDaFolha |
   // a grade dentro de um bloco da altura da página não deixaria lugar para as notas no pé.
   if (notasQueSairam.size) return linhas.map((altura, i) => (altura === "auto" ? `block(above: 0pt, below: 0pt, ${celulas[i]})` : `v(${altura})`)).join("\n  ");
   return `grid(columns: (100%,), rows: (${linhas.join(", ")}), ${celulas.join(", ")})`;
+}
+
+/**
+ * Uma linha de logos (R27o-4): cada uma no lugar que a forma deu, com o meio de todas na mesma altura. Perto da beira da
+ * folha, a linha sai das margens, e no alto da folha só ocupa o que passa da margem de cima. A caixa em volta da imagem
+ * guarda a altura dela: num lugar mais baixo que a imagem, o Typst a cortaria.
+ */
+function linhaDeLogosParaTypst(p: Extract<PecaVisivel, { tipo: "logos" }>, logo: (id: string, largura: string) => string, m: Medidas): string {
+  const impressa = paginaImpressa(m.modelo);
+  const naBeira = p.daBeira !== undefined;
+  const esquerda = !naBeira ? "0cm" : impressa.invertidasNoVerso ? `if calc.odd(here().page()) { ${m.margens.esquerda} } else { ${m.margens.direita} }` : m.margens.esquerda;
+  const sobe = p.noAlto ? `${m.margens.superior} - ${numero(p.daBeira!)}cm` : "0cm";
+  return `context {
+  let logos = (${p.logos.map((l) => `(${numero(l.x)}cm, ${logo(l.imagem, `${numero(l.largura)}cm`)})`).join(", ")},)
+  let alturas = logos.map(l => measure(l.at(1)).height)
+  let altura = calc.max(..alturas)
+  let esquerda = ${esquerda}
+  let sobe = ${sobe}
+  block(width: 100%, height: calc.max(0pt, altura - sobe), logos.zip(alturas).map(((l, a)) => place(top + left, dx: l.at(0) - esquerda, dy: (altura - a) / 2 - sobe, box(height: a, l.at(1)))).join())
+}`;
 }
 
 /** A etiqueta das notas de rodapé das afiliações (etapa 3k-1b): "apud-afiliacao-paginaDeTitulo-1". */
