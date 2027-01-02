@@ -58,7 +58,10 @@ import {
 } from "docx";
 import { estimatePageNumbersWith, layoutDocument } from "docx/layout";
 import {
+  tituloNaLista,
+  ehCitacao,
   ehFormula,
+  ehReferenciaCruzada,
   ehNota,
   ehIlustracao,
   ehParteDepoisDoTexto,
@@ -86,7 +89,7 @@ import { linhasDoCodigo } from "../documento/equacao";
 import { formulaEmTexto } from "../equacoes/texto";
 import { letraDoApud } from "../forma/letras";
 import { emPontos } from "../forma/medidas";
-import { formaDasEquacoes, numerarEquacoes, numeroNaEquacao, semRecuoDepoisDaEquacao } from "../modelos/equacoes";
+import { formaDasEquacoes, numerarEquacoes, numeroNaEquacao, paragrafoAntesDaEquacao, semRecuoDepoisDaEquacao } from "../modelos/equacoes";
 import { entradasDoIndice, etiquetasDoIndice } from "../documento/indice";
 import { letrasDasPartes } from "../documento/partes";
 import { formaResolvida, mesmaMedida, SEM_RECUO, type FormaResolvida, type Medida } from "../forma";
@@ -146,6 +149,7 @@ import {
   correNoParagrafo,
   finalQueFalta,
   formasDosTitulos,
+  semAsSecoesNumeradas,
   numeroETexto,
   semOFinal,
   temConteudo,
@@ -186,6 +190,8 @@ import {
 import {
   LISTA_DOS_TITULOS,
   numeracaoDaLista,
+  listaDaParte,
+  numeracaoDaParte,
   numeracaoDosTitulos,
   numeracaoDoTitulo,
 } from "./numeracao";
@@ -429,6 +435,7 @@ function montar(
   const equacoesDoWord = new EquacoesDoWord(emPontos(forma.texto.tamanho), (larguraDaArea({}, forma) * 72) / 2.54);
   const formaDasEquacoesDoModelo = formaDasEquacoes(modelo);
   const semRecuo = semRecuoDepoisDaEquacao(textoDe(original), modelo);
+  const antesDasEquacoes = formaDasEquacoesDoModelo.comoNoLatex ? paragrafoAntesDaEquacao(textoDe(original)) : new Map<Bloco, Extract<Bloco, { tipo: "paragrafo" }>>();
   const alvos = alvosDoTrabalho(original, modelo);
   const ordemDoEnunciado = new Map(enunciados.numeros.map((n, k) => [n.rotulo, k + 1]));
   const ordemDaIlustracao = new Map(numeros.map((n, k) => [n.bloco, k + 1]));
@@ -466,6 +473,10 @@ function montar(
         const campo = `REF ${r.soNumero ? marcadorDoNumero(k) : marcadorDaIlustracao(k)} \\h`;
         // A letra da parte (R26b) não está no marcador da figura: vai depois do campo, em texto.
         const letra = alvo.parte?.letra;
+        // R27o-3: "Fig. 2" não é o rótulo da figura; o campo lê só o número dela, e a palavra vai antes, em texto.
+        const { numeroEscrito } = numeros[k - 1];
+        if (!r.soNumero && alvo.noComeco && texto !== alvo.noComeco)
+          return { antes: texto.slice(0, texto.length - (letra?.length ?? 0) - numeroEscrito.length), texto: numeroEscrito, campo: `REF ${marcadorDoNumero(k)} \\h`, ...(letra ? { depois: letra } : {}) };
         return letra ? { texto: texto.slice(0, -letra.length), campo, depois: letra } : { texto, campo };
       }
       if (alvo.bloco.tipo === "equacao") return referenciaDaEquacao(alvo, texto);
@@ -485,14 +496,16 @@ function montar(
   // Os textos em que um termo do índice não conta (o termo do glossário, a epígrafe, a Abertura).
   const semTermos: Escrita = { ...escrita, termos: undefined };
 
-  const dentroDeParte = blocosDentroDeParte(doc);
+  const formasDosTitulosDoTexto = formasDosTitulos(doc, modelo);
+  const dentroDeParte = semAsSecoesNumeradas(blocosDentroDeParte(doc), formasDosTitulosDoTexto);
   // O título do trabalho no começo do texto (R14h): fora do sumário, e não é um capítulo.
   const doComeco = tituloDoComecoDe(doc);
   const comAparencia = temAparencia(tituloPorExtensoEmTrechos(doc.dados));
   // A letra de cada apêndice e anexo (6b-2b; a mesma conta do PDF).
   const letras = letrasDasPartes(doTexto);
-  const formasDosTitulosDoTexto = formasDosTitulos(doc, modelo, dentroDeParte);
   const numeracoes: NumberingDefinition[] = [numeracaoDosTitulos(forma)];
+  for (const { naParte } of formasDosTitulosDoTexto.values())
+    if (naParte && !numeracoes.some((n) => n.reference === listaDaParte(naParte))) numeracoes.push(numeracaoDaParte(naParte, forma));
   if (doTexto.some((b) => b.tipo === "codigo" && b.numerarLinhas)) numeracoes.push(numeracaoDoCodigo(forma));
   if (doTexto.some((b) => b.tipo === "algoritmo" && !b.semNumeros)) numeracoes.push(numeracaoDoAlgoritmo(forma));
   const impressa = forma.pagina.impressa;
@@ -962,7 +975,7 @@ function montar(
         const nivel = forma.titulos.doNivel(b.nivel, b.excecoes);
         // O capítulo (6b-1a): em frente e verso, na página ímpar (uma seção nova do Word); com o título da seção
         // no cabeçalho, uma seção com o campo, a partir do primeiro capítulo.
-        if (capitulo && !dentroDeParte.has(b)) {
+        if (capitulo && !dentroDeParte.has(b) && !formasDosTitulosDoTexto.get(b)?.naParte) {
           const impar =
             impressa.secaoPrimariaEmPaginaImpar &&
             !!formasDosTitulosDoTexto.get(b)?.paginaNova;
@@ -1187,7 +1200,7 @@ function montar(
         marcador: marcadorDaIlustracao(k + 1),
         sequencia: sequenciaDoRotulo(n.rotulo),
         prefixo: `${textoDaReferencia(n)}${forma.ilustracoes.separador}`,
-        titulo: tituloEmTrechos(n.bloco.titulo),
+        titulo: tituloEmTrechos(tituloNaLista(n.bloco)),
       })),
     );
     return documento;
@@ -1217,12 +1230,13 @@ function montar(
     const juntoCom = seguinte?.trechos;
     const geral = forma.titulos.niveis[b.nivel - 1];
     const nivel = forma.titulos.doNivel(b.nivel, b.excecoes);
-    const automatico = !dentroDeParte.has(b) && nivel.numeraSozinho;
     const formaDoTitulo = formasDosTitulosDoTexto.get(b);
+    const naParte = formaDoTitulo?.naParte;
+    const automatico = !!naParte || (!dentroDeParte.has(b) && nivel.numeraSozinho);
     const { numero, trechos } = numeroETexto(
       b,
       automatico,
-      formaDoTitulo?.numero,
+      formaDoTitulo,
       doComeco,
     );
     const numeracao = numeracaoDoTitulo(
@@ -1249,7 +1263,7 @@ function montar(
         : "";
     const base: ParagrafoDoWord = {
       style: ESTILOS.titulo(b.nivel),
-      ...(numeracao === false || (b === doComeco && numeracao === undefined)
+      ...(naParte ? { numbering: { reference: listaDaParte(naParte), level: naParte.nivel } } : numeracao === false || (b === doComeco && numeracao === undefined)
         ? { numbering: false as const }
         : numeracao !== undefined
           ? { numbering: { reference: LISTA_DOS_TITULOS, level: numeracao } }
@@ -1345,7 +1359,7 @@ function montar(
   function sobOTitulo(nivel: FormaDoNivel, numero: string, trechos: Trecho[], b: Titulo): ParagrafoDoWord {
     const titulo = textoDoTitulo(trechos, doc.dados.idioma);
     if (!numero || nivel.posicao === "centralizado") return {};
-    const { fonte } = forma.texto;
+    const { fonte } = nivel;
     const tamanho = emPontos(nivel.tamanho);
     const negrito = nivel.destaque.negrito;
     const doNumero = (negrito && !letraDoApud(fonte) ? larguraDoNumero(numero, fonte, tamanho) : larguraDoTexto(numero, fonte, tamanho, negrito)) + larguraDoTexto(" ", fonte, tamanho, !!letraDoApud(fonte) && negrito);
@@ -1499,6 +1513,19 @@ function montar(
   }
 
   /** A equação em linha própria (equacoes.ts). A que o Apud não entende sai como o código dela, com o número do lado. */
+  /** A largura da linha logo acima da equação, quando o parágrafo cabe numa linha só: a estimada, com o recuo. */
+  function linhaDeCima(b: Equacao): { linhaDeCima?: number } {
+    const p = antesDasEquacoes.get(b);
+    if (!p) return {};
+    const { alinhamento, recuo } = semRecuo.has(p) ? { ...formaDoParagrafo(modelo, "paragrafo", p.excecoes), recuo: undefined } : formaDoParagrafo(modelo, "paragrafo", p.excecoes);
+    if (alinhamento === "centralizado" || alinhamento === "à direita") return {};
+    // A citação só se escreve uma vez (a conta das notas e das letras passa por ela): a linha com uma não se mede.
+    if (p.trechos.some(ehCitacao)) return {};
+    const escrito = p.trechos.map((t) => (ehFormula(t) ? formulaEmTexto(t) : ehReferenciaCruzada(t) ? alvos.daReferencia(t.referenciaCruzada).texto : ehTexto(t) ? t.texto : "")).join("");
+    const largura = larguraDoTexto(escrito, forma.texto.fonte, emPontos(forma.texto.tamanho)) + (recuo ? emPontos(recuo) : 0);
+    return largura < larguraDaArea({}, forma) * PONTOS_POR_CM ? { linhaDeCima: largura } : {};
+  }
+
   function equacaoParaWord(b: Equacao & NaPaginaDeitada): (ParagrafoDoWord | Table)[] {
     const n = equacoes.get(b);
     if (!n) return [];
@@ -1517,6 +1544,7 @@ function montar(
         largura: largura * PONTOS_POR_CM,
         altura: (tamanho.altura - margens.superior - margens.inferior) * PONTOS_POR_CM,
         ...(capitulo ? { capitulo } : {}),
+        ...linhaDeCima(b),
         ...(fim ? { fim } : {}),
       });
     }

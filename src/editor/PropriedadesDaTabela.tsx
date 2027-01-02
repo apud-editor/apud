@@ -17,6 +17,7 @@
 
 import { useEffect, type ReactNode } from "react";
 import { useEditorState, type Editor as EditorTipTap } from "@tiptap/react";
+import type { Node as NoPM } from "@tiptap/pm/model";
 import type { AlinhamentoDaCelula } from "../documento/modelo";
 import { Botao } from "../pecas/Botao";
 import { EscolhaEntrePoucas } from "../pecas/Escolha";
@@ -26,7 +27,8 @@ import type { Ancora } from "../pecas/useFlutuar";
 import { destacarNaTabela } from "./destaque-na-tabela";
 import { LarguraDaTabelaToda, LarguraDasColunas } from "./LarguraDaTabela";
 import { bordaInferiorDasLinhas, celulasDaParte, porBordaInferior, selecaoNaTabela, type ParteDaTabela } from "./selecao-da-tabela";
-import { alinhamentoDasCelulas, alinharAsCelulas, celulasDaVirgula, gradeDoBloco } from "./tabela";
+import { MAXIMO_DE_LINHAS_DO_CABECALHO, alinhamentoDasCelulas, alinharAsCelulas, celulasDaVirgula, gradeDoBloco, podeTerCabecalhoDe } from "./tabela";
+import { DICA_DO_TITULO_CURTO, NOME_DO_TITULO_CURTO } from "./TituloCurto";
 
 /** A largura da janelinha: cabe a escolha das quatro opções do alinhamento e os campos das larguras. */
 export const LARGURA_DAS_PROPRIEDADES = 340;
@@ -38,7 +40,8 @@ export interface EstadoDaTabela {
   pos: number;
   /** As larguras das colunas, em texto (JSON), como a barra as guarda. */
   larguras: string;
-  cabecalho: boolean;
+  /** Quantas linhas tem o cabeçalho. */
+  cabecalho: number;
   fontePropria: boolean;
   duasColunas: boolean;
 }
@@ -50,10 +53,12 @@ interface Props {
   nome: "tabela" | "quadro";
   /** O modelo põe o texto em duas colunas: só então "Ocupar as duas colunas" aparece (ou quando já está ligado). */
   emDuasColunas: boolean;
-  aoMudarCabecalho: () => void;
+  aoMudarCabecalho: (linhas: number) => void;
   aoMudar: (parcial: { fontePropria?: boolean; duasColunas?: boolean }) => void;
   /** Abre a janelinha "Fonte da obra" (sem isto, o documento de exemplo, não há obras para escolher). */
   aoEscolherAFonte?: () => void;
+  /** Abre a janelinha "Título curto para a lista". */
+  aoEscreverOTituloCurto: () => void;
 }
 
 /** Uma parte da janelinha. Com o mouse ou o foco nela, as células que ela muda ficam em destaque na tabela. */
@@ -103,6 +108,27 @@ function AlinharAsCelulas({ editor, celulas, rotulo }: { editor: EditorTipTap; c
   );
 }
 
+/** Quantas linhas, de cima para baixo, são o cabeçalho (R27o-3): elas se repetem no alto de cada página. */
+function LinhasDoCabecalho({ grade, linhas, aoMudar }: { grade: NoPM | undefined; linhas: number; aoMudar: (linhas: number) => void }) {
+  return (
+    <div className="tb-propriedades__linha">
+      <span className="tb-propriedades__rotulo" data-dica="As linhas com os nomes das colunas. Elas se repetem no alto de cada página.">
+        Linhas do cabeçalho
+      </span>
+      <EscolhaEntrePoucas<string>
+        rotulo="Linhas do cabeçalho"
+        opcoes={Array.from({ length: MAXIMO_DE_LINHAS_DO_CABECALHO + 1 }, (_, n) => {
+          const pode = grade ? podeTerCabecalhoDe(grade, n) : null;
+          return { valor: String(n), rotulo: n ? String(n) : "Nenhuma", ...(pode && !pode.pode ? { desabilitada: true, dica: pode.motivo } : {}) };
+        })}
+        // Com mais de três (uma tabela que veio de fora), nenhuma fica escolhida.
+        valor={String(linhas)}
+        aoMudar={(v) => aoMudar(Number(v))}
+      />
+    </div>
+  );
+}
+
 /** Um número para cada versão do documento (cada mudança faz um documento novo): a janelinha se redesenha quando ele muda. */
 const versoes = new WeakMap<object, number>();
 let ultimaVersao = 0;
@@ -115,7 +141,7 @@ function versaoDo(doc: object): number {
 const entreAspas = (t: string | null) => (t ? ` · “${t}”` : "");
 
 /** O miolo da janelinha. */
-export function OpcoesDaTabela({ editor, estado, nome, emDuasColunas, aoMudarCabecalho, aoMudar, aoEscolherAFonte }: Props) {
+export function OpcoesDaTabela({ editor, estado, nome, emDuasColunas, aoMudarCabecalho, aoMudar, aoEscolherAFonte, aoEscreverOTituloCurto }: Props) {
   // Relê a cada mudança no texto ou na seleção: a janelinha acompanha o que está selecionado.
   useEditorState({ editor, selector: ({ editor: e }) => `${JSON.stringify(e.state.selection.toJSON())}|${versaoDo(e.state.doc)}` });
   // Ao fechar, o destaque sai da tabela.
@@ -177,9 +203,7 @@ export function OpcoesDaTabela({ editor, estado, nome, emDuasColunas, aoMudarCab
     <div className="tb-propriedades">
       <Parte nome={nome === "quadro" ? "Quadro todo" : "Tabela toda"} celulas={todas} editor={editor}>
         <LarguraDaTabelaToda editor={editor} posDoBloco={estado.pos} larguras={larguras} />
-        <Interruptor ligado={estado.cabecalho} aoMudar={aoMudarCabecalho} data-dica="A primeira linha vira o cabeçalho (os nomes das colunas), em negrito.">
-          Primeira linha é o cabeçalho
-        </Interruptor>
+        <LinhasDoCabecalho grade={grade?.no} linhas={estado.cabecalho} aoMudar={aoMudarCabecalho} />
         {emDuasColunas || estado.duasColunas ? (
           <Interruptor ligado={estado.duasColunas} aoMudar={(v) => aoMudar({ duasColunas: v })} data-dica="Em largura cheia, no alto ou no pé da página, por cima das duas colunas do texto.">
             Ocupar as duas colunas
@@ -188,6 +212,14 @@ export function OpcoesDaTabela({ editor, estado, nome, emDuasColunas, aoMudarCab
         {daSelecao?.tipo === "tabela" ? <AlinharAsCelulas editor={editor} celulas={todas} rotulo={`Alinhar o texto d${artigo} ${nome} tod${artigo}`} /> : null}
       </Parte>
       {partes}
+      <section className="tb-propriedades__secao" aria-label="Título">
+        <h3 className="tb-propriedades__nome">Título</h3>
+        <div className="tb-propriedades__acoes">
+          <Botao altura={28} aria-haspopup="dialog" data-dica={DICA_DO_TITULO_CURTO} onClick={aoEscreverOTituloCurto}>
+            {NOME_DO_TITULO_CURTO}…
+          </Botao>
+        </div>
+      </section>
       <section className="tb-propriedades__secao" aria-label="Fonte">
         <h3 className="tb-propriedades__nome">Fonte</h3>
         <Interruptor

@@ -987,12 +987,12 @@ export function limparExcecoes(trs: readonly Transaction[], estado: EditorState)
 function leituraDasPecas(descrever: DescreverCitacao, citacoes: CitacoesNoTexto, referencias: ReferenciasCruzadasNoTexto): LeituraDasPecas {
   const referencia = (r: ReferenciaCruzada) => referencias.textoDe(r).texto;
   return {
-    textoDaPeca: (no) => {
+    textoDaPeca: (no, comecaFrase) => {
       if (no.type.name === NO_DA_CITACAO) {
         const m = citacoes.textoDe(no);
         return { texto: m ? textoQueSai(m) : no.attrs.dados ? descrever(no.attrs.dados) : "", onde: "citacao" };
       }
-      if (no.type.name === NO_DA_REFERENCIA_CRUZADA) return { texto: referencia(referenciaDoNo(no)), onde: "referencia" };
+      if (no.type.name === NO_DA_REFERENCIA_CRUZADA) return { texto: referencias.textoDe(referenciaDoNo(no), comecaFrase).texto, onde: "referencia" };
       if (no.type.name === NO_DA_FORMULA) return { texto: codigoDaFormula(no), onde: "formula" };
       return null;
     },

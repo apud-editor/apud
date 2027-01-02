@@ -14,6 +14,7 @@
 // a `docx` não escreve). O segundo autor da mesma afiliação repete a chamada
 // por um campo NOTEREF, como a referência cruzada a uma nota no Word.
 
+import { nomeNoWord } from "../forma/letras";
 import { comAspasCurvas, TrocaDeAspas } from "../percurso/aspas";
 import {
   AlignmentType,
@@ -86,8 +87,11 @@ function posicaoDaPeca(posicao: string, forma: FormaResolvida): ParagrafoDoWord 
   };
 }
 
-/** A letra de uma peça: o tamanho, quando não é o do texto. */
-const letraDaPeca = (p: PecaVisivel, forma: FormaResolvida): IRunOptions => (mesmaMedida(p.tamanho, forma.texto.tamanho) ? {} : { size: meiosPontos(p.tamanho) });
+/** A letra de uma peça: o tamanho e a letra (R27o-3), quando não são os do texto. */
+const letraDaPeca = (p: PecaVisivel, forma: FormaResolvida): IRunOptions => ({
+  ...(mesmaMedida(p.tamanho, forma.texto.tamanho) ? {} : { size: meiosPontos(p.tamanho) }),
+  ...(p.fonte === forma.texto.fonte ? {} : { font: nomeNoWord(p.fonte) }),
+});
 
 /**
  * A folha como parágrafos do Word. `espacos`: a parte do espaço que sobra de

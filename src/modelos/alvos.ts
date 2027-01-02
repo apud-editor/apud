@@ -7,7 +7,8 @@
 // - O título com número, do Apud ou escrito à mão pela pessoa: "seção 2.1", sem o ponto que o modelo põe no fim.
 // - O título sem número: o texto dele entre aspas curvas. Só o texto: uma nota, uma citação ou outra referência dentro
 //   do título não vem junto (a nota sairia duas vezes, e duas referências que se apontam não acabariam nunca).
-// - O apêndice e o anexo: o rótulo do modelo e a letra, como no texto, mas nunca todo em maiúsculas.
+// - O apêndice e o anexo: o rótulo do modelo e a letra, como no texto, mas nunca todo em maiúsculas. A seção numerada de um deles
+//   (R27o-3), o rótulo e o número: "Apêndice A.1".
 // - A parte de uma figura (R26b): o número da figura e a letra, sem parênteses: "Figura 3.1b". A letra é maiúscula ou
 //   minúscula como o modelo a põe na figura.
 // - A equação em linha própria com número (R27a-1): "equação 3" ou "equação (3)", como o modelo diz; com um número em cada
@@ -19,14 +20,16 @@
 //   continua dizendo o número dela depois de a numeração sair.
 // - A linha de um algoritmo (R27d-2): "linha 5 do Algoritmo 1", igual. A que ficou vazia, ou virou a Entrada, não tem número, e a
 //   referência diz isso.
+// - A forma do modelo (R27o-3): "Eq. (3)", "Fig. 2", "Tab. 1", "Sec. 2.1" ou "Seção 2.1". A palavra abreviada não começa uma frase:
+//   ali ela vai por inteiro, com maiúscula ("Equação (3) mostra…").
 // - "Só o número" (`soNumero`): o número ou a letra, quando o alvo tem; sem número, o texto de sempre.
 
 import { CODIGO_DA_EQUACAO, linhasDoCodigo } from "../documento/equacao";
-import { ehIlustracao, ehReferenciaCruzada, textosDosBlocos, textoSimples, trechosNaOrdemDeLeitura, type Algoritmo, type Bloco, type Codigo, type Documento, type Enunciado, type Equacao, type Ilustracao, type ItemDeLista, type Lista, type ParteDepoisDoTexto, type ReferenciaCruzada, type TipoDeTrabalho, type Titulo, type Trecho } from "../documento/modelo";
+import { ehIlustracao, ehNota, ehReferenciaCruzada, textosDosBlocos, textoSimples, trechosNaOrdemDeLeitura, type Algoritmo, type Bloco, type Codigo, type Documento, type Enunciado, type Equacao, type Ilustracao, type ItemDeLista, type Lista, type ParteDepoisDoTexto, type ReferenciaCruzada, type TipoDeTrabalho, type Titulo, type Trecho } from "../documento/modelo";
 import { CODIGO_DA_LINHA, linhasDoPrograma } from "../documento/codigo";
 import { textoDe } from "../documento/lista";
 import { CODIGO_DO_ENUNCIADO, CODIGO_DO_ITEM, todosOsItens } from "../documento/enunciados";
-import { letrasDasPartes, parteDeCadaBloco } from "../documento/partes";
+import { letrasDasPartes, partesComLetra, type ParteDoBloco } from "../documento/partes";
 import { tituloDoComeco, tituloPorExtenso } from "../documento/titulo-do-comeco";
 import { nomeEntreAspas } from "../percurso/aspas";
 import type { FormulaEscrita } from "../equacoes/ler";
@@ -37,6 +40,7 @@ import { formaDasEquacoes, numerarEquacoes, numeroNaEquacao } from "./equacoes";
 import { linhasDoAlgoritmo } from "./algoritmo";
 import { valorEfetivo } from "./herdar";
 import { numerarIlustracoes, REFERENCIA_SEM_ALVO } from "./ilustracoes";
+import { FORMAS_NA_REFERENCIA_DA_FIGURA, FORMAS_NA_REFERENCIA_DA_SECAO, FORMAS_NA_REFERENCIA_DA_TABELA } from "./elementos";
 import { formaDasPartes, letraDaParte } from "./partes-da-figura";
 import { formaDosTitulos, numeraSozinho, numeroEscritoNoTitulo } from "./titulos";
 import type { ModeloResolvido } from "./tipos";
@@ -72,6 +76,8 @@ export interface Alvo {
   indice: number;
   /** "Tabela 2", "seção 2.1", "“Método”", "Apêndice A". */
   texto: string;
+  /** O texto no começo de uma frase, quando o modelo abrevia a palavra (R27o-3): "Equação (3)", e não "Eq. (3)". */
+  noComeco?: string;
   /** O número (ou a letra) sozinho; ausente quando o alvo não tem. */
   numero?: string;
   /** O número é posto pelo Apud: no Word, um campo que se atualiza. */
@@ -96,6 +102,54 @@ const SECAO: Record<string, string> = { "pt-BR": "seção", en: "Section", es: "
 
 /** A palavra "equação" no meio de uma frase, em cada idioma do Apud. */
 const EQUACAO: Record<string, string> = { "pt-BR": "equação", en: "Equation", es: "ecuación", fr: "équation", it: "equazione", de: "Gleichung" };
+
+/** As palavras abreviadas (R27o-3). A figura e a tabela se reconhecem pelo rótulo do modelo, em qualquer idioma: só estas têm abreviação. */
+const EQUACAO_ABREVIADA: Record<string, string> = { "pt-BR": "Eq.", en: "Eq.", es: "Ec.", fr: "Éq.", it: "Eq.", de: "Gl." };
+const SECAO_ABREVIADA: Record<string, string> = { "pt-BR": "Sec.", en: "Sec.", es: "Sec.", fr: "Sect.", it: "Sez.", de: "Abschn." };
+const ILUSTRACAO_ABREVIADA: Record<string, string> = {
+  figura: "Fig.", figure: "Fig.", abbildung: "Abb.", tabela: "Tab.", table: "Tab.", tabla: "Tab.", tableau: "Tab.", tabella: "Tab.", tabelle: "Tab.",
+};
+const comMaiuscula = (s: string) => s.charAt(0).toLocaleUpperCase() + s.slice(1);
+
+/** O que o modelo escreve numa referência: a opção "na referência" do elemento. */
+const naReferencia = (modelo: ModeloResolvido, elemento: string) => valorEfetivo(modelo, elemento, "na referência")?.texto;
+
+/** A abreviação do rótulo de uma ilustração, quando o modelo a pede e ela existe. */
+function rotuloAbreviado(modelo: ModeloResolvido, tipo: Ilustracao["tipo"], rotulo: string): string | undefined {
+  const [elemento, abreviada] = tipo === "figura" ? ["ilustracoes.figura", FORMAS_NA_REFERENCIA_DA_FIGURA[1]] : tipo === "tabela" ? ["ilustracoes.tabela", FORMAS_NA_REFERENCIA_DA_TABELA[1]] : [];
+  return elemento && naReferencia(modelo, elemento) === abreviada ? ILUSTRACAO_ABREVIADA[rotulo.trim().toLocaleLowerCase()] : undefined;
+}
+
+/** As abreviações comuns antes de uma referência ("cf. Eq. (3)"): o ponto delas não acaba a frase. */
+const ABREVIACAO_ANTES = /(?:^|[^\p{L}])(?:cf|ex|vs|v|p|pp|f|fls?|al|obs|i\.\s?e|e\.\s?g|eqs?|figs?|tabs?|secs?|seçs?|caps?|arts?|refs?|n|ns|vols?|eds?|orgs?|op|cit|id|ibid|aprox|profa?|dra?|sra?)\.$/iu;
+
+/**
+ * Se a referência começa uma frase: nada antes dela no parágrafo, ou um ponto final. `antes` e `depois` são o texto em volta; uma
+ * citação, uma nota ou uma fórmula conta como uma letra. A citação encostada no ponto ("foi visto.[1]") é da frase que acabou, e as
+ * aspas que se abrem são da que começa. Entre parênteses, ela fica abreviada, como é o costume. Sozinha no seu lugar (uma célula da tabela), ela não é uma frase.
+ */
+export function comecaAFrase(antes: string, depois: string): boolean {
+  const semAbrir = antes.replace(/(?<=^|\s)[“‘"]+$/u, "");
+  const de = semAbrir.trimEnd().replace(/(?<=[.!?…]["”’»)\]]*)\uFFFC+$/u, "");
+  if (!de) return /[\p{L}\uFFFC]/u.test(depois);
+  return /\s$/u.test(semAbrir) && /[.!?…]["”’»)\]]*$/u.test(de) && !ABREVIACAO_ANTES.test(de);
+}
+
+/** O texto em volta de cada trecho, para `comecaAFrase`. */
+const emVolta = (ts: readonly Trecho[]) => ts.map((t) => ("texto" in t ? t.texto : "nota" in t ? "" : "\uFFFC")).join("");
+
+/** As referências de um texto que começam uma frase. */
+function referenciasNoComeco(textos: readonly Trecho[][]): Set<ReferenciaCruzada> {
+  const saida = new Set<ReferenciaCruzada>();
+  const ver = (ts: readonly Trecho[]) =>
+    ts.forEach((t, i) => {
+      if (ehNota(t)) ver(t.nota.trechos);
+      else if (ehReferenciaCruzada(t) && comecaAFrase(emVolta(ts.slice(0, i)), emVolta(ts.slice(i + 1)))) saida.add(t.referenciaCruzada);
+    });
+  textos.forEach(ver);
+  return saida;
+}
+
 const EQUACAO_APAGADA = "[equação apagada]";
 const EQUACAO_SEM_NUMERO = "[equação sem número]";
 
@@ -117,6 +171,9 @@ const simNao = (modelo: ModeloResolvido, elemento: string, propriedade: string) 
 /** "APÊNDICE", no meio de uma frase, é "Apêndice"; um rótulo que não é todo em maiúsculas fica como está. */
 const semGritar = (s: string) => (s === s.toLocaleUpperCase() ? s.charAt(0) + s.slice(1).toLocaleLowerCase() : s);
 
+/** "Apêndice" ou "Anexo", como o modelo o escreve, no meio de uma frase. */
+const rotuloDaParte = (modelo: ModeloResolvido, tipo: ParteDoBloco["tipo"]) => semGritar(valorEfetivo(modelo, `depois.${tipo}`, "rótulo")?.texto ?? (tipo === "anexo" ? "Anexo" : "Apêndice"));
+
 const umaLinha = (trechos: Trecho[]) => textoSimples(trechos).replace(/\s+/g, " ").trim();
 const soOTexto = (b: Titulo | ParteDepoisDoTexto | Ilustracao) => umaLinha("trechos" in b ? b.trechos : b.titulo);
 const comId = (id: string | undefined) => (id ? { id } : {});
@@ -132,8 +189,8 @@ const temAlgo = (b: Titulo) => b.trechos.some((t) => !("texto" in t) || t.texto.
  * quando a palavra seguinte começa em maiúscula e ele é o 1 ou tem vizinho (outro título começa em 1 ou em 3): o "10" de
  * "10 anos de estágio" é do título, e a referência não pode mandar o leitor para uma seção 10 que não existe.
  */
-function numerosEscritos(titulos: string[]): ReturnType<typeof numeroEscritoNoTitulo>[] {
-  const lidos = titulos.map(numeroEscritoNoTitulo).map((n) => (n && !n.numero.includes(".") && !/^[^\p{L}]*\p{Lu}/u.test(n.resto) ? undefined : n));
+function numerosEscritos(titulos: string[], naParte: readonly boolean[]): ReturnType<typeof numeroEscritoNoTitulo>[] {
+  const lidos = titulos.map((t, i) => numeroEscritoNoTitulo(t, naParte[i])).map((n) => (n && !n.numero.includes(".") && !/^[^\p{L}]*\p{Lu}/u.test(n.resto) ? undefined : n));
   const primeiros = new Set(lidos.flatMap((n) => (n ? [Number.parseInt(n.numero, 10)] : [])));
   return lidos.map((n) => {
     if (!n || n.numero.includes(".")) return n;
@@ -163,7 +220,9 @@ export function alvosDasReferencias(blocos: Bloco[], modelo: ModeloResolvido, tr
   const linha = LINHA[idioma] ?? LINHA["pt-BR"];
   const alvos: Alvo[] = numerarIlustracoes(blocos, modelo).flatMap((n) => {
     const { bloco, indice } = n;
-    const daFigura: Alvo = { bloco, ...comId(bloco.id), indice, texto: `${n.rotulo} ${n.numeroEscrito}`, numero: n.numeroEscrito, numeroDoApud: true, titulo: soOTexto(bloco) };
+    const inteiro = `${n.rotulo} ${n.numeroEscrito}`;
+    const abreviado = rotuloAbreviado(modelo, bloco.tipo, n.rotulo);
+    const daFigura: Alvo = { bloco, ...comId(bloco.id), indice, texto: abreviado ? `${abreviado} ${n.numeroEscrito}` : inteiro, ...(abreviado ? { noComeco: inteiro } : {}), numero: n.numeroEscrito, numeroDoApud: true, titulo: soOTexto(bloco) };
     if (bloco.tipo === "codigo") {
       const { numerarLinhas, linhasCitadas = [] } = bloco;
       if (!numerarLinhas && !linhasCitadas.length) return [daFigura];
@@ -198,22 +257,25 @@ export function alvosDasReferencias(blocos: Bloco[], modelo: ModeloResolvido, tr
       daFigura,
       ...partes.map((p, posicao): Alvo => {
         const letra = letraDaParte(dasPartes, posicao);
-        return { bloco, ...comId(p.id), parte: { posicao, letra }, indice, texto: daFigura.texto + letra, numero: n.numeroEscrito + letra, numeroDoApud: true, titulo: umaLinha(p.legenda ?? []) };
+        return { bloco, ...comId(p.id), parte: { posicao, letra }, indice, texto: daFigura.texto + letra, ...(daFigura.noComeco ? { noComeco: daFigura.noComeco + letra } : {}), numero: n.numeroEscrito + letra, numeroDoApud: true, titulo: umaLinha(p.legenda ?? []) };
       }),
     ];
   });
 
-  const partes = parteDeCadaBloco(blocos);
+  const partes = partesComLetra(blocos);
   const titulos = blocos.flatMap((bloco, indice) => (bloco.tipo === "titulo" && temAlgo(bloco) ? [{ bloco, indice }] : []));
   const formas = formaDosTitulos(
     modelo,
-    titulos.map(({ bloco, indice }) => ({ nivel: bloco.nivel, excecoes: bloco.excecoes, numaParte: !!partes[indice] })),
+    titulos.map(({ bloco, indice }) => ({ nivel: bloco.nivel, excecoes: bloco.excecoes, numaParte: partes[indice] })),
     trabalho.tipo,
   );
   const doComeco = tituloDoComeco(blocos, trabalho.titulo);
-  const secao = SECAO[idioma] ?? SECAO["pt-BR"];
+  const porExtenso = SECAO[idioma] ?? SECAO["pt-BR"];
+  const daSecao = naReferencia(modelo, "titulos");
+  const abreviada = daSecao === FORMAS_NA_REFERENCIA_DA_SECAO[2];
+  const secao = abreviada ? (SECAO_ABREVIADA[idioma] ?? SECAO_ABREVIADA["pt-BR"]) : daSecao === FORMAS_NA_REFERENCIA_DA_SECAO[1] ? comMaiuscula(porExtenso) : porExtenso;
   // O número escrito à mão, onde o modelo não numera (num apêndice, nenhum numera). O título do trabalho não é uma seção.
-  const escritos = numerosEscritos(titulos.map(({ bloco, indice }) => (bloco !== doComeco && (partes[indice] || !numeraSozinho(modelo, bloco.nivel)) ? soOTexto(bloco) : "")));
+  const escritos = numerosEscritos(titulos.map(({ bloco, indice }) => (bloco !== doComeco && (partes[indice] || !numeraSozinho(modelo, bloco.nivel)) ? soOTexto(bloco) : "")), formas.map((f) => !!f.naParte));
   titulos.forEach(({ bloco, indice }, i) => {
     const inteiro = soOTexto(bloco);
     const escrito = escritos[i];
@@ -221,11 +283,14 @@ export function alvosDasReferencias(blocos: Bloco[], modelo: ModeloResolvido, tr
     const numero = (doApud ?? escrito?.numero)?.replace(/\.$/, "");
     const titulo = escrito?.resto ?? inteiro;
     if (!numero && !titulo) return;
+    // A seção numerada de um apêndice (R27o-3): "Apêndice A.1", com o rótulo do modelo.
+    const daParte = formas[i].naParte && rotuloDaParte(modelo, formas[i].naParte.tipo);
     alvos.push({
       bloco,
       ...comId(bloco.id),
       indice,
-      texto: numero ? `${secao} ${numero}` : entreAspas(titulo),
+      texto: numero ? `${daParte ?? secao} ${numero}` : entreAspas(titulo),
+      ...(numero && abreviada && !daParte ? { noComeco: `${comMaiuscula(porExtenso)} ${numero}` } : {}),
       ...(numero ? { numero } : {}),
       ...(doApud ? { numeroDoApud: true as const } : {}),
       titulo,
@@ -236,7 +301,7 @@ export function alvosDasReferencias(blocos: Bloco[], modelo: ModeloResolvido, tr
   for (const [bloco, { letra, quantas }] of letrasDasPartes(blocos)) {
     if (bloco.tipo !== "apendice" && bloco.tipo !== "anexo") continue;
     const elemento = `depois.${bloco.tipo}`;
-    const rotulo = semGritar(valorEfetivo(modelo, elemento, "rótulo")?.texto ?? (bloco.tipo === "anexo" ? "Anexo" : "Apêndice"));
+    const rotulo = rotuloDaParte(modelo, bloco.tipo);
     const comLetra = quantas > 1 || simNao(modelo, elemento, "letra quando há um só");
     alvos.push({
       bloco,
@@ -247,7 +312,7 @@ export function alvosDasReferencias(blocos: Bloco[], modelo: ModeloResolvido, tr
       titulo: soOTexto(bloco),
     });
   }
-  alvos.push(...alvosDasEquacoes(blocos, modelo, EQUACAO[idioma] ?? EQUACAO["pt-BR"]));
+  alvos.push(...alvosDasEquacoes(blocos, modelo, idioma));
   alvos.push(...alvosDosEnunciados(blocos, modelo));
   return alvos.sort((a, b) => a.indice - b.indice);
 }
@@ -257,16 +322,18 @@ export function alvosDasReferencias(blocos: Bloco[], modelo: ModeloResolvido, tr
  * linha sempre levam a algum lugar enquanto a equação existe: quem apontava o conjunto, e agora cada linha tem o seu número, chega
  * à primeira; quem apontava uma linha, e agora o conjunto tem um só, chega a ele.
  */
-function alvosDasEquacoes(blocos: Bloco[], modelo: ModeloResolvido, palavra: string): Alvo[] {
+function alvosDasEquacoes(blocos: Bloco[], modelo: ModeloResolvido, idioma: string): Alvo[] {
   const saida: Alvo[] = [];
   const forma = formaDasEquacoes(modelo);
+  const porExtenso = EQUACAO[idioma] ?? EQUACAO["pt-BR"];
+  const palavra = forma.abreviadaNaReferencia ? (EQUACAO_ABREVIADA[idioma] ?? EQUACAO_ABREVIADA["pt-BR"]) : porExtenso;
   const numeros = new Map(numerarEquacoes(blocos, modelo).map((n) => [n.bloco as Bloco, n]));
   blocos.forEach((bloco, indice) => {
     if (bloco.tipo !== "equacao") return;
     const n = numeros.get(bloco);
     const comNumero = (numero: string, titulo: FormulaEscrita, id?: string, linha?: number): Alvo => {
       const escrito = forma.parentesesNaReferencia ? numeroNaEquacao(numero, forma) : numero;
-      return { bloco, ...comId(id), equacao: linha === undefined ? {} : { linha }, indice, texto: `${palavra} ${escrito}`, numero: escrito, titulo: formulaEmTexto(titulo) };
+      return { bloco, ...comId(id), equacao: linha === undefined ? {} : { linha }, indice, texto: `${palavra} ${escrito}`, ...(forma.abreviadaNaReferencia ? { noComeco: `${comMaiuscula(porExtenso)} ${escrito}` } : {}), numero: escrito, titulo: formulaEmTexto(titulo) };
     };
     const semNumero = (id: string, linha?: number): Alvo => ({ bloco, id, equacao: { ...(linha === undefined ? {} : { linha }), semNumero: true }, indice, texto: EQUACAO_SEM_NUMERO, titulo: formulaEmTexto(bloco) });
 
@@ -386,11 +453,11 @@ export function alvosPeloId(alvos: readonly Alvo[]): Map<string, Alvo> {
 export const semOAlvo = (id: string): string => 
   (id.startsWith(CODIGO_DA_SECAO) ? SECAO_APAGADA : id.startsWith(CODIGO_DA_EQUACAO) ? EQUACAO_APAGADA : id.startsWith(CODIGO_DO_ENUNCIADO) ? ENUNCIADO_APAGADO : id.startsWith(CODIGO_DO_ITEM) ? ITEM_APAGADO : id.startsWith(CODIGO_DA_LINHA) ? LINHA_APAGADA : REFERENCIA_SEM_ALVO);
 
-/** O texto de uma referência cruzada. */
-export function textoDaReferenciaCruzada(alvos: ReadonlyMap<string, Pick<Alvo, "texto" | "numero">>, r: ReferenciaCruzada): string {
+/** O texto de uma referência cruzada; `noComeco`: ela começa uma frase. */
+export function textoDaReferenciaCruzada(alvos: ReadonlyMap<string, Pick<Alvo, "texto" | "numero" | "noComeco">>, r: ReferenciaCruzada, noComeco = false): string {
   const alvo = alvos.get(r.alvo);
   if (!alvo) return semOAlvo(r.alvo);
-  return (r.soNumero && alvo.numero) || alvo.texto;
+  return (r.soNumero && alvo.numero) || (noComeco && alvo.noComeco) || alvo.texto;
 }
 
 /** O que o texto tem para apontar e o que ele aponta: a conta das três saídas (PDF, Word e Markdown). */
@@ -403,7 +470,7 @@ export interface AlvosDoTrabalho {
   enunciadosApontados: Map<Enunciado | ItemDeLista, number>;
   /** As linhas de código e de algoritmo que alguém aponta (R27d-1), pela posição de cada uma no bloco; as repetidas levam à mesma. */
   linhasApontadas: Map<Codigo | Algoritmo, Set<number>>;
-  /** As figuras, tabelas, códigos e algoritmos de que alguém quer "só o número". */
+  /** As figuras, tabelas, códigos e algoritmos de que alguém quer "só o número", ou que se citam abreviadas ("Fig. 2"): no Word, o campo lê só ele. */
   soPeloNumero: Set<BlocoApontado>;
   /** Se há alguma referência cruzada no texto. */
   temReferencias: boolean;
@@ -411,9 +478,11 @@ export interface AlvosDoTrabalho {
 
 export function alvosDoTrabalho(doc: Documento, modelo: ModeloResolvido): AlvosDoTrabalho {
   const blocos = textoDe(doc);
-  const referencias = textosDosBlocos(blocos).flatMap((ts) => trechosNaOrdemDeLeitura(ts).flatMap(({ trecho }) => (ehReferenciaCruzada(trecho) ? [trecho.referenciaCruzada] : [])));
+  const textos = textosDosBlocos(blocos);
+  const referencias = textos.flatMap((ts) => trechosNaOrdemDeLeitura(ts).flatMap(({ trecho }) => (ehReferenciaCruzada(trecho) ? [trecho.referenciaCruzada] : [])));
   const alvos = alvosDasReferencias(blocos, modelo, { tipo: doc.dados.tipo, titulo: tituloPorExtenso(doc.dados) });
   const pelosIds = alvosPeloId(alvos);
+  const noComeco = alvos.some((a) => a.noComeco) ? referenciasNoComeco(textos) : new Set<ReferenciaCruzada>();
   const ehSecao = (b: BlocoApontado) => !ehIlustracao(b) && b.tipo !== "equacao" && b.tipo !== "enunciado" && b.tipo !== "lista";
   const apontados = new Set(referencias.flatMap((r) => pelosIds.get(r.alvo)?.bloco ?? []));
   const doEnunciado = (a: Alvo | undefined) => (a?.naoSai ? undefined : (a?.item ?? (a?.bloco.tipo === "enunciado" ? a.bloco : undefined)));
@@ -426,11 +495,11 @@ export function alvosDoTrabalho(doc: Documento, modelo: ModeloResolvido): AlvosD
     linhasApontadas.get(a.bloco)!.add(a.linhaDoCodigo);
   }
   return {
-    daReferencia: (r) => ({ texto: textoDaReferenciaCruzada(pelosIds, r), alvo: pelosIds.get(r.alvo) }),
+    daReferencia: (r) => ({ texto: textoDaReferenciaCruzada(pelosIds, r, noComeco.has(r)), alvo: pelosIds.get(r.alvo) }),
     secoesApontadas: new Map(alvos.filter((a) => apontados.has(a.bloco) && ehSecao(a.bloco)).map((a, i) => [a.bloco, i + 1])),
     enunciadosApontados: new Map([...enunciados].map((x, i) => [x, i + 1])),
     linhasApontadas,
-    soPeloNumero: new Set(referencias.flatMap((r) => { const a = r.soNumero ? pelosIds.get(r.alvo) : undefined; return a && a.linhaDoCodigo === undefined ? [a.bloco] : []; }).filter(ehIlustracao)),
+    soPeloNumero: new Set(referencias.flatMap((r) => { const a = pelosIds.get(r.alvo); return a && (r.soNumero || (a.noComeco && !noComeco.has(r))) && a.linhaDoCodigo === undefined ? [a.bloco] : []; }).filter(ehIlustracao)),
     temReferencias: referencias.length > 0,
   };
 }

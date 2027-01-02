@@ -729,6 +729,19 @@
 // nova", em vez de dizer que ele está estragado. Não há conversão, e um arquivo
 // de antes abre como está (os exemplos da 67 em src/arquivos/exemplos/).
 //
+// Versão 69 (R27o-3): o título curto e as opções para o PDF igual ao do LaTeX.
+// Uma figura, uma tabela, um código e um algoritmo podem ter "tituloCurto", o
+// que a lista mostra no lugar do título da legenda: texto (com itálico,
+// sobrescrito e subscrito) e fórmulas, e só quando a pessoa o escreve:
+//   { "tipo": "figura", …, "titulo": [ … ], "tituloCurto": [ { "texto": "Montagem" } ] }
+// Num arquivo até a 68, ele estraga o arquivo. O modelo ganhou propriedades
+// (`PROPRIEDADES_NOVAS_DA_R27O_3`, em src/modelos/arquivo.ts): as letras dos
+// títulos, a forma das referências, o espaço das equações, as seções do apêndice,
+// o destaque do cabeçalho, as linhas da legenda e o espaço no sumário. A cópia do
+// modelo de um arquivo até a 68 as ganha com o valor de como o trabalho já saía
+// (`copiaDaVersao68`): fora a Latin Modern, que passou a usar o desenho de 12 pt,
+// as saídas são as mesmas (os exemplos da 68 em src/arquivos/exemplos/).
+//
 // Os arquivos das versões 1 a 4 são da versão de testes do Apud (a versão 1 do
 // programa) e não abrem mais (decisão do Francisco, 23/11/2026): são recusados
 // com uma mensagem clara e ficam como estão no disco. Arquivo de uma versão
@@ -830,7 +843,7 @@ import {
   type LinhaDoAlgoritmo,
 } from "../documento/modelo";
 import { semLinhasVazias } from "../documento/equacao";
-import { FORMA_DO_CAMPO, obraSemFormaVelha, semFormaVelha, type ComTitulo } from "../documento/titulo-com-forma";
+import { FORMA_DO_CAMPO, lerTituloCurto, obraSemFormaVelha, semFormaVelha, type ComTitulo } from "../documento/titulo-com-forma";
 import { codigoDeFora, linhasCitadasQueValem, nomeDaLinguagem } from "../documento/codigo";
 import { comNiveisCertos } from "../algoritmo/trechos";
 import { comOsEnunciadosCertos, outroNomeValido, todosOsItens } from "../documento/enunciados";
@@ -848,7 +861,7 @@ import {
   copiaDaVersao25,
   copiaDaVersao26,
   copiaDaVersao27,
-  copiaDaVersao29, copiaDaVersao34, copiaDaVersao37, copiaDaVersao38, copiaDaVersao40, copiaDaVersao41, copiaDaVersao42, copiaDaVersao43, copiaDaVersao44, copiaDaVersao45, copiaDaVersao58, copiaDaVersao59, copiaDaVersao60, copiaDaVersao61, copiaDaVersao62, copiaDaVersao63, copiaDaVersao15, comARegraLigadaDa14a,
+  copiaDaVersao29, copiaDaVersao34, copiaDaVersao37, copiaDaVersao38, copiaDaVersao40, copiaDaVersao41, copiaDaVersao42, copiaDaVersao43, copiaDaVersao44, copiaDaVersao45, copiaDaVersao58, copiaDaVersao59, copiaDaVersao60, copiaDaVersao61, copiaDaVersao62, copiaDaVersao63, copiaDaVersao68, copiaDaVersao15, comARegraLigadaDa14a,
   ajustesDaVersao24,
   ajustesDaVersao43,
   separadoresDaVersao43,
@@ -875,7 +888,7 @@ import { fimDaAbertura } from "../documento/lista";
 import type { ModeloResolvido } from "../modelos/tipos";
 import { IDIOMAS_DO_APUD } from "../modelos/palavras-dos-idiomas";
 
-export const VERSAO_DO_ARQUIVO = 68;
+export const VERSAO_DO_ARQUIVO = 69;
 
 /** A primeira versão do arquivo na versão 2 do Apud. As anteriores são da versão de testes. */
 export const PRIMEIRA_VERSAO_DA_V2 = 5;
@@ -1107,7 +1120,9 @@ export function lerArquivo(texto: string, embutido: (nome: string) => ModeloReso
   const comAR27d = dados.versao < 63 ? copiaDaVersao62(comAR27c, embutido("Em branco")) : comAR27c;
   // Até a 63, sem o Algoritmo (R27d-2): também com o valor do Em branco.
   const comAR27d2 = dados.versao < 64 ? copiaDaVersao63(comAR27d, embutido("Em branco")) : comAR27d;
-  const modelo = incompleta ? completarCopia(comAR27d2, referenciaDaCopia(comAR27d2, embutido)) : comAR27d2;
+  // Até a 68, sem as opções da R27o-3: também com o valor do Em branco, o de como o trabalho saía.
+  const comAR27o3 = dados.versao < 69 ? copiaDaVersao68(comAR27d2, embutido("Em branco")) : comAR27d2;
+  const modelo = incompleta ? completarCopia(comAR27o3, referenciaDaCopia(comAR27o3, embutido)) : comAR27o3;
   const lidos = conferirAjustes(dados.ajustes);
   if (!lidos) return { ok: false, erro: "as escolhas do trabalho estão estragadas" };
   const estilo = modelo.valores.get("citacoes")?.get("estilo csl")?.texto ?? "";
@@ -1706,7 +1721,10 @@ function conferirIdentificacao(b: Record<string, unknown>, versao: number): Iden
     nota = conferirTrechos(b.nota, versao);
     if (!nota) return null;
   }
-  return { titulo, fonte, ...(b.fontePropria ? { fontePropria: true as const } : {}), ...(nota?.length ? { nota } : {}) };
+  // R27o-3 (versão 69): o título curto, para a lista.
+  const tituloCurto = b.tituloCurto === undefined ? undefined : lerTituloCurto(b.tituloCurto);
+  if (b.tituloCurto !== undefined && (versao < 69 || !tituloCurto)) return null;
+  return { titulo, fonte, ...(b.fontePropria ? { fontePropria: true as const } : {}), ...(nota?.length ? { nota } : {}), ...(tituloCurto ? { tituloCurto } : {}) };
 }
 
 /**

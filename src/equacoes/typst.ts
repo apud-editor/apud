@@ -1,3 +1,4 @@
+import { LATIN_MODERN_DE_12, LATIN_MODERN_SANS } from "../forma/letras";
 import type { Papel } from "./catalogo";
 import { letraMatematica } from "./letras-matematicas";
 import type { FormulaLida, Indices, No, PedacoDoTexto } from "./ler";
@@ -270,7 +271,7 @@ function peca(no: No, jeito: Jeito, barras: Map<No, "abre" | "fecha">): Atomo {
       return composto(no.grau ? `root(${dentro(no.grau, { ...jeito, tamanho: 3 })}, ${dentro(no.dentro, jeito)})` : `sqrt(${dentro(no.dentro, jeito)})`);
     case "acento":
       // O pingo do "i" fica, como no LaTeX: quem não o quer escreve \imath.
-      return composto(`accent(${dentro(no.dentro, jeito)}, ${sinal(no.sinal)}, dotless: #false${no.largo ? "" : ", size: #0pt"})`);
+      return composto(`accent(${dentro(no.dentro, jeito)}, ${sinal(no.sinal)}, dotless: #false${no.largo ? tamanhoDoLargo(no) : ", size: #0pt"})`);
     case "traco":
       return composto(`${no.onde === "cima" ? "overline" : "underline"}(${dentro(no.dentro, jeito)})`);
     case "chave":
@@ -493,6 +494,18 @@ function alta(no: No): boolean {
   }
 }
 export const formulaAlta = (formula: FormulaLida): boolean => nosDaFormula(formula).some(alta);
+/**
+ * O til e o chapéu largos em cima de uma letra só (R27o-3). O Typst procura o maior desenho que não passa da letra, e numa letra de
+ * largura comum não há nenhum: saía o til comum. O LaTeX põe sempre, ao menos, o primeiro dos largos. Aqui o desenho se pede pela
+ * medida que leva a ele nas duas letras de matemática (0,95 do tamanho da letra, que num índice já vem menor). O "m", o "M" e o "W" já chegam nele ou passam.
+ */
+function tamanhoDoLargo({ sinal: acento, dentro: nos }: Extract<No, { tipo: "acento" }>): string {
+  const [no] = nos;
+  if (nos.length !== 1 || (acento !== "\u0302" && acento !== "\u0303") || (no.tipo !== "letra" && no.tipo !== "numero")) return "";
+  const letra = no.tipo === "letra" ? no.letra : no.numero;
+  if ([...letra].length !== 1 || /[mMW]/.test(letra)) return "";
+  return ", size: #0.95em";
+}
 /** A ajuda do Typst que desenha a fórmula na frase. */
 export const ajudaDaFormulaNaFrase = (formula: FormulaLida): string => (formulaAlta(formula) ? "apud-formula-alta" : "apud-formula");
 
@@ -520,21 +533,28 @@ export const LETRAS_DE_MATEMATICA = ["STIX Two Math", "Latin Modern Math"] as co
 export interface AjudasDasEquacoes {
   /** A letra do texto, já como código do Typst. */
   fonte: string;
+  /** R27o-3: com a Latin Modern, o desenho do texto pequeno (uma fórmula numa nota); o negrito com itálico só existe nele. */
+  fontePequena?: string;
   /** A letra de matemática que combina com ela. */
   matematica: (typeof LETRAS_DE_MATEMATICA)[number];
   /** O espaço antes e depois da equação em linha própria. */
   fora: string;
   numeroNaEsquerda: boolean;
   aEsquerda: boolean;
+  /** R27o-3: o espaço como no LaTeX. `entre` é o que há entre as caixas de duas linhas do texto. */
+  latex?: { entre: string };
 }
 
 /** As ajudas da fórmula na frase, que a equação em linha própria também usa. Só entram no trabalho que tem fórmula. */
-export function ajudasDaFormula({ fonte, matematica }: Pick<AjudasDasEquacoes, "fonte" | "matematica">): string[] {
+export function ajudasDaFormula({ fonte, fontePequena, matematica }: Pick<AjudasDasEquacoes, "fonte" | "fontePequena" | "matematica">): string[] {
   const letras = [matematica, ...LETRAS_DE_MATEMATICA.filter((l) => l !== matematica)].map((l) => `"${l}"`).join(", ");
+  // A Latin Modern traz a sem serifa dela (R27o-3); com as outras letras, a parecida com a Arial.
+  const semSerifa = fontePequena ? LATIN_MODERN_SANS.noTypst : "Liberation Sans";
+  const doTexto = fontePequena ? `if text.size < ${LATIN_MODERN_DE_12.aPartirDe}pt or (negrito and italico) { ${fontePequena} } else { ${fonte} }` : `{ ${fonte} }`;
   return [
     // O negrito do título e o itálico da legenda não chegam à fórmula: mudariam o sentido dela.
     `#show math.equation: set text(font: (${letras}), weight: "regular", style: "normal")`,
-    `#let apud-formula-texto(corpo, negrito: false, italico: false, letra: none) = text(font: if letra == "maquina" { "${LETRA_DE_CODIGO}" } else if letra == "semSerifa" { "Liberation Sans" } else { ${fonte} }, weight: if negrito { "bold" } else { "regular" }, style: if italico { "italic" } else { "normal" }, corpo)`,
+    `#let apud-formula-texto(corpo, negrito: false, italico: false, letra: none) = ${fontePequena ? "context " : ""}text(font: if letra == "maquina" { "${LETRA_DE_CODIGO}" } else if letra == "semSerifa" { "${semSerifa}" } else ${doTexto}, weight: if negrito { "bold" } else { "regular" }, style: if italico { "italic" } else { "normal" }, corpo)`,
     `#let apud-formula-caixa(corpo) = box(stroke: 0.4pt, inset: 0.3em, text(top-edge: "bounds", bottom-edge: "bounds", corpo))`,
     `#let apud-formula(codigo, corpo) = math.equation(block: false, alt: codigo, corpo.body)`,
     // A alta (uma fração dentro da outra, uma matriz) pode passar da linha sem afastar as vizinhas, como no LaTeX. O Typst deixa
@@ -579,15 +599,36 @@ export const LINHAS_INTEIRAS = 4;
  *   dois cabem, o número desce para baixo dela; e se nem sozinha ela cabe, encolhe até caber e deixa a marca do aviso.
  * - O número só do conjunto fica no meio da altura. Quando a equação passa de uma página (ou coluna) para a outra, na última linha:
  *   ele é escrito a partir dela e sobe até o meio só quando a primeira está na mesma coluna.
+ *
+ * O espaço como no LaTeX (R27o-3; \\abovedisplayskip e \\belowdisplayskip numa letra de 12 pt): 12 pt antes e depois, além da distância
+ * entre duas linhas do texto; com a linha de cima curta (ela acaba pelo menos 2 em antes do começo da equação), nada antes e 6,5 pt
+ * depois; e 3 pt a mais entre as linhas de um conjunto. A distância é a das linhas de base: a fórmula alta só afasta o que precisa para
+ * não encostar. O bloco escreve o que mediu numa marca, e o `context` de fora lê: nada do que ele mede depende do espaço.
  */
-export function ajudaDaEquacao({ fora, numeroNaEsquerda, aEsquerda, comFim }: AjudasDasEquacoes & { comFim?: boolean }): string {
+export function ajudaDaEquacao({ fora, numeroNaEsquerda, aEsquerda, comFim, latex }: AjudasDasEquacoes & { comFim?: boolean }): string {
   const lado = numeroNaEsquerda ? "left" : "right";
   // R27c: o sinal do fim da demonstração (`fim`) entra na última linha, encostado na margem direita. Com os números à direita, eles
   // recuam a largura dele, e os dois ficam na mesma linha ("(2.1) □"); o do conjunto continua no meio da altura. O que muda na ajuda
   // só entra no trabalho que tem uma demonstração.
   const so = (codigo: string) => (comFim ? codigo : "");
   const ladoDireito = !numeroNaEsquerda;
-  return String.raw`#let apud-equacao(marca, linhas, numero: none, alinhada: true, ${so("fim: none, ")}bloco: 0) = block(width: 100%, above: ${fora}, below: ${fora}, breakable: true, {
+  const doLatex = (codigo: string) => (latex ? codigo : "");
+  const abre = latex
+    ? `) = context {
+  let medido = query(label(marca + "-espaco"))
+  let resto = query(label(marca + "-resto"))
+  let (acima, abaixo) = if medido.len() == 0 { (${latex.entre} + 1em, ${latex.entre} + 1em) } else {
+    let m = medido.first().value
+    // A linha de cima é curta, e a equação começa pelo menos 2 em depois do fim dela.
+    let curta = numero-proprio and resto.len() > 0 and m.largura - resto.first().value + 2em.to-absolute() <= m.recuo
+    (
+      (if curta { 0pt } else { 1em.to-absolute() }) + calc.max(-0.07em.to-absolute(), (${latex.entre} + 0.8em).to-absolute() - m.sobe),
+      (if curta { 0.54em } else { 1em }).to-absolute() + calc.max(0pt, (${latex.entre} + 0.35em).to-absolute() - m.desce),
+    )
+  }
+  block(width: 100%, above: acima, below: abaixo, breakable: true, {`
+    : `) = block(width: 100%, above: ${fora}, below: ${fora}, breakable: true, {`;
+  return String.raw`#let apud-equacao(marca, linhas, numero: none, alinhada: true, ${so("fim: none, ")}${doLatex("numero-proprio: true, ")}bloco: 0${abre}
   set par(first-line-indent: 0pt, hanging-indent: 0pt, justify: false, leading: 0pt, spacing: 0pt)
   set align(left)
   set text(hyphenate: false)
@@ -638,7 +679,22 @@ ${
     // O número não é uma linha do texto: a numeração das linhas não o conta.
     let sozinho(n) = { set par.line(numbering: none); n }
     let embaixo(n, presa) = block(width: 100%, above: entre, below: 0pt, breakable: false, sticky: presa, align(${lado}, sozinho(n)))
-    for (k, l) in linhas.enumerate() {
+${doLatex(`    // O que cada linha sobe e desce, e a distância que falta até a de baixo.
+    let poste = box(width: 0pt, height: 1000pt, baseline: 1000pt)
+    let medida(k) = {
+      let c = { box(width: 0pt, height: 1.06em, baseline: 0.32em); for x in linhas.at(k).celulas { x } }
+      let inteira = measure(c).height
+      let sobe = measure({ poste; c }).height - 1000pt
+      (sobe * escala, (inteira - sobe) * escala)
+    }
+    let subidas = range(linhas.len()).map(medida)
+    let entre-as(k) = if k == 0 { 0pt } else {
+      let falta = (${latex?.entre} + 1.4em).to-absolute() - subidas.at(k - 1).at(1) - subidas.at(k).at(0)
+      if falta >= 0.25em.to-absolute() - 0.01pt { falta } else { 0.33em.to-absolute() }
+    }
+    let ultimo-desce = linhas.last().numero != none and not ao-lado(larguras.last(), dos-numeros.last()) or numero != none and not conjunto-ao-lado
+    place(top + left)[#metadata((sobe: subidas.first().at(0), desce: if ultimo-desce { 0.35em.to-absolute() } else { subidas.last().at(1) }, recuo: recuo + calc.min(..vaos.map(v => v.first(default: 0pt))) * escala, largura: cabe))#label(marca + "-espaco")]
+`)}    for (k, l) in linhas.enumerate() {
       let ultima = k == linhas.len() - 1
       // A linha que fica na mesma página que a seguinte.
       let presa = not ultima and if linhas.len() <= ${LINHAS_INTEIRAS} { cabe-inteira } else { k == 0 or k == linhas.len() - 2 }
@@ -666,7 +722,7 @@ ${
       // O número que a linha leva: o dela ou, se a equação se partiu, o do conjunto.
       let da-linha = if junto { n } else if no-conjunto { juntas((sim, _) => if not sim { sozinho(${comFim && ladoDireito ? "conjunto-no-fim" : "numero"}) }${so(ladoDireito ? " else if fim != none { sozinho(box(width: do-conjunto, align(right, fim))) }" : "")}) }
       let espaco-dele = if junto { dos-numeros.at(k) } else if no-conjunto { do-conjunto } else { 0pt }
-      block(width: 100%, above: if k == 0 { 0pt } else { entre }, below: 0pt, breakable: false, sticky: desce or presa, {
+      block(width: 100%, above: ${latex ? "entre-as(k)" : "if k == 0 { 0pt } else { entre }"}, below: 0pt, breakable: false, sticky: desce or presa, {
         place(top + left)[#metadata(k)#label(marca + "-" + str(k))]
         if no-conjunto {
           juntas((sim, caminho) => if sim { sozinho(place(top + ${lado}, dy: (altura - caminho) / 2 - 0.55em, numero)) })
@@ -680,5 +736,6 @@ ${
       if ultima and numero != none and not conjunto-ao-lado { embaixo(${comFim && ladoDireito ? "conjunto-no-fim" : "numero"}, false) }${so(ladoDireito ? "" : " }")}
     }
   })
-})`;
+})${doLatex(`
+}`)}`;
 }

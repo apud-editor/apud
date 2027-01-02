@@ -10,9 +10,11 @@
 
 import type { Attribute } from "@tiptap/core";
 import { DOMSerializer, type Fragment, type Schema, type Slice } from "@tiptap/pm/model";
-import type { Excecoes, Imagem } from "../documento/modelo";
+import type { Excecoes, Imagem, TrechoDoResumo } from "../documento/modelo";
 import { NO_DA_FIGURA, NO_DA_PARTE_DA_FIGURA } from "../documento/tiptap";
+import { lerTituloCurto } from "../documento/titulo-com-forma";
 import { excecoesQueValem } from "../modelos/excecoes";
+import { tituloCurtoDaqui } from "./atalhos-no-texto";
 import type { ImagensNoEditor } from "./imagens";
 
 /** A marca do que foi copiado do texto do programa, com o editor de onde saiu. */
@@ -65,6 +67,9 @@ export function atributoNaCopia<T>(nome: string, partida: T, ler: (v: unknown) =
 
 /** Um "sim ou não" que vai no HTML copiado e volta. */
 export const simNaoNaCopia = (nome: string, partida = false) => atributoNaCopia<boolean>(nome, partida, (v) => (typeof v === "boolean" ? v : undefined));
+
+/** O título curto de uma figura ou tabela (R27o-3), que vai no HTML copiado e volta. */
+export const tituloCurtoNaCopia = atributoNaCopia<TrechoDoResumo[] | null>("tituloCurto", null, (v) => tituloCurtoDaqui(lerTituloCurto(v)));
 
 /** O código de uma figura, de uma tabela ou de uma imagem: letras, números, - e _. */
 export const codigoNaCopia = (v: unknown): string | undefined => (typeof v === "string" && /^[A-Za-z0-9_-]{1,64}$/.test(v) ? v : undefined);

@@ -20,11 +20,12 @@ import type { Node as NoPM } from "@tiptap/pm/model";
 import { Plugin, PluginKey, type EditorState, type Transaction } from "@tiptap/pm/state";
 import { Decoration, DecorationSet, type EditorView } from "@tiptap/pm/view";
 import type { Bloco, Excecoes, NivelDeTitulo, TipoDeTrabalho, TrechoDoTitulo } from "../documento/modelo";
-import { formaDosTitulos, numeraSozinho, numeroEscritoNoTitulo, type FormaDoTitulo } from "../modelos/titulos";
+import { formaDosTitulos, levaNumero, numeraSozinho, numeroEscritoNoTitulo, type FormaDoTitulo } from "../modelos/titulos";
 import type { ModeloResolvido } from "../modelos/tipos";
-import { parteDeCadaBloco } from "../documento/partes";
-import { NO_DA_FIGURA, NO_DA_LISTA_DE_REFERENCIAS, NO_DA_PARTE, NO_DO_GLOSSARIO, NO_DO_INDICE, NO_DO_TITULO_DA_ILUSTRACAO, NOS_DAS_ILUSTRACOES } from "../documento/tiptap";
+import { letraDaParte, partesComLetra, type ParteDoBloco } from "../documento/partes";
+import { NO_DA_FIGURA, NO_DA_LISTA_DE_REFERENCIAS, NO_DA_PARTE, NO_DA_TABELA, NO_DO_GLOSSARIO, NO_DO_INDICE, NO_DO_TITULO_DA_ILUSTRACAO, NOS_DAS_ILUSTRACOES } from "../documento/tiptap";
 import { formaDasIlustracoes } from "../forma/ilustracoes";
+import { ELEMENTO_DO_QUADRO, valorNoBloco } from "../modelos/excecoes";
 import { numerarIlustracoes } from "../modelos/ilustracoes";
 import { formaDasPartes, letraNaFigura } from "../modelos/partes-da-figura";
 import { ilustracoesDoEditor } from "./partes";
@@ -32,19 +33,21 @@ import { partesDaFigura } from "./partes-da-figura";
 import { paginasNovasDasPartes, partesDoEditor, rotuloDaParte, tirarPaginaNova } from "./partes-na-tela";
 
 /**
- * Se cada bloco do topo do editor está dentro de um apêndice ou anexo (etapa
+ * O apêndice ou anexo em que está cada bloco do topo do editor (etapa
  * 3g): do divisor até o próximo divisor, o glossário ou a lista de referências.
  */
-export function dentroDeParteNoEditor(doc: NoPM): boolean[] {
-  let dentro = false;
-  const saida: boolean[] = [];
+export function dentroDeParteNoEditor(doc: NoPM): (ParteDoBloco | undefined)[] {
+  let dentro: ParteDoBloco | undefined;
+  const quantas = { apendice: 0, anexo: 0 };
+  const saida: (ParteDoBloco | undefined)[] = [];
   doc.forEach((no) => {
     if (no.type.name === NO_DA_PARTE) {
-      saida.push(false);
-      dentro = true;
+      saida.push(undefined);
+      const tipo = no.attrs.tipo === "anexo" ? "anexo" : "apendice";
+      dentro = { tipo, letra: letraDaParte(quantas[tipo]++) };
       return;
     }
-    if (no.type.name === NO_DO_GLOSSARIO || no.type.name === NO_DA_LISTA_DE_REFERENCIAS) dentro = false;
+    if (no.type.name === NO_DO_GLOSSARIO || no.type.name === NO_DO_INDICE || no.type.name === NO_DA_LISTA_DE_REFERENCIAS) dentro = undefined;
     saida.push(dentro);
   });
   return saida;
@@ -101,8 +104,8 @@ export class TitulosDoTrabalho extends EventTarget {
   /** A forma de cada título do texto, pela posição do bloco (para a Estrutura). Os vazios não contam. */
   formasDosBlocos(blocos: Bloco[]): Map<number, FormaDoTitulo> {
     if (!this.modelo) return new Map();
-    const partes = parteDeCadaBloco(blocos);
-    const titulos = blocos.flatMap((b, indice) => (b.tipo === "titulo" && temAlgo(b) ? [{ indice, nivel: b.nivel, excecoes: b.excecoes, numaParte: !!partes[indice] }] : []));
+    const partes = partesComLetra(blocos);
+    const titulos = blocos.flatMap((b, indice) => (b.tipo === "titulo" && temAlgo(b) ? [{ indice, nivel: b.nivel, excecoes: b.excecoes, numaParte: partes[indice] }] : []));
     const formas = formaDosTitulos(this.modelo, titulos, this.tipo);
     return new Map(titulos.map((t, i) => [t.indice, formas[i]]));
   }
@@ -125,7 +128,7 @@ interface TituloNoEditor {
 
 /** Os títulos do texto com a forma de cada um, na ordem. */
 export function titulosDoEditor(doc: NoPM, modelo: ModeloResolvido, tipo: TipoDeTrabalho): TituloNoEditor[] {
-  const achados: (Omit<TituloNoEditor, "forma"> & { numaParte: boolean })[] = [];
+  const achados: (Omit<TituloNoEditor, "forma"> & { numaParte?: ParteDoBloco })[] = [];
   let anterior: NoPM | null = null;
   const dentro = dentroDeParteNoEditor(doc);
   doc.forEach((no, pos, i) => {
@@ -157,13 +160,13 @@ export function tirarNumerosEscritos(estado: EditorState, modelo: ModeloResolvid
 /** O mesmo corte, na transação dada (R6k-2: no passo da mudança de configuração). Diz se cortou algum. */
 export function cortarNumerosEscritos(tr: Transaction, modelo: ModeloResolvido): boolean {
   const cortes: Array<[number, number]> = [];
-  // Dentro de um apêndice ou anexo, o título fica com o número que a pessoa escreveu (etapa 3g).
+  // Dentro de um apêndice ou anexo que não numera as seções, o título fica com o número que a pessoa escreveu (etapa 3g).
   const dentro = dentroDeParteNoEditor(tr.doc);
   tr.doc.forEach((no, pos, i) => {
-    if (no.type.name !== "heading" || dentro[i] || !numeraSozinho(modelo, no.attrs.level, no.attrs.excecoes ?? undefined)) return;
+    if (no.type.name !== "heading" || !levaNumero(modelo, { nivel: no.attrs.level, excecoes: no.attrs.excecoes ?? undefined, numaParte: dentro[i] })) return;
     const primeiro = no.firstChild;
     if (!primeiro?.isText) return;
-    const escrito = numeroEscritoNoTitulo(primeiro.text ?? "");
+    const escrito = numeroEscritoNoTitulo(primeiro.text ?? "", !!dentro[i]);
     if (!escrito) return;
     const tamanho = (primeiro.text ?? "").length - escrito.resto.length;
     cortes.push([pos + 1, pos + 1 + tamanho]);
@@ -257,7 +260,7 @@ function desenhar(estado: EditorState, controle: TitulosDoTrabalho, view: () => 
       ),
     );
   }
-  marcas.push(...numerosDasIlustracoes(estado.doc, modelo), ...letrasDasPartes(estado.doc, modelo));
+  marcas.push(...numerosDasIlustracoes(estado.doc, modelo), ...letrasDasPartes(estado.doc, modelo), ...cabecalhosEmNegrito(estado.doc, modelo));
   return DecorationSet.create(estado.doc, marcas);
 }
 
@@ -327,6 +330,18 @@ function letrasDasPartes(doc: NoPM, modelo: ModeloResolvido): Decoration[] {
         ),
       );
     }
+  });
+  return marcas;
+}
+
+/** As tabelas com o cabeçalho em negrito no modelo (R27o-3), também "só esta": a tela mostra o mesmo que o PDF. */
+function cabecalhosEmNegrito(doc: NoPM, modelo: ModeloResolvido): Decoration[] {
+  const marcas: Decoration[] = [];
+  doc.forEach((no, pos) => {
+    if (no.type.name !== NO_DA_TABELA) return;
+    const el = no.attrs.especie === "quadro" ? ELEMENTO_DO_QUADRO : "ilustracoes.tabela";
+    const destaque = valorNoBloco(modelo, el, "destaque do cabeçalho", (no.attrs.excecoes as Excecoes | null) ?? undefined)?.valor;
+    if (destaque?.tipo === "opcao" && destaque.valor === "negrito") marcas.push(Decoration.node(pos, pos + no.nodeSize, { "data-cabecalho-em-negrito": "" }));
   });
   return marcas;
 }

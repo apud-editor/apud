@@ -345,6 +345,11 @@ Apud. Uma nova precisa de:
 - **Os três nomes,** em `src/forma/letras.ts`: o da tela (que vai no .apud), o do
   Typst e o do Word. Eles vêm de linhas diferentes da tabela de nomes do
   arquivo, e muitas vezes não são iguais.
+- **Os desenhos por tamanho, se a letra os tiver:** a Latin Modern usa o desenho de
+  12 a partir de 11 pt (R27o-3). `nomeNoTypst` escolhe o desenho pelo tamanho, e
+  por isso todo `size:` novo do conversor (`src/conversor/typst.ts`) passa por
+  `comODesenho`. O desenho de 12 não tem negrito itálico nem um sobrescrito
+  próprio: esses dois vêm do de 10.
 - **A reserva:** a letra que entra quando falta um sinal (`fontes()`, em
   `src/conversor/typst.ts`), parecida com ela.
 - **A amostra na tela:** um `@font-face` com o nome da tela (`src/tema/tema.css`).

@@ -13,8 +13,20 @@
   flex-direction: column;
   gap: var(--esp-6);
 }
+/* Os campos curtos de uma janela, lado a lado (o cronograma, R27o-3). */
+.je-campos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--esp-16);
+}
 .je-campo--meses {
-  width: 140px;
+  width: 112px;
+}
+.je-campo--mes-inicial {
+  width: 152px;
+}
+.je-campo--ano {
+  width: 88px;
 }
 .je-rotulo {
   padding: 0;
@@ -60,6 +72,11 @@
   grid-template-columns: minmax(0, 1fr) 72px 72px var(--altura-28);
   gap: var(--esp-8);
   align-items: center;
+}
+/* Com o mês inicial, os meses têm nome ("Mar 2027"). */
+.je-etapa[data-com-nomes],
+.je-cabeca--etapa[data-com-nomes] {
+  grid-template-columns: minmax(0, 1fr) 128px 128px var(--altura-28);
 }
 
 /* Uma remissiva: ver ou ver também, o termo, a seta, o outro termo, e o ✕ da linha. As colunas têm largura fixa

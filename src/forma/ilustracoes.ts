@@ -45,6 +45,8 @@ export interface FormaDaTabela {
   fiosDoIBGE: boolean;
   /** O cabeçalho ao centro, a primeira coluna à esquerda e as demais ao centro; senão, como o texto. */
   alinharCelulas: boolean;
+  /** O texto do cabeçalho em negrito (R27o-3), igual na tela. */
+  cabecalhoEmNegrito: boolean;
   /** A tabela na largura do conteúdo, no meio da página (IBGE); senão, na largura do texto. */
   naLarguraDoConteudo: boolean;
   /** A entrelinha dentro da tabela (1 = simples). */
@@ -72,6 +74,8 @@ export interface FormaDasIlustracoes extends FormaDaIlustracao {
   destaqueDoTitulo: Destaque;
   /** O título na linha de baixo do número (APA); senão, na mesma linha, depois do separador. */
   tituloNaLinhaDeBaixo: boolean;
+  /** As linhas de baixo de um título comprido começam sob a primeira letra dele, e não na margem (R27o-3). Só com o título na linha do número. */
+  linhasSobOTitulo: boolean;
   /** O sinal entre o número e o título (" – "). */
   separador: string;
   /** A entrelinha da identificação. */
@@ -124,6 +128,7 @@ function formaDaTabela(r: Leitor, el: string, continuidade: ContinuidadeDaTabela
   return {
     fiosDoIBGE: r.texto(el, "fios") === "acima e abaixo do cabeçalho e no fim, sem fios nas laterais",
     alinharCelulas: r.texto(el, "alinhamento das células") === "cabeçalho ao centro, primeira coluna à esquerda, demais ao centro",
+    cabecalhoEmNegrito: r.texto(el, "destaque do cabeçalho") === "negrito",
     naLarguraDoConteudo: r.texto(el, "largura") === "largura do conteúdo",
     entrelinha: r.numero(el, "entrelinha"),
     tamanho: r.medida(el, "tamanho"),
@@ -148,6 +153,7 @@ export function formaDasIlustracoes(modelo: ModeloResolvido): FormaDasIlustracoe
     destaqueDoNumero: r.destaque("ilustracoes.identificacao", "destaque do número"),
     destaqueDoTitulo: r.destaque("ilustracoes.identificacao", "destaque do título"),
     tituloNaLinhaDeBaixo: r.sim("ilustracoes.identificacao", "título na linha de baixo"),
+    linhasSobOTitulo: !r.sim("ilustracoes.identificacao", "título na linha de baixo") && r.texto("ilustracoes.identificacao", "linhas seguintes") === "sob o título",
     separador: SINAIS_DOS_SEPARADORES[r.texto("ilustracoes.identificacao", "separador")] ?? " – ",
     entrelinhaDaIdentificacao: r.numero("ilustracoes.identificacao", "entrelinha"),
     fonteDentroDaNota: r.sim("ilustracoes.fonte", "fonte dentro da nota"),

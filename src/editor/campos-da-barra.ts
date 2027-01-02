@@ -200,10 +200,15 @@ export function camposDoBloco(modelo: ModeloResolvido | null, base: ModeloResolv
   return { letra, tamanho: dos("tamanho"), entrelinha: dos("entrelinha"), alinhamento: dos("alinhamento") };
 }
 
-/** A letra: sempre a do trabalho todo, escrita no Texto. */
+/**
+ * A letra: a do trabalho todo, escrita no Texto. Num título de letra própria (R27o-3), é a dos títulos daquele nível: escrita no
+ * Texto, a escolha não mudaria o título em que o cursor está.
+ */
 function montarLetra(modelo: ModeloResolvido, base: ModeloResolvido | null, bloco: BlocoAjustavel, norma: string): CampoDoBloco {
   const valor = nomeNaTela(valorEfetivo(modelo, bloco.elemento, "fonte")?.texto ?? "");
-  const fonteDaNorma = base ? valorEfetivo(base, "texto", "fonte")?.texto : undefined;
+  const doTitulo = bloco.tipo === "título" && valor !== nomeNaTela(valorEfetivo(modelo, "texto", "fonte")?.texto ?? "");
+  const elemento = doTitulo ? bloco.elemento : "texto";
+  const fonteDaNorma = base ? valorEfetivo(base, elemento, "fonte")?.texto : undefined;
   const daNorma = fonteDaNorma === undefined ? undefined : nomeNaTela(fonteDaNorma);
   return {
     id: "letra",
@@ -211,8 +216,8 @@ function montarLetra(modelo: ModeloResolvido, base: ModeloResolvido | null, bloc
     valor,
     valorEscrito: valor,
     apagado: !valor,
-    alcance: { todos: "trabalho", soEste: false },
-    elementoDeTodos: "texto",
+    alcance: { todos: doTitulo ? "iguais" : "trabalho", soEste: false },
+    elementoDeTodos: elemento,
     elementoDoBloco: bloco.elemento,
     propriedade: "fonte",
     opcoes: FONTES_DO_TRABALHO.map((f) => ({ rotulo: f, escrito: f, ativa: normalizar(f) === normalizar(valor), ...(daNorma && normalizar(f) === normalizar(daNorma) ? { norma } : {}) })),
@@ -281,8 +286,8 @@ export function combinarCampos(campos: readonly CampoDoBloco[]): CampoDoBloco {
 // ---------------------------------------------------------------------------
 // Escrever
 
-/** O que escrever quando a pessoa escolhe uma letra na barra: a fonte do trabalho todo (o elemento "texto"). A letra só vale
- * para o trabalho todo (R6k-4); o tamanho e a entrelinha escrevem por `src/modelos/alcance.ts`. */
-export function escritaDaLetra(escrito: string): { elemento: string; escrita: Escrita } {
-  return { elemento: "texto", escrita: [["fonte", escrito]] };
+/** O que escrever quando a pessoa escolhe uma letra na barra: a fonte do trabalho todo (o elemento "texto"; R6k-4) ou, num título
+ * de letra própria, a dos títulos daquele nível (R27o-3). O tamanho e a entrelinha escrevem por `src/modelos/alcance.ts`. */
+export function escritaDaLetra(escrito: string, elemento = "texto"): { elemento: string; escrita: Escrita } {
+  return { elemento, escrita: [["fonte", escrito]] };
 }

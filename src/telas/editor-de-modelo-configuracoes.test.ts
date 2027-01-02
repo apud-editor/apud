@@ -5,6 +5,8 @@
 // R6k-4: a lista ganhou "listas/listas/tamanho" (o tamanho das Listas passou a ser delas, não mais o do Texto).
 // R26b: e as duas da figura com partes ("letra das partes" e "lugar da letra e da legenda").
 // R27o-2: e o espaço depois das palavras-chave.
+// R27o-3: e a letra de cada título, as formas das referências, o espaço em volta das equações, o do sumário, as linhas da
+// legenda, o destaque do cabeçalho das tabelas e as seções numeradas do apêndice e do anexo.
 
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";

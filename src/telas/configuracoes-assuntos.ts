@@ -120,7 +120,7 @@ export const LINHAS_COMUNS: Record<AssuntoComLinhas, readonly GrupoComum[]> = {
     { elemento: "ilustracoes.fonte", titulo: "Fonte e nota", linhas: ["tamanho"] },
   ],
   // R27a-2: são poucas, e nenhuma fica escondida.
-  equacoes: [{ elemento: "equacoes", linhas: ["equação nova", "numeração", "forma do número", "lado do número", "alinhamento da equação", "na referência", "parágrafo depois da equação"] }],
+  equacoes: [{ elemento: "equacoes", linhas: ["equação nova", "numeração", "forma do número", "lado do número", "alinhamento da equação", "na referência", "parágrafo depois da equação", "espaço em volta"] }],
   // R27c: o mesmo.
   enunciados: [{ elemento: "enunciados", linhas: ["contagem", "numeração", "tipos sem número", "texto do teorema", "depois do número", "fim da demonstração"] }],
   notas: [{ elemento: "nota", linhas: ["tamanho", "lugar das notas", "numeração das notas"] }],
@@ -211,7 +211,7 @@ const ELEMENTOS_DO_RESTO: Record<Exclude<AssuntoComLinhas, "abertura">, readonly
     { elemento: "pagina", titulo: "Página" },
     { elemento: "listas", titulo: "Listas" },
   ],
-  titulos: [1, 2, 3, 4, 5].map((n) => ({ elemento: `titulos.nivel${n}`, titulo: `Nível ${n}` })),
+  titulos: [...[1, 2, 3, 4, 5].map((n) => ({ elemento: `titulos.nivel${n}`, titulo: `Nível ${n}` })), { elemento: "titulos.semNumero", titulo: "Títulos sem número" }],
   citacoes: [{ elemento: "citacaoLonga", titulo: "Citação longa" }],
   ilustracoes: [
     { elemento: "ilustracoes.figura", titulo: "Figura" },

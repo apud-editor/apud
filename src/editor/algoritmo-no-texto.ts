@@ -14,7 +14,7 @@ import { NO_DA_FONTE_DA_ILUSTRACAO, NO_DA_FORMULA, NO_DA_LINHA_DO_ALGORITMO, NO_
 import { idiomaDoModelo } from "../modelos/enunciados";
 import { desenhoDosAlgoritmos } from "./algoritmo-desenho";
 import { faltamNaLinha, palavrasDoAlgoritmo, PRONTO, TERMINOU, type AsQueFaltam } from "./algoritmo-palavras";
-import { atributoNaCopia, idNaCopia, simNaoNaCopia } from "./copia-do-apud";
+import { atributoNaCopia, idNaCopia, simNaoNaCopia, tituloCurtoNaCopia } from "./copia-do-apud";
 import { marcasDaCaixa } from "./enunciado";
 import { codigoInteiro } from "../equacoes/ler";
 import { formulaDoNo } from "./equacoes-no-texto";
@@ -34,7 +34,7 @@ const BlocoDoAlgoritmo = Node.create({
   isolating: true,
   defining: true,
   addAttributes() {
-    return { id: idNaCopia, numerarLinhas: simNaoNaCopia("numerarLinhas", true), duasColunas: simNaoNaCopia("duasColunas"), fontePropria: simNaoNaCopia("fontePropria") };
+    return { id: idNaCopia, numerarLinhas: simNaoNaCopia("numerarLinhas", true), duasColunas: simNaoNaCopia("duasColunas"), fontePropria: simNaoNaCopia("fontePropria"), tituloCurto: tituloCurtoNaCopia };
   },
   parseHTML() {
     return [{ tag: "div[data-algoritmo]" }];

@@ -175,9 +175,31 @@ const BLOCOS: Bloco[] = [
 ];
 
 /** O modelo do trabalho de prova: a ABNT, com o número por capítulo. */
-export function normaDaProvaDeFisica(fonte = "Latin Modern Roman"): NormaDoTrabalho {
-  return normaDoModeloDaPessoa(modeloDaPessoaCom("abnt.txt", "ABNT com equações por capítulo", [["equacoes", "numeração", "por capítulo"], ["texto", "fonte", fonte]]));
+export function normaDaProvaDeFisica(fonte = "Latin Modern Roman", mais: [string, string, string][] = []): NormaDoTrabalho {
+  return normaDoModeloDaPessoa(modeloDaPessoaCom("abnt.txt", "ABNT com equações por capítulo", [["equacoes", "numeração", "por capítulo"], ["texto", "fonte", fonte], ...mais]));
 }
+
+/** As opções da R27o-3 que deixam o PDF como o do LaTeX (o abntex2, com a classe memoir). */
+export const COMO_NO_LATEX: [string, string, string][] = [
+  ["titulos", "fonte", "Latin Modern Sans"],
+  ["titulos.semNumero", "fonte", "Latin Modern Sans"],
+  ["abertura.pecas.titulo", "fonte", "Latin Modern Sans"],
+  ["titulos", "na referência", "Sec. 2.1"],
+  ["equacoes", "na referência", "Eq. (3)"],
+  ["equacoes", "espaço em volta", "como no LaTeX"],
+  ["ilustracoes.figura", "na referência", "Fig. 2"],
+  ["ilustracoes.tabela", "na referência", "Tab. 1"],
+  ["ilustracoes.identificacao", "linhas seguintes", "sob o título"],
+  ["abertura.sumario", "espaço antes do nível 1", "12 pt"],
+  // O que o Apud já tinha: o corpo do texto e o tamanho dos títulos da classe.
+  ["texto", "entrelinha", "1,3"],
+  ["texto", "recuo da primeira linha", "nenhum"],
+  ["titulos.nivel1", "tamanho", "24,8 pt"],
+  ["titulos.nivel1", "destaque", "maiúsculas"],
+  ["titulos.nivel2", "tamanho", "17,2 pt"],
+  ["titulos.nivel2", "destaque", "normal"],
+  ["titulos", "espaço antes", "22 pt"],
+];
 
 export function trabalhoDeFisica(norma: Pick<NormaDoTrabalho, "modelo">): Documento {
   return naListaDoTrabalho(
@@ -251,8 +273,8 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   writeFileSync(join(pasta, "Prova de Física.apud"), provaDeFisicaNoApud());
   writeFileSync(join(pasta, "Prova de Física.docx"), await provaDeFisicaNoWord());
   const compilador = criarCompiladorDeTeste();
-  for (const fonte of ["Latin Modern Roman", "Times New Roman"]) {
-    const norma = normaDaProvaDeFisica(fonte);
+  for (const [fonte, comoNoLatex] of [["Latin Modern Roman", false], ["Times New Roman", false], ["Latin Modern Roman", true]] as const) {
+    const norma = normaDaProvaDeFisica(fonte, comoNoLatex ? COMO_NO_LATEX : []);
     const doc = trabalhoDeFisica(norma);
     mapearImagens(compilador, doc);
     const r = compilador.compile({ mainFileContent: documentoParaTypstComLista(doc, norma.modelo, { titulo: "Prova de Física", csl: norma.csl }) });
@@ -260,7 +282,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       r.printDiagnostics();
       process.exit(1);
     }
-    const nome = join(pasta, `prova-1-fisica-${fonte.split(" ")[0].toLowerCase()}.pdf`);
+    const nome = join(pasta, `prova-1-fisica-${fonte.split(" ")[0].toLowerCase()}${comoNoLatex ? "-como-no-latex" : ""}.pdf`);
     writeFileSync(nome, compilador.pdf(r.result));
     console.log(nome);
   }

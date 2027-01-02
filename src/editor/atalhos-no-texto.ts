@@ -8,7 +8,7 @@ import type { Node as NoPM } from "@tiptap/pm/model";
 import { Plugin, PluginKey, type EditorState, type Transaction } from "@tiptap/pm/state";
 import type { EditorView } from "@tiptap/pm/view";
 import { mapearFormulas } from "../documento/atalhos";
-import { ehFormula, type NotaDeRodape } from "../documento/modelo";
+import { ehFormula, type NotaDeRodape, type TrechoDoResumo } from "../documento/modelo";
 import { NO_DA_EQUACAO, NO_DA_FORMULA, NO_DA_NOTA } from "../documento/tiptap";
 import { comVale, valeDe, type Atalho } from "../equacoes/atalhos";
 import type { MudancaDosAtalhos, Reescrita } from "../equacoes/lista-de-atalhos";
@@ -78,6 +78,19 @@ export function notaComVale(nota: NotaDeRodape, atalhos: readonly Atalho[]): Not
   return mudou ? { ...nota, trechos } : nota;
 }
 
+/** O título curto que se cola (R27o-3), com as fórmulas dele conferidas do mesmo jeito. */
+export const tituloCurtoDaqui = (trechos: TrechoDoResumo[] | undefined): TrechoDoResumo[] | undefined => trechos && mapearFormulas(trechos, formulaColada);
+
+/** Muda as fórmulas do título curto de uma ilustração (R27o-3), que fica num atributo dela. Devolve se mudou alguma. */
+function mudarOTituloCurto(tr: Transaction, no: NoPM, pos: number, fazer: (f: FormulaEscrita) => FormulaEscrita): boolean {
+  const curto = no.attrs.tituloCurto as TrechoDoResumo[] | null | undefined;
+  if (!curto) return false;
+  const novo = mapearFormulas(curto, fazer);
+  if (novo === curto) return false;
+  tr.setNodeAttribute(pos, "tituloCurto", novo);
+  return true;
+}
+
 /** Põe na transação o que falta nas fórmulas entre `de` e `ate`. Devolve se mudou alguma. */
 function carimbar(tr: Transaction, de: number, ate: number, atalhos: readonly Atalho[]): boolean {
   let mudou = false;
@@ -95,6 +108,7 @@ function carimbar(tr: Transaction, de: number, ate: number, atalhos: readonly At
       if (certa !== nota) (tr.setNodeAttribute(pos, "dados", certa), (mudou = true));
       return false;
     }
+    if (mudarOTituloCurto(tr, no, pos, (f) => comVale(f, atalhos))) mudou = true;
     return true;
   };
   if (ate > de) tr.doc.nodesBetween(de, ate, ver);
@@ -103,6 +117,10 @@ function carimbar(tr: Transaction, de: number, ate: number, atalhos: readonly At
 
 /** Muda o código de cada fórmula do texto, também nas notas. O que elas valem se acerta sozinho, logo depois. */
 export function reescreverNoTexto(tr: Transaction, reescrever: Reescrita) {
+  const comOutroCodigo = (f: FormulaEscrita): FormulaEscrita => {
+    const formula = reescrever(f.formula);
+    return formula === f.formula ? f : { ...f, formula };
+  };
   tr.doc.descendants((no, pos) => {
     const { name } = no.type;
     if (name === NO_DA_FORMULA || name === NO_DA_EQUACAO) {
@@ -111,13 +129,13 @@ export function reescreverNoTexto(tr: Transaction, reescrever: Reescrita) {
       if (novo !== codigo) tr.setNodeAttribute(pos, "formula", novo);
       return false;
     }
-    if (name !== NO_DA_NOTA) return true;
+    if (name !== NO_DA_NOTA) {
+      mudarOTituloCurto(tr, no, pos, comOutroCodigo);
+      return true;
+    }
     const nota = no.attrs.dados as NotaDeRodape | null;
     if (!nota?.trechos) return false;
-    const nova = mapearFormulas(nota, (f) => {
-      const formula = reescrever(f.formula);
-      return formula === f.formula ? f : { ...f, formula };
-    });
+    const nova = mapearFormulas(nota, comOutroCodigo);
     if (nova !== nota) tr.setNodeAttribute(pos, "dados", nova);
     return false;
   });

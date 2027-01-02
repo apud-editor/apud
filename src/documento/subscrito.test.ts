@@ -131,11 +131,13 @@ describe("no PDF", () => {
 
   for (const fonte of ["Times New Roman", "Arial", "Calibri", "Georgia", "Latin Modern"]) {
     it(`${fonte}: o “2” e o “n” saem do mesmo tamanho, na mesma altura, e a linha não cresce`, () => {
+      // R27o-3: o que é pequeno, na Latin Modern, usa o desenho de 10 pt.
+      const desenho = fonte === "Latin Modern" ? ', font: "Latin Modern Roman"' : "";
       const m = medir(fonte, {
         dois: "apud-subscrito[2]",
-        doisNoTamanho: "text(size: 0.65em)[2]",
+        doisNoTamanho: `text(size: 0.65em${desenho})[2]`,
         ene: "apud-subscrito[n]",
-        eneNoTamanho: "text(size: 0.65em)[n]",
+        eneNoTamanho: `text(size: 0.65em${desenho})[n]`,
         linhas: "block(width: 10cm)[água \\ água \\ água]",
         comSubscrito: "block(width: 10cm)[água \\ H#apud-subscrito[2]O \\ água]",
       });

@@ -1341,8 +1341,8 @@ export default function Editor({
             setCronograma(null);
             voltarAoTexto(editor);
           }}
-          aoConfirmar={(etapas, meses) => {
-            if (editor) editor.view.dispatch(inserirCronograma(editor.state, etapas, meses));
+          aoConfirmar={(etapas, meses, opcoes) => {
+            if (editor) editor.view.dispatch(inserirCronograma(editor.state, etapas, meses, opcoes));
             setCronograma(null);
             voltarAoTexto(editor);
           }}

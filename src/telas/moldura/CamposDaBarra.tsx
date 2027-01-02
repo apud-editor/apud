@@ -382,12 +382,14 @@ export function CampoDaLetraDaBarra({ campo, editor, titulos, aoMudarTodos, anun
   useEffect(() => {
     if (campo.apagado) setAberta(false);
   }, [campo.apagado]);
+  const nivel = /^titulos\.nivel(\d)$/.exec(campo.elementoDeTodos)?.[1];
+  const doNivel = nivel && `Títulos de nível ${nivel}`;
   const escolher = (escrito: string) => {
     if (!titulos.modelo || !aoMudarTodos) return avisar({ texto: "Aqui não dá para mudar a letra." });
-    const { elemento, escrita } = escritaDaLetra(escrito);
+    const { elemento, escrita } = escritaDaLetra(escrito, campo.elementoDeTodos);
     const r = aoMudarTodos(elemento, escrita);
     if (!r.ok) return avisar({ texto: erroNaTela(r.erro) });
-    anunciar(`Letra ${escrito}: todo o texto`);
+    anunciar(`Letra ${escrito}: ${doNivel ?? "todo o texto"}`);
   };
   const itens = (): ItemDoMenu[] =>
     campo.opcoes.map((o) => ({ tipo: "item", id: o.escrito, rotulo: o.rotulo, ...(o.norma ? { atalho: o.norma } : {}), marcado: o.ativa, aoEscolher: () => escolher(o.escrito) }));
@@ -418,7 +420,7 @@ export function CampoDaLetraDaBarra({ campo, editor, titulos, aoMudarTodos, anun
             largura={232}
             aoFechar={() => setAberta(false)}
             devolverFoco={{ current: editor.view.dom as HTMLElement }}
-            alcance={{ titulo: emModelo ? "Modelo todo" : "Trabalho todo" }}
+            alcance={{ titulo: doNivel ?? (emModelo ? "Modelo todo" : "Trabalho todo") }}
             itens={itens()}
           />
         )}

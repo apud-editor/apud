@@ -56,6 +56,8 @@ describe("o Markdown", () => {
 describe("os avisos", () => {
   it("uma fórmula que não se entende diz o motivo e o lugar; várias, as três primeiras", () => {
     const ruim = [{ tipo: "titulo", nivel: 1, trechos: [{ texto: "Método" }] } as Bloco, p("a ", f("\\foo{x}"))];
+    // R27o-3: também no título curto que só a lista mostra.
+    expect(avisosDasFormulasDoTexto([{ tipo: "tabela", titulo: [], tituloCurto: [{ formula: "\\foo{x}" }], fonte: [], cabecalho: 0, linhas: [] }])[0]).toContain("\\foo");
     expect(avisosDasFormulasDoTexto(ruim)).toEqual(["Não entendi a fórmula “\\foo{x}”, na seção “Método” (comando desconhecido: \\foo). Ela sai como o código, do jeito que foi escrita."]);
     const cinco = avisosDasFormulasDoTexto(["a", "b", "c", "d", "e"].map((x) => eq(`\\foo${x}{`)))[0];
     expect(cinco).toMatch(/^Não entendi 5 fórmulas.*; e mais 2\.$/);

@@ -148,7 +148,7 @@ export const ASSUNTOS: readonly AssuntoDoIndice[] = [
   {
     id: "titulos",
     nome: "Títulos",
-    itens: [1, 2, 3, 4, 5].map((n) => item(`titulos.nivel${n}`, `Título ${n}`)).concat(item("titulos.repetido", "Título no começo do texto")),
+    itens: [1, 2, 3, 4, 5].map((n) => item(`titulos.nivel${n}`, `Título ${n}`)).concat(item("titulos.semNumero", "Títulos sem número"), item("titulos.repetido", "Título no começo do texto")),
   },
   {
     id: "abertura",

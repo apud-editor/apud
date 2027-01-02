@@ -7,7 +7,7 @@
 
 import { formulaVazia, type FormulaEscrita } from "../equacoes/ler";
 import { formulaEmTexto } from "../equacoes/texto";
-import { ehFormula, ehTexto, type DadosDoTrabalho, type FormulaDoTitulo, type Marca, type Referencia, type Trecho, type TrechoDeFormula, type TrechoDeTexto, type TrechoDoTitulo } from "./modelo";
+import { ehFormula, ehTexto, type DadosDoTrabalho, type FormulaDoTitulo, type Marca, type Referencia, type Trecho, type TrechoDeFormula, type TrechoDeTexto, type TrechoDoResumo, type TrechoDoTitulo } from "./modelo";
 
 /** As marcas que um título aceita. O negrito é da norma. */
 export const MARCAS_DO_TITULO: readonly Marca[] = ["italico", "sobrescrito", "subscrito"];
@@ -194,4 +194,26 @@ export function comOTextoDaForma<T extends ComTitulo>(antes: ComTitulo, agora: T
     novo = { ...novo, [chave]: forma, [campo]: forma.map(lido).join("") };
   }
   return novo;
+}
+
+/** O título curto de uma figura ou tabela (R27o-3) como se guarda: sem as pontas vazias. Undefined quando não diz nada. */
+export function tituloCurtoParaGuardar(trechos: readonly TrechoDoTitulo[]): TrechoDoResumo[] | undefined {
+  const limpo = comoNoTexto(semEspacosNasPontas(trechos));
+  return limpo.length ? limpo : undefined;
+}
+
+/** O título curto lido do arquivo ou de um texto copiado: a mesma lista, ou undefined quando está estragada. */
+export function lerTituloCurto(v: unknown): TrechoDoResumo[] | undefined {
+  if (!Array.isArray(v) || !v.length) return undefined;
+  const saida: TrechoDoResumo[] = [];
+  for (const t of v as Record<string, unknown>[]) {
+    if (typeof t !== "object" || t === null) return undefined;
+    if (typeof t.texto === "string" && t.texto) {
+      const marcas = t.marcas;
+      if (marcas !== undefined && !(Array.isArray(marcas) && marcas.every((m) => (MARCAS_DO_TITULO as readonly unknown[]).includes(m)))) return undefined;
+      saida.push({ texto: t.texto, ...((marcas as Marca[] | undefined)?.length ? { marcas: marcas as Marca[] } : {}) });
+    } else if (typeof t.formula === "string" && t.formula.trim() && (t.vale === undefined || typeof t.vale === "string")) saida.push({ formula: t.formula, ...(t.vale === undefined ? {} : { vale: t.vale as string }) });
+    else return undefined;
+  }
+  return saida;
 }

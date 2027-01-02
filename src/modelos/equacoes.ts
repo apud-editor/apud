@@ -16,7 +16,7 @@ import { temConteudo } from "../percurso/titulos";
 import { numeroEmLetra } from "./algarismos";
 import { valorEfetivo } from "./herdar";
 import { contagemPorCapitulo } from "./ilustracoes";
-import type { FORMAS_DO_NUMERO_DA_EQUACAO, FORMAS_NA_REFERENCIA_DA_EQUACAO, RECUOS_DEPOIS_DA_EQUACAO } from "./elementos";
+import type { ESPACOS_DAS_EQUACOES, FORMAS_DO_NUMERO_DA_EQUACAO, FORMAS_NA_REFERENCIA_DA_EQUACAO, RECUOS_DEPOIS_DA_EQUACAO } from "./elementos";
 import type { ModeloResolvido } from "./tipos";
 
 const RECUOS: readonly (typeof RECUOS_DEPOIS_DA_EQUACAO)[number][] = ["sem recuo quando começa com letra minúscula", "sempre com recuo", "sempre sem recuo"];
@@ -33,6 +33,10 @@ export interface FormaDasEquacoes {
   aEsquerda: boolean;
   /** A referência escreve "equação (3)", e não "equação 3". */
   parentesesNaReferencia: boolean;
+  /** A referência escreve "Eq.", e não "equação" (R27o-3). */
+  abreviadaNaReferencia: boolean;
+  /** O espaço em volta e entre as linhas como o do LaTeX (R27o-3). */
+  comoNoLatex: boolean;
   /** O recuo do parágrafo logo depois de uma equação (R27a-2). */
   recuoDepois: (typeof RECUOS_DEPOIS_DA_EQUACAO)[number];
 }
@@ -40,14 +44,17 @@ export interface FormaDasEquacoes {
 export function formaDasEquacoes(modelo: ModeloResolvido): FormaDasEquacoes {
   const texto = (nome: string) => valorEfetivo(modelo, "equacoes", nome)?.texto;
   const forma: (typeof FORMAS_DO_NUMERO_DA_EQUACAO)[number] = "[1]";
-  const naReferencia: (typeof FORMAS_NA_REFERENCIA_DA_EQUACAO)[number] = "equação (3)";
+  const naReferencia = texto("na referência") as (typeof FORMAS_NA_REFERENCIA_DA_EQUACAO)[number] | undefined;
+  const doLatex: (typeof ESPACOS_DAS_EQUACOES)[number] = "como no LaTeX";
   return {
     novaComNumero: texto("equação nova") !== "sem número",
     porCapitulo: texto("numeração") === "por capítulo",
     colchetes: texto("forma do número") === forma,
     numeroNaEsquerda: texto("lado do número") === "esquerdo",
     aEsquerda: texto("alinhamento da equação") === "à esquerda",
-    parentesesNaReferencia: texto("na referência") === naReferencia,
+    parentesesNaReferencia: naReferencia === "equação (3)" || naReferencia === "Eq. (3)",
+    abreviadaNaReferencia: naReferencia === "Eq. 3" || naReferencia === "Eq. (3)",
+    comoNoLatex: texto("espaço em volta") === doLatex,
     recuoDepois: RECUOS.find((r) => r === texto("parágrafo depois da equação")) ?? "sem recuo quando começa com letra minúscula",
   };
 }
@@ -119,6 +126,18 @@ export function semRecuoDepoisDaEquacao(blocos: readonly Bloco[], modelo: Modelo
     if (b.tipo === "paragrafo" ? !temConteudo(b.trechos) : b.tipo === "equacao" && formulaVazia(b.formula)) continue;
     if (depoisDaEquacao && b.tipo === "paragrafo" && b.excecoes?.[RECUO] === undefined && (recuoDepois === "sempre sem recuo" || continuaAFrase(b.trechos))) saida.add(b);
     depoisDaEquacao = b.tipo === "equacao";
+  }
+  return saida;
+}
+
+/** O parágrafo logo antes de cada equação (R27o-3), para o espaço como no LaTeX. O parágrafo vazio e a equação sem fórmula não contam. */
+export function paragrafoAntesDaEquacao(blocos: readonly Bloco[]): Map<Bloco, Extract<Bloco, { tipo: "paragrafo" }>> {
+  const saida = new Map<Bloco, Extract<Bloco, { tipo: "paragrafo" }>>();
+  let antes: Bloco | undefined;
+  for (const b of blocos) {
+    if (b.tipo === "paragrafo" ? !temConteudo(b.trechos) : b.tipo === "equacao" && formulaVazia(b.formula)) continue;
+    if (b.tipo === "equacao" && antes?.tipo === "paragrafo") saida.set(b, antes);
+    antes = b;
   }
   return saida;
 }

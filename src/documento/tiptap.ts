@@ -513,6 +513,7 @@ function identificacaoDe(no: JSONContent): Identificacao {
     fonte: trechosDe(parte(NO_DA_FONTE_DA_ILUSTRACAO) ?? {}),
     ...(no.attrs?.fontePropria ? { fontePropria: true as const } : {}),
     ...(trechosDaNota.length ? { nota: trechosDaNota } : {}),
+    ...(Array.isArray(no.attrs?.tituloCurto) ? { tituloCurto: structuredClone(no.attrs.tituloCurto) as Identificacao["tituloCurto"] } : {}),
   };
 }
 
@@ -711,7 +712,7 @@ function noSemAFolha(b: Bloco): JSONContent {
       const partes = (b.partes ?? []).map((p) => comTexto({ type: NO_DA_PARTE_DA_FIGURA, attrs: { id: p.id ?? null, imagem: p.imagem } }, p.legenda ?? []));
       return {
         type: NO_DA_FIGURA,
-        attrs: { id: b.id ?? null, imagem: b.imagem ?? "", porLinha: b.porLinha ?? null, especie: b.especie ?? null, largura: b.largura ?? null, duasColunas: !!b.duasColunas, fontePropria: !!b.fontePropria, ...(b.excecoes ? { excecoes: { ...b.excecoes } } : {}) },
+        attrs: { id: b.id ?? null, imagem: b.imagem ?? "", porLinha: b.porLinha ?? null, especie: b.especie ?? null, largura: b.largura ?? null, duasColunas: !!b.duasColunas, fontePropria: !!b.fontePropria, tituloCurto: b.tituloCurto ?? null, ...(b.excecoes ? { excecoes: { ...b.excecoes } } : {}) },
         content: [titulo, ...partes, ...resto],
       };
     }
@@ -720,7 +721,7 @@ function noSemAFolha(b: Bloco): JSONContent {
       const grade = gradeParaJson(b);
       return {
         type: NO_DA_TABELA,
-        attrs: { id: b.id ?? null, especie: b.especie ?? null, duasColunas: !!b.duasColunas, fontePropria: !!b.fontePropria, ...(b.excecoes ? { excecoes: { ...b.excecoes } } : {}) },
+        attrs: { id: b.id ?? null, especie: b.especie ?? null, duasColunas: !!b.duasColunas, fontePropria: !!b.fontePropria, tituloCurto: b.tituloCurto ?? null, ...(b.excecoes ? { excecoes: { ...b.excecoes } } : {}) },
         content: [titulo, grade, ...resto],
       };
     }
@@ -734,7 +735,7 @@ function noSemAFolha(b: Bloco): JSONContent {
           numerarLinhas: !!b.numerarLinhas,
           linhasCitadas: b.linhasCitadas ? structuredClone(b.linhasCitadas) : null,
           duasColunas: !!b.duasColunas,
-          fontePropria: !!b.fontePropria,
+          fontePropria: !!b.fontePropria, tituloCurto: b.tituloCurto ?? null,
           ...(b.excecoes ? { excecoes: { ...b.excecoes } } : {}),
         },
         content: [titulo, { type: NO_DO_TEXTO_DO_CODIGO, ...(b.codigo ? { content: [{ type: "text", text: b.codigo }] } : {}) }, ...resto],
@@ -744,7 +745,7 @@ function noSemAFolha(b: Bloco): JSONContent {
       const [titulo, ...resto] = partesDaIdentificacao(b);
       return {
         type: NO_DO_ALGORITMO,
-        attrs: { id: b.id ?? null, numerarLinhas: !b.semNumeros, duasColunas: !!b.duasColunas, fontePropria: !!b.fontePropria, ...(b.excecoes ? { excecoes: { ...b.excecoes } } : {}) },
+        attrs: { id: b.id ?? null, numerarLinhas: !b.semNumeros, duasColunas: !!b.duasColunas, fontePropria: !!b.fontePropria, tituloCurto: b.tituloCurto ?? null, ...(b.excecoes ? { excecoes: { ...b.excecoes } } : {}) },
         content: [titulo, ...b.linhas.map((l) => comTexto({ type: NO_DA_LINHA_DO_ALGORITMO, attrs: { nivel: l.nivel, id: l.id ?? null } }, l.trechos)), ...resto],
       };
     }

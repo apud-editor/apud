@@ -13,9 +13,14 @@
 //     nova a cada seção primária; o artigo, pela NBR 6022, não).
 //   - Dentro de um apêndice ou anexo (etapa 3g), o título é parte dele: sai sem
 //     número automático (o número escrito à mão fica), sem página nova e fora
-//     do sumário. Não gasta número nem zera os do texto.
+//     do sumário. Não gasta número nem zera os do texto. Com "numerar as
+//     seções" ligado no Apêndice ou no Anexo (R27o-3), ele leva a letra da
+//     parte e a contagem dela (A.1, A.1.1), que recomeça em cada uma, e entra
+//     no sumário. O nível mais alto que a parte usa é o primeiro: quem escreve
+//     as seções do apêndice no nível 1 ou no 2 tem os mesmos números.
 
 import type { Excecoes, NivelDeTitulo, TipoDeTrabalho } from "../documento/modelo";
+import type { ParteDoBloco } from "../documento/partes";
 import { comoArtigo } from "../documento/tipos-de-trabalho";
 import { numeroNaForma, type FormaDoNumeroDoTitulo } from "./algarismos";
 import { ehCodigoDaPessoa } from "./arquivo-de-modelo";
@@ -26,13 +31,15 @@ import type { ModeloResolvido, ValorNoModelo } from "./tipos";
 export interface TituloParaContar {
   nivel: NivelDeTitulo;
   excecoes?: Excecoes;
-  /** O título está dentro de um apêndice ou anexo (etapa 3g). */
-  numaParte?: boolean;
+  /** O apêndice ou anexo em que o título está (etapa 3g). */
+  numaParte?: ParteDoBloco;
 }
 
 export interface FormaDoTitulo {
   /** O número que o Apud dá ao título ("1.1"); undefined quando ele sai sem número. */
   numero?: string;
+  /** O número é o de uma seção de um apêndice ou anexo (R27o-3): qual é a parte, e o lugar do título nela (0 é "A.1"). */
+  naParte?: { letra: string; tipo: ParteDoBloco["tipo"]; nivel: number };
   /** O nível pulado, quando o número saiu com zero (1.0.1): o nível de cima que faltou. */
   nivelPulado?: NivelDeTitulo;
   paginaNova: boolean;
@@ -144,32 +151,69 @@ export function formaDoNumeroDosTitulos(modelo: ModeloResolvido): { forma: Forma
   };
 }
 
+/** Se as seções de um apêndice ou de um anexo levam número (R27o-3). */
+export function numeraAsSecoes(modelo: ModeloResolvido, tipo: ParteDoBloco["tipo"]): boolean {
+  const v = valorEfetivo(modelo, `depois.${tipo}`, "numerar as seções")?.valor;
+  return v?.tipo === "simnao" && v.valor;
+}
+
+/** Se um título leva número: o do texto, pelo nível; o de um apêndice ou anexo, pela opção dele. O "só este" do título desliga os dois. */
+export const levaNumero = (modelo: ModeloResolvido, { nivel, excecoes, numaParte }: TituloParaContar): boolean =>
+  numaParte ? numeraAsSecoes(modelo, numaParte.tipo) && excecoes?.["numerar sozinho"] !== "não" : numeraSozinho(modelo, nivel, excecoes);
+
 /** A forma de cada título, na ordem do texto. */
 export function formaDosTitulos(modelo: ModeloResolvido, titulos: TituloParaContar[], tipo: TipoDeTrabalho): FormaDoTitulo[] {
-  const contagem = [0, 0, 0, 0, 0];
   const { forma: formaDoNumero, pontoDepois } = formaDoNumeroDosTitulos(modelo);
-  return titulos.map(({ nivel, excecoes, numaParte }) => {
+  const ponto = pontoDepois ? "." : "";
+  /** Conta mais um no nível (a partir de 0) e devolve os números até ele. */
+  const contar = (contagem: number[], nivel: number) => {
+    contagem[nivel]++;
+    for (let i = nivel + 1; i < 5; i++) contagem[i] = 0;
+    return contagem.slice(0, nivel + 1);
+  };
+  const pulou = (partes: number[]) => partes.findIndex((n, i) => n === 0 && i < partes.length - 1);
+  const doTexto = [0, 0, 0, 0, 0];
+  // R27o-3: a contagem de cada apêndice e anexo, e o nível mais alto entre os títulos numerados dele.
+  const dasPartes = new Map<string, { contagem: number[]; primeiro: number }>();
+  const daParte = (p: ParteDoBloco) => `${p.tipo} ${p.letra}`;
+  for (const t of titulos) {
+    if (!t.numaParte || !levaNumero(modelo, t)) continue;
+    const chave = daParte(t.numaParte);
+    dasPartes.set(chave, { contagem: [0, 0, 0, 0, 0], primeiro: Math.min(t.nivel, dasPartes.get(chave)?.primeiro ?? 5) });
+  }
+  return titulos.map((t) => {
+    const { nivel, excecoes, numaParte } = t;
     const forma: FormaDoTitulo = {
       paginaNova: !numaParte && comecaEmPaginaNova(modelo, nivel, tipo, excecoes),
       maiusculas: vaiEmMaiusculas(modelo, nivel, excecoes),
     };
-    if (numaParte || !numeraSozinho(modelo, nivel, excecoes)) return forma;
-    contagem[nivel - 1]++;
-    for (let i = nivel; i < 5; i++) contagem[i] = 0;
-    const partes = contagem.slice(0, nivel);
-    const pulado = partes.findIndex((n, i) => n === 0 && i < nivel - 1);
+    if (!levaNumero(modelo, t)) return forma;
+    if (numaParte) {
+      const { contagem, primeiro } = dasPartes.get(daParte(numaParte))!;
+      const partes = contar(contagem, nivel - primeiro);
+      const pulado = pulou(partes);
+      return {
+        ...forma,
+        numero: `${numaParte.letra}.${partes.join(".")}${ponto}`,
+        naParte: { letra: numaParte.letra, tipo: numaParte.tipo, nivel: nivel - primeiro },
+        ...(pulado >= 0 ? { nivelPulado: (pulado + primeiro) as NivelDeTitulo } : {}),
+      };
+    }
+    const partes = contar(doTexto, nivel - 1);
+    const pulado = pulou(partes);
     // O número do nível 1 na forma do modelo (I, A...); os de baixo, em arábicos.
     const escritas = partes.map((n, i) => (i === 0 ? numeroNaForma(n, formaDoNumero) : String(n)));
-    return { ...forma, numero: `${escritas.join(".")}${pontoDepois ? "." : ""}`, ...(pulado >= 0 ? { nivelPulado: (pulado + 1) as NivelDeTitulo } : {}) };
+    return { ...forma, numero: `${escritas.join(".")}${ponto}`, ...(pulado >= 0 ? { nivelPulado: (pulado + 1) as NivelDeTitulo } : {}) };
   });
 }
 
 /**
  * O número de seção que a pessoa escreveu no começo do título ("1.1 Contexto"),
  * para o Apud tirar quando numera sozinho. Mais estrito que o da v1: só partes
- * de 1 ou 2 algarismos, para "1964 e o golpe" não perder o ano.
+ * de 1 ou 2 algarismos, para "1964 e o golpe" não perder o ano. Numa seção numerada de um apêndice ou anexo
+ * (`naParte`, R27o-3), também o que começa pela letra ("A.1 Perguntas").
  */
-export function numeroEscritoNoTitulo(texto: string): { numero: string; resto: string } | undefined {
-  const m = texto.match(/^\s*(\d{1,2}(?:\.\d{1,2})*\.?)\s+(?=\S)/);
+export function numeroEscritoNoTitulo(texto: string, naParte = false): { numero: string; resto: string } | undefined {
+  const m = texto.match(/^\s*(\d{1,2}(?:\.\d{1,2})*\.?)\s+(?=\S)/) ?? (naParte ? texto.match(/^\s*([A-Z]{1,2}(?:\.\d{1,2})+\.?)\s+(?=\S)/) : null);
   return m ? { numero: m[1], resto: texto.slice(m[0].length) } : undefined;
 }

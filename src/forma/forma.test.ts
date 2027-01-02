@@ -114,7 +114,7 @@ describe("os títulos", () => {
     expect(n3.destaque).toMatchObject({ negrito: true, maiusculas: false });
     expect(n5.destaque.italico).toBe(true);
     expect([abnt.titulos.espacoAntes, abnt.titulos.espacoDepois, abnt.titulos.finalNaMesmaLinha]).toEqual([{ linhas: 1 }, { linhas: 1 }, ""]);
-    expect(abnt.titulos.semNumero).toEqual({ destaque: { maiusculas: true, negrito: true, italico: false, sublinhado: false }, maiusculas: true, centralizado: true });
+    expect(abnt.titulos.semNumero).toEqual({ destaque: { maiusculas: true, negrito: true, italico: false, sublinhado: false }, maiusculas: true, centralizado: true, fonte: "Times New Roman" });
   });
 
   it("APA: sem número, o nível 1 centralizado, os níveis 4 e 5 com recuo e na mesma linha do texto, fechados com ponto", () => {

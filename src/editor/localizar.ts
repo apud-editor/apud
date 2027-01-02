@@ -22,7 +22,8 @@ import { Decoration, DecorationSet, type EditorView } from "@tiptap/pm/view";
 import type { Node as NoPM } from "@tiptap/pm/model";
 import { textoDoParagrafo } from "./modo-foco";
 import type { NotaDeRodape } from "../documento/modelo";
-import { NO_DA_EQUACAO } from "../documento/tiptap";
+import { NO_DA_EQUACAO, NO_DA_REFERENCIA_CRUZADA } from "../documento/tiptap";
+import { comecaAFraseNoTexto } from "./alvos-no-editor";
 import { codigoDaFormula } from "./equacoes-no-texto";
 import { MARCA_DE_CODIGO } from "./marca-de-codigo";
 import type { PedacoDaNotaNaBusca } from "./notas";
@@ -53,7 +54,7 @@ export interface Achado {
 /** O que as peças do texto mostram na tela, para a busca (a tela do trabalho sabe; sem isto, as peças ficam de fora). */
 export interface LeituraDasPecas {
   /** O texto da citação ou da referência cruzada, como sai na tela, ou o código da fórmula; null se o nó não é uma delas. */
-  textoDaPeca: (no: NoPM) => { texto: string; onde: "citacao" | "referencia" | "formula" } | null;
+  textoDaPeca: (no: NoPM, comecaFrase?: boolean) => { texto: string; onde: "citacao" | "referencia" | "formula" } | null;
   /** O texto da nota de rodapé em pedaços; null se o nó não é uma nota. */
   pedacosDaNota: (no: NoPM) => PedacoDaNotaNaBusca[] | null;
   /** Avisam quando o texto das peças muda (as citações ficam prontas, a norma muda): a busca se refaz. */
@@ -162,7 +163,7 @@ export function acharNoTexto(doc: NoPM, consulta: string, opcoes: OpcoesDaBusca,
         if (filho.isText) return;
         const de = inicio + deslocamento;
         const ate = de + filho.nodeSize;
-        const peca = leitura.textoDaPeca(filho);
+        const peca = leitura.textoDaPeca(filho, filho.type.name === NO_DA_REFERENCIA_CRUZADA && comecaAFraseNoTexto(no, deslocamento));
         if (peca) {
           for (const _ of acharNaLinha(peca.texto, consulta, opcoes)) doParagrafo.push({ de, ate, onde: peca.onde });
           temPeca = true;

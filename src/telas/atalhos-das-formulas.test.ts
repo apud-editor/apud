@@ -32,7 +32,7 @@ const CABEMOS: Bloco[] = [
   { tipo: "titulo", nivel: 1, trechos: [{ texto: "Em " }, f("\\R")] },
   { tipo: "paragrafo", trechos: [{ texto: "Seja " }, f("x \\in \\R"), { nota: { trechos: [{ texto: "Com " }, f("\\norma{\\R}")] } } as Trecho] },
   { tipo: "equacao", formula: "\\norma{x} \\in \\espaco" },
-  { tipo: "tabela", titulo: [f("\\R")], fonte: [], cabecalho: 0, linhas: [[[f("\\norma{a}")]]] } as Bloco,
+  { tipo: "tabela", titulo: [f("\\R")], tituloCurto: [f("\\R^3")], fonte: [], cabecalho: 0, linhas: [[[f("\\norma{a}")]]] } as Bloco,
   { tipo: "algoritmo", titulo: [], fonte: [], linhas: [{ nivel: 0, trechos: [f("y \\in \\R")] }] },
 ];
 
@@ -116,7 +116,7 @@ describe("os atalhos do trabalho, no texto e na Abertura", () => {
     const antes = t.texto();
     t.guardarNaAbertura();
     t.configuracao.mudarOsAtalhos(comMudado(t.ler().atalhos, "R", { ...R, nome: "Reais" }));
-    expect(codigos(t.texto())).toEqual(["\\Reais", "x \\in \\Reais", "\\norma{\\Reais}", "\\norma{x} \\in \\espaco", "\\norma{a}", "\\Reais", "y \\in \\Reais"]);
+    expect(codigos(t.texto())).toEqual(["\\Reais", "x \\in \\Reais", "\\norma{\\Reais}", "\\norma{x} \\in \\espaco", "\\norma{a}", "\\Reais", "\\Reais^3", "y \\in \\Reais"]);
     expect(valem(t.texto())).toEqual(valem(antes));
     expect(t.ler().atalhos.map((a) => a.valor)).toContain("\\Reais^n");
     desfazer(t.editor.view);

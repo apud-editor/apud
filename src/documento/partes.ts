@@ -51,3 +51,15 @@ export function parteDeCadaBloco(blocos: Bloco[]): (ParteDepoisDoTexto | undefin
     return atual;
   });
 }
+
+/** O apêndice ou anexo de um bloco: de qual é, e a letra dele. */
+export interface ParteDoBloco {
+  tipo: ParteDepoisDoTexto["tipo"];
+  letra: string;
+}
+
+/** O apêndice ou anexo em que cada bloco está, com a letra, na ordem dos blocos; o próprio divisor não está em nenhum. */
+export function partesComLetra(blocos: Bloco[]): (ParteDoBloco | undefined)[] {
+  const letras = letrasDasPartes(blocos);
+  return parteDeCadaBloco(blocos).map((p, i) => (p && p !== blocos[i] ? { tipo: p.tipo, letra: letras.get(p)!.letra } : undefined));
+}

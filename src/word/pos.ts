@@ -36,7 +36,7 @@
 
 import { strFromU8, strToU8, unzipSync, zipSync } from "fflate";
 import type { FormaResolvida } from "../forma";
-import { letraDoApud } from "../forma/letras";
+import { LETRAS_DO_APUD } from "../forma/letras";
 import { emPontos } from "../forma/medidas";
 import { larguraDoTextoNaPagina } from "../forma/tabelas";
 import { meiosPontos, twipsDeCm, twipsDePontos } from "./medidas";
@@ -179,16 +179,17 @@ export function comOsTitulosSemRecomecar(xml: string): string {
 
 /** A Times New Roman na classificação PANOSE: uma letra com serifa, de peso normal. */
 const PANOSE_DA_TIMES = "02020603050405020304";
+const PANOSE_DA_ARIAL = "020B0604020202020204";
 
 /**
  * (R22) A tabela de letras do arquivo, com o que pôr no lugar da letra que só vem com o Apud: outro nome (`w:altName`) e a
  * família com serifa (também na classificação PANOSE, que é a da Times New Roman: a do arquivo da Latin Modern vem zerada). Sem isso, o Word pode escolher uma letra sem serifa. As outras letras do trabalho não precisam.
  */
-export function comAsLetrasDoApud(xml: string, forma: FormaResolvida): string {
-  const letras = new Set([forma.texto.fonte, forma.referencias.fonte].flatMap((f) => letraDoApud(f) ?? []));
-  if (!letras.size) return xml;
-  const entradas = [...letras]
-    .map((l) => `<w:font w:name="${noXml(l.noWord)}"><w:altName w:val="${noXml(l.noLugarDela)}"/><w:panose1 w:val="${PANOSE_DA_TIMES}"/><w:charset w:val="00"/><w:family w:val="roman"/><w:pitch w:val="variable"/></w:font>`)
+export function comAsLetrasDoApud(xml: string, escritos: string): string {
+  const letras = LETRAS_DO_APUD.filter((l) => escritos.includes(`w:ascii="${noXml(l.noWord)}"`));
+  if (!letras.length) return xml;
+  const entradas = letras
+    .map((l) => `<w:font w:name="${noXml(l.noWord)}"><w:altName w:val="${noXml(l.noLugarDela)}"/><w:panose1 w:val="${l.semSerifa ? PANOSE_DA_ARIAL : PANOSE_DA_TIMES}"/><w:charset w:val="00"/><w:family w:val="${l.semSerifa ? "swiss" : "roman"}"/><w:pitch w:val="variable"/></w:font>`)
     .join("");
   return xml.includes("</w:fonts>") ? xml.replace("</w:fonts>", `${entradas}</w:fonts>`) : xml.replace(/(<w:fonts\b[^>]*?)\/>/, `$1>${entradas}</w:fonts>`);
 }
@@ -206,7 +207,8 @@ export function depoisDeMontar(bytes: Uint8Array, forma: FormaResolvida, extras:
   trocar("word/settings.xml", (xml) => comAsNotas(xml, forma.notas.lugar !== "pe"));
   if (forma.pagina.impressa.invertidasNoVerso) trocar("word/settings.xml", comAsMargensEspelhadas);
   trocar("word/numbering.xml", comOsTitulosSemRecomecar);
-  trocar("word/fontTable.xml", (xml) => comAsLetrasDoApud(xml, forma));
+  const comLetras = ["word/styles.xml", "word/document.xml"].map((nome) => strFromU8(arquivos[nome])).join("");
+  trocar("word/fontTable.xml", (xml) => comAsLetrasDoApud(xml, comLetras));
   trocar("word/document.xml", (xml) => comAsListasArrumadas(xml, forma, extras.itens ?? []));
   trocar("word/document.xml", (xml) => comOSumarioArrumado(xml, forma));
   // O cabeçalho pode levar a fórmula do título do trabalho (R27e-3).

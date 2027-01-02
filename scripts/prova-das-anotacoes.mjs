@@ -394,7 +394,7 @@ async function prova() {
     await ate("a janela Exportar fechar", () => pagina(`!document.querySelector("[role=dialog]")`));
     if (arquivo.endsWith(".pdf")) {
       const letras = letrasDoPdf(em(arquivo));
-      conferir(`${formato}: a letra de dentro é só a Latin Modern`, letras.includes("LMRoman10-Regular") && letras.includes("LMRoman10-Bold") && letras.every((l) => l.startsWith("LMRoman10-")), letras.join(", "));
+      conferir(`${formato}: a letra de dentro é só a Latin Modern`, letras.includes("LMRoman12-Regular") && letras.includes("LMRoman12-Bold") && letras.every((l) => /^LMRoman(10|12)-/.test(l)), letras.join(", "));
     }
   }
   const tabelaDeLetras = strFromU8(unzipSync(readFileSync(em("Latin Modern.docx")))["word/fontTable.xml"]);

@@ -36,7 +36,7 @@ import { codigoNovo } from "../documento/codigo-novo";
 import { CODIGO_DO_ENUNCIADO, CODIGO_DO_ITEM } from "../documento/enunciados";
 import { CODIGO_DA_EQUACAO, semLinhasVazias } from "../documento/equacao";
 import { CODIGO_DA_SECAO, textoDaReferenciaCruzada } from "../modelos/alvos";
-import { referenciaDoNo, TextosDosAlvos } from "./alvos-no-editor";
+import { comecaAFraseNoTexto, referenciaDoNo, TextosDosAlvos } from "./alvos-no-editor";
 import { ehLinhaDoAlgoritmo, linhasDoBloco } from "./algoritmo-no-texto";
 import { idNaCopia, simNaoNaCopia } from "./copia-do-apud";
 import { partesDaFigura } from "./partes-da-figura";
@@ -209,6 +209,25 @@ export function ilustracoesDoEditor(doc: NoPM): Bloco[] {
   return blocos;
 }
 
+const marcasDoComeco = new WeakMap<NoPM, string>();
+
+/** Quais referências começam uma frase, em cada bloco do texto: só o bloco que mudou se lê de novo. */
+function referenciasNoComecoDoTexto(doc: NoPM): string {
+  const saida: string[] = [];
+  doc.forEach((bloco) => {
+    let marcas = marcasDoComeco.get(bloco);
+    if (marcas === undefined) {
+      let m = "";
+      bloco.descendants((no, pos) => {
+        if (no.type.name === NO_DA_REFERENCIA_CRUZADA) m += comecaAFraseNoTexto(bloco, pos) ? "1" : "0";
+      });
+      marcasDoComeco.set(bloco, (marcas = m));
+    }
+    if (marcas) saida.push(marcas);
+  });
+  return saida.join(",");
+}
+
 /** O texto das referências do trabalho, que a peça de cada uma mostra. Avisa quando muda. */
 export class ReferenciasCruzadasNoTexto extends EventTarget {
   private textos: ReturnType<TextosDosAlvos["ler"]> = new Map();
@@ -219,16 +238,20 @@ export class ReferenciasCruzadasNoTexto extends EventTarget {
    * O texto de uma referência: "Tabela 2", "seção 2.1", ou o aviso de que o alvo foi apagado. `semNumero` (R27a-1): a equação
    * está no texto, mas ficou sem número, e a referência também não diz nada; é um aviso com a mesma cor.
    */
-  textoDe(r: ReferenciaCruzada): { texto: string; apagada: boolean; semNumero?: true } {
+  textoDe(r: ReferenciaCruzada, noComeco = false): { texto: string; apagada: boolean; semNumero?: true } {
     const alvo = this.textos.get(r.alvo);
-    return { texto: textoDaReferenciaCruzada(this.textos, r), apagada: !alvo, ...(alvo?.semNumero ? { semNumero: true as const } : {}) };
+    return { texto: textoDaReferenciaCruzada(this.textos, r, noComeco), apagada: !alvo, ...(alvo?.semNumero ? { semNumero: true as const } : {}) };
   }
+
+  /** Se o texto de alguma muda no começo da frase (R27o-3): "Equação (3)", e não "Eq. (3)". */
+  mudaNoComeco = false;
 
   atualizar(doc: NoPM, titulos: TitulosDoTrabalho) {
     if (!titulos.modelo) return;
     const textos = this.conta.ler(doc, titulos);
-    if (textos === this.textos) return;
-    const chave = JSON.stringify([...textos]);
+    if (textos === this.textos && !this.mudaNoComeco) return;
+    if (textos !== this.textos) this.mudaNoComeco = [...textos.values()].some((a) => a.noComeco);
+    const chave = JSON.stringify([[...textos], this.mudaNoComeco ? referenciasNoComecoDoTexto(doc) : ""]);
     this.textos = textos;
     if (chave === this.chave) return;
     this.chave = chave;
@@ -460,11 +483,16 @@ export const referenciaCruzadaNoEditor = (referencias: ReferenciasCruzadasNoText
       return referencias.textoDe(referenciaDoNo(node)).texto;
     },
     addNodeView() {
-      return ({ node }) => {
+      return ({ node, getPos, editor }) => {
         let atual = node;
         const dom = document.createElement("span");
+        const noComeco = () => {
+          const pos = referencias.mudaNoComeco ? getPos() : undefined;
+          const { doc } = editor.state;
+          return pos !== undefined && doc.nodeAt(pos)?.type === atual.type && comecaAFraseNoTexto(doc, pos);
+        };
         const desenhar = () => {
-          const { texto, apagada, semNumero } = referencias.textoDe(referenciaDoNo(atual));
+          const { texto, apagada, semNumero } = referencias.textoDe(referenciaDoNo(atual), noComeco());
           dom.className = `referencia-cruzada${apagada || semNumero ? " aviso-grave" : ""}`;
           dom.textContent = texto;
           dom.setAttribute("data-dica", apagada ? "Atenção: o que esta referência apontava não está mais no trabalho. Clique para escolher outro alvo." : semNumero ? "Atenção: a equação que esta referência aponta está sem número. Clique para escolher outro alvo." : "Referência cruzada: o número muda sozinho. Clique para trocar o alvo.");

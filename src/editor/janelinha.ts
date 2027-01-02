@@ -10,7 +10,7 @@
 
 import type { Node as NoPM } from "@tiptap/pm/model";
 import type { Excecoes, NivelDeTitulo, TipoDeTrabalho } from "../documento/modelo";
-import { LATIN_MODERN, nomeNaTela } from "../forma/letras";
+import { LATIN_MODERN, LATIN_MODERN_SANS, nomeNaTela } from "../forma/letras";
 import { destaque } from "../perfis/valores";
 import { comecaEmPaginaNova, numeraSozinho, vaiEmMaiusculas } from "../modelos/titulos";
 import { deOndeVemNoBloco, descreverProcedencia, mudarSoEste, mudarTodos, propriedadesComExcecao, valorNoBloco } from "../modelos/excecoes";
@@ -556,9 +556,9 @@ export function linhasDaJanelinha(modelo: ModeloResolvido, tipoDeTrabalho: TipoD
 
 /**
  * As fontes que o Apud oferece: as mais usadas em trabalhos científicos, com reserva de mesmas medidas no PDF, e a Latin
- * Modern (R22), a letra do LaTeX, que vem com o programa.
+ * Modern (R22) e a sem serifa dela (R27o-3), as letras do LaTeX, que vêm com o programa.
  */
-export const FONTES_DO_TRABALHO = ["Times New Roman", "Arial", "Calibri", "Georgia", LATIN_MODERN.nome] as const;
+export const FONTES_DO_TRABALHO = ["Times New Roman", "Arial", "Calibri", "Georgia", LATIN_MODERN.nome, LATIN_MODERN_SANS.nome] as const;
 export const TAMANHOS_DO_TRABALHO = [10, 11, 12, 13, 14] as const;
 
 /**

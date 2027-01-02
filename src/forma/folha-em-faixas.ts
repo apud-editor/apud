@@ -28,6 +28,8 @@ interface BaseDaPeca {
   afastar: boolean;
   espacoAntes: TamanhoDoEspaco;
   tamanho: Medida;
+  /** A letra (R27o-3). */
+  fonte: string;
   /** 1 = simples. */
   entrelinha: number;
 }
@@ -84,7 +86,7 @@ export const tituloESubtitulo = (a: PecaDaFolha, b: PecaDaFolha) => a.tipo === "
 /** Duas peças seguidas saem no mesmo parágrafo: dois textos com a mesma posição e a mesma letra, sem espaço entre eles. */
 function juntam(a: PecaVisivel, b: PecaVisivel): boolean {
   if (a.tipo !== "texto" || b.tipo !== "texto") return false;
-  return (("pontos" in b.espacoAntes ? b.espacoAntes.pontos : b.espacoAntes.linhas) === 0) && a.posicao === b.posicao && mesmaMedida(a.tamanho, b.tamanho) && mesmaEntrelinha(a.entrelinha, b.entrelinha);
+  return (("pontos" in b.espacoAntes ? b.espacoAntes.pontos : b.espacoAntes.linhas) === 0) && a.posicao === b.posicao && mesmaMedida(a.tamanho, b.tamanho) && a.fonte === b.fonte && mesmaEntrelinha(a.entrelinha, b.entrelinha);
 }
 
 /**
@@ -100,7 +102,7 @@ export function folhaArrumada(doc: Documento, forma: FormaResolvida, folha: Folh
 
   const preparar = (p: PecaDaFolha): PecaArrumada | undefined => {
     const f = forma.abertura.daPeca(p, folha);
-    const base: BaseDaPeca = { peca: p, posicao: f.posicao, afastar: f.afastar, espacoAntes: f.espacoAntes, tamanho: f.tamanho, entrelinha: f.entrelinha };
+    const base: BaseDaPeca = { peca: p, posicao: f.posicao, afastar: f.afastar, espacoAntes: f.espacoAntes, tamanho: f.tamanho, fonte: f.fonte, entrelinha: f.entrelinha };
     if (p.tipo === "logo") return { ...base, tipo: "logo", imagem: p.imagem, largura: f.largura! };
     const t = textoDaPeca(p, doc.dados, modelo, !!doc.semIdentificacao, folha, afiliacoes, doc);
     if (t.escondida) return { ...base, tipo: "escondida" };

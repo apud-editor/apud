@@ -10,7 +10,7 @@
 import { textoDe } from "../documento/lista";
 import { separarNumero } from "../documento/estrutura";
 import { ehFormula, ehParteDepoisDoTexto, ehTexto, type Bloco, type Documento, type NaPaginaDeitada, type Titulo, type Trecho } from "../documento/modelo";
-import { parteDeCadaBloco } from "../documento/partes";
+import { parteDeCadaBloco, partesComLetra } from "../documento/partes";
 import { formaDosTitulos, numeroEscritoNoTitulo, type FormaDoTitulo } from "../modelos/titulos";
 import type { ModeloResolvido } from "../modelos/tipos";
 
@@ -25,15 +25,23 @@ export function blocosDentroDeParte(doc: Documento): Set<Bloco> {
 }
 
 /** A forma de cada título com conteúdo, na ordem do texto (a mesma conta do editor). */
-export function formasDosTitulos(doc: Documento, modelo: ModeloResolvido, dentroDeParte: Set<Bloco>): Map<Bloco, FormaDoTitulo> {
-  const titulos = textoDe(doc).filter((b): b is Titulo => b.tipo === "titulo" && temConteudo(b.trechos));
+export function formasDosTitulos(doc: Documento, modelo: ModeloResolvido): Map<Bloco, FormaDoTitulo> {
+  const doTexto = textoDe(doc);
+  const partes = new Map(partesComLetra(doTexto).map((p, i) => [doTexto[i], p]));
+  const titulos = doTexto.filter((b): b is Titulo => b.tipo === "titulo" && temConteudo(b.trechos));
   const formas = formaDosTitulos(
     modelo,
-    titulos.map((t) => ({ nivel: t.nivel, excecoes: t.excecoes, numaParte: dentroDeParte.has(t) })),
+    titulos.map((t) => ({ nivel: t.nivel, excecoes: t.excecoes, numaParte: partes.get(t) })),
     doc.dados.tipo,
   );
   return new Map(titulos.map((t, i) => [t, formas[i]]));
 }
+
+/**
+ * Os blocos de dentro de um apêndice ou anexo que ficam fora do sumário e sem o número do Apud: todos, menos os títulos que
+ * levam número (R27o-3).
+ */
+export const semAsSecoesNumeradas = (dentroDeParte: Set<Bloco>, formas: ReadonlyMap<Bloco, FormaDoTitulo>): Set<Bloco> => new Set([...dentroDeParte].filter((b) => !formas.get(b)?.naParte));
 
 /** Tira do começo do título o número que a pessoa escreveu ("1.1 "). */
 export function numeroDoTitulo(trechos: Trecho[]): { numero: string; trechos: Trecho[] } {
@@ -52,11 +60,11 @@ export function numeroDoTitulo(trechos: Trecho[]): { numero: string; trechos: Tr
  * escreveu. O título do trabalho no começo do texto (`doComeco`, R14h) não é uma
  * seção: o "10" de "10 anos de estágio" é do título, e não um número.
  */
-export function numeroETexto(b: Titulo, automatico: boolean, doApud: string | undefined, doComeco?: Titulo): { numero: string; trechos: Trecho[] } {
+export function numeroETexto(b: Titulo, automatico: boolean, doApud: FormaDoTitulo | undefined, doComeco?: Titulo): { numero: string; trechos: Trecho[] } {
   if (!automatico) return b === doComeco ? { numero: "", trechos: b.trechos } : numeroDoTitulo(b.trechos);
   const primeiro = b.trechos[0];
-  const escrito = primeiro && ehTexto(primeiro) ? numeroEscritoNoTitulo(primeiro.texto) : undefined;
-  return { numero: doApud ?? "", trechos: escrito ? [{ ...primeiro, texto: escrito.resto }, ...b.trechos.slice(1)] : b.trechos };
+  const escrito = primeiro && ehTexto(primeiro) ? numeroEscritoNoTitulo(primeiro.texto, !!doApud?.naParte) : undefined;
+  return { numero: doApud?.numero ?? "", trechos: escrito ? [{ ...primeiro, texto: escrito.resto }, ...b.trechos.slice(1)] : b.trechos };
 }
 
 /**

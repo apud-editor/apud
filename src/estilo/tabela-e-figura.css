@@ -223,7 +223,7 @@
   pointer-events: none;
 }
 
-/* A grade: linhas de 1 px em `tabela-linha`, o cabeçalho em negrito sobre `tabela-cabecalho`. */
+/* A grade: linhas de 1 px em `tabela-linha`, o cabeçalho sobre `tabela-cabecalho`, em negrito só se o modelo pede (R27o-3). */
 .texto .tabela table {
   width: 100%;
   margin: var(--esp-8) 0;
@@ -246,8 +246,10 @@
 }
 .texto .tabela th {
   background: var(--tabela-cabecalho);
-  font-weight: 600;
   text-align: left;
+}
+.texto .tabela[data-cabecalho-em-negrito] th {
+  font-weight: 600;
 }
 .texto .tabela td > p,
 .texto .tabela th > p {

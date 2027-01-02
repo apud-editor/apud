@@ -25,7 +25,7 @@ import { trabalhoDesenhadoParaPdfa } from "../src/exportar/pdfa";
 import { desenharNoNode } from "../src/pdf/desenho-no-node";
 import { carregarNorma, comoNaNorma, documentoDeProva, documentoDoArtigo, normaDoArtigo, PASTA_PROVA, PASTA_TESTES, type NormaDoArtigo } from "./prova-lib";
 import { normaDaProvaDeCodigo } from "./prova-de-codigo";
-import { normaDaProvaDeFisica, trabalhoDeFisica } from "./prova-de-fisica";
+import { COMO_NO_LATEX, normaDaProvaDeFisica, trabalhoDeFisica } from "./prova-de-fisica";
 import { trabalhoDeTabelas } from "./prova-de-tabelas";
 import { PROVAS_DOS_TITULOS, trabalhoDosTitulos } from "./prova-dos-titulos";
 import { trabalhoDeTeste } from "./trabalho-de-teste";
@@ -55,6 +55,11 @@ casos.push({ nome: "prova-apa-latin-modern", doc: documentoDeProva().documento, 
 for (const [nome, letra] of [["fisica-latin-modern", undefined], ["fisica-times", "Times New Roman"]] as const) {
   const norma = normaDaProvaDeFisica(letra);
   casos.push({ nome, doc: trabalhoDeFisica(norma), norma: norma as ReturnType<typeof carregarNorma> });
+}
+// R27o-3: com as opções do LaTeX, o texto na Latin Modern de 12 e os títulos na Latin Modern Sans.
+{
+  const norma = normaDaProvaDeFisica(undefined, COMO_NO_LATEX);
+  casos.push({ nome: "fisica-como-no-latex", doc: trabalhoDeFisica(norma), norma: norma as ReturnType<typeof carregarNorma> });
 }
 // R27e-2: as figuras em PDF, desenhadas, e as colunas "Pela vírgula".
 for (const qual of ["do LaTeX", "beiradas"] as const) {

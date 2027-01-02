@@ -66,6 +66,40 @@ describe("o que o cronograma monta", () => {
     expect(largurasDoCronograma(12)).toEqual([30.4, ...Array(12).fill(5.8)]);
   });
 
+  it("com o mês inicial (R27o-3), os anos em cima dos meses deles, “Etapa” nas duas linhas e a marca escolhida", () => {
+    const q = cronogramaNovo(etapas, 6, { inicio: { mes: 11, ano: 2027 }, marca: "•" }) as Tabela;
+    expect(grade(q)).toEqual([
+      ["Etapa", "2027", "", "2028", "", "", ""],
+      ["", "Nov", "Dez", "Jan", "Fev", "Mar", "Abr"],
+      ["Revisão da literatura", "•", "•", "•", "", "", ""],
+      ["Coleta de dados", "", "", "•", "•", "•", ""],
+      ["Escrita", "", "", "", "", "", "•"],
+    ]);
+    expect(q.cabecalho).toBe(2);
+    expect(q.juncoes).toEqual([
+      { linha: 0, coluna: 0, linhas: 2, colunas: 1 },
+      { linha: 0, coluna: 1, linhas: 1, colunas: 2 },
+      { linha: 0, coluna: 3, linhas: 1, colunas: 4 },
+    ]);
+    // Com mais de 9 meses, só a primeira letra cabe na coluna; o ano de um mês só ganha largura.
+    const longo = cronogramaNovo(etapas, 24, { inicio: { mes: 12, ano: 2027 } }) as Tabela;
+    expect(grade(longo)[1].slice(1, 5)).toEqual(["D", "J", "F", "M"]);
+    expect(longo.larguras![1]).toBe(8);
+    expect(conferirCronograma(etapas, 6, { mes: 3, ano: 27 })).toBe("Escreva o ano com quatro números.");
+  });
+
+  it("com o mês inicial, a grade passa na conferência do arquivo e volta do editor igual, de 1 a 24 meses e em todo mês", () => {
+    for (let meses = 1; meses <= MAXIMO_DE_MESES_DO_CRONOGRAMA; meses++)
+      for (let mes = 1; mes <= 12; mes++) {
+        const q = cronogramaNovo([{ nome: "Tudo", de: 1, ate: meses }], meses, { inicio: { mes, ano: 2027 } }) as Tabela;
+        expect(conferirGrade(q), `${meses} meses, do ${mes}`).toBeNull();
+        expect(larguraDaTabela(q.larguras!)).toBeCloseTo(100, 6);
+        if (meses >= 2) expect(Math.max(...q.larguras!)).toBe(q.larguras![0]);
+      }
+    const q = cronogramaNovo(etapas, 6, { inicio: { mes: 11, ano: 2027 } }) as Tabela;
+    expect(blocosDoEditor(NoPM.fromJSON(esquema, editorDosBlocos([q])).toJSON())[0]).toEqual(q);
+  });
+
   it("a grade que sai passa na conferência do arquivo, de 1 a 24 meses", () => {
     for (let meses = 1; meses <= MAXIMO_DE_MESES_DO_CRONOGRAMA; meses++) {
       const q = cronogramaNovo([{ nome: "Tudo", de: 1, ate: meses }], meses) as Tabela;

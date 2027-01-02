@@ -10,6 +10,7 @@ import { formaResolvida } from "../forma";
 import { BLOCOS_DO_MARKDOWN, BLOCOS_DO_TYPST, BLOCOS_DO_WORD, blocosQueNaoSaem } from "../forma/blocos";
 import { avisosDasFormulas, avisosDasFormulasNoWord } from "../equacoes/avisos";
 import { letraDoApud } from "../forma/letras";
+import { letrasDoTrabalho } from "../forma/letras-do-trabalho";
 
 export type FormatoDeExportacao = "pdf" | "docx" | "md" | "pdfa";
 
@@ -51,8 +52,7 @@ function avisosDaPaginaNoWord(doc: Documento, modelo: ModeloResolvido): string[]
   const forma = formaResolvida(modelo, doc.dados.idioma);
   const avisos: string[] = [];
   // R22: o .docx leva só o nome da letra; o Word não aceita embutir uma .otf.
-  const letra = letraDoApud(forma.texto.fonte) ?? letraDoApud(forma.referencias.fonte);
-  if (letra) avisos.push(`A ${letra.nome} só aparece no Word de quem a tem instalada. Nos outros, sai a ${letra.noLugarDela}.`);
+  for (const letra of new Set(letrasDoTrabalho(doc, forma).flatMap((f) => letraDoApud(f) ?? []))) avisos.push(`A ${letra.nome} só aparece no Word de quem a tem instalada. Nos outros, sai a ${letra.noLugarDela}.`);
   if (forma.pagina.numeracaoDasLinhas?.lado === "direito") avisos.push("No Word, os números das linhas ficam à esquerda: o Word não numera do lado direito.");
   // 6b-2a: o Word repete o cabeçalho da tabela na página seguinte, mas não sabe onde ela se divide para escrever a indicação.
   const continua = doTexto.flatMap((b) => (b.tipo === "tabela" && b.linhas.length > b.cabecalho ? [forma.ilustracoes.doBloco(b).tabela?.continuidade] : [])).find(Boolean);

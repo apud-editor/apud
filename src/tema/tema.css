@@ -481,6 +481,35 @@
   font-display: swap;
   src: url("/fontes/lmroman10-bolditalic.otf") format("opentype");
 }
+/* A sem serifa dela (R27o-3). */
+@font-face {
+  font-family: "Latin Modern Sans";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fontes/lmsans10-regular.otf") format("opentype");
+}
+@font-face {
+  font-family: "Latin Modern Sans";
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fontes/lmsans10-oblique.otf") format("opentype");
+}
+@font-face {
+  font-family: "Latin Modern Sans";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("/fontes/lmsans10-bold.otf") format("opentype");
+}
+@font-face {
+  font-family: "Latin Modern Sans";
+  font-style: italic;
+  font-weight: 700;
+  font-display: swap;
+  src: url("/fontes/lmsans10-boldoblique.otf") format("opentype");
+}
 
 /* Medidas: os cantos arredondados e os espaços (padding, margin e gap de 2 a 28 px), nos degraus da escala do sistema de
    design (R5b): --canto-4, 6, 8, 10, 12 e redondo, e --esp-2, 4, 6, 8, 10, 12, 14, 16, 20, 24 e 28. Valem para os dois temas,

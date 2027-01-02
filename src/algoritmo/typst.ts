@@ -26,8 +26,8 @@ export const AJUDA_DO_ALGORITMO = "apud-passo";
 
 const n = (x: number) => String(Math.round(x * 1000) / 1000);
 
-/** As ajudas do algoritmo, no começo do documento. Só entram no trabalho que tem um. `tamanho` é o do texto, em pontos. */
-export function ajudasDoAlgoritmo(tamanho: number): string[] {
+/** As ajudas do algoritmo, no começo do documento. Só entram no trabalho que tem um. `tamanho` é o do texto, em pontos; `letra`, a dos números, quando a letra tem um desenho próprio para o que é pequeno. */
+export function ajudasDoAlgoritmo(tamanho: number, letra = ""): string[] {
   return [
     // `nivel` conta os traços; `passo` é o recuo de cada um (menor quando a coluna é estreita e há muitos).
     `#let apud-tracos(nivel, passo, corpo) = if nivel == 0 { block(width: 100%, above: 0pt, below: 0pt, inset: (y: 0.08em), breakable: true, corpo) } else { block(width: 100%, above: 0pt, below: 0pt, inset: (left: passo * ${n(ANTES_DO_TRACO / PASSO)}), breakable: true, block(width: 100%, above: 0pt, below: 0pt, stroke: (left: 0.5pt), inset: (left: passo * ${n(1 - ANTES_DO_TRACO / PASSO)}), breakable: true, apud-tracos(nivel - 1, passo, corpo))) }`,
@@ -35,7 +35,7 @@ export function ajudasDoAlgoritmo(tamanho: number): string[] {
     `  if n != none or marca != none { box({ if n != none [#metadata((n, (nivel * passo).to-absolute()))<${MARCA_DO_NUMERO}>]; if marca != none [#metadata(none)#label(marca)] }) }`,
     `  corpo`,
     `}))`,
-    `#let ${NUMEROS}() = { let folha = here().page(); for m in query(<${MARCA_DO_NUMERO}>).filter(m => m.location().page() == folha) { let p = m.location().position(); let x = p.x - m.value.at(1) - ${n(VAO_DO_NUMERO * tamanho)}pt; place(top + left, dx: x - 4em, dy: p.y, box(width: 4em, align(right, text(size: ${n(tamanho * TAMANHO_DO_NUMERO)}pt, fill: luma(40%), top-edge: "baseline", bottom-edge: "baseline", m.value.at(0))))) } }`,
+    `#let ${NUMEROS}() = { let folha = here().page(); for m in query(<${MARCA_DO_NUMERO}>).filter(m => m.location().page() == folha) { let p = m.location().position(); let x = p.x - m.value.at(1) - ${n(VAO_DO_NUMERO * tamanho)}pt; place(top + left, dx: x - 4em, dy: p.y, box(width: 4em, align(right, text(size: ${n(tamanho * TAMANHO_DO_NUMERO)}pt, fill: luma(40%)${letra}, top-edge: "baseline", bottom-edge: "baseline", m.value.at(0))))) } }`,
   ];
 }
 

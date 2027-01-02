@@ -20,7 +20,7 @@ import { modeloNoIdioma } from "../modelos/idiomas";
 import { perfilDeCitacoes } from "../modelos/ponte";
 import type { ModeloResolvido } from "../modelos/tipos";
 import { citacoesDoTrabalho } from "../percurso/citacoes";
-import { blocosDentroDeParte, formasDosTitulos } from "../percurso/titulos";
+import { formasDosTitulos } from "../percurso/titulos";
 import { documentoParaWordComLista } from "./com-lista";
 
 const tx = (texto: string): Trecho[] => [{ texto }];
@@ -132,7 +132,7 @@ describe("os títulos: a numeração automática do Word dá o mesmo número do 
     const { documento, numeracao } = await partes(doc, modelo, opcoes.csl);
     const forma = formaResolvida(modelo, doc.dados.idioma);
     const doIdioma = modeloNoIdioma(modelo, doc.dados.idioma);
-    const formas = formasDosTitulos(doc, doIdioma, blocosDentroDeParte(doc));
+    const formas = formasDosTitulos(doc, doIdioma);
     const doComeco = tituloDoComecoDe(doc);
     // O número do Apud de cada título que sai (o que a pessoa escreveu à mão também conta: ele vai como texto).
     const doApud = textoDe(doc).flatMap((b) =>

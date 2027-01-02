@@ -167,7 +167,8 @@ describe("o resto de cada assunto (“Mostrar todas”)", () => {
       }
       expect(rotulosDe(resto["pagina-e-texto"])).not.toContain("Margem superior");
       expect(rotulosDe(resto["pagina-e-texto"].filter((g) => g.titulo === "Texto"))).not.toContain("Fonte");
-      expect(resto.titulos.map((g) => g.titulo)).toEqual(["Nível 1", "Nível 2", "Nível 3", "Nível 4", "Nível 5"]);
+      expect(resto.titulos.map((g) => g.titulo)).toEqual(["Nível 1", "Nível 2", "Nível 3", "Nível 4", "Nível 5", "Títulos sem número"]);
+      expect(rotulosDe(resto.titulos.filter((g) => g.titulo === "Títulos sem número"))).toEqual(["Fonte"]);
       expect(rotulosDe(resto.titulos.filter((g) => g.titulo === "Nível 2"))).toContain("Espaço antes");
       expect(rotulosDe(resto.titulos.filter((g) => g.titulo === "Nível 2"))).not.toContain("Posição");
     }

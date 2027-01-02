@@ -92,10 +92,13 @@ export function marcasDoDestaque(d: Destaque, maiusculas = false) {
 /** Um espaço do modelo (linhas ou pontos) em twips, com a linha que vale ali. */
 export const espacoEmTwips = (t: TamanhoDoEspaco, forma: FormaResolvida, linha?: number): number => twipsDePontos(espacoEmPontos(t, forma.modelo, linha));
 
+/** A letra de um estilo, quando não é a do texto (R27o-3). */
+const letraPropria = (fonte: string, forma: FormaResolvida) => (fonte === forma.texto.fonte ? {} : { font: nomeNoWord(fonte) });
+
 /** O estilo de um nível de título. Os níveis que correm no parágrafo (APA, 4 e 5) têm a forma do Texto: a linha é a do parágrafo que vem depois. */
 function estiloDoTitulo(n: NivelDeTitulo, nivel: FormaDoNivel, forma: FormaResolvida, numerado: boolean): IParagraphStyleOptions {
   const t = forma.titulos;
-  const run = { ...marcasDoDestaque(nivel.destaque, nivel.maiusculas), size: meiosPontos(nivel.tamanho) };
+  const run = { ...marcasDoDestaque(nivel.destaque, nivel.maiusculas), ...letraPropria(nivel.fonte, forma), size: meiosPontos(nivel.tamanho) };
   const numeracao = numerado ? { numbering: { reference: "titulos", level: n - 1 } } : {};
   if (nivel.naMesmaLinha) {
     return { id: ESTILOS.titulo(n), name: `Heading ${n}`, basedOn: "Normal", next: "Normal", quickFormat: true, run, paragraph: { outlineLevel: n - 1, ...numeracao } };
@@ -128,7 +131,7 @@ function estilosDoSumario(forma: FormaResolvida): IParagraphStyleOptions[] {
   return forma.titulos.niveis.map((nivel, i) => {
     const n = i + 1;
     const proprio = f.destaquesPorNivel.get(n);
-    const run = proprio ? marcasDoDestaque(proprio, proprio.maiusculas) : marcasDoDestaque(nivel.destaque, nivel.maiusculas);
+    const run = { ...(proprio ? marcasDoDestaque(proprio, proprio.maiusculas) : marcasDoDestaque(nivel.destaque, nivel.maiusculas)), ...letraPropria(nivel.fonte, forma) };
     return {
       id: estiloDoSumario(n),
       name: `toc ${n}`,
@@ -138,7 +141,7 @@ function estilosDoSumario(forma: FormaResolvida): IParagraphStyleOptions[] {
       paragraph: {
         alignment: AlignmentType.LEFT,
         indent: { firstLine: 0, left: f.entradasRecuadas ? i * twips(f.recuoDeCadaNivel) : 0 },
-        spacing: { before: 0, after: 0, ...entrelinha(forma.texto.entrelinha) },
+        spacing: { before: n === 1 ? espacoEmTwips(f.espacoAntesDoNivel1, forma) : 0, after: 0, ...entrelinha(forma.texto.entrelinha) },
       },
     };
   });
@@ -254,6 +257,7 @@ export function estilosDoWord(forma: FormaResolvida, idioma: string | undefined,
         basedOn: ESTILOS.titulo(1),
         next: "Normal",
         quickFormat: true,
+        ...(t.semNumero.fonte === t.niveis[0].fonte ? {} : { run: { font: nomeNoWord(t.semNumero.fonte) } }),
         paragraph: {
           ...(t.semNumero.centralizado ? { alignment: AlignmentType.CENTER } : {}),
           numbering: false,

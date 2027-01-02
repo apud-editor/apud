@@ -886,6 +886,24 @@ export const PROPRIEDADES_NOVAS_DA_R27D_2: ReadonlyArray<readonly [string, strin
   ...IDIOMAS_DO_APUD.flatMap((i) => (i.elemento ? ["Algoritmo", "Lista de algoritmos"].map((p) => [i.elemento!, p] as const) : [])),
 ];
 
+/** As opções da R27o-3 (versão 69 do .apud): as referências, as equações, as legendas, o sumário, o cabeçalho das tabelas e as seções dos apêndices. */
+export const PROPRIEDADES_NOVAS_DA_R27O_3: ReadonlyArray<readonly [string, string]> = [
+  ["titulos", "na referência"],
+  ["equacoes", "espaço em volta"],
+  ["ilustracoes.figura", "na referência"],
+  ["ilustracoes.tabela", "na referência"],
+  ["ilustracoes.tabela", "destaque do cabeçalho"],
+  ["ilustracoes.identificacao", "linhas seguintes"],
+  ["abertura.sumario", "espaço antes do nível 1"],
+  ["depois.apendice", "numerar as seções"],
+  ["depois.anexo", "numerar as seções"],
+];
+
+/** A cópia de um trabalho até a versão 68, com essas opções no valor do Em branco: o de como o trabalho já saía. */
+export function copiaDaVersao68(copia: ModeloResolvido, emBranco: ModeloResolvido | undefined): ModeloResolvido {
+  return comAsDoEmBranco(copia, emBranco, PROPRIEDADES_NOVAS_DA_R27O_3);
+}
+
 /** A cópia de um trabalho até a versão 63, com o algoritmo no valor do Em branco: nada nele o usa, e as saídas são as mesmas. */
 export function copiaDaVersao63(copia: ModeloResolvido, emBranco: ModeloResolvido | undefined): ModeloResolvido {
   return comAsDoEmBranco(copia, emBranco, PROPRIEDADES_NOVAS_DA_R27D_2);

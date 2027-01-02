@@ -238,7 +238,7 @@ import type { Citacao, Data, Referencia } from "./referencias";
 export * from "./referencias";
 
 /** Versão do formato. Sobe quando o formato mudar, para os arquivos antigos serem convertidos. */
-export const VERSAO_DO_FORMATO = 68;
+export const VERSAO_DO_FORMATO = 69;
 
 /** A versão mais antiga do documento que este Apud lê (a primeira da versão 2). */
 export const PRIMEIRA_VERSAO_DO_FORMATO = 5;
@@ -636,7 +636,12 @@ export interface Identificacao {
   fontePropria?: true;
   /** Legenda ou nota, abaixo da fonte. Ausente quando não há. */
   nota?: Trecho[];
+  /** O título mais curto que a lista de ilustrações (ou a de tabelas) mostra no lugar do da legenda (R27o-3, versão 69). Ausente: o da legenda. */
+  tituloCurto?: TrechoDoResumo[];
 }
+
+/** O título de uma figura ou tabela como a lista dela o mostra: o curto, se há, e só o texto e as fórmulas. */
+export const tituloNaLista = (b: Identificacao): TrechoDoResumo[] => b.tituloCurto ?? b.titulo.filter((t): t is TrechoDoResumo => ehTexto(t) || ehFormula(t));
 
 /**
  * As espécies que a versão 42 e as anteriores guardavam na figura (a ABNT conta
