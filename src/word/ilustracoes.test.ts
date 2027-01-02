@@ -6,7 +6,7 @@
 
 import { strFromU8, unzipSync } from "fflate";
 import { describe, expect, it } from "vitest";
-import { pedidoDaProva, pedidoDoCaso, type Pedido } from "../../scripts/word-lib";
+import { comAsListas, pedidoDaProva, pedidoDoCaso, type Pedido } from "../../scripts/word-lib";
 import { aberturaDe, comAbertura, ehFimDaAbertura } from "../documento/lista";
 import type { Tabela } from "../documento/modelo";
 import { formaResolvida } from "../forma";
@@ -279,7 +279,7 @@ describe("as listas de ilustrações e de tabelas no Word", () => {
   it("a de todas, pelo estilo da legenda (junta Figura, Fotografia e Mapa); a de uma espécie, o índice de ilustrações do rótulo dela (\\c)", async () => {
     const { documento } = await montar(pedidoDoCaso("listas-por-especie-abnt"));
     const [todas, fotografias, mapas] = listas(documento);
-    expect(todas.instrucao).toBe(`TOC \\h \\z \\t &quot;Legenda da ilustração,9&quot;`);
+    expect(todas.instrucao).toBe(`TOC \\h \\z \\t &quot;Legenda da ilustração&quot; \\c`);
     expect(fotografias.instrucao).toBe(`TOC \\h \\z \\c &quot;Fotografia&quot;`);
     expect(mapas.instrucao).toBe(`TOC \\h \\z \\c &quot;Mapa&quot;`);
     expect(todas.entradas.map((e) => e.replace(/ \d+$/, ""))).toEqual([
@@ -290,12 +290,26 @@ describe("as listas de ilustrações e de tabelas no Word", () => {
     ]);
     expect(fotografias.entradas.map((e) => e.split("→")[0])).toEqual(["Fotografia 1 –", "Fotografia 2 –"]);
     expect(mapas.entradas.map((e) => e.split("→")[0])).toEqual(["Mapa 1 –"]);
-    // A de todas nos estilos do sumário (nível 9); as de uma espécie, no estilo do índice de ilustrações.
-    expect(new Set(todas.estilos)).toEqual(new Set(["TOC9"]));
+    // No estilo do índice de ilustrações, o que o Word usa ao refazer qualquer uma delas.
+    expect(new Set(todas.estilos)).toEqual(new Set(["TableofFigures"]));
     expect(new Set(fotografias.estilos)).toEqual(new Set(["TableofFigures"]));
     // A lista é um campo solto, sem o controle em volta, e o sumário também (R27j).
     expect(documento).not.toContain("Lista do Apud");
     expect(documento).not.toContain("<w:sdt>");
+  });
+
+  it("nenhum campo depende do separador de lista do Windows, vírgula ou ponto e vírgula: com o errado, atualizar esvaziava a lista (R27p)", async () => {
+    for (const pedido of [pedidoDoCaso("listas-por-especie-abnt"), comAsListas(pedidoDaProva("abnt.txt", {})), comAsListas(pedidoDaProva("apa.txt", {}))]) {
+      const arquivos = unzipSync(await documentoParaWordComLista(pedido.doc, pedido.modelo, { csl: pedido.opcoes.csl }));
+      const campos = [...strFromU8(arquivos["word/document.xml"]).matchAll(/<w:instrText[^>]*>\s*(TOC [^<]*)</g)].map((m) => m[1].replaceAll("&quot;", '"'));
+      expect(campos.length).toBeGreaterThan(1);
+      for (const campo of campos) {
+        expect(campo).not.toMatch(/[,;]/);
+        // O estilo que o campo procura existe, com esse nome.
+        const estilo = campo.match(/\\t "([^"]*)"/)?.[1];
+        if (estilo) expect(strFromU8(arquivos["word/styles.xml"])).toContain(`<w:name w:val="${estilo}"/>`);
+      }
+    }
   });
 
   it("as páginas da lista são as da legenda, como o paginador as estima", async () => {
@@ -324,7 +338,7 @@ describe("as listas de ilustrações e de tabelas no Word", () => {
     p.doc = comAbertura(p.doc, abertura);
     const { documento } = await montar(p);
     const [ilustracoes, tabelasDaLista] = listas(documento);
-    expect(tabelasDaLista.instrucao).toBe(`TOC \\h \\z \\t &quot;Legenda da tabela,9&quot;`);
+    expect(tabelasDaLista.instrucao).toBe(`TOC \\h \\z \\t &quot;Legenda da tabela&quot; \\c`);
     expect(tabelasDaLista.entradas.map((e) => e.split("→")[0])).toEqual(["Tabela 1 –"]);
     expect(ilustracoes.entradas.map((e) => e.split("→")[0])).toEqual(["Figura 1 –"]);
   });

@@ -8,7 +8,8 @@
 //   título da legenda sem as citações e as notas; as linhas seguintes do título
 //   ficam sob a primeira letra dele; a ligação e a página, como no sumário;
 // - a lista de uma espécie só (`\c "Fotografia"`, o "Índice de ilustrações" do
-//   Word) fica só com as legendas daquele rótulo, e o campo perde o `\t`;
+//   Word) fica só com as legendas daquele rótulo, e o campo perde o `\t`; a de
+//   todas juntas diz o estilo da legenda sem o nível (R27p);
 // - a lista sai do controle em volta (o `w:sdt` que a `docx` põe em todo
 //   sumário): no Word, o índice de ilustrações é um campo solto, e o sumário
 //   também (sumario.ts).
@@ -24,7 +25,7 @@ import { codigoDaFormulaNoWord } from "./corrido";
 import type { FormaResolvida } from "../forma";
 import { emPontos } from "../forma/medidas";
 import { ESTILO_DO_CODIGO_NO_TEXTO } from "./marcadores-do-codigo";
-import { ESTILOS, estiloDoSumario, NIVEL_DA_LISTA } from "./estilos";
+import { ESTILOS, NIVEL_DA_LISTA } from "./estilos";
 import { larguraDoTexto } from "./largura-do-texto";
 import { NOME_DA_LISTA } from "./abertura";
 
@@ -81,10 +82,15 @@ function itensPeloAlvo(xml: string, itens: ItemDaLista[]): Map<string, ItemDaLis
   return saida;
 }
 
-/** A instrução do campo: a da lista de uma espécie só fica só com o rótulo (`\c`), sem o estilo (`\t`). */
+/**
+ * A instrução do campo: a da lista de uma espécie só fica só com o rótulo (`\c`), sem o estilo (`\t`). A de todas juntas fica como o Word
+ * escreve um índice de ilustrações feito por um estilo: `\t "Legenda da ilustração" \c`, com o nome do estilo e sem o nível (R27p). O
+ * nível viria depois do separador de lista do Windows, que é vírgula num computador e ponto e vírgula em outro: com o errado, o Word não
+ * acha o estilo, e "Atualizar o índice inteiro" esvazia a lista.
+ */
 function instrucaoDaLista(instrucao: string): { instrucao: string; sequencia?: string } {
   const sequencia = instrucao.match(/\\c &quot;([^&]*)&quot;/)?.[1] ?? instrucao.match(/\\c "([^"]*)"/)?.[1];
-  if (!sequencia) return { instrucao: instrucao.replace(/^TOC \\h(?! \\z)/, "TOC \\h \\z") };
+  if (!sequencia) return { instrucao: `${instrucao.replace(/^TOC \\h(?! \\z)/, "TOC \\h \\z").replace(new RegExp(`,${NIVEL_DA_LISTA}(?=&quot;|")`), "")} \\c` };
   return { instrucao: `TOC \\h \\z \\c &quot;${sequencia}&quot;`, sequencia };
 }
 
@@ -101,7 +107,6 @@ export function comAsListasArrumadas(xml: string, forma: FormaResolvida, itens: 
     if (!campo) return conteudo;
     const { instrucao, sequencia } = instrucaoDaLista(campo[1]);
     const comeco = campo[0].replace(campo[1], instrucao);
-    const estilo = sequencia ? ESTILOS.indiceDeIlustracoes : estiloDoSumario(NIVEL_DA_LISTA);
     const entradas = paragrafos.flatMap((p) => {
       const alvo = p.match(/w:anchor="(_Toc\d+)"/)?.[1];
       const item = alvo ? peloAlvo.get(alvo) : undefined;
@@ -113,7 +118,7 @@ export function comAsListasArrumadas(xml: string, forma: FormaResolvida, itens: 
     const linhas = entradas.map(({ p, item }, k) => {
       const pPr = p.match(/<w:pPr>[\s\S]*?<\/w:pPr>/)?.[0] ?? "<w:pPr></w:pPr>";
       const novoPPr = pPr
-        .replace(/<w:pStyle w:val="[^"]*"\/>/, `<w:pStyle w:val="${estilo}"/>`)
+        .replace(/<w:pStyle w:val="[^"]*"\/>/, `<w:pStyle w:val="${ESTILOS.indiceDeIlustracoes}"/>`)
         .replace("<w:tabs>", `<w:tabs><w:tab w:val="left" w:pos="${coluna}"/>`)
         .replace("</w:tabs>", `</w:tabs><w:ind w:left="${coluna}" w:hanging="${coluna}"/>`);
       const link = p.match(/<w:hyperlink\b[^>]*>/)?.[0] ?? "";

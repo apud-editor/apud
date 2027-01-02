@@ -54,6 +54,12 @@ const PARAGRAFO = /<w:p\b[^>]*>(?:(?!<\/w:p>)[\s\S])*<\/w:p>/g;
 const SUMARIO = /<w:sdt>(?:(?!<\/w:sdtPr>)[\s\S])*<w:docPartGallery w:val="Table of Contents"\/>[\s\S]*?<w:sdtContent>([\s\S]*?)<\/w:sdtContent>[\s\S]*?<\/w:sdt>/g;
 /** O trecho que abre o campo TOC (na primeira entrada). */
 const COMECO_DO_CAMPO = /<w:r><w:fldChar w:fldCharType="begin"\/><w:instrText[^>]*>TOC [\s\S]*?<w:fldChar w:fldCharType="separate"\/><\/w:r>/;
+/**
+ * O estilo com o nível ("Título sem número,1"), que a `docx` precisa para achar os títulos sem número. No arquivo ele vira `\u`, o nível de
+ * estrutura do parágrafo, como no sumário que o próprio Word faz (R27p): entre o estilo e o nível vai o separador de lista do Windows, que
+ * muda de um computador para outro.
+ */
+const ESTILO_COM_O_NIVEL = / \\t (?:&quot;|")[^<"&]*(?:&quot;|")/;
 /** O número no começo da entrada: um trecho com o número e um espaço, seguido do trecho do título. */
 const NUMERO = /^(<w:hyperlink\b[^>]*>)?<w:r><w:t xml:space="preserve">([^<]*?) <\/w:t><\/w:r>(?=<w:r><w:t\b)/;
 
@@ -159,8 +165,9 @@ function entradasQueFicam(conteudo: string, fora: Set<string>): { entradas: Entr
   const entradas: Entrada[] = [];
   for (const p of paragrafos) {
     const alvo = p.match(/PAGEREF (_Toc\d+)/)?.[1] ?? p.match(/w:anchor="(_Toc\d+)"/)?.[1];
-    const campo = p.match(COMECO_DO_CAMPO)?.[0] ?? "";
-    let xml = campo ? p.replace(campo, "") : p;
+    const daBiblioteca = p.match(COMECO_DO_CAMPO)?.[0] ?? "";
+    const campo = daBiblioteca.replace(ESTILO_COM_O_NIVEL, " \\u");
+    let xml = campo ? p.replace(daBiblioteca, "") : p;
     comeco ||= campo;
     if (alvo && fora.has(alvo)) continue;
     if (comeco) {

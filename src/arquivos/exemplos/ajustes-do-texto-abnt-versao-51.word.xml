@@ -364,7 +364,7 @@
       </w:pPr>
       <w:r>
         <w:fldChar w:fldCharType="begin"/>
-        <w:instrText xml:space="preserve">TOC \h \o &quot;1-5&quot; \t &quot;Título sem número,1&quot;</w:instrText>
+        <w:instrText xml:space="preserve">TOC \h \o &quot;1-5&quot; \u</w:instrText>
         <w:fldChar w:fldCharType="separate"/>
       </w:r>
       <w:hyperlink w:history="1" w:anchor="_Toc1">

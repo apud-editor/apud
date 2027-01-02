@@ -1021,7 +1021,7 @@
     </w:p>
     <w:p>
       <w:pPr>
-        <w:pStyle w:val="TOC9"/>
+        <w:pStyle w:val="TableofFigures"/>
         <w:tabs>
           <w:tab w:val="left" w:pos="1767"/>
           <w:tab w:val="right" w:pos="9071" w:leader="dot"/>
@@ -1030,10 +1030,10 @@
       </w:pPr>
       <w:r>
         <w:fldChar w:fldCharType="begin"/>
-        <w:instrText xml:space="preserve">TOC \h \z \t &quot;Legenda da ilustração,9&quot;</w:instrText>
+        <w:instrText xml:space="preserve">TOC \h \z \t &quot;Legenda da ilustração&quot; \c</w:instrText>
         <w:fldChar w:fldCharType="separate"/>
       </w:r>
-      <w:hyperlink w:history="1" w:anchor="_Toc12">
+      <w:hyperlink w:history="1" w:anchor="_Toc11">
         <w:r>
           <w:t xml:space="preserve">Photograph 3.1 –</w:t>
           <w:tab/>
@@ -1046,7 +1046,7 @@
         </w:r>
         <w:r>
           <w:fldChar w:fldCharType="begin"/>
-          <w:instrText xml:space="preserve">PAGEREF _Toc12 \h</w:instrText>
+          <w:instrText xml:space="preserve">PAGEREF _Toc11 \h</w:instrText>
           <w:fldChar w:fldCharType="separate"/>
           <w:t xml:space="preserve">7</w:t>
           <w:fldChar w:fldCharType="end"/>
@@ -1055,14 +1055,14 @@
     </w:p>
     <w:p>
       <w:pPr>
-        <w:pStyle w:val="TOC9"/>
+        <w:pStyle w:val="TableofFigures"/>
         <w:tabs>
           <w:tab w:val="left" w:pos="1767"/>
           <w:tab w:val="right" w:pos="9071" w:leader="dot"/>
         </w:tabs>
         <w:ind w:left="1767" w:hanging="1767"/>
       </w:pPr>
-      <w:hyperlink w:history="1" w:anchor="_Toc13">
+      <w:hyperlink w:history="1" w:anchor="_Toc12">
         <w:r>
           <w:t xml:space="preserve">Photograph 3.2 –</w:t>
           <w:tab/>
@@ -1075,7 +1075,7 @@
         </w:r>
         <w:r>
           <w:fldChar w:fldCharType="begin"/>
-          <w:instrText xml:space="preserve">PAGEREF _Toc13 \h</w:instrText>
+          <w:instrText xml:space="preserve">PAGEREF _Toc12 \h</w:instrText>
           <w:fldChar w:fldCharType="separate"/>
           <w:t xml:space="preserve">8</w:t>
           <w:fldChar w:fldCharType="end"/>
@@ -1084,14 +1084,14 @@
     </w:p>
     <w:p>
       <w:pPr>
-        <w:pStyle w:val="TOC9"/>
+        <w:pStyle w:val="TableofFigures"/>
         <w:tabs>
           <w:tab w:val="left" w:pos="1767"/>
           <w:tab w:val="right" w:pos="9071" w:leader="dot"/>
         </w:tabs>
         <w:ind w:left="1767" w:hanging="1767"/>
       </w:pPr>
-      <w:hyperlink w:history="1" w:anchor="_Toc14">
+      <w:hyperlink w:history="1" w:anchor="_Toc13">
         <w:r>
           <w:t xml:space="preserve">Box 3.1 –</w:t>
           <w:tab/>
@@ -1104,7 +1104,7 @@
         </w:r>
         <w:r>
           <w:fldChar w:fldCharType="begin"/>
-          <w:instrText xml:space="preserve">PAGEREF _Toc14 \h</w:instrText>
+          <w:instrText xml:space="preserve">PAGEREF _Toc13 \h</w:instrText>
           <w:fldChar w:fldCharType="separate"/>
           <w:t xml:space="preserve">9</w:t>
           <w:fldChar w:fldCharType="end"/>
@@ -1113,14 +1113,14 @@
     </w:p>
     <w:p>
       <w:pPr>
-        <w:pStyle w:val="TOC9"/>
+        <w:pStyle w:val="TableofFigures"/>
         <w:tabs>
           <w:tab w:val="left" w:pos="1767"/>
           <w:tab w:val="right" w:pos="9071" w:leader="dot"/>
         </w:tabs>
         <w:ind w:left="1767" w:hanging="1767"/>
       </w:pPr>
-      <w:hyperlink w:history="1" w:anchor="_Toc16">
+      <w:hyperlink w:history="1" w:anchor="_Toc15">
         <w:r>
           <w:t xml:space="preserve">Box 3.2 –</w:t>
           <w:tab/>
@@ -1133,7 +1133,7 @@
         </w:r>
         <w:r>
           <w:fldChar w:fldCharType="begin"/>
-          <w:instrText xml:space="preserve">PAGEREF _Toc16 \h</w:instrText>
+          <w:instrText xml:space="preserve">PAGEREF _Toc15 \h</w:instrText>
           <w:fldChar w:fldCharType="separate"/>
           <w:t xml:space="preserve">10</w:t>
           <w:fldChar w:fldCharType="end"/>
@@ -1142,14 +1142,14 @@
     </w:p>
     <w:p>
       <w:pPr>
-        <w:pStyle w:val="TOC9"/>
+        <w:pStyle w:val="TableofFigures"/>
         <w:tabs>
           <w:tab w:val="left" w:pos="1767"/>
           <w:tab w:val="right" w:pos="9071" w:leader="dot"/>
         </w:tabs>
         <w:ind w:left="1767" w:hanging="1767"/>
       </w:pPr>
-      <w:hyperlink w:history="1" w:anchor="_Toc19">
+      <w:hyperlink w:history="1" w:anchor="_Toc18">
         <w:r>
           <w:t xml:space="preserve">Graph 4.1 –</w:t>
           <w:tab/>
@@ -1162,7 +1162,7 @@
         </w:r>
         <w:r>
           <w:fldChar w:fldCharType="begin"/>
-          <w:instrText xml:space="preserve">PAGEREF _Toc19 \h</w:instrText>
+          <w:instrText xml:space="preserve">PAGEREF _Toc18 \h</w:instrText>
           <w:fldChar w:fldCharType="separate"/>
           <w:t xml:space="preserve">13</w:t>
           <w:fldChar w:fldCharType="end"/>
@@ -1209,7 +1209,7 @@
         <w:instrText xml:space="preserve">TOC \h \z \c &quot;Photograph&quot;</w:instrText>
         <w:fldChar w:fldCharType="separate"/>
       </w:r>
-      <w:hyperlink w:history="1" w:anchor="_Toc12">
+      <w:hyperlink w:history="1" w:anchor="_Toc11">
         <w:r>
           <w:t xml:space="preserve">Photograph 3.1 –</w:t>
           <w:tab/>
@@ -1222,7 +1222,7 @@
         </w:r>
         <w:r>
           <w:fldChar w:fldCharType="begin"/>
-          <w:instrText xml:space="preserve">PAGEREF _Toc12 \h</w:instrText>
+          <w:instrText xml:space="preserve">PAGEREF _Toc11 \h</w:instrText>
           <w:fldChar w:fldCharType="separate"/>
           <w:t xml:space="preserve">7</w:t>
           <w:fldChar w:fldCharType="end"/>
@@ -1238,7 +1238,7 @@
         </w:tabs>
         <w:ind w:left="1767" w:hanging="1767"/>
       </w:pPr>
-      <w:hyperlink w:history="1" w:anchor="_Toc13">
+      <w:hyperlink w:history="1" w:anchor="_Toc12">
         <w:r>
           <w:t xml:space="preserve">Photograph 3.2 –</w:t>
           <w:tab/>
@@ -1251,7 +1251,7 @@
         </w:r>
         <w:r>
           <w:fldChar w:fldCharType="begin"/>
-          <w:instrText xml:space="preserve">PAGEREF _Toc13 \h</w:instrText>
+          <w:instrText xml:space="preserve">PAGEREF _Toc12 \h</w:instrText>
           <w:fldChar w:fldCharType="separate"/>
           <w:t xml:space="preserve">8</w:t>
           <w:fldChar w:fldCharType="end"/>
@@ -1286,7 +1286,7 @@
     </w:p>
     <w:p>
       <w:pPr>
-        <w:pStyle w:val="TOC9"/>
+        <w:pStyle w:val="TableofFigures"/>
         <w:tabs>
           <w:tab w:val="left" w:pos="1260"/>
           <w:tab w:val="right" w:pos="9071" w:leader="dot"/>
@@ -1295,10 +1295,10 @@
       </w:pPr>
       <w:r>
         <w:fldChar w:fldCharType="begin"/>
-        <w:instrText xml:space="preserve">TOC \h \z \t &quot;Legenda da tabela,9&quot;</w:instrText>
+        <w:instrText xml:space="preserve">TOC \h \z \t &quot;Legenda da tabela&quot; \c</w:instrText>
         <w:fldChar w:fldCharType="separate"/>
       </w:r>
-      <w:hyperlink w:history="1" w:anchor="_Toc15">
+      <w:hyperlink w:history="1" w:anchor="_Toc14">
         <w:r>
           <w:t xml:space="preserve">Table 3.1 –</w:t>
           <w:tab/>
@@ -1311,7 +1311,7 @@
         </w:r>
         <w:r>
           <w:fldChar w:fldCharType="begin"/>
-          <w:instrText xml:space="preserve">PAGEREF _Toc15 \h</w:instrText>
+          <w:instrText xml:space="preserve">PAGEREF _Toc14 \h</w:instrText>
           <w:fldChar w:fldCharType="separate"/>
           <w:t xml:space="preserve">10</w:t>
           <w:fldChar w:fldCharType="end"/>
@@ -1320,14 +1320,14 @@
     </w:p>
     <w:p>
       <w:pPr>
-        <w:pStyle w:val="TOC9"/>
+        <w:pStyle w:val="TableofFigures"/>
         <w:tabs>
           <w:tab w:val="left" w:pos="1260"/>
           <w:tab w:val="right" w:pos="9071" w:leader="dot"/>
         </w:tabs>
         <w:ind w:left="1260" w:hanging="1260"/>
       </w:pPr>
-      <w:hyperlink w:history="1" w:anchor="_Toc17">
+      <w:hyperlink w:history="1" w:anchor="_Toc16">
         <w:r>
           <w:t xml:space="preserve">Table 3.2 –</w:t>
           <w:tab/>
@@ -1340,7 +1340,7 @@
         </w:r>
         <w:r>
           <w:fldChar w:fldCharType="begin"/>
-          <w:instrText xml:space="preserve">PAGEREF _Toc17 \h</w:instrText>
+          <w:instrText xml:space="preserve">PAGEREF _Toc16 \h</w:instrText>
           <w:fldChar w:fldCharType="separate"/>
           <w:t xml:space="preserve">11</w:t>
           <w:fldChar w:fldCharType="end"/>
@@ -1349,14 +1349,14 @@
     </w:p>
     <w:p>
       <w:pPr>
-        <w:pStyle w:val="TOC9"/>
+        <w:pStyle w:val="TableofFigures"/>
         <w:tabs>
           <w:tab w:val="left" w:pos="1260"/>
           <w:tab w:val="right" w:pos="9071" w:leader="dot"/>
         </w:tabs>
         <w:ind w:left="1260" w:hanging="1260"/>
       </w:pPr>
-      <w:hyperlink w:history="1" w:anchor="_Toc25">
+      <w:hyperlink w:history="1" w:anchor="_Toc24">
         <w:r>
           <w:t xml:space="preserve">Table 6.1 –</w:t>
           <w:tab/>
@@ -1375,7 +1375,7 @@
         </w:r>
         <w:r>
           <w:fldChar w:fldCharType="begin"/>
-          <w:instrText xml:space="preserve">PAGEREF _Toc25 \h</w:instrText>
+          <w:instrText xml:space="preserve">PAGEREF _Toc24 \h</w:instrText>
           <w:fldChar w:fldCharType="separate"/>
           <w:t xml:space="preserve">16</w:t>
           <w:fldChar w:fldCharType="end"/>
@@ -1384,14 +1384,14 @@
     </w:p>
     <w:p>
       <w:pPr>
-        <w:pStyle w:val="TOC9"/>
+        <w:pStyle w:val="TableofFigures"/>
         <w:tabs>
           <w:tab w:val="left" w:pos="1260"/>
           <w:tab w:val="right" w:pos="9071" w:leader="dot"/>
         </w:tabs>
         <w:ind w:left="1260" w:hanging="1260"/>
       </w:pPr>
-      <w:hyperlink w:history="1" w:anchor="_Toc30">
+      <w:hyperlink w:history="1" w:anchor="_Toc28">
         <w:r>
           <w:t xml:space="preserve">Table A.1 –</w:t>
           <w:tab/>
@@ -1404,7 +1404,7 @@
         </w:r>
         <w:r>
           <w:fldChar w:fldCharType="begin"/>
-          <w:instrText xml:space="preserve">PAGEREF _Toc30 \h</w:instrText>
+          <w:instrText xml:space="preserve">PAGEREF _Toc28 \h</w:instrText>
           <w:fldChar w:fldCharType="separate"/>
           <w:t xml:space="preserve">22</w:t>
           <w:fldChar w:fldCharType="end"/>
@@ -1917,10 +1917,10 @@
       </w:pPr>
       <w:r>
         <w:fldChar w:fldCharType="begin"/>
-        <w:instrText xml:space="preserve">TOC \h \o &quot;1-5&quot; \t &quot;Título sem número,1&quot;</w:instrText>
+        <w:instrText xml:space="preserve">TOC \h \o &quot;1-5&quot; \u</w:instrText>
         <w:fldChar w:fldCharType="separate"/>
       </w:r>
-      <w:hyperlink w:history="1" w:anchor="_Toc2">
+      <w:hyperlink w:history="1" w:anchor="_Toc1">
         <w:r>
           <w:tab/>
         </w:r>
@@ -1948,7 +1948,7 @@
             <w:u w:val="none"/>
           </w:rPr>
           <w:fldChar w:fldCharType="begin"/>
-          <w:instrText xml:space="preserve">PAGEREF _Toc2 \h</w:instrText>
+          <w:instrText xml:space="preserve">PAGEREF _Toc1 \h</w:instrText>
           <w:fldChar w:fldCharType="separate"/>
           <w:t xml:space="preserve">1</w:t>
           <w:fldChar w:fldCharType="end"/>
@@ -1964,13 +1964,58 @@
         </w:tabs>
         <w:ind w:left="960" w:hanging="960"/>
       </w:pPr>
-      <w:hyperlink w:history="1" w:anchor="_Toc3">
+      <w:hyperlink w:history="1" w:anchor="_Toc2">
         <w:r>
           <w:t xml:space="preserve">1</w:t>
           <w:tab/>
         </w:r>
         <w:r>
           <w:t xml:space="preserve">Introdução</w:t>
+        </w:r>
+        <w:r>
+          <w:rPr>
+            <w:b w:val="0"/>
+            <w:bCs w:val="0"/>
+            <w:i w:val="0"/>
+            <w:iCs w:val="0"/>
+            <w:caps w:val="0"/>
+            <w:u w:val="none"/>
+          </w:rPr>
+          <w:tab/>
+        </w:r>
+        <w:r>
+          <w:rPr>
+            <w:b w:val="0"/>
+            <w:bCs w:val="0"/>
+            <w:i w:val="0"/>
+            <w:iCs w:val="0"/>
+            <w:caps w:val="0"/>
+            <w:u w:val="none"/>
+          </w:rPr>
+          <w:fldChar w:fldCharType="begin"/>
+          <w:instrText xml:space="preserve">PAGEREF _Toc2 \h</w:instrText>
+          <w:fldChar w:fldCharType="separate"/>
+          <w:t xml:space="preserve">2</w:t>
+          <w:fldChar w:fldCharType="end"/>
+        </w:r>
+      </w:hyperlink>
+    </w:p>
+    <w:p>
+      <w:pPr>
+        <w:pStyle w:val="TOC2"/>
+        <w:tabs>
+          <w:tab w:val="left" w:pos="960"/>
+          <w:tab w:val="right" w:pos="9071" w:leader="dot"/>
+        </w:tabs>
+        <w:ind w:left="960" w:hanging="960"/>
+      </w:pPr>
+      <w:hyperlink w:history="1" w:anchor="_Toc3">
+        <w:r>
+          <w:t xml:space="preserve">1.1</w:t>
+          <w:tab/>
+        </w:r>
+        <w:r>
+          <w:t xml:space="preserve">Objetivos</w:t>
         </w:r>
         <w:r>
           <w:rPr>
@@ -2010,51 +2055,6 @@
         <w:ind w:left="960" w:hanging="960"/>
       </w:pPr>
       <w:hyperlink w:history="1" w:anchor="_Toc4">
-        <w:r>
-          <w:t xml:space="preserve">1.1</w:t>
-          <w:tab/>
-        </w:r>
-        <w:r>
-          <w:t xml:space="preserve">Objetivos</w:t>
-        </w:r>
-        <w:r>
-          <w:rPr>
-            <w:b w:val="0"/>
-            <w:bCs w:val="0"/>
-            <w:i w:val="0"/>
-            <w:iCs w:val="0"/>
-            <w:caps w:val="0"/>
-            <w:u w:val="none"/>
-          </w:rPr>
-          <w:tab/>
-        </w:r>
-        <w:r>
-          <w:rPr>
-            <w:b w:val="0"/>
-            <w:bCs w:val="0"/>
-            <w:i w:val="0"/>
-            <w:iCs w:val="0"/>
-            <w:caps w:val="0"/>
-            <w:u w:val="none"/>
-          </w:rPr>
-          <w:fldChar w:fldCharType="begin"/>
-          <w:instrText xml:space="preserve">PAGEREF _Toc4 \h</w:instrText>
-          <w:fldChar w:fldCharType="separate"/>
-          <w:t xml:space="preserve">2</w:t>
-          <w:fldChar w:fldCharType="end"/>
-        </w:r>
-      </w:hyperlink>
-    </w:p>
-    <w:p>
-      <w:pPr>
-        <w:pStyle w:val="TOC2"/>
-        <w:tabs>
-          <w:tab w:val="left" w:pos="960"/>
-          <w:tab w:val="right" w:pos="9071" w:leader="dot"/>
-        </w:tabs>
-        <w:ind w:left="960" w:hanging="960"/>
-      </w:pPr>
-      <w:hyperlink w:history="1" w:anchor="_Toc5">
         <w:r>
           <w:rPr>
             <w:b w:val="false"/>
@@ -2101,7 +2101,7 @@
             <w:u w:val="none"/>
           </w:rPr>
           <w:fldChar w:fldCharType="begin"/>
-          <w:instrText xml:space="preserve">PAGEREF _Toc5 \h</w:instrText>
+          <w:instrText xml:space="preserve">PAGEREF _Toc4 \h</w:instrText>
           <w:fldChar w:fldCharType="separate"/>
           <w:t xml:space="preserve">2</w:t>
           <w:fldChar w:fldCharType="end"/>
@@ -2117,13 +2117,58 @@
         </w:tabs>
         <w:ind w:left="960" w:hanging="960"/>
       </w:pPr>
-      <w:hyperlink w:history="1" w:anchor="_Toc6">
+      <w:hyperlink w:history="1" w:anchor="_Toc5">
         <w:r>
           <w:t xml:space="preserve">2</w:t>
           <w:tab/>
         </w:r>
         <w:r>
           <w:t xml:space="preserve">Referencial teórico</w:t>
+        </w:r>
+        <w:r>
+          <w:rPr>
+            <w:b w:val="0"/>
+            <w:bCs w:val="0"/>
+            <w:i w:val="0"/>
+            <w:iCs w:val="0"/>
+            <w:caps w:val="0"/>
+            <w:u w:val="none"/>
+          </w:rPr>
+          <w:tab/>
+        </w:r>
+        <w:r>
+          <w:rPr>
+            <w:b w:val="0"/>
+            <w:bCs w:val="0"/>
+            <w:i w:val="0"/>
+            <w:iCs w:val="0"/>
+            <w:caps w:val="0"/>
+            <w:u w:val="none"/>
+          </w:rPr>
+          <w:fldChar w:fldCharType="begin"/>
+          <w:instrText xml:space="preserve">PAGEREF _Toc5 \h</w:instrText>
+          <w:fldChar w:fldCharType="separate"/>
+          <w:t xml:space="preserve">4</w:t>
+          <w:fldChar w:fldCharType="end"/>
+        </w:r>
+      </w:hyperlink>
+    </w:p>
+    <w:p>
+      <w:pPr>
+        <w:pStyle w:val="TOC2"/>
+        <w:tabs>
+          <w:tab w:val="left" w:pos="960"/>
+          <w:tab w:val="right" w:pos="9071" w:leader="dot"/>
+        </w:tabs>
+        <w:ind w:left="960" w:hanging="960"/>
+      </w:pPr>
+      <w:hyperlink w:history="1" w:anchor="_Toc6">
+        <w:r>
+          <w:t xml:space="preserve">2.1</w:t>
+          <w:tab/>
+        </w:r>
+        <w:r>
+          <w:t xml:space="preserve">A reforma psiquiátrica</w:t>
         </w:r>
         <w:r>
           <w:rPr>
@@ -2155,7 +2200,7 @@
     </w:p>
     <w:p>
       <w:pPr>
-        <w:pStyle w:val="TOC2"/>
+        <w:pStyle w:val="TOC3"/>
         <w:tabs>
           <w:tab w:val="left" w:pos="960"/>
           <w:tab w:val="right" w:pos="9071" w:leader="dot"/>
@@ -2164,11 +2209,11 @@
       </w:pPr>
       <w:hyperlink w:history="1" w:anchor="_Toc7">
         <w:r>
-          <w:t xml:space="preserve">2.1</w:t>
+          <w:t xml:space="preserve">2.1.1</w:t>
           <w:tab/>
         </w:r>
         <w:r>
-          <w:t xml:space="preserve">A reforma psiquiátrica</w:t>
+          <w:t xml:space="preserve">O vínculo terapêutico</w:t>
         </w:r>
         <w:r>
           <w:rPr>
@@ -2200,7 +2245,7 @@
     </w:p>
     <w:p>
       <w:pPr>
-        <w:pStyle w:val="TOC3"/>
+        <w:pStyle w:val="TOC4"/>
         <w:tabs>
           <w:tab w:val="left" w:pos="960"/>
           <w:tab w:val="right" w:pos="9071" w:leader="dot"/>
@@ -2209,11 +2254,11 @@
       </w:pPr>
       <w:hyperlink w:history="1" w:anchor="_Toc8">
         <w:r>
-          <w:t xml:space="preserve">2.1.1</w:t>
+          <w:t xml:space="preserve">2.1.1.1</w:t>
           <w:tab/>
         </w:r>
         <w:r>
-          <w:t xml:space="preserve">O vínculo terapêutico</w:t>
+          <w:t xml:space="preserve">A supervisão clínica</w:t>
         </w:r>
         <w:r>
           <w:rPr>
@@ -2245,51 +2290,6 @@
     </w:p>
     <w:p>
       <w:pPr>
-        <w:pStyle w:val="TOC4"/>
-        <w:tabs>
-          <w:tab w:val="left" w:pos="960"/>
-          <w:tab w:val="right" w:pos="9071" w:leader="dot"/>
-        </w:tabs>
-        <w:ind w:left="960" w:hanging="960"/>
-      </w:pPr>
-      <w:hyperlink w:history="1" w:anchor="_Toc9">
-        <w:r>
-          <w:t xml:space="preserve">2.1.1.1</w:t>
-          <w:tab/>
-        </w:r>
-        <w:r>
-          <w:t xml:space="preserve">A supervisão clínica</w:t>
-        </w:r>
-        <w:r>
-          <w:rPr>
-            <w:b w:val="0"/>
-            <w:bCs w:val="0"/>
-            <w:i w:val="0"/>
-            <w:iCs w:val="0"/>
-            <w:caps w:val="0"/>
-            <w:u w:val="none"/>
-          </w:rPr>
-          <w:tab/>
-        </w:r>
-        <w:r>
-          <w:rPr>
-            <w:b w:val="0"/>
-            <w:bCs w:val="0"/>
-            <w:i w:val="0"/>
-            <w:iCs w:val="0"/>
-            <w:caps w:val="0"/>
-            <w:u w:val="none"/>
-          </w:rPr>
-          <w:fldChar w:fldCharType="begin"/>
-          <w:instrText xml:space="preserve">PAGEREF _Toc9 \h</w:instrText>
-          <w:fldChar w:fldCharType="separate"/>
-          <w:t xml:space="preserve">4</w:t>
-          <w:fldChar w:fldCharType="end"/>
-        </w:r>
-      </w:hyperlink>
-    </w:p>
-    <w:p>
-      <w:pPr>
         <w:pStyle w:val="TOC5"/>
         <w:tabs>
           <w:tab w:val="left" w:pos="960"/>
@@ -2297,7 +2297,7 @@
         </w:tabs>
         <w:ind w:left="960" w:hanging="960"/>
       </w:pPr>
-      <w:hyperlink w:history="1" w:anchor="_Toc10">
+      <w:hyperlink w:history="1" w:anchor="_Toc9">
         <w:r>
           <w:t xml:space="preserve">2.1.1.1.1</w:t>
           <w:tab/>
@@ -2326,7 +2326,7 @@
             <w:u w:val="none"/>
           </w:rPr>
           <w:fldChar w:fldCharType="begin"/>
-          <w:instrText xml:space="preserve">PAGEREF _Toc10 \h</w:instrText>
+          <w:instrText xml:space="preserve">PAGEREF _Toc9 \h</w:instrText>
           <w:fldChar w:fldCharType="separate"/>
           <w:t xml:space="preserve">5</w:t>
           <w:fldChar w:fldCharType="end"/>
@@ -2342,7 +2342,7 @@
         </w:tabs>
         <w:ind w:left="960" w:hanging="960"/>
       </w:pPr>
-      <w:hyperlink w:history="1" w:anchor="_Toc11">
+      <w:hyperlink w:history="1" w:anchor="_Toc10">
         <w:r>
           <w:t xml:space="preserve">3</w:t>
           <w:tab/>
@@ -2371,7 +2371,7 @@
             <w:u w:val="none"/>
           </w:rPr>
           <w:fldChar w:fldCharType="begin"/>
-          <w:instrText xml:space="preserve">PAGEREF _Toc11 \h</w:instrText>
+          <w:instrText xml:space="preserve">PAGEREF _Toc10 \h</w:instrText>
           <w:fldChar w:fldCharType="separate"/>
           <w:t xml:space="preserve">6</w:t>
           <w:fldChar w:fldCharType="end"/>
@@ -2387,7 +2387,7 @@
         </w:tabs>
         <w:ind w:left="960" w:hanging="960"/>
       </w:pPr>
-      <w:hyperlink w:history="1" w:anchor="_Toc18">
+      <w:hyperlink w:history="1" w:anchor="_Toc17">
         <w:r>
           <w:t xml:space="preserve">4</w:t>
           <w:tab/>
@@ -2416,7 +2416,52 @@
             <w:u w:val="none"/>
           </w:rPr>
           <w:fldChar w:fldCharType="begin"/>
-          <w:instrText xml:space="preserve">PAGEREF _Toc18 \h</w:instrText>
+          <w:instrText xml:space="preserve">PAGEREF _Toc17 \h</w:instrText>
+          <w:fldChar w:fldCharType="separate"/>
+          <w:t xml:space="preserve">13</w:t>
+          <w:fldChar w:fldCharType="end"/>
+        </w:r>
+      </w:hyperlink>
+    </w:p>
+    <w:p>
+      <w:pPr>
+        <w:pStyle w:val="TOC2"/>
+        <w:tabs>
+          <w:tab w:val="left" w:pos="960"/>
+          <w:tab w:val="right" w:pos="9071" w:leader="dot"/>
+        </w:tabs>
+        <w:ind w:left="960" w:hanging="960"/>
+      </w:pPr>
+      <w:hyperlink w:history="1" w:anchor="_Toc19">
+        <w:r>
+          <w:t xml:space="preserve">4.1</w:t>
+          <w:tab/>
+        </w:r>
+        <w:r>
+          <w:t xml:space="preserve">Escuta inicial</w:t>
+        </w:r>
+        <w:r>
+          <w:rPr>
+            <w:b w:val="0"/>
+            <w:bCs w:val="0"/>
+            <w:i w:val="0"/>
+            <w:iCs w:val="0"/>
+            <w:caps w:val="0"/>
+            <w:u w:val="none"/>
+          </w:rPr>
+          <w:tab/>
+        </w:r>
+        <w:r>
+          <w:rPr>
+            <w:b w:val="0"/>
+            <w:bCs w:val="0"/>
+            <w:i w:val="0"/>
+            <w:iCs w:val="0"/>
+            <w:caps w:val="0"/>
+            <w:u w:val="none"/>
+          </w:rPr>
+          <w:fldChar w:fldCharType="begin"/>
+          <w:instrText xml:space="preserve">PAGEREF _Toc19 \h</w:instrText>
           <w:fldChar w:fldCharType="separate"/>
           <w:t xml:space="preserve">13</w:t>
           <w:fldChar w:fldCharType="end"/>
@@ -2434,11 +2479,11 @@
       </w:pPr>
       <w:hyperlink w:history="1" w:anchor="_Toc20">
         <w:r>
-          <w:t xml:space="preserve">4.1</w:t>
+          <w:t xml:space="preserve">4.2</w:t>
           <w:tab/>
         </w:r>
         <w:r>
-          <w:t xml:space="preserve">Escuta inicial</w:t>
+          <w:t xml:space="preserve">Encaminhamento</w:t>
         </w:r>
         <w:r>
           <w:rPr>
@@ -2470,51 +2515,6 @@
     </w:p>
     <w:p>
       <w:pPr>
-        <w:pStyle w:val="TOC2"/>
-        <w:tabs>
-          <w:tab w:val="left" w:pos="960"/>
-          <w:tab w:val="right" w:pos="9071" w:leader="dot"/>
-        </w:tabs>
-        <w:ind w:left="960" w:hanging="960"/>
-      </w:pPr>
-      <w:hyperlink w:history="1" w:anchor="_Toc21">
-        <w:r>
-          <w:t xml:space="preserve">4.2</w:t>
-          <w:tab/>
-        </w:r>
-        <w:r>
-          <w:t xml:space="preserve">Encaminhamento</w:t>
-        </w:r>
-        <w:r>
-          <w:rPr>
-            <w:b w:val="0"/>
-            <w:bCs w:val="0"/>
-            <w:i w:val="0"/>
-            <w:iCs w:val="0"/>
-            <w:caps w:val="0"/>
-            <w:u w:val="none"/>
-          </w:rPr>
-          <w:tab/>
-        </w:r>
-        <w:r>
-          <w:rPr>
-            <w:b w:val="0"/>
-            <w:bCs w:val="0"/>
-            <w:i w:val="0"/>
-            <w:iCs w:val="0"/>
-            <w:caps w:val="0"/>
-            <w:u w:val="none"/>
-          </w:rPr>
-          <w:fldChar w:fldCharType="begin"/>
-          <w:instrText xml:space="preserve">PAGEREF _Toc21 \h</w:instrText>
-          <w:fldChar w:fldCharType="separate"/>
-          <w:t xml:space="preserve">13</w:t>
-          <w:fldChar w:fldCharType="end"/>
-        </w:r>
-      </w:hyperlink>
-    </w:p>
-    <w:p>
-      <w:pPr>
         <w:pStyle w:val="TOC1"/>
         <w:tabs>
           <w:tab w:val="left" w:pos="960"/>
@@ -2522,7 +2522,7 @@
         </w:tabs>
         <w:ind w:left="960" w:hanging="960"/>
       </w:pPr>
-      <w:hyperlink w:history="1" w:anchor="_Toc22">
+      <w:hyperlink w:history="1" w:anchor="_Toc21">
         <w:r>
           <w:t xml:space="preserve">5</w:t>
           <w:tab/>
@@ -2551,7 +2551,7 @@
             <w:u w:val="none"/>
           </w:rPr>
           <w:fldChar w:fldCharType="begin"/>
-          <w:instrText xml:space="preserve">PAGEREF _Toc22 \h</w:instrText>
+          <w:instrText xml:space="preserve">PAGEREF _Toc21 \h</w:instrText>
           <w:fldChar w:fldCharType="separate"/>
           <w:t xml:space="preserve">15</w:t>
           <w:fldChar w:fldCharType="end"/>
@@ -2567,13 +2567,58 @@
         </w:tabs>
         <w:ind w:left="960" w:hanging="960"/>
       </w:pPr>
-      <w:hyperlink w:history="1" w:anchor="_Toc23">
+      <w:hyperlink w:history="1" w:anchor="_Toc22">
         <w:r>
           <w:t xml:space="preserve">6</w:t>
           <w:tab/>
         </w:r>
         <w:r>
           <w:t xml:space="preserve">O começo sublinhado de um capítulo</w:t>
+        </w:r>
+        <w:r>
+          <w:rPr>
+            <w:b w:val="0"/>
+            <w:bCs w:val="0"/>
+            <w:i w:val="0"/>
+            <w:iCs w:val="0"/>
+            <w:caps w:val="0"/>
+            <w:u w:val="none"/>
+          </w:rPr>
+          <w:tab/>
+        </w:r>
+        <w:r>
+          <w:rPr>
+            <w:b w:val="0"/>
+            <w:bCs w:val="0"/>
+            <w:i w:val="0"/>
+            <w:iCs w:val="0"/>
+            <w:caps w:val="0"/>
+            <w:u w:val="none"/>
+          </w:rPr>
+          <w:fldChar w:fldCharType="begin"/>
+          <w:instrText xml:space="preserve">PAGEREF _Toc22 \h</w:instrText>
+          <w:fldChar w:fldCharType="separate"/>
+          <w:t xml:space="preserve">16</w:t>
+          <w:fldChar w:fldCharType="end"/>
+        </w:r>
+      </w:hyperlink>
+    </w:p>
+    <w:p>
+      <w:pPr>
+        <w:pStyle w:val="TOC2"/>
+        <w:tabs>
+          <w:tab w:val="left" w:pos="960"/>
+          <w:tab w:val="right" w:pos="9071" w:leader="dot"/>
+        </w:tabs>
+        <w:ind w:left="960" w:hanging="960"/>
+      </w:pPr>
+      <w:hyperlink w:history="1" w:anchor="_Toc23">
+        <w:r>
+          <w:t xml:space="preserve">6.1</w:t>
+          <w:tab/>
+        </w:r>
+        <w:r>
+          <w:t xml:space="preserve">Uma seção de leve</w:t>
         </w:r>
         <w:r>
           <w:rPr>
@@ -2605,51 +2650,6 @@
     </w:p>
     <w:p>
       <w:pPr>
-        <w:pStyle w:val="TOC2"/>
-        <w:tabs>
-          <w:tab w:val="left" w:pos="960"/>
-          <w:tab w:val="right" w:pos="9071" w:leader="dot"/>
-        </w:tabs>
-        <w:ind w:left="960" w:hanging="960"/>
-      </w:pPr>
-      <w:hyperlink w:history="1" w:anchor="_Toc24">
-        <w:r>
-          <w:t xml:space="preserve">6.1</w:t>
-          <w:tab/>
-        </w:r>
-        <w:r>
-          <w:t xml:space="preserve">Uma seção de leve</w:t>
-        </w:r>
-        <w:r>
-          <w:rPr>
-            <w:b w:val="0"/>
-            <w:bCs w:val="0"/>
-            <w:i w:val="0"/>
-            <w:iCs w:val="0"/>
-            <w:caps w:val="0"/>
-            <w:u w:val="none"/>
-          </w:rPr>
-          <w:tab/>
-        </w:r>
-        <w:r>
-          <w:rPr>
-            <w:b w:val="0"/>
-            <w:bCs w:val="0"/>
-            <w:i w:val="0"/>
-            <w:iCs w:val="0"/>
-            <w:caps w:val="0"/>
-            <w:u w:val="none"/>
-          </w:rPr>
-          <w:fldChar w:fldCharType="begin"/>
-          <w:instrText xml:space="preserve">PAGEREF _Toc24 \h</w:instrText>
-          <w:fldChar w:fldCharType="separate"/>
-          <w:t xml:space="preserve">16</w:t>
-          <w:fldChar w:fldCharType="end"/>
-        </w:r>
-      </w:hyperlink>
-    </w:p>
-    <w:p>
-      <w:pPr>
         <w:pStyle w:val="TOC1"/>
         <w:tabs>
           <w:tab w:val="left" w:pos="960"/>
@@ -2657,7 +2657,7 @@
         </w:tabs>
         <w:ind w:left="960" w:hanging="960"/>
       </w:pPr>
-      <w:hyperlink w:history="1" w:anchor="_Toc26">
+      <w:hyperlink w:history="1" w:anchor="_Toc25">
         <w:r>
           <w:tab/>
         </w:r>
@@ -2685,7 +2685,7 @@
             <w:u w:val="none"/>
           </w:rPr>
           <w:fldChar w:fldCharType="begin"/>
-          <w:instrText xml:space="preserve">PAGEREF _Toc26 \h</w:instrText>
+          <w:instrText xml:space="preserve">PAGEREF _Toc25 \h</w:instrText>
           <w:fldChar w:fldCharType="separate"/>
           <w:t xml:space="preserve">17</w:t>
           <w:fldChar w:fldCharType="end"/>
@@ -2701,7 +2701,7 @@
         </w:tabs>
         <w:ind w:left="960" w:hanging="960"/>
       </w:pPr>
-      <w:hyperlink w:history="1" w:anchor="_Toc27">
+      <w:hyperlink w:history="1" w:anchor="_Toc26">
         <w:r>
           <w:tab/>
         </w:r>
@@ -2729,7 +2729,7 @@
             <w:u w:val="none"/>
           </w:rPr>
           <w:fldChar w:fldCharType="begin"/>
-          <w:instrText xml:space="preserve">PAGEREF _Toc27 \h</w:instrText>
+          <w:instrText xml:space="preserve">PAGEREF _Toc26 \h</w:instrText>
           <w:fldChar w:fldCharType="separate"/>
           <w:t xml:space="preserve">20</w:t>
           <w:fldChar w:fldCharType="end"/>
@@ -2745,7 +2745,7 @@
         </w:tabs>
         <w:ind w:left="960" w:hanging="960"/>
       </w:pPr>
-      <w:hyperlink w:history="1" w:anchor="_Toc28">
+      <w:hyperlink w:history="1" w:anchor="_Toc27">
         <w:r>
           <w:tab/>
         </w:r>
@@ -2773,7 +2773,7 @@
             <w:u w:val="none"/>
           </w:rPr>
           <w:fldChar w:fldCharType="begin"/>
-          <w:instrText xml:space="preserve">PAGEREF _Toc28 \h</w:instrText>
+          <w:instrText xml:space="preserve">PAGEREF _Toc27 \h</w:instrText>
           <w:fldChar w:fldCharType="separate"/>
           <w:t xml:space="preserve">22</w:t>
           <w:fldChar w:fldCharType="end"/>
@@ -2789,7 +2789,7 @@
         </w:tabs>
         <w:ind w:left="960" w:hanging="960"/>
       </w:pPr>
-      <w:hyperlink w:history="1" w:anchor="_Toc31">
+      <w:hyperlink w:history="1" w:anchor="_Toc29">
         <w:r>
           <w:tab/>
         </w:r>
@@ -2817,7 +2817,7 @@
             <w:u w:val="none"/>
           </w:rPr>
           <w:fldChar w:fldCharType="begin"/>
-          <w:instrText xml:space="preserve">PAGEREF _Toc31 \h</w:instrText>
+          <w:instrText xml:space="preserve">PAGEREF _Toc29 \h</w:instrText>
           <w:fldChar w:fldCharType="separate"/>
           <w:t xml:space="preserve">23</w:t>
           <w:fldChar w:fldCharType="end"/>
@@ -2833,7 +2833,7 @@
         </w:tabs>
         <w:ind w:left="960" w:hanging="960"/>
       </w:pPr>
-      <w:hyperlink w:history="1" w:anchor="_Toc32">
+      <w:hyperlink w:history="1" w:anchor="_Toc30">
         <w:r>
           <w:tab/>
         </w:r>
@@ -2861,7 +2861,7 @@
             <w:u w:val="none"/>
           </w:rPr>
           <w:fldChar w:fldCharType="begin"/>
-          <w:instrText xml:space="preserve">PAGEREF _Toc32 \h</w:instrText>
+          <w:instrText xml:space="preserve">PAGEREF _Toc30 \h</w:instrText>
           <w:fldChar w:fldCharType="separate"/>
           <w:t xml:space="preserve">24</w:t>
           <w:fldChar w:fldCharType="end"/>
@@ -2877,7 +2877,7 @@
         </w:tabs>
         <w:ind w:left="960" w:hanging="960"/>
       </w:pPr>
-      <w:hyperlink w:history="1" w:anchor="_Toc33">
+      <w:hyperlink w:history="1" w:anchor="_Toc31">
         <w:r>
           <w:tab/>
         </w:r>
@@ -2905,7 +2905,7 @@
             <w:u w:val="none"/>
           </w:rPr>
           <w:fldChar w:fldCharType="begin"/>
-          <w:instrText xml:space="preserve">PAGEREF _Toc33 \h</w:instrText>
+          <w:instrText xml:space="preserve">PAGEREF _Toc31 \h</w:instrText>
           <w:fldChar w:fldCharType="separate"/>
           <w:t xml:space="preserve">25</w:t>
           <w:fldChar w:fldCharType="end"/>
@@ -2930,7 +2930,7 @@
     </w:p>
     <w:p>
       <w:pPr>
-        <w:pStyle w:val="Heading1"/>
+        <w:pStyle w:val="Titulo1ForaDoSumario"/>
         <w:numPr>
           <w:ilvl w:val="0"/>
           <w:numId w:val="0"/>
@@ -2938,8 +2938,7 @@
         <w:spacing w:before="0"/>
         <w:outlineLvl w:val="9"/>
       </w:pPr>
-      <w:bookmarkStart w:name="_Toc1" w:id="1"/>
-      <w:bookmarkStart w:name="_apud_secao_1" w:id="2"/>
+      <w:bookmarkStart w:name="_apud_secao_1" w:id="1"/>
       <w:r>
         <w:rPr>
           <w:b/>
@@ -2952,7 +2951,6 @@
       <w:r>
         <w:t xml:space="preserve"> de teste do Apud: o acolhimento em saúde mental num relato de estágio</w:t>
       </w:r>
-      <w:bookmarkEnd w:id="2"/>
       <w:bookmarkEnd w:id="1"/>
     </w:p>
     <w:p>
@@ -2963,11 +2961,11 @@
           <w:numId w:val="0"/>
         </w:numPr>
       </w:pPr>
-      <w:bookmarkStart w:name="_Toc2" w:id="3"/>
+      <w:bookmarkStart w:name="_Toc1" w:id="2"/>
       <w:r>
         <w:t xml:space="preserve">Apresentação</w:t>
       </w:r>
-      <w:bookmarkEnd w:id="3"/>
+      <w:bookmarkEnd w:id="2"/>
     </w:p>
     <w:p>
       <w:pPr>
@@ -3223,7 +3221,7 @@
           <w:szCs w:val="28"/>
         </w:rPr>
       </w:pPr>
-      <w:bookmarkStart w:name="_Toc3" w:id="5"/>
+      <w:bookmarkStart w:name="_Toc2" w:id="6"/>
       <w:r>
         <w:rPr>
           <w:sz w:val="28"/>
@@ -3231,7 +3229,7 @@
         </w:rPr>
         <w:t xml:space="preserve">Introdução</w:t>
       </w:r>
-      <w:bookmarkEnd w:id="5"/>
+      <w:bookmarkEnd w:id="6"/>
     </w:p>
     <w:p>
       <w:pPr>
@@ -3373,11 +3371,11 @@
       <w:pPr>
         <w:pStyle w:val="Heading2"/>
       </w:pPr>
-      <w:bookmarkStart w:name="_Toc4" w:id="6"/>
+      <w:bookmarkStart w:name="_Toc3" w:id="7"/>
       <w:r>
         <w:t xml:space="preserve">Objetivos</w:t>
       </w:r>
-      <w:bookmarkEnd w:id="6"/>
+      <w:bookmarkEnd w:id="7"/>
     </w:p>
     <w:p>
       <w:pPr>
@@ -3444,7 +3442,7 @@
           <w:u w:val="none"/>
         </w:rPr>
       </w:pPr>
-      <w:bookmarkStart w:name="_Toc5" w:id="7"/>
+      <w:bookmarkStart w:name="_Toc4" w:id="8"/>
       <w:r>
         <w:rPr>
           <w:b w:val="false"/>
@@ -3456,7 +3454,7 @@
         </w:rPr>
         <w:t xml:space="preserve">Justificativa</w:t>
       </w:r>
-      <w:bookmarkEnd w:id="7"/>
+      <w:bookmarkEnd w:id="8"/>
     </w:p>
     <w:p>
       <w:pPr>
@@ -3531,21 +3529,21 @@
         <w:pStyle w:val="Heading1"/>
         <w:pageBreakBefore/>
       </w:pPr>
-      <w:bookmarkStart w:name="_Toc6" w:id="8"/>
+      <w:bookmarkStart w:name="_Toc5" w:id="9"/>
       <w:r>
         <w:t xml:space="preserve">Referencial teórico</w:t>
       </w:r>
-      <w:bookmarkEnd w:id="8"/>
+      <w:bookmarkEnd w:id="9"/>
     </w:p>
     <w:p>
       <w:pPr>
         <w:pStyle w:val="Heading2"/>
       </w:pPr>
-      <w:bookmarkStart w:name="_Toc7" w:id="9"/>
+      <w:bookmarkStart w:name="_Toc6" w:id="10"/>
       <w:r>
         <w:t xml:space="preserve">A reforma psiquiátrica</w:t>
       </w:r>
-      <w:bookmarkEnd w:id="9"/>
+      <w:bookmarkEnd w:id="10"/>
     </w:p>
     <w:p>
       <w:pPr>
@@ -3604,11 +3602,11 @@
       <w:pPr>
         <w:pStyle w:val="Heading3"/>
       </w:pPr>
-      <w:bookmarkStart w:name="_Toc8" w:id="10"/>
+      <w:bookmarkStart w:name="_Toc7" w:id="11"/>
       <w:r>
         <w:t xml:space="preserve">O vínculo terapêutico</w:t>
       </w:r>
-      <w:bookmarkEnd w:id="10"/>
+      <w:bookmarkEnd w:id="11"/>
     </w:p>
     <w:p>
       <w:pPr>
@@ -3652,11 +3650,11 @@
       <w:pPr>
         <w:pStyle w:val="Heading4"/>
       </w:pPr>
-      <w:bookmarkStart w:name="_Toc9" w:id="11"/>
+      <w:bookmarkStart w:name="_Toc8" w:id="12"/>
       <w:r>
         <w:t xml:space="preserve">A supervisão clínica</w:t>
       </w:r>
-      <w:bookmarkEnd w:id="11"/>
+      <w:bookmarkEnd w:id="12"/>
     </w:p>
     <w:p>
       <w:pPr>
@@ -3688,11 +3686,11 @@
       <w:pPr>
         <w:pStyle w:val="Heading5"/>
       </w:pPr>
-      <w:bookmarkStart w:name="_Toc10" w:id="12"/>
+      <w:bookmarkStart w:name="_Toc9" w:id="13"/>
       <w:r>
         <w:t xml:space="preserve">O lugar do estagiário</w:t>
       </w:r>
-      <w:bookmarkEnd w:id="12"/>
+      <w:bookmarkEnd w:id="13"/>
     </w:p>
     <w:p>
       <w:pPr>
@@ -3725,11 +3723,11 @@
         <w:pStyle w:val="Heading1"/>
         <w:pageBreakBefore/>
       </w:pPr>
-      <w:bookmarkStart w:name="_Toc11" w:id="13"/>
+      <w:bookmarkStart w:name="_Toc10" w:id="14"/>
       <w:r>
         <w:t xml:space="preserve">Método</w:t>
       </w:r>
-      <w:bookmarkEnd w:id="13"/>
+      <w:bookmarkEnd w:id="14"/>
     </w:p>
     <w:p>
       <w:pPr>
@@ -3831,8 +3829,8 @@
         <w:spacing w:before="72"/>
         <w:ind w:left="252" w:right="252" w:firstLine="0"/>
       </w:pPr>
-      <w:bookmarkStart w:name="_Toc12" w:id="14"/>
-      <w:bookmarkStart w:name="_apud_ilustracao_1" w:id="15"/>
+      <w:bookmarkStart w:name="_Toc11" w:id="15"/>
+      <w:bookmarkStart w:name="_apud_ilustracao_1" w:id="16"/>
       <w:r>
         <w:t xml:space="preserve">Photograph </w:t>
       </w:r>
@@ -3849,7 +3847,7 @@
           <w:t xml:space="preserve">1</w:t>
         </w:r>
       </w:fldSimple>
-      <w:bookmarkEnd w:id="15"/>
+      <w:bookmarkEnd w:id="16"/>
       <w:r>
         <w:rPr>
           <w:b w:val="false"/>
@@ -3870,7 +3868,7 @@
         </w:rPr>
         <w:t xml:space="preserve">Fluxo do acolhimento no serviço</w:t>
       </w:r>
-      <w:bookmarkEnd w:id="14"/>
+      <w:bookmarkEnd w:id="15"/>
     </w:p>
     <w:p>
       <w:pPr>
@@ -4298,12 +4296,12 @@
         <w:keepNext/>
         <w:spacing w:before="72"/>
       </w:pPr>
-      <w:bookmarkStart w:name="_Toc13" w:id="16"/>
-      <w:bookmarkStart w:name="_apud_ilustracao_2" w:id="17"/>
+      <w:bookmarkStart w:name="_Toc12" w:id="17"/>
+      <w:bookmarkStart w:name="_apud_ilustracao_2" w:id="18"/>
       <w:r>
         <w:t xml:space="preserve">Photograph </w:t>
       </w:r>
-      <w:bookmarkStart w:name="_apud_ilustracao_2_numero" w:id="18"/>
+      <w:bookmarkStart w:name="_apud_ilustracao_2_numero" w:id="19"/>
       <w:fldSimple w:instr="STYLEREF 1 \s">
         <w:r>
           <w:t xml:space="preserve">3</w:t>
@@ -4317,8 +4315,8 @@
           <w:t xml:space="preserve">2</w:t>
         </w:r>
       </w:fldSimple>
+      <w:bookmarkEnd w:id="19"/>
       <w:bookmarkEnd w:id="18"/>
-      <w:bookmarkEnd w:id="17"/>
       <w:r>
         <w:rPr>
           <w:b w:val="false"/>
@@ -4339,7 +4337,7 @@
         </w:rPr>
         <w:t xml:space="preserve">Fluxo do acolhimento no serviço</w:t>
       </w:r>
-      <w:bookmarkEnd w:id="16"/>
+      <w:bookmarkEnd w:id="17"/>
     </w:p>
     <w:p>
       <w:pPr>
@@ -4395,8 +4393,8 @@
         <w:keepNext/>
         <w:spacing w:before="414"/>
       </w:pPr>
-      <w:bookmarkStart w:name="_Toc14" w:id="19"/>
-      <w:bookmarkStart w:name="_apud_ilustracao_3" w:id="20"/>
+      <w:bookmarkStart w:name="_Toc13" w:id="20"/>
+      <w:bookmarkStart w:name="_apud_ilustracao_3" w:id="21"/>
       <w:r>
         <w:t xml:space="preserve">Box </w:t>
       </w:r>
@@ -4413,7 +4411,7 @@
           <w:t xml:space="preserve">1</w:t>
         </w:r>
       </w:fldSimple>
-      <w:bookmarkEnd w:id="20"/>
+      <w:bookmarkEnd w:id="21"/>
       <w:r>
         <w:rPr>
           <w:b w:val="false"/>
@@ -4434,7 +4432,7 @@
         </w:rPr>
         <w:t xml:space="preserve">Tipos de demanda na chegada ao serviço</w:t>
       </w:r>
-      <w:bookmarkEnd w:id="19"/>
+      <w:bookmarkEnd w:id="20"/>
     </w:p>
     <w:p>
       <w:pPr>
@@ -4603,8 +4601,8 @@
               <w:pStyle w:val="LegendaDaTabela"/>
               <w:jc w:val="left"/>
             </w:pPr>
-            <w:bookmarkStart w:name="_Toc15" w:id="21"/>
-            <w:bookmarkStart w:name="_apud_ilustracao_4" w:id="22"/>
+            <w:bookmarkStart w:name="_Toc14" w:id="22"/>
+            <w:bookmarkStart w:name="_apud_ilustracao_4" w:id="23"/>
             <w:r>
               <w:t xml:space="preserve">Table </w:t>
             </w:r>
@@ -4621,7 +4619,7 @@
                 <w:t xml:space="preserve">1</w:t>
               </w:r>
             </w:fldSimple>
-            <w:bookmarkEnd w:id="22"/>
+            <w:bookmarkEnd w:id="23"/>
             <w:r>
               <w:rPr>
                 <w:b w:val="false"/>
@@ -4642,7 +4640,7 @@
               </w:rPr>
               <w:t xml:space="preserve">Atendimentos de acolhimento por mês</w:t>
             </w:r>
-            <w:bookmarkEnd w:id="21"/>
+            <w:bookmarkEnd w:id="22"/>
           </w:p>
         </w:tc>
       </w:tr>
@@ -5178,8 +5176,8 @@
               <w:pStyle w:val="LegendaDaIlustracao"/>
               <w:jc w:val="left"/>
             </w:pPr>
-            <w:bookmarkStart w:name="_Toc16" w:id="23"/>
-            <w:bookmarkStart w:name="_apud_ilustracao_5" w:id="24"/>
+            <w:bookmarkStart w:name="_Toc15" w:id="24"/>
+            <w:bookmarkStart w:name="_apud_ilustracao_5" w:id="25"/>
             <w:r>
               <w:t xml:space="preserve">Box </w:t>
             </w:r>
@@ -5196,7 +5194,7 @@
                 <w:t xml:space="preserve">2</w:t>
               </w:r>
             </w:fldSimple>
-            <w:bookmarkEnd w:id="24"/>
+            <w:bookmarkEnd w:id="25"/>
             <w:r>
               <w:rPr>
                 <w:b w:val="false"/>
@@ -5217,7 +5215,7 @@
               </w:rPr>
               <w:t xml:space="preserve">Atividades da equipe no acolhimento</w:t>
             </w:r>
-            <w:bookmarkEnd w:id="23"/>
+            <w:bookmarkEnd w:id="24"/>
           </w:p>
         </w:tc>
       </w:tr>
@@ -5537,8 +5535,8 @@
               <w:pStyle w:val="LegendaDaTabela"/>
               <w:jc w:val="left"/>
             </w:pPr>
-            <w:bookmarkStart w:name="_Toc17" w:id="25"/>
-            <w:bookmarkStart w:name="_apud_ilustracao_6" w:id="26"/>
+            <w:bookmarkStart w:name="_Toc16" w:id="26"/>
+            <w:bookmarkStart w:name="_apud_ilustracao_6" w:id="27"/>
             <w:r>
               <w:t xml:space="preserve">Table </w:t>
             </w:r>
@@ -5555,7 +5553,7 @@
                 <w:t xml:space="preserve">2</w:t>
               </w:r>
             </w:fldSimple>
-            <w:bookmarkEnd w:id="26"/>
+            <w:bookmarkEnd w:id="27"/>
             <w:r>
               <w:rPr>
                 <w:b w:val="false"/>
@@ -5576,7 +5574,7 @@
               </w:rPr>
               <w:t xml:space="preserve">Acolhimentos e encaminhamentos por semana de estágio</w:t>
             </w:r>
-            <w:bookmarkEnd w:id="25"/>
+            <w:bookmarkEnd w:id="26"/>
           </w:p>
         </w:tc>
       </w:tr>
@@ -9965,11 +9963,11 @@
         <w:pStyle w:val="Heading1"/>
         <w:pageBreakBefore/>
       </w:pPr>
-      <w:bookmarkStart w:name="_Toc18" w:id="27"/>
+      <w:bookmarkStart w:name="_Toc17" w:id="28"/>
       <w:r>
         <w:t xml:space="preserve">Resultados e discussão</w:t>
       </w:r>
-      <w:bookmarkEnd w:id="27"/>
+      <w:bookmarkEnd w:id="28"/>
     </w:p>
     <w:p>
       <w:pPr>
@@ -9978,8 +9976,8 @@
         <w:spacing w:before="414"/>
         <w:ind w:left="907" w:right="907" w:firstLine="0"/>
       </w:pPr>
-      <w:bookmarkStart w:name="_Toc19" w:id="28"/>
-      <w:bookmarkStart w:name="_apud_ilustracao_7" w:id="29"/>
+      <w:bookmarkStart w:name="_Toc18" w:id="29"/>
+      <w:bookmarkStart w:name="_apud_ilustracao_7" w:id="30"/>
       <w:r>
         <w:t xml:space="preserve">Graph </w:t>
       </w:r>
@@ -9996,7 +9994,7 @@
           <w:t xml:space="preserve">1</w:t>
         </w:r>
       </w:fldSimple>
-      <w:bookmarkEnd w:id="29"/>
+      <w:bookmarkEnd w:id="30"/>
       <w:r>
         <w:rPr>
           <w:b w:val="false"/>
@@ -10017,7 +10015,7 @@
         </w:rPr>
         <w:t xml:space="preserve">Atendimentos de acolhimento de março a agosto</w:t>
       </w:r>
-      <w:bookmarkEnd w:id="28"/>
+      <w:bookmarkEnd w:id="29"/>
     </w:p>
     <w:p>
       <w:pPr>
@@ -10083,11 +10081,11 @@
       <w:pPr>
         <w:pStyle w:val="Heading2"/>
       </w:pPr>
-      <w:bookmarkStart w:name="_Toc20" w:id="30"/>
+      <w:bookmarkStart w:name="_Toc19" w:id="31"/>
       <w:r>
         <w:t xml:space="preserve">Escuta inicial</w:t>
       </w:r>
-      <w:bookmarkEnd w:id="30"/>
+      <w:bookmarkEnd w:id="31"/>
     </w:p>
     <w:p>
       <w:pPr>
@@ -10156,11 +10154,11 @@
       <w:pPr>
         <w:pStyle w:val="Heading2"/>
       </w:pPr>
-      <w:bookmarkStart w:name="_Toc21" w:id="31"/>
+      <w:bookmarkStart w:name="_Toc20" w:id="32"/>
       <w:r>
         <w:t xml:space="preserve">Encaminhamento</w:t>
       </w:r>
-      <w:bookmarkEnd w:id="31"/>
+      <w:bookmarkEnd w:id="32"/>
     </w:p>
     <w:p>
       <w:pPr>
@@ -10291,11 +10289,11 @@
         <w:pStyle w:val="Heading1"/>
         <w:pageBreakBefore/>
       </w:pPr>
-      <w:bookmarkStart w:name="_Toc22" w:id="32"/>
+      <w:bookmarkStart w:name="_Toc21" w:id="33"/>
       <w:r>
         <w:t xml:space="preserve">Considerações finais</w:t>
       </w:r>
-      <w:bookmarkEnd w:id="32"/>
+      <w:bookmarkEnd w:id="33"/>
     </w:p>
     <w:p>
       <w:pPr>
@@ -10319,7 +10317,7 @@
         <w:pStyle w:val="Heading1"/>
         <w:pageBreakBefore/>
       </w:pPr>
-      <w:bookmarkStart w:name="_Toc23" w:id="33"/>
+      <w:bookmarkStart w:name="_Toc22" w:id="34"/>
       <w:r>
         <w:t xml:space="preserve">O começo </w:t>
       </w:r>
@@ -10332,7 +10330,7 @@
       <w:r>
         <w:t xml:space="preserve"> de um capítulo</w:t>
       </w:r>
-      <w:bookmarkEnd w:id="33"/>
+      <w:bookmarkEnd w:id="34"/>
     </w:p>
     <w:p>
       <w:pPr>
@@ -10409,7 +10407,7 @@
       <w:pPr>
         <w:pStyle w:val="Heading2"/>
       </w:pPr>
-      <w:bookmarkStart w:name="_Toc24" w:id="34"/>
+      <w:bookmarkStart w:name="_Toc23" w:id="35"/>
       <w:r>
         <w:t xml:space="preserve">Uma seção </w:t>
       </w:r>
@@ -10421,7 +10419,7 @@
         </w:rPr>
         <w:t xml:space="preserve">de leve</w:t>
       </w:r>
-      <w:bookmarkEnd w:id="34"/>
+      <w:bookmarkEnd w:id="35"/>
     </w:p>
     <w:p>
       <w:pPr>
@@ -10623,8 +10621,8 @@
               <w:pStyle w:val="LegendaDaTabela"/>
               <w:jc w:val="left"/>
             </w:pPr>
-            <w:bookmarkStart w:name="_Toc25" w:id="35"/>
-            <w:bookmarkStart w:name="_apud_ilustracao_8" w:id="36"/>
+            <w:bookmarkStart w:name="_Toc24" w:id="36"/>
+            <w:bookmarkStart w:name="_apud_ilustracao_8" w:id="37"/>
             <w:r>
               <w:t xml:space="preserve">Table </w:t>
             </w:r>
@@ -10641,7 +10639,7 @@
                 <w:t xml:space="preserve">1</w:t>
               </w:r>
             </w:fldSimple>
-            <w:bookmarkEnd w:id="36"/>
+            <w:bookmarkEnd w:id="37"/>
             <w:r>
               <w:rPr>
                 <w:b w:val="false"/>
@@ -10672,7 +10670,7 @@
               </w:rPr>
               <w:t xml:space="preserve">legenda</w:t>
             </w:r>
-            <w:bookmarkEnd w:id="35"/>
+            <w:bookmarkEnd w:id="36"/>
           </w:p>
         </w:tc>
       </w:tr>
@@ -10883,11 +10881,11 @@
         <w:pStyle w:val="TituloSemNumero"/>
         <w:spacing w:before="0"/>
       </w:pPr>
-      <w:bookmarkStart w:name="_Toc26" w:id="37"/>
+      <w:bookmarkStart w:name="_Toc25" w:id="38"/>
       <w:r>
         <w:t xml:space="preserve">REFERENCES</w:t>
       </w:r>
-      <w:bookmarkEnd w:id="37"/>
+      <w:bookmarkEnd w:id="38"/>
     </w:p>
     <w:p>
       <w:pPr>
@@ -11517,11 +11515,11 @@
         <w:pStyle w:val="TituloSemNumero"/>
         <w:spacing w:before="0"/>
       </w:pPr>
-      <w:bookmarkStart w:name="_Toc27" w:id="38"/>
+      <w:bookmarkStart w:name="_Toc26" w:id="39"/>
       <w:r>
         <w:t xml:space="preserve">GLOSSARY</w:t>
       </w:r>
-      <w:bookmarkEnd w:id="38"/>
+      <w:bookmarkEnd w:id="39"/>
     </w:p>
     <w:p>
       <w:pPr>
@@ -11638,7 +11636,7 @@
         <w:pStyle w:val="TituloSemNumero"/>
         <w:spacing w:before="0"/>
       </w:pPr>
-      <w:bookmarkStart w:name="_Toc28" w:id="39"/>
+      <w:bookmarkStart w:name="_Toc27" w:id="40"/>
       <w:r>
         <w:t xml:space="preserve">APPENDIX A</w:t>
       </w:r>
@@ -11648,7 +11646,7 @@
       <w:r>
         <w:t xml:space="preserve">Roteiro da entrevista de acolhimento</w:t>
       </w:r>
-      <w:bookmarkEnd w:id="39"/>
+      <w:bookmarkEnd w:id="40"/>
     </w:p>
     <w:p>
       <w:pPr>
@@ -11696,21 +11694,19 @@
     </w:p>
     <w:p>
       <w:pPr>
-        <w:pStyle w:val="Heading2"/>
+        <w:pStyle w:val="Titulo2ForaDoSumario"/>
         <w:numPr>
           <w:ilvl w:val="0"/>
           <w:numId w:val="0"/>
         </w:numPr>
         <w:outlineLvl w:val="9"/>
       </w:pPr>
-      <w:bookmarkStart w:name="_Toc29" w:id="40"/>
       <w:r>
         <w:t xml:space="preserve">1 </w:t>
       </w:r>
       <w:r>
         <w:t xml:space="preserve">Perguntas de fechamento</w:t>
       </w:r>
-      <w:bookmarkEnd w:id="40"/>
     </w:p>
     <w:p>
       <w:pPr>
@@ -11778,7 +11774,7 @@
               <w:pStyle w:val="LegendaDaTabela"/>
               <w:jc w:val="left"/>
             </w:pPr>
-            <w:bookmarkStart w:name="_Toc30" w:id="41"/>
+            <w:bookmarkStart w:name="_Toc28" w:id="41"/>
             <w:bookmarkStart w:name="_apud_ilustracao_9" w:id="42"/>
             <w:r>
               <w:t xml:space="preserve">Table </w:t>
@@ -12012,7 +12008,7 @@
         <w:pStyle w:val="TituloSemNumero"/>
         <w:spacing w:before="0"/>
       </w:pPr>
-      <w:bookmarkStart w:name="_Toc31" w:id="43"/>
+      <w:bookmarkStart w:name="_Toc29" w:id="43"/>
       <w:r>
         <w:t xml:space="preserve">APPENDIX B</w:t>
       </w:r>
@@ -12046,7 +12042,7 @@
         <w:pStyle w:val="TituloSemNumero"/>
         <w:spacing w:before="0"/>
       </w:pPr>
-      <w:bookmarkStart w:name="_Toc32" w:id="44"/>
+      <w:bookmarkStart w:name="_Toc30" w:id="44"/>
       <w:r>
         <w:t xml:space="preserve">ANNEX A</w:t>
       </w:r>
@@ -12108,7 +12104,7 @@
         <w:pStyle w:val="TituloSemNumero"/>
         <w:spacing w:before="0"/>
       </w:pPr>
-      <w:bookmarkStart w:name="_Toc33" w:id="45"/>
+      <w:bookmarkStart w:name="_Toc31" w:id="45"/>
       <w:r>
         <w:t xml:space="preserve">SUBJECT INDEX</w:t>
       </w:r>
@@ -12486,6 +12482,32 @@
       <w:sz w:val="24"/>
       <w:szCs w:val="24"/>
     </w:rPr>
+  </w:style>
+  <w:style w:type="paragraph" w:styleId="Titulo1ForaDoSumario">
+    <w:name w:val="Título 1 fora do sumário"/>
+    <w:basedOn w:val="Heading1"/>
+    <w:next w:val="Normal"/>
+    <w:pPr>
+      <w:numPr>
+        <w:ilvl w:val="0"/>
+        <w:numId w:val="0"/>
+      </w:numPr>
+      <w:suppressAutoHyphens/>
+      <w:outlineLvl w:val="9"/>
+    </w:pPr>
+  </w:style>
+  <w:style w:type="paragraph" w:styleId="Titulo2ForaDoSumario">
+    <w:name w:val="Título 2 fora do sumário"/>
+    <w:basedOn w:val="Heading2"/>
+    <w:next w:val="Normal"/>
+    <w:pPr>
+      <w:numPr>
+        <w:ilvl w:val="0"/>
+        <w:numId w:val="0"/>
+      </w:numPr>
+      <w:suppressAutoHyphens/>
+      <w:outlineLvl w:val="9"/>
+    </w:pPr>
   </w:style>
   <w:style w:type="paragraph" w:styleId="TituloSemNumero">
     <w:name w:val="Título sem número"/>

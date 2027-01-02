@@ -383,7 +383,7 @@
       </w:pPr>
       <w:r>
         <w:fldChar w:fldCharType="begin"/>
-        <w:instrText xml:space="preserve">TOC \h \o &quot;1-5&quot; \t &quot;Título sem número,1&quot;</w:instrText>
+        <w:instrText xml:space="preserve">TOC \h \o &quot;1-5&quot; \u</w:instrText>
         <w:fldChar w:fldCharType="separate"/>
       </w:r>
       <w:hyperlink w:history="1" w:anchor="_Toc1">
@@ -2302,18 +2302,16 @@
     </w:p>
     <w:p>
       <w:pPr>
-        <w:pStyle w:val="Heading2"/>
+        <w:pStyle w:val="Titulo2ForaDoSumario"/>
         <w:numPr>
           <w:ilvl w:val="0"/>
           <w:numId w:val="0"/>
         </w:numPr>
         <w:outlineLvl w:val="9"/>
       </w:pPr>
-      <w:bookmarkStart w:name="_Toc12" w:id="14"/>
       <w:r>
         <w:t xml:space="preserve">Perguntas iniciais</w:t>
       </w:r>
-      <w:bookmarkEnd w:id="14"/>
     </w:p>
     <w:p>
       <w:r>
@@ -2623,6 +2621,19 @@
       <w:sz w:val="24"/>
       <w:szCs w:val="24"/>
     </w:rPr>
+  </w:style>
+  <w:style w:type="paragraph" w:styleId="Titulo2ForaDoSumario">
+    <w:name w:val="Título 2 fora do sumário"/>
+    <w:basedOn w:val="Heading2"/>
+    <w:next w:val="Normal"/>
+    <w:pPr>
+      <w:numPr>
+        <w:ilvl w:val="0"/>
+        <w:numId w:val="0"/>
+      </w:numPr>
+      <w:suppressAutoHyphens/>
+      <w:outlineLvl w:val="9"/>
+    </w:pPr>
   </w:style>
   <w:style w:type="paragraph" w:styleId="TituloSemNumero">
     <w:name w:val="Título sem número"/>

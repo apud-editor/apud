@@ -111,10 +111,34 @@ describe("o apêndice e o anexo", () => {
     const dentro = ps.filter((x) => x.texto.includes("Perguntas iniciais"));
     // Só o título no texto: nenhuma linha do sumário.
     expect(dentro).toHaveLength(1);
-    // O estilo do título 2, sem o número e no nível 9 (o sumário do Word vai até o nível 3).
-    expect(dentro[0].estilo).toBe("Heading2");
+    // O estilo irmão do título 2, sem o número e no nível 9 (o sumário do Word vai até o nível 3).
+    expect(dentro[0].estilo).toBe("Titulo2ForaDoSumario");
     expect(dentro[0].xml).toContain('<w:numId w:val="0"/>');
     expect(dentro[0].xml).toContain('<w:outlineLvl w:val="9"/>');
+  });
+
+  it("em todos os níveis, o título de dentro do apêndice tem o nível 9 no próprio estilo: num “Título 1” a 5, o Word ignora o do parágrafo e o põe no sumário ao atualizar (R27p)", async () => {
+    for (const arquivo of ["abnt.txt", "apa.txt"]) {
+      const niveis = [1, 2, 3, 4, 5] as const;
+      const p = comBlocos(pedidoDaProva(arquivo, {}), (d) => ({
+        ...d,
+        blocos: [...d.blocos, { tipo: "apendice", trechos: [{ texto: "Roteiro" }] }, ...niveis.flatMap((nivel) => [{ tipo: "titulo" as const, nivel, trechos: [{ texto: `Dentro ${nivel}` }] }, { tipo: "paragrafo" as const, trechos: [{ texto: "Texto." }] }])],
+      }));
+      const arquivos = unzipSync(await documentoParaWordComLista(p.doc, p.modelo, { csl: p.opcoes.csl }));
+      const xml = strFromU8(arquivos["word/document.xml"]);
+      const estilos = strFromU8(arquivos["word/styles.xml"]);
+      for (const nivel of niveis) {
+        const [dentro] = paragrafos(xml).filter((x) => x.texto.startsWith(`Dentro ${nivel}`));
+        expect(dentro.estilo, arquivo).toBe(`Titulo${nivel}ForaDoSumario`);
+        const estilo = estilos.match(new RegExp(`<w:style [^>]*w:styleId="${dentro.estilo}">[\\s\\S]*?</w:style>`))![0];
+        expect(estilo).toContain(`<w:basedOn w:val="Heading${nivel}"/>`);
+        expect(estilo).toContain('<w:outlineLvl w:val="9"/>');
+        // Sem numeração para desligar, nada a mais: um numId 0 tiraria o recuo que os níveis 4 e 5 da APA herdam do texto.
+        expect(estilo.includes("<w:numPr>"), `${arquivo}, nível ${nivel}`).toBe(arquivo === "abnt.txt");
+      }
+      // Nenhum parágrafo num “Título 1” a 5 pede outro nível: o Word não o ouviria.
+      for (const x of paragrafos(xml)) if (/^Heading/.test(x.estilo ?? "")) expect(x.xml).not.toContain("<w:outlineLvl");
+    }
   });
 });
 

@@ -7,6 +7,7 @@
 
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { pathToFileURL } from "node:url";
 import { escreverArquivo } from "../src/arquivos/formato";
 import { documentoParaTypstComLista } from "../src/conversor/com-lista";
 import { comOsLugares } from "../src/conversor/lugar-das-figuras";
@@ -89,7 +90,9 @@ const FORMAS: [string, Record<string, string>][] = [
 const agora = "2027-01-02T12:00:00.000Z";
 const arquivoDe = (nome: string, ajustes: Record<string, string>) => escreverArquivo({ nome, modelo: carregarModelo("abnt.txt"), ajustes: Object.keys(ajustes).length ? { ABNT: ajustes } : {}, criadoEm: agora, modificadoEm: agora, documento: artigoDaHorta() });
 
-if (process.argv[2] === "--gravar") {
+if (!process.argv[1] || import.meta.url !== pathToFileURL(process.argv[1]).href) {
+  // Só os blocos, para outra prova.
+} else if (process.argv[2] === "--gravar") {
   writeFileSync(join("testes", "figuras", "figuras-e-tabelas.apud"), arquivoDe("Figuras e tabelas", {}));
 } else {
   const pasta = process.argv[2] ?? join("testes", "prova", "saida");

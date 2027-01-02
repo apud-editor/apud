@@ -62,7 +62,7 @@ describe("o sumário no Word", () => {
   it("o campo TOC dos níveis do modelo, já com as entradas e as páginas que o paginador calculou, sem o Word pedir para atualizar", async () => {
     const { documento, configuracoes } = await montar(pedidoDoCaso("prova-abnt"));
     const sumario = sumarioDe(documento);
-    expect(sumario).toContain(`TOC \\h \\o &quot;1-5&quot; \\t &quot;Título sem número,1&quot;`);
+    expect(sumario).toContain(`TOC \\h \\o &quot;1-5&quot; \\u<`);
     expect(sumario).not.toContain("w:dirty");
     expect(configuracoes).not.toContain("updateFields");
     // Com a figura e a tabela (6b-2a), 2.2 cai na página 10, como no PDF; desde a 6c, a tabela na largura do título (como no PDF) põe as Considerações finais na 11, como no PDF.

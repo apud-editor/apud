@@ -177,7 +177,8 @@ export const NOME_DA_LISTA = "Lista do Apud";
  * espécie só leva também o rótulo dela (`\c "Fotografia"`, o "Índice de
  * ilustrações" do Word): listas.ts deixa nela só as legendas daquele rótulo e
  * tira o `\t`. A de todas as ilustrações junta rótulos diferentes (Figura,
- * Gráfico, Quadro), o que o `\c` não faz: ela fica pelo estilo da legenda.
+ * Gráfico, Quadro), o que o `\c` com um rótulo não faz: ela fica pelo estilo
+ * da legenda, e listas.ts tira o nível dele (R27p).
  */
 function listaNoWord(tabelas: boolean, especie: string | undefined, c: ContextoDaAbertura): TableOfContents {
   const rotuloDaEspecie = especie ? c.numeros?.find((n) => entraNaListaDeIlustracoes(n, especie))?.rotulo : undefined;
@@ -196,7 +197,9 @@ function listaNoWord(tabelas: boolean, especie: string | undefined, c: ContextoD
  * entrada por título, com o número dele, e o número da página que o paginador
  * estima (o jeito 1 da prova do Word): o Word abre sem perguntar nada, e
  * "Atualizar campo" refaz o sumário como o Word o monta. A ligação até a
- * página: o pontilhado ou nada.
+ * página: o pontilhado ou nada. O estilo do título sem número serve só para a
+ * `docx` o achar: no arquivo, o campo o acha pelo nível de estrutura (`\u`;
+ * sumario.ts, R27p).
  */
 function sumarioNoWord(forma: FormaResolvida): TableOfContents {
   const f = forma.abertura.sumario;
