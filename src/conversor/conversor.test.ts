@@ -527,8 +527,8 @@ describe("fase 3: citação longa, notas, figuras e tabelas no PDF", () => {
     const typst = documentoParaTypst(doc([tabela()]), abnt);
     // A linha 0 é a do número e título; o cabeçalho da pessoa vem depois.
     expect(typst).toContain("align: (x, y) => if y < 2 { center } else if x == 0 { left } else { center },");
-    expect(typst).toMatch(/table\.header\(repeat: true, \.\.if topo \{ \(table\.cell\(colspan: 2,[^\n]*Tabela 1 – Usuários/);
-    expect(typst).toContain("table.hline(end: 2, stroke: 0.5pt), [Grupo], [Total], table.cell(inset: 0pt)[], table.hline(end: 2, stroke: 0.5pt),),");
+    expect(typst).toMatch(/let cabeca = \(\.\.if topo \{ \(table\.cell\(colspan: 2,[^\n]*Tabela 1 – Usuários/);
+    expect(typst).toContain("table.hline(end: 2, stroke: 0.5pt), [Grupo], [Total], table.cell(inset: 0pt)[], table.hline(end: 2, stroke: 0.5pt),);");
     // O fio do fim é a borda de baixo da última linha (um fio na borda da tabela se repetiria no pé de cada página).
     expect(typst.match(/table\.hline/g)).toHaveLength(2);
     expect(typst).toContain("stroke: (x, y) => if y == ultima and x < 2 { (bottom: 0.5pt) } else { none }");
@@ -540,7 +540,7 @@ describe("fase 3: citação longa, notas, figuras e tabelas no PDF", () => {
 
   it("tabela sem cabeçalho: só o fio do topo e o do fim (o título ainda se repete)", () => {
     const typst = documentoParaTypst(doc([tabela({ cabecalho: 0 })]), abnt);
-    expect(typst).toContain("table.header(repeat: true, ..if topo");
+    expect(typst).toContain("let cabeca = (..if topo");
     expect(typst.match(/table\.hline/g)).toHaveLength(1);
     expect(typst).toContain("let ultima = 1 + if topo { 1 } else { 0 }");
     expect(() => compilar(typst)).not.toThrow();
@@ -582,7 +582,7 @@ describe("fase 3: citação longa, notas, figuras e tabelas no PDF", () => {
     });
     const t = documentoParaTypst(doc([tabela()]), sem);
     expect(t).not.toContain("aqui == ini");
-    expect(t).toContain("table.header(repeat: true, table.hline(end: 2, stroke: 0.5pt), [Grupo], [Total], table.cell(inset: 0pt)[], table.hline(end: 2, stroke: 0.5pt),),");
+    expect(t).toContain("let cabeca = (table.hline(end: 2, stroke: 0.5pt), [Grupo], [Total], table.cell(inset: 0pt)[], table.hline(end: 2, stroke: 0.5pt),);");
     expect(() => compilar(t)).not.toThrow();
   });
 

@@ -133,7 +133,7 @@ describe("o Quadro feito como tabela no PDF (3l-1)", () => {
   it("na ABNT, sem larguras, o título sai uma vez só, no cabeçalho que se repete (3l-2: saía duas vezes)", () => {
     const typst = codigo(documento(tabela({ especie: "quadro" })));
     expect(typst.split("Quadro 1 – Atividades da equipe").length - 1).toBe(1);
-    expect(typst).toContain("table.header(repeat: true, ..if topo");
+    expect(typst).toContain("let cabeca = (..if topo");
     compila(typst);
   });
 
@@ -202,7 +202,7 @@ describe("a largura das colunas no PDF (3l-1)", () => {
     const linhas = [[t("Semana"), t("Atendimentos")], ...Array.from({ length: 60 }, (_, k) => [t(String(k + 1)), t(String(k * 3))])];
     const typst = codigo(documento(tabela({ linhas, larguras: [30, 40] })));
     expect(typst).toContain("pad(left: 15%, right: 15%)[");
-    expect(typst).toContain("table.header(repeat: true, ..if topo");
+    expect(typst).toContain("let cabeca = (..if topo");
     expect(typst).toContain("[\\(continua\\)]");
     // A tabela começa numa página e termina em outra: o "(continua)" e o "(conclusão)" saem.
     const [inicio, fim] = paginasDaTabela(compila(typst), "apud-tabela-1");

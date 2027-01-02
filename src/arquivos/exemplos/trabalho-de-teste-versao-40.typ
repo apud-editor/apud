@@ -41,6 +41,146 @@
   set par(justify: true, leading: entre, spacing: entre, first-line-indent: 0pt)
   grid(columns: (auto, 1fr), column-gutter: 0.2em, super(n), it.note.body)
 }
+#let apud-cabe(corpo, largura) = measure(width: largura + 0.01pt, corpo).width <= largura + 0.005pt
+#let apud-letras(it) = it.text.clusters().join(h(0.001pt))
+#let apud-partida(nivel, largura, minima, corpo) = {
+  set text(hyphenate: true)
+  // As caixas são os pedaços de um endereço: o hífen pareceria dele.
+  show box: set text(hyphenate: false)
+  // O Typst só parte em sílabas o que é todo de letras: um espaço invisível, que não deixa a linha quebrar, separa a chamada da nota.
+  show super: it => text(size: 0.1pt, "\u{a0}") + it
+  let palavra = regex("\S{" + str(minima) + ",}")
+  if nivel == 1 { corpo } else if nivel == 2 {
+    show palavra: it => context if apud-cabe(it, largura) { it } else { apud-letras(it) }
+    corpo
+  } else {
+    show palavra: apud-letras
+    corpo
+  }
+}
+#let apud-colunas(colunas, largura, recuo, respiro, cabecalho, celulas, escolhidas: false) = {
+  let n = colunas.len()
+  let soma(larguras) = larguras.sum(default: 0pt)
+  let da-celula(larguras, c) = soma(larguras.slice(c.x, c.x + c.colunas)) - recuo
+  // As mais largas primeiro: as outras da coluna quase sempre cabem na medida delas, sem medir de novo.
+  let celulas = celulas.map(c => c + (natural: measure(c.corpo).width)).sorted(key: c => (c.colunas, -c.natural))
+  let cabe(c, lugar) = c.natural <= lugar + 0.005pt or apud-cabe(c.corpo, lugar)
+  // Quanto a palavra mais larga da célula entra nos respiros, à esquerda e à direita; 'none': ela passa da coluna.
+  let sobras(c, lugar) = {
+    if lugar > 0pt and cabe(c, lugar) { return (0pt, 0pt) }
+    let (de, ate) = (lugar, lugar + recuo / 2 / calc.max(..c.lados))
+    if lugar <= 0pt or not cabe(c, ate) { return none }
+    while ate - de > 0.3pt {
+      let meio = (de + ate) / 2
+      if cabe(c, meio) { ate = meio } else { de = meio }
+    }
+    c.lados.map(lado => (ate - lugar) * lado)
+  }
+  // As células que passam da coluna delas, e as que se encostam nas vizinhas.
+  let apertadas(larguras) = {
+    let medidas = ()
+    for c in celulas {
+      medidas.push(c + (sobras: sobras(c, da-celula(larguras, c))))
+      // Para as larguras automáticas, uma basta: todas as colunas se refazem.
+      if not escolhidas and medidas.last().sobras == none { return medidas }
+    }
+    medidas.filter(c => c.sobras != (0pt, 0pt) and (
+      c.sobras == none
+        or medidas.any(v => v.sobras != none and v.y < c.y + c.linhas and c.y < v.y + v.linhas and (
+          (v.x == c.x + c.colunas and c.sobras.at(1) + v.sobras.at(0) > 0.75 * recuo)
+            or (c.x == v.x + v.colunas and v.sobras.at(1) + c.sobras.at(0) > 0.75 * recuo)))))
+  }
+  let atuais = (0pt,) * n
+  let autos = range(n).filter(k => colunas.at(k) == auto)
+  for k in autos {
+    for c in celulas {
+      if autos.filter(a => a >= c.x and a < c.x + c.colunas).at(-1, default: none) != k { continue }
+      let falta = (if c.natural <= largura - recuo { c.natural } else { measure(width: largura - recuo, c.corpo).width }) - da-celula(atuais, c)
+      if falta > 0pt { atuais.at(k) += falta }
+    }
+  }
+  if soma(atuais) > largura {
+    let (resto, grandes, igual) = (largura, autos, 0pt)
+    while grandes.len() > 0 {
+      igual = resto / grandes.len()
+      let menores = grandes.filter(k => atuais.at(k) <= igual)
+      if menores.len() == 0 { break }
+      resto -= soma(menores.map(k => atuais.at(k)))
+      grandes = grandes.filter(k => atuais.at(k) > igual)
+    }
+    for k in grandes { atuais.at(k) = igual }
+  } else if autos.len() == n and celulas.all(c => c.natural <= largura - recuo) { return (colunas, (:), true) }
+  let fracoes = colunas.map(c => if type(c) == fraction { c / 1fr } else { 0 })
+  let resto = largura - soma(atuais) - soma(colunas.filter(c => type(c) == length))
+  for k in range(n) {
+    if type(colunas.at(k)) == length { atuais.at(k) = colunas.at(k) }
+    if fracoes.at(k) > 0 { atuais.at(k) = calc.max(0pt, resto) * fracoes.at(k) / fracoes.sum() }
+  }
+  let erradas = apertadas(atuais)
+  if erradas.len() == 0 { return (colunas, (:), true) }
+  let por-coluna(precisa) = {
+    let larguras = (0pt,) * n
+    for c in celulas {
+      let falta = precisa(c, da-celula(larguras, c)) - da-celula(larguras, c)
+      if falta > 0pt { for k in range(c.x, c.x + c.colunas) { larguras.at(k) += falta / c.colunas } }
+    }
+    larguras
+  }
+  let menor(vestir) = (c, tem) => {
+    if c.inteira or c.natural <= tem { return c.natural }
+    if tem >= 0pt and apud-cabe(vestir(tem, c), tem) { return tem }
+    let (de, ate) = (calc.max(0pt, tem), c.natural)
+    while ate - de > 0.3pt {
+      let meio = (de + ate) / 2
+      if apud-cabe(vestir(meio, c), meio) { ate = meio } else { de = meio }
+    }
+    ate
+  }
+  if not escolhidas {
+    let naturais = por-coluna((c, _) => c.natural)
+    let palavras = por-coluna(menor((_, c) => c.corpo))
+    if soma(naturais) <= largura {
+      atuais = naturais.map(l => l + (largura - soma(naturais)) / n)
+    } else if soma(palavras) <= largura {
+      let parte = (largura - soma(palavras)) / (soma(naturais) - soma(palavras))
+      atuais = range(n).map(k => palavras.at(k) + (naturais.at(k) - palavras.at(k)) * parte)
+    } else {
+      // As maiores colunas descem juntas até caber; nenhuma fica menor do que a maior sílaba dela, se der.
+      let nivelar(minimas, maximas) = {
+        let em(teto) = range(n).map(k => calc.max(minimas.at(k), calc.min(teto, maximas.at(k))))
+        let (de, ate) = (0pt, largura)
+        while ate - de > 0.01pt {
+          let meio = (de + ate) / 2
+          if soma(em(meio)) <= largura { de = meio } else { ate = meio }
+        }
+        em(de)
+      }
+      let silabas = por-coluna(menor((lugar, c) => apud-partida(1, lugar, c.minima, c.corpo)))
+      atuais = if soma(silabas) <= largura { nivelar(silabas, palavras) } else { nivelar((0pt,) * n, silabas) }
+    }
+  }
+  let partidas = (:)
+  for c in if escolhidas { erradas } else { celulas } {
+    let lugar = da-celula(atuais, c)
+    if lugar <= 0pt or cabe(c, lugar) { continue }
+    let nivel = range(1, 4).find(nivel => apud-cabe(apud-partida(nivel, lugar, c.minima, c.corpo), lugar))
+    partidas.insert(str(c.y) + "," + str(c.x), (if nivel == none { 2 } else { nivel }, lugar, c.minima))
+  }
+  // Um cabeçalho que ficou alto demais não se repete em cada página: sobraria pouco lugar para as linhas, e o Typst pode parar com erro.
+  let altura = range(cabecalho).map(y => calc.max(0pt, ..celulas.filter(c => c.y == y and c.linhas == 1).map(c => {
+    let lugar = da-celula(atuais, c)
+    let partida = partidas.at(str(c.y) + "," + str(c.x), default: none)
+    measure(width: calc.max(0pt, lugar), if partida == none { c.corpo } else { apud-partida(..partida, c.corpo) }).height
+  })) + 2 * respiro).sum(default: 0pt)
+  (if escolhidas { colunas } else { atuais }, partidas, altura <= 0.35 * page.height)
+}
+#let apud-tabela(partidas, primeira, tabela) = if partidas.len() == 0 { tabela } else {
+  show table.cell: it => {
+    let partida = partidas.at(str(it.y - primeira) + "," + str(it.x), default: none)
+    if partida == none { it } else { apud-partida(..partida, it) }
+  }
+  tabela
+}
 #let alinea(recuo, marcador, corpo) = block(above: 0.575em, below: 0.575em, pad(left: recuo, grid(columns: (auto, 1fr), column-gutter: 0.25em, marcador, {
   set par(first-line-indent: 0pt)
   corpo
@@ -374,27 +514,30 @@ let grade(colunas, topo: true) = layout(lugar => {
   let fora = (text.size, par.leading, par.spacing)
   set text(size: 10pt)
   set par(leading: 0em, spacing: 0em)
+  let vestir(corpo) = { set text(size: 10pt); set par(first-line-indent: 0pt, justify: false, leading: 0em, spacing: 0em); corpo }
+  let (colunas, partidas, repete) = apud-colunas(colunas, lugar.width, 0.8 * (10pt).to-absolute(), (0.15em).to-absolute(), 2, ((x: 0, y: 0, colunas: 1, linhas: 2, lados: (0.5, 0.5), inteira: false, minima: 1, corpo: vestir([Mês])), (x: 1, y: 0, colunas: 2, linhas: 1, lados: (0.5, 0.5), inteira: false, minima: 1, corpo: vestir([Atendimentos])), (x: 1, y: 1, colunas: 1, linhas: 1, lados: (0.5, 0.5), inteira: false, minima: 1, corpo: vestir([Novos])), (x: 2, y: 1, colunas: 1, linhas: 1, lados: (0.5, 0.5), inteira: false, minima: 1, corpo: vestir([Retornos])), (x: 0, y: 2, colunas: 1, linhas: 1, lados: (0, 1), inteira: false, minima: 1, corpo: vestir([Março])), (x: 1, y: 2, colunas: 1, linhas: 1, lados: (1, 0), inteira: false, minima: 1, corpo: vestir([32])), (x: 2, y: 2, colunas: 1, linhas: 1, lados: (1, 0), inteira: false, minima: 1, corpo: vestir([12])), (x: 0, y: 3, colunas: 1, linhas: 1, lados: (0, 1), inteira: false, minima: 1, corpo: vestir([Abril])), (x: 1, y: 3, colunas: 1, linhas: 1, lados: (1, 0), inteira: false, minima: 1, corpo: vestir([41])), (x: 2, y: 3, colunas: 1, linhas: 1, lados: (1, 0), inteira: false, minima: 1, corpo: vestir([15])), (x: 0, y: 4, colunas: 1, linhas: 1, lados: (0, 1), inteira: false, minima: 1, corpo: vestir([#strong[Total]])), (x: 1, y: 4, colunas: 1, linhas: 1, lados: (1, 0), inteira: false, minima: 1, corpo: vestir([#strong[73]])), (x: 2, y: 4, colunas: 1, linhas: 1, lados: (1, 0), inteira: false, minima: 1, corpo: vestir([#strong[27]])),))
   let largo = lugar.width
   let embaixo = block(width: largo, above: 0pt, below: 0pt, { set text(size: fora.at(0)); set par(leading: fora.at(1), spacing: fora.at(2)); block(height: 0pt, above: 0pt, below: 0pt); [
 #block(above: 0em + 0.3em, below: 0pt)[#set text(size: 10pt); #set par(leading: 0em, spacing: 0em); Fonte\: Registro do serviço \(2026\)]
 #block(above: 0em + 0.3em, below: 0pt)[#set text(size: 10pt); #set par(leading: 0em, spacing: 0em); Retornos são os atendimentos seguintes da mesma pessoa\.]
   ] })
-  let junta = measure(embaixo).height + measure(table(columns: colunas, stroke: none, inset: (x: 0.4em, y: 0.15em), table.cell(colspan: 1)[#strong[Total]], table.cell(colspan: 1)[#strong[73]], table.cell(colspan: 1)[#strong[27]],), width: lugar.width).height <= 0.45 * calc.min(page.width, page.height)
+  let junta = measure(embaixo).height + measure(apud-tabela(partidas, -4, table(columns: colunas, stroke: none, inset: (x: 0.4em, y: 0.15em), table.cell(colspan: 1)[#strong[Total]], table.cell(colspan: 1)[#strong[73]], table.cell(colspan: 1)[#strong[27]],)), width: lugar.width).height <= 0.45 * calc.min(page.width, page.height)
 
-  table(columns: (..colunas, 0pt), stroke: 0.5pt, inset: (x: 0.4em, y: 0.15em), align: (x, y) => if y < 3 { center } else if x == 0 { left } else { center },
-    table.header(repeat: true, ..if topo { (table.cell(colspan: 3, align: left, inset: (x: 0pt, top: 0pt, bottom: 0.575em), stroke: none)[#set text(size: 12pt); #set par(leading: 0.575em, spacing: 0.575em); #metadata(none) <apud-ilustracao-3>Tabela 3\.1 – Atendimentos de acolhimento por mês #context {
+  let tabela = table(columns: (..colunas, 0pt), stroke: 0.5pt, inset: (x: 0.4em, y: 0.15em), align: (x, y) => if y < 3 { center } else if x == 0 { left } else { center },
+    ..{ let cabeca = (..if topo { (table.cell(colspan: 3, align: left, inset: (x: 0pt, top: 0pt, bottom: 0.575em), stroke: none)[#set text(size: 12pt); #set par(leading: 0.575em, spacing: 0.575em); #metadata(none) <apud-ilustracao-3>Tabela 3\.1 – Atendimentos de acolhimento por mês #context {
   let ini = locate(<apud-tabela-3.1-inicio>).page()
   let fim = locate(<apud-tabela-3.1-fim>).page()
   let aqui = here().page()
   if ini != fim {
     block(above: 0.575em, below: 0pt, width: 100%, align(right, if aqui == ini [\(continua\)] else if aqui == fim [\(conclusão\)] else [\(continuação\)]))
   }
-}], table.cell(inset: 0pt, stroke: none)[]) } else { () },  table.cell(rowspan: 2)[Mês], table.cell(colspan: 2)[Atendimentos], table.cell(inset: 0pt, stroke: none)[], [Novos], [Retornos], table.cell(inset: 0pt, stroke: none)[],  ),
+}], table.cell(inset: 0pt, stroke: none)[]) } else { () },  table.cell(rowspan: 2)[Mês], table.cell(colspan: 2)[Atendimentos], table.cell(inset: 0pt, stroke: none)[], [Novos], [Retornos], table.cell(inset: 0pt, stroke: none)[],  ); if repete { (table.header(repeat: true, ..cabeca),) } else { cabeca } },
     [#metadata(none)<apud-tabela-3.1-inicio>Março], table.cell(align: right)[32], table.cell(align: right)[12], table.cell(inset: 0pt, stroke: none)[], [Abril], table.cell(align: right)[41], table.cell(align: right)[15], table.cell(inset: 0pt, stroke: none)[], [#metadata(none)<apud-tabela-3.1-fim>#strong[Total]], table.cell(align: right)[#strong[73]], table.cell(align: right)[#strong[27]], table.cell(inset: 0pt, stroke: none, rowspan: if junta { 2 } else { 1 }, breakable: not junta)[],
     
     table.vline(x: 3, start: if topo { 1 } else { 0 }, end: 5 + if topo { 1 } else { 0 }, stroke: 0.5pt),
     table.cell(colspan: 3, inset: 0pt, align: left, stroke: (top: 0.5pt, rest: none))[#block(width: 0pt, above: 0pt, below: 0pt, embaixo)], ..if junta { () } else { (table.cell(inset: 0pt, stroke: none)[],) },
   )
+  apud-tabela(partidas, if topo { 1 } else { 0 }, tabela)
 })
   let natural = measure(grade((auto,) * 3, topo: false), width: espaco.width).width
   let doTitulo = measure([#metadata(none) <apud-ilustracao-3>Tabela 3\.1 – Atendimentos de acolhimento por mês], width: espaco.width).width
@@ -411,25 +554,28 @@ let grade(colunas, topo: true) = layout(lugar => {
 let grade(colunas, topo: true) = layout(lugar => {
   let fora = (text.size, par.leading, par.spacing)
   set par(leading: 0em, spacing: 0em)
+  let vestir(corpo) = { set par(first-line-indent: 0pt, justify: false, leading: 0em, spacing: 0em); corpo }
+  let (colunas, partidas, repete) = apud-colunas(colunas, lugar.width, 0.8 * text.size, (0.15em).to-absolute(), 1, ((x: 0, y: 0, colunas: 1, linhas: 1, lados: (0, 1), inteira: false, minima: 1, corpo: vestir([Atividade])), (x: 1, y: 0, colunas: 1, linhas: 1, lados: (0, 1), inteira: false, minima: 1, corpo: vestir([Como acontece])), (x: 0, y: 1, colunas: 1, linhas: 1, lados: (0, 1), inteira: false, minima: 1, corpo: vestir([Escuta inicial])), (x: 1, y: 1, colunas: 1, linhas: 1, lados: (0, 1), inteira: false, minima: 1, corpo: vestir([Conversa com a pessoa e com quem a acompanha\, para entender o que a trouxe ao serviço\.])), (x: 0, y: 2, colunas: 1, linhas: 1, lados: (0, 1), inteira: false, minima: 1, corpo: vestir([Discussão em equipe])), (x: 1, y: 2, colunas: 1, linhas: 1, lados: (0, 1), inteira: false, minima: 1, corpo: vestir([O caso é apresentado na reunião da semana\, e a equipe decide o primeiro plano de cuidado\.])), (x: 0, y: 3, colunas: 1, linhas: 1, lados: (0, 1), inteira: false, minima: 1, corpo: vestir([Retorno])), (x: 1, y: 3, colunas: 1, linhas: 1, lados: (0, 1), inteira: false, minima: 1, corpo: vestir([A pessoa volta em até sete dias\, com o profissional de referência já definido\.])),), escolhidas: true)
   let largo = lugar.width
   let embaixo = block(width: largo, above: 0pt, below: 0pt, { set text(size: fora.at(0)); set par(leading: fora.at(1), spacing: fora.at(2)); block(height: 0pt, above: 0pt, below: 0pt); [
 #block(above: 0em + 0.3em, below: 0pt)[#set text(size: 10pt); #set par(leading: 0em, spacing: 0em); Fonte\: Elaborado pelo próprio autor]
   ] })
-  let junta = measure(embaixo).height + measure(table(columns: colunas, stroke: none, inset: (x: 0.4em, y: 0.15em), table.cell(colspan: 1)[Retorno], table.cell(colspan: 1)[A pessoa volta em até sete dias\, com o profissional de referência já definido\.],), width: lugar.width).height <= 0.45 * calc.min(page.width, page.height)
+  let junta = measure(embaixo).height + measure(apud-tabela(partidas, -3, table(columns: colunas, stroke: none, inset: (x: 0.4em, y: 0.15em), table.cell(colspan: 1)[Retorno], table.cell(colspan: 1)[A pessoa volta em até sete dias\, com o profissional de referência já definido\.],)), width: lugar.width).height <= 0.45 * calc.min(page.width, page.height)
 
-  table(columns: (..colunas, 0pt), stroke: 0.5pt, inset: (x: 0.4em, y: 0.15em), 
-    table.header(repeat: true, ..if topo { (table.cell(colspan: 2, align: left, inset: (x: 0pt, top: 0pt, bottom: 0.575em), stroke: none)[#set par(leading: 0.575em, spacing: 0.575em); #metadata(none) <apud-ilustracao-4>Quadro 3\.2 – Atividades da equipe no acolhimento #context {
+  let tabela = table(columns: (..colunas, 0pt), stroke: 0.5pt, inset: (x: 0.4em, y: 0.15em), 
+    ..{ let cabeca = (..if topo { (table.cell(colspan: 2, align: left, inset: (x: 0pt, top: 0pt, bottom: 0.575em), stroke: none)[#set par(leading: 0.575em, spacing: 0.575em); #metadata(none) <apud-ilustracao-4>Quadro 3\.2 – Atividades da equipe no acolhimento #context {
   let ini = locate(<apud-quadro-3.2-inicio>).page()
   let fim = locate(<apud-quadro-3.2-fim>).page()
   let aqui = here().page()
   if ini != fim {
     block(above: 0.575em, below: 0pt, width: 100%, align(right, if aqui == ini [\(continua\)] else if aqui == fim [\(conclusão\)] else [\(continuação\)]))
   }
-}], table.cell(inset: 0pt, stroke: none)[]) } else { () },  [Atividade], [Como acontece], table.cell(inset: 0pt, stroke: none)[], ),
+}], table.cell(inset: 0pt, stroke: none)[]) } else { () },  [Atividade], [Como acontece], table.cell(inset: 0pt, stroke: none)[], ); if repete { (table.header(repeat: true, ..cabeca),) } else { cabeca } },
     [#metadata(none)<apud-quadro-3.2-inicio>Escuta inicial], [Conversa com a pessoa e com quem a acompanha\, para entender o que a trouxe ao serviço\.], table.cell(inset: 0pt, stroke: none)[], [Discussão em equipe], [O caso é apresentado na reunião da semana\, e a equipe decide o primeiro plano de cuidado\.], table.cell(inset: 0pt, stroke: none)[], [#metadata(none)<apud-quadro-3.2-fim>Retorno], [A pessoa volta em até sete dias\, com o profissional de referência já definido\.], table.cell(inset: 0pt, stroke: none, rowspan: if junta { 2 } else { 1 }, breakable: not junta)[],
     table.vline(x: 2, start: if topo { 1 } else { 0 }, end: 4 + if topo { 1 } else { 0 }, stroke: 0.5pt),
     table.cell(colspan: 2, inset: 0pt, align: left, stroke: (top: 0.5pt, rest: none))[#block(width: 0pt, above: 0pt, below: 0pt, embaixo)], ..if junta { () } else { (table.cell(inset: 0pt, stroke: none)[],) },
   )
+  apud-tabela(partidas, if topo { 1 } else { 0 }, tabela)
 })
 []
 [
@@ -447,26 +593,29 @@ A #context link(query(<apud-ilustracao-5>).first().location())[Tabela 3\.2] tem 
 let grade(colunas, topo: true) = layout(lugar => {
   let fora = (text.size, par.leading, par.spacing)
   set par(leading: 0em, spacing: 0em)
+  let vestir(corpo) = { set par(first-line-indent: 0pt, justify: false, leading: 0em, spacing: 0em); corpo }
+  let (colunas, partidas, repete) = apud-colunas(colunas, lugar.width, 0.8 * text.size, (0.15em).to-absolute(), 2, ((x: 0, y: 0, colunas: 1, linhas: 2, lados: (0.5, 0.5), inteira: false, minima: 1, corpo: vestir([Mês])), (x: 1, y: 0, colunas: 1, linhas: 2, lados: (0.5, 0.5), inteira: false, minima: 1, corpo: vestir([Semana])), (x: 2, y: 0, colunas: 1, linhas: 2, lados: (0.5, 0.5), inteira: false, minima: 1, corpo: vestir([Período])), (x: 3, y: 0, colunas: 2, linhas: 1, lados: (0.5, 0.5), inteira: false, minima: 1, corpo: vestir([Atendimentos])), (x: 3, y: 1, colunas: 1, linhas: 1, lados: (0.5, 0.5), inteira: false, minima: 1, corpo: vestir([Acolhimentos])), (x: 4, y: 1, colunas: 1, linhas: 1, lados: (0.5, 0.5), inteira: false, minima: 1, corpo: vestir([Encaminhamentos])), (x: 0, y: 2, colunas: 1, linhas: 5, lados: (0, 1), inteira: false, minima: 1, corpo: vestir([Março])), (x: 1, y: 2, colunas: 1, linhas: 1, lados: (0.5, 0.5), inteira: false, minima: 1, corpo: vestir([1])), (x: 2, y: 2, colunas: 1, linhas: 1, lados: (0.5, 0.5), inteira: false, minima: 1, corpo: vestir([02\/03 a 06\/03])), (x: 3, y: 2, colunas: 1, linhas: 1, lados: (1, 0), inteira: false, minima: 1, corpo: vestir([13])), (x: 4, y: 2, colunas: 1, linhas: 1, lados: (1, 0), inteira: false, minima: 1, corpo: vestir([2])), (x: 1, y: 3, colunas: 1, linhas: 1, lados: (0.5, 0.5), inteira: false, minima: 1, corpo: vestir([2])), (x: 2, y: 3, colunas: 1, linhas: 1, lados: (0.5, 0.5), inteira: false, minima: 1, corpo: vestir([09\/03 a 13\/03])), (x: 3, y: 3, colunas: 1, linhas: 1, lados: (1, 0), inteira: false, minima: 1, corpo: vestir([11])), (x: 4, y: 3, colunas: 1, linhas: 1, lados: (1, 0), inteira: false, minima: 1, corpo: vestir([3])), (x: 1, y: 4, colunas: 1, linhas: 1, lados: (0.5, 0.5), inteira: false, minima: 1, corpo: vestir([3])), (x: 2, y: 4, colunas: 1, linhas: 1, lados: (0.5, 0.5), inteira: false, minima: 1, corpo: vestir([16\/03 a 20\/03])), (x: 3, y: 4, colunas: 1, linhas: 1, lados: (1, 0), inteira: false, minima: 1, corpo: vestir([9])), (x: 4, y: 4, colunas: 1, linhas: 1, lados: (1, 0), inteira: false, minima: 1, corpo: vestir([4])), (x: 1, y: 5, colunas: 1, linhas: 1, lados: (0.5, 0.5), inteira: false, minima: 1, corpo: vestir([4])), (x: 2, y: 5, colunas: 1, linhas: 1, lados: (0.5, 0.5), inteira: false, minima: 1, corpo: vestir([23\/03 a 27\/03])), (x: 3, y: 5, colunas: 1, linhas: 1, lados: (1, 0), inteira: false, minima: 1, corpo: vestir([7])), (x: 4, y: 5, colunas: 1, linhas: 1, lados: (1, 0), inteira: false, minima: 1, corpo: vestir([1])), (x: 1, y: 6, colunas: 1, linhas: 1, lados: (0.5, 0.5), inteira: false, minima: 1, corpo: vestir([5])), (x: 2, y: 6, colunas: 1, linhas: 1, lados: (0.5, 0.5), inteira: false, minima: 1, corpo: vestir([30\/03 a 03\/04])), (x: 3, y: 6, colunas: 1, linhas: 1, lados: (1, 0), inteira: false, minima: 1, corpo: vestir([14])), (x: 4, y: 6, colunas: 1, linhas: 1, lados: (1, 0), inteira: false, minima: 1, corpo: vestir([2])), (x: 0, y: 7, colunas: 1, linhas: 4, lados: (0, 1), inteira: false, minima: 1, corpo: vestir([Abril])), (x: 1, y: 7, colunas: 1, linhas: 1, lados: (0.5, 0.5), inteira: false, minima: 1, corpo: vestir([6])), (x: 2, y: 7, colunas: 1, linhas: 1, lados: (0.5, 0.5), inteira: false, minima: 1, corpo: vestir([06\/04 a 10\/04])), (x: 3, y: 7, colunas: 1, linhas: 1, lados: (1, 0), inteira: false, minima: 1, corpo: vestir([12])), (x: 4, y: 7, colunas: 1, linhas: 1, lados: (1, 0), inteira: false, minima: 1, corpo: vestir([3])), (x: 1, y: 8, colunas: 1, linhas: 1, lados: (0.5, 0.5), inteira: false, minima: 1, corpo: vestir([7])), (x: 2, y: 8, colunas: 1, linhas: 1, lados: (0.5, 0.5), inteira: false, minima: 1, corpo: vestir([13\/04 a 17\/04])), (x: 3, y: 8, colunas: 1, linhas: 1, lados: (1, 0), inteira: false, minima: 1, corpo: vestir([10])), (x: 4, y: 8, colunas: 1, linhas: 1, lados: (1, 0), inteira: false, minima: 1, corpo: vestir([4])), (x: 1, y: 9, colunas: 1, linhas: 1, lados: (0.5, 0.5), inteira: false, minima: 1, corpo: vestir([8])), (x: 2, y: 9, colunas: 1, linhas: 1, lados: (0.5, 0.5), inteira: false, minima: 1, corpo: vestir([20\/04 a 24\/04])), (x: 3, y: 9, colunas: 1, linhas: 1, lados: (1, 0), inteira: false, minima: 1, corpo: vestir([8])), (x: 4, y: 9, colunas: 1, linhas: 1, lados: (1, 0), inteira: false, minima: 1, corpo: vestir([1])), (x: 1, y: 10, colunas: 1, linhas: 1, lados: (0.5, 0.5), inteira: false, minima: 1, corpo: vestir([9])), (x: 2, y: 10, colunas: 1, linhas: 1, lados: (0.5, 0.5), inteira: false, minima: 1, corpo: vestir([27\/04 a 01\/05])), (x: 3, y: 10, colunas: 1, linhas: 1, lados: (1, 0), inteira: false, minima: 1, corpo: vestir([6])), (x: 4, y: 10, colunas: 1, linhas: 1, lados: (1, 0), inteira: false, minima: 1, corpo: vestir([2])), (x: 0, y: 11, colunas: 1, linhas: 4, lados: (0, 1), inteira: false, minima: 1, corpo: vestir([Maio])), (x: 1, y: 11, colunas: 1, linhas: 1, lados: (0.5, 0.5), inteira: false, minima: 1, corpo: vestir([10])), (x: 2, y: 11, colunas: 1, linhas: 1, lados: (0.5, 0.5), inteira: false, minima: 1, corpo: vestir([04\/05 a 08\/05])), (x: 3, y: 11, colunas: 1, linhas: 1, lados: (1, 0), inteira: false, minima: 1, corpo: vestir([13])), (x: 4, y: 11, colunas: 1, linhas: 1, lados: (1, 0), inteira: false, minima: 1, corpo: vestir([3])), (x: 1, y: 12, colunas: 1, linhas: 1, lados: (0.5, 0.5), inteira: false, minima: 1, corpo: vestir([11])), (x: 2, y: 12, colunas: 1, linhas: 1, lados: (0.5, 0.5), inteira: false, minima: 1, corpo: vestir([11\/05 a 15\/05])), (x: 3, y: 12, colunas: 1, linhas: 1, lados: (1, 0), inteira: false, minima: 1, corpo: vestir([11])), (x: 4, y: 12, colunas: 1, linhas: 1, lados: (1, 0), inteira: false, minima: 1, corpo: vestir([4])), (x: 1, y: 13, colunas: 1, linhas: 1, lados: (0.5, 0.5), inteira: false, minima: 1, corpo: vestir([12])), (x: 2, y: 13, colunas: 1, linhas: 1, lados: (0.5, 0.5), inteira: false, minima: 1, corpo: vestir([18\/05 a 22\/05])), (x: 3, y: 13, colunas: 1, linhas: 1, lados: (1, 0), inteira: false, minima: 1, corpo: vestir([9])), (x: 4, y: 13, colunas: 1, linhas: 1, lados: (1, 0), inteira: false, minima: 1, corpo: vestir([1])), (x: 1, y: 14, colunas: 1, linhas: 1, lados: (0.5, 0.5), inteira: false, minima: 1, corpo: vestir([13])), (x: 2, y: 14, colunas: 1, linhas: 1, lados: (0.5, 0.5), inteira: false, minima: 1, corpo: vestir([25\/05 a 29\/05])), (x: 3, y: 14, colunas: 1, linhas: 1, lados: (1, 0), inteira: false, minima: 1, corpo: vestir([7])), (x: 4, y: 14, colunas: 1, linhas: 1, lados: (1, 0), inteira: false, minima: 1, corpo: vestir([2])), (x: 0, y: 15, colunas: 1, linhas: 5, lados: (0, 1), inteira: false, minima: 1, corpo: vestir([Junho])), (x: 1, y: 15, colunas: 1, linhas: 1, lados: (0.5, 0.5), inteira: false, minima: 1, corpo: vestir([14])), (x: 2, y: 15, colunas: 1, linhas: 1, lados: (0.5, 0.5), inteira: false, minima: 1, corpo: vestir([01\/06 a 05\/06])), (x: 3, y: 15, colunas: 1, linhas: 1, lados: (1, 0), inteira: false, minima: 1, corpo: vestir([14])), (x: 4, y: 15, colunas: 1, linhas: 1, lados: (1, 0), inteira: false, minima: 1, corpo: vestir([3])), (x: 1, y: 16, colunas: 1, linhas: 1, lados: (0.5, 0.5), inteira: false, minima: 1, corpo: vestir([15])), (x: 2, y: 16, colunas: 1, linhas: 1, lados: (0.5, 0.5), inteira: false, minima: 1, corpo: vestir([08\/06 a 12\/06])), (x: 3, y: 16, colunas: 1, linhas: 1, lados: (1, 0), inteira: false, minima: 1, corpo: vestir([12])), (x: 4, y: 16, colunas: 1, linhas: 1, lados: (1, 0), inteira: false, minima: 1, corpo: vestir([4])), (x: 1, y: 17, colunas: 1, linhas: 1, lados: (0.5, 0.5), inteira: false, minima: 1, corpo: vestir([16])), (x: 2, y: 17, colunas: 1, linhas: 1, lados: (0.5, 0.5), inteira: false, minima: 1, corpo: vestir([15\/06 a 19\/06])), (x: 3, y: 17, colunas: 1, linhas: 1, lados: (1, 0), inteira: false, minima: 1, corpo: vestir([10])), (x: 4, y: 17, colunas: 1, linhas: 1, lados: (1, 0), inteira: false, minima: 1, corpo: vestir([1])), (x: 1, y: 18, colunas: 1, linhas: 1, lados: (0.5, 0.5), inteira: false, minima: 1, corpo: vestir([17])), (x: 2, y: 18, colunas: 1, linhas: 1, lados: (0.5, 0.5), inteira: false, minima: 1, corpo: vestir([22\/06 a 26\/06])), (x: 3, y: 18, colunas: 1, linhas: 1, lados: (1, 0), inteira: false, minima: 1, corpo: vestir([8])), (x: 4, y: 18, colunas: 1, linhas: 1, lados: (1, 0), inteira: false, minima: 1, corpo: vestir([2])), (x: 1, y: 19, colunas: 1, linhas: 1, lados: (0.5, 0.5), inteira: false, minima: 1, corpo: vestir([18])), (x: 2, y: 19, colunas: 1, linhas: 1, lados: (0.5, 0.5), inteira: false, minima: 1, corpo: vestir([29\/06 a 03\/07])), (x: 3, y: 19, colunas: 1, linhas: 1, lados: (1, 0), inteira: false, minima: 1, corpo: vestir([6])), (x: 4, y: 19, colunas: 1, linhas: 1, lados: (1, 0), inteira: false, minima: 1, corpo: vestir([3])), (x: 0, y: 20, colunas: 1, linhas: 4, lados: (0, 1), inteira: false, minima: 1, corpo: vestir([Julho])), (x: 1, y: 20, colunas: 1, linhas: 1, lados: (0.5, 0.5), inteira: false, minima: 1, corpo: vestir([19])), (x: 2, y: 20, colunas: 1, linhas: 1, lados: (0.5, 0.5), inteira: false, minima: 1, corpo: vestir([06\/07 a 10\/07])), (x: 3, y: 20, colunas: 1, linhas: 1, lados: (1, 0), inteira: false, minima: 1, corpo: vestir([13])), (x: 4, y: 20, colunas: 1, linhas: 1, lados: (1, 0), inteira: false, minima: 1, corpo: vestir([4])), (x: 1, y: 21, colunas: 1, linhas: 1, lados: (0.5, 0.5), inteira: false, minima: 1, corpo: vestir([20])), (x: 2, y: 21, colunas: 1, linhas: 1, lados: (0.5, 0.5), inteira: false, minima: 1, corpo: vestir([13\/07 a 17\/07])), (x: 3, y: 21, colunas: 1, linhas: 1, lados: (1, 0), inteira: false, minima: 1, corpo: vestir([11])), (x: 4, y: 21, colunas: 1, linhas: 1, lados: (1, 0), inteira: false, minima: 1, corpo: vestir([1])), (x: 1, y: 22, colunas: 1, linhas: 1, lados: (0.5, 0.5), inteira: false, minima: 1, corpo: vestir([21])), (x: 2, y: 22, colunas: 1, linhas: 1, lados: (0.5, 0.5), inteira: false, minima: 1, corpo: vestir([20\/07 a 24\/07])), (x: 3, y: 22, colunas: 1, linhas: 1, lados: (1, 0), inteira: false, minima: 1, corpo: vestir([9])), (x: 4, y: 22, colunas: 1, linhas: 1, lados: (1, 0), inteira: false, minima: 1, corpo: vestir([2])), (x: 1, y: 23, colunas: 1, linhas: 1, lados: (0.5, 0.5), inteira: false, minima: 1, corpo: vestir([22])), (x: 2, y: 23, colunas: 1, linhas: 1, lados: (0.5, 0.5), inteira: false, minima: 1, corpo: vestir([27\/07 a 31\/07])), (x: 3, y: 23, colunas: 1, linhas: 1, lados: (1, 0), inteira: false, minima: 1, corpo: vestir([7])), (x: 4, y: 23, colunas: 1, linhas: 1, lados: (1, 0), inteira: false, minima: 1, corpo: vestir([3])), (x: 0, y: 24, colunas: 1, linhas: 5, lados: (0, 1), inteira: false, minima: 1, corpo: vestir([Agosto])), (x: 1, y: 24, colunas: 1, linhas: 1, lados: (0.5, 0.5), inteira: false, minima: 1, corpo: vestir([23])), (x: 2, y: 24, colunas: 1, linhas: 1, lados: (0.5, 0.5), inteira: false, minima: 1, corpo: vestir([03\/08 a 07\/08])), (x: 3, y: 24, colunas: 1, linhas: 1, lados: (1, 0), inteira: false, minima: 1, corpo: vestir([14])), (x: 4, y: 24, colunas: 1, linhas: 1, lados: (1, 0), inteira: false, minima: 1, corpo: vestir([4])), (x: 1, y: 25, colunas: 1, linhas: 1, lados: (0.5, 0.5), inteira: false, minima: 1, corpo: vestir([24])), (x: 2, y: 25, colunas: 1, linhas: 1, lados: (0.5, 0.5), inteira: false, minima: 1, corpo: vestir([10\/08 a 14\/08])), (x: 3, y: 25, colunas: 1, linhas: 1, lados: (1, 0), inteira: false, minima: 1, corpo: vestir([12])), (x: 4, y: 25, colunas: 1, linhas: 1, lados: (1, 0), inteira: false, minima: 1, corpo: vestir([1])), (x: 1, y: 26, colunas: 1, linhas: 1, lados: (0.5, 0.5), inteira: false, minima: 1, corpo: vestir([25])), (x: 2, y: 26, colunas: 1, linhas: 1, lados: (0.5, 0.5), inteira: false, minima: 1, corpo: vestir([17\/08 a 21\/08])), (x: 3, y: 26, colunas: 1, linhas: 1, lados: (1, 0), inteira: false, minima: 1, corpo: vestir([10])), (x: 4, y: 26, colunas: 1, linhas: 1, lados: (1, 0), inteira: false, minima: 1, corpo: vestir([2])), (x: 1, y: 27, colunas: 1, linhas: 1, lados: (0.5, 0.5), inteira: false, minima: 1, corpo: vestir([26])), (x: 2, y: 27, colunas: 1, linhas: 1, lados: (0.5, 0.5), inteira: false, minima: 1, corpo: vestir([24\/08 a 28\/08])), (x: 3, y: 27, colunas: 1, linhas: 1, lados: (1, 0), inteira: false, minima: 1, corpo: vestir([8])), (x: 4, y: 27, colunas: 1, linhas: 1, lados: (1, 0), inteira: false, minima: 1, corpo: vestir([3])), (x: 1, y: 28, colunas: 1, linhas: 1, lados: (0.5, 0.5), inteira: false, minima: 1, corpo: vestir([27])), (x: 2, y: 28, colunas: 1, linhas: 1, lados: (0.5, 0.5), inteira: false, minima: 1, corpo: vestir([31\/08 a 04\/09])), (x: 3, y: 28, colunas: 1, linhas: 1, lados: (1, 0), inteira: false, minima: 1, corpo: vestir([6])), (x: 4, y: 28, colunas: 1, linhas: 1, lados: (1, 0), inteira: false, minima: 1, corpo: vestir([4])), (x: 0, y: 29, colunas: 1, linhas: 4, lados: (0, 1), inteira: false, minima: 1, corpo: vestir([Setembro])), (x: 1, y: 29, colunas: 1, linhas: 1, lados: (0.5, 0.5), inteira: false, minima: 1, corpo: vestir([28])), (x: 2, y: 29, colunas: 1, linhas: 1, lados: (0.5, 0.5), inteira: false, minima: 1, corpo: vestir([07\/09 a 11\/09])), (x: 3, y: 29, colunas: 1, linhas: 1, lados: (1, 0), inteira: false, minima: 1, corpo: vestir([13])), (x: 4, y: 29, colunas: 1, linhas: 1, lados: (1, 0), inteira: false, minima: 1, corpo: vestir([1])), (x: 1, y: 30, colunas: 1, linhas: 1, lados: (0.5, 0.5), inteira: false, minima: 1, corpo: vestir([29])), (x: 2, y: 30, colunas: 1, linhas: 1, lados: (0.5, 0.5), inteira: false, minima: 1, corpo: vestir([14\/09 a 18\/09])), (x: 3, y: 30, colunas: 1, linhas: 1, lados: (1, 0), inteira: false, minima: 1, corpo: vestir([11])), (x: 4, y: 30, colunas: 1, linhas: 1, lados: (1, 0), inteira: false, minima: 1, corpo: vestir([2])), (x: 1, y: 31, colunas: 1, linhas: 1, lados: (0.5, 0.5), inteira: false, minima: 1, corpo: vestir([30])), (x: 2, y: 31, colunas: 1, linhas: 1, lados: (0.5, 0.5), inteira: false, minima: 1, corpo: vestir([21\/09 a 25\/09])), (x: 3, y: 31, colunas: 1, linhas: 1, lados: (1, 0), inteira: false, minima: 1, corpo: vestir([9])), (x: 4, y: 31, colunas: 1, linhas: 1, lados: (1, 0), inteira: false, minima: 1, corpo: vestir([3])), (x: 1, y: 32, colunas: 1, linhas: 1, lados: (0.5, 0.5), inteira: false, minima: 1, corpo: vestir([31])), (x: 2, y: 32, colunas: 1, linhas: 1, lados: (0.5, 0.5), inteira: false, minima: 1, corpo: vestir([28\/09 a 02\/10])), (x: 3, y: 32, colunas: 1, linhas: 1, lados: (1, 0), inteira: false, minima: 1, corpo: vestir([7])), (x: 4, y: 32, colunas: 1, linhas: 1, lados: (1, 0), inteira: false, minima: 1, corpo: vestir([4])), (x: 0, y: 33, colunas: 1, linhas: 4, lados: (0, 1), inteira: false, minima: 1, corpo: vestir([Outubro])), (x: 1, y: 33, colunas: 1, linhas: 1, lados: (0.5, 0.5), inteira: false, minima: 1, corpo: vestir([32])), (x: 2, y: 33, colunas: 1, linhas: 1, lados: (0.5, 0.5), inteira: false, minima: 1, corpo: vestir([05\/10 a 09\/10])), (x: 3, y: 33, colunas: 1, linhas: 1, lados: (1, 0), inteira: false, minima: 1, corpo: vestir([14])), (x: 4, y: 33, colunas: 1, linhas: 1, lados: (1, 0), inteira: false, minima: 1, corpo: vestir([1])), (x: 1, y: 34, colunas: 1, linhas: 1, lados: (0.5, 0.5), inteira: false, minima: 1, corpo: vestir([33])), (x: 2, y: 34, colunas: 1, linhas: 1, lados: (0.5, 0.5), inteira: false, minima: 1, corpo: vestir([12\/10 a 16\/10])), (x: 3, y: 34, colunas: 1, linhas: 1, lados: (1, 0), inteira: false, minima: 1, corpo: vestir([12])), (x: 4, y: 34, colunas: 1, linhas: 1, lados: (1, 0), inteira: false, minima: 1, corpo: vestir([2])), (x: 1, y: 35, colunas: 1, linhas: 1, lados: (0.5, 0.5), inteira: false, minima: 1, corpo: vestir([34])), (x: 2, y: 35, colunas: 1, linhas: 1, lados: (0.5, 0.5), inteira: false, minima: 1, corpo: vestir([19\/10 a 23\/10])), (x: 3, y: 35, colunas: 1, linhas: 1, lados: (1, 0), inteira: false, minima: 1, corpo: vestir([10])), (x: 4, y: 35, colunas: 1, linhas: 1, lados: (1, 0), inteira: false, minima: 1, corpo: vestir([3])), (x: 1, y: 36, colunas: 1, linhas: 1, lados: (0.5, 0.5), inteira: false, minima: 1, corpo: vestir([35])), (x: 2, y: 36, colunas: 1, linhas: 1, lados: (0.5, 0.5), inteira: false, minima: 1, corpo: vestir([26\/10 a 30\/10])), (x: 3, y: 36, colunas: 1, linhas: 1, lados: (1, 0), inteira: false, minima: 1, corpo: vestir([8])), (x: 4, y: 36, colunas: 1, linhas: 1, lados: (1, 0), inteira: false, minima: 1, corpo: vestir([4])), (x: 0, y: 37, colunas: 1, linhas: 5, lados: (0, 1), inteira: false, minima: 1, corpo: vestir([Novembro])), (x: 1, y: 37, colunas: 1, linhas: 1, lados: (0.5, 0.5), inteira: false, minima: 1, corpo: vestir([36])), (x: 2, y: 37, colunas: 1, linhas: 1, lados: (0.5, 0.5), inteira: false, minima: 1, corpo: vestir([02\/11 a 06\/11])), (x: 3, y: 37, colunas: 1, linhas: 1, lados: (1, 0), inteira: false, minima: 1, corpo: vestir([6])), (x: 4, y: 37, colunas: 1, linhas: 1, lados: (1, 0), inteira: false, minima: 1, corpo: vestir([1])), (x: 1, y: 38, colunas: 1, linhas: 1, lados: (0.5, 0.5), inteira: false, minima: 1, corpo: vestir([37])), (x: 2, y: 38, colunas: 1, linhas: 1, lados: (0.5, 0.5), inteira: false, minima: 1, corpo: vestir([09\/11 a 13\/11])), (x: 3, y: 38, colunas: 1, linhas: 1, lados: (1, 0), inteira: false, minima: 1, corpo: vestir([13])), (x: 4, y: 38, colunas: 1, linhas: 1, lados: (1, 0), inteira: false, minima: 1, corpo: vestir([2])), (x: 1, y: 39, colunas: 1, linhas: 1, lados: (0.5, 0.5), inteira: false, minima: 1, corpo: vestir([38])), (x: 2, y: 39, colunas: 1, linhas: 1, lados: (0.5, 0.5), inteira: false, minima: 1, corpo: vestir([16\/11 a 20\/11])), (x: 3, y: 39, colunas: 1, linhas: 1, lados: (1, 0), inteira: false, minima: 1, corpo: vestir([11])), (x: 4, y: 39, colunas: 1, linhas: 1, lados: (1, 0), inteira: false, minima: 1, corpo: vestir([3])), (x: 1, y: 40, colunas: 1, linhas: 1, lados: (0.5, 0.5), inteira: false, minima: 1, corpo: vestir([39])), (x: 2, y: 40, colunas: 1, linhas: 1, lados: (0.5, 0.5), inteira: false, minima: 1, corpo: vestir([23\/11 a 27\/11])), (x: 3, y: 40, colunas: 1, linhas: 1, lados: (1, 0), inteira: false, minima: 1, corpo: vestir([9])), (x: 4, y: 40, colunas: 1, linhas: 1, lados: (1, 0), inteira: false, minima: 1, corpo: vestir([4])), (x: 1, y: 41, colunas: 1, linhas: 1, lados: (0.5, 0.5), inteira: false, minima: 1, corpo: vestir([40])), (x: 2, y: 41, colunas: 1, linhas: 1, lados: (0.5, 0.5), inteira: false, minima: 1, corpo: vestir([30\/11 a 04\/12])), (x: 3, y: 41, colunas: 1, linhas: 1, lados: (1, 0), inteira: false, minima: 1, corpo: vestir([7])), (x: 4, y: 41, colunas: 1, linhas: 1, lados: (1, 0), inteira: false, minima: 1, corpo: vestir([1])),), escolhidas: true)
   let largo = lugar.width
   let embaixo = block(width: largo, above: 0pt, below: 0pt, { set text(size: fora.at(0)); set par(leading: fora.at(1), spacing: fora.at(2)); block(height: 0pt, above: 0pt, below: 0pt); [
 #block(above: 0em + 0.3em, below: 0pt)[#set text(size: 10pt); #set par(leading: 0em, spacing: 0em); Fonte\: Registro do serviço \(2026\)]
   ] })
-  let junta = measure(embaixo).height + measure(table(columns: colunas, stroke: none, inset: (x: 0.4em, y: 0.15em), [], table.cell(colspan: 1)[40], table.cell(colspan: 1)[30\/11 a 04\/12], table.cell(colspan: 1)[7], table.cell(colspan: 1)[1],), width: lugar.width).height <= 0.45 * calc.min(page.width, page.height)
+  let junta = measure(embaixo).height + measure(apud-tabela(partidas, -41, table(columns: colunas, stroke: none, inset: (x: 0.4em, y: 0.15em), [], table.cell(colspan: 1)[40], table.cell(colspan: 1)[30\/11 a 04\/12], table.cell(colspan: 1)[7], table.cell(colspan: 1)[1],)), width: lugar.width).height <= 0.45 * calc.min(page.width, page.height)
 
-  table(columns: (..colunas, 0pt), stroke: none, inset: (x: 0.4em, y: 0.15em), align: (x, y) => if y < 3 { center } else if x == 0 { left } else { center },
-    table.header(repeat: true, ..if topo { (table.cell(colspan: 5, align: left, inset: (x: 0pt, top: 0pt, bottom: 0.575em))[#set par(leading: 0.575em, spacing: 0.575em); #metadata(none) <apud-ilustracao-5>Tabela 3\.2 – Acolhimentos e encaminhamentos por semana de estágio #context {
+  let tabela = table(columns: (..colunas, 0pt), stroke: none, inset: (x: 0.4em, y: 0.15em), align: (x, y) => if y < 3 { center } else if x == 0 { left } else { center },
+    ..{ let cabeca = (..if topo { (table.cell(colspan: 5, align: left, inset: (x: 0pt, top: 0pt, bottom: 0.575em))[#set par(leading: 0.575em, spacing: 0.575em); #metadata(none) <apud-ilustracao-5>Tabela 3\.2 – Acolhimentos e encaminhamentos por semana de estágio #context {
   let ini = locate(<apud-tabela-3.2-inicio>).page()
   let fim = locate(<apud-tabela-3.2-fim>).page()
   let aqui = here().page()
   if ini != fim {
     block(above: 0.575em, below: 0pt, width: 100%, align(right, if aqui == ini [\(continua\)] else if aqui == fim [\(conclusão\)] else [\(continuação\)]))
   }
-}], table.cell(inset: 0pt, stroke: none)[]) } else { () }, table.hline(end: 5, stroke: 0.5pt), table.cell(rowspan: 2)[Mês], table.cell(rowspan: 2)[Semana], table.cell(rowspan: 2)[Período], table.cell(colspan: 2)[Atendimentos], table.cell(inset: 0pt)[], [Acolhimentos], [Encaminhamentos], table.cell(inset: 0pt)[],  table.hline(end: 5, stroke: 0.5pt),),
+}], table.cell(inset: 0pt, stroke: none)[]) } else { () }, table.hline(end: 5, stroke: 0.5pt), table.cell(rowspan: 2)[Mês], table.cell(rowspan: 2)[Semana], table.cell(rowspan: 2)[Período], table.cell(colspan: 2)[Atendimentos], table.cell(inset: 0pt)[], [Acolhimentos], [Encaminhamentos], table.cell(inset: 0pt)[],  table.hline(end: 5, stroke: 0.5pt),); if repete { (table.header(repeat: true, ..cabeca),) } else { cabeca } },
     table.cell(rowspan: 5)[#metadata(none)<apud-tabela-3.2-inicio>Março], [1], [02\/03 a 06\/03], table.cell(align: right)[13], table.cell(align: right)[2], table.cell(inset: 0pt)[], [2], [09\/03 a 13\/03], table.cell(align: right)[11], table.cell(align: right)[3], table.cell(inset: 0pt)[], [3], [16\/03 a 20\/03], table.cell(align: right)[9], table.cell(align: right)[4], table.cell(inset: 0pt)[], [4], [23\/03 a 27\/03], table.cell(align: right)[7], table.cell(align: right)[1], table.cell(inset: 0pt)[], [5], [30\/03 a 03\/04], table.cell(align: right)[14], table.cell(align: right)[2], table.cell(inset: 0pt)[], table.cell(rowspan: 4)[Abril], [6], [06\/04 a 10\/04], table.cell(align: right)[12], table.cell(align: right)[3], table.cell(inset: 0pt)[], [7], [13\/04 a 17\/04], table.cell(align: right)[10], table.cell(align: right)[4], table.cell(inset: 0pt)[], [8], [20\/04 a 24\/04], table.cell(align: right)[8], table.cell(align: right)[1], table.cell(inset: 0pt)[], [9], [27\/04 a 01\/05], table.cell(align: right)[6], table.cell(align: right)[2], table.cell(inset: 0pt)[], table.cell(rowspan: 4)[Maio], [10], [04\/05 a 08\/05], table.cell(align: right)[13], table.cell(align: right)[3], table.cell(inset: 0pt)[], [11], [11\/05 a 15\/05], table.cell(align: right)[11], table.cell(align: right)[4], table.cell(inset: 0pt)[], [12], [18\/05 a 22\/05], table.cell(align: right)[9], table.cell(align: right)[1], table.cell(inset: 0pt)[], [13], [25\/05 a 29\/05], table.cell(align: right)[7], table.cell(align: right)[2], table.cell(inset: 0pt)[], table.cell(rowspan: 5)[Junho], [14], [01\/06 a 05\/06], table.cell(align: right)[14], table.cell(align: right)[3], table.cell(inset: 0pt)[], [15], [08\/06 a 12\/06], table.cell(align: right)[12], table.cell(align: right)[4], table.cell(inset: 0pt)[], [16], [15\/06 a 19\/06], table.cell(align: right)[10], table.cell(align: right)[1], table.cell(inset: 0pt)[], [17], [22\/06 a 26\/06], table.cell(align: right)[8], table.cell(align: right)[2], table.cell(inset: 0pt)[], [18], [29\/06 a 03\/07], table.cell(align: right)[6], table.cell(align: right)[3], table.cell(inset: 0pt)[], table.cell(rowspan: 4)[Julho], [19], [06\/07 a 10\/07], table.cell(align: right)[13], table.cell(align: right)[4], table.cell(inset: 0pt)[], [20], [13\/07 a 17\/07], table.cell(align: right)[11], table.cell(align: right)[1], table.cell(inset: 0pt)[], [21], [20\/07 a 24\/07], table.cell(align: right)[9], table.cell(align: right)[2], table.cell(inset: 0pt)[], [22], [27\/07 a 31\/07], table.cell(align: right)[7], table.cell(align: right)[3], table.cell(inset: 0pt)[], table.cell(rowspan: 5)[Agosto], [23], [03\/08 a 07\/08], table.cell(align: right)[14], table.cell(align: right)[4], table.cell(inset: 0pt)[], [24], [10\/08 a 14\/08], table.cell(align: right)[12], table.cell(align: right)[1], table.cell(inset: 0pt)[], [25], [17\/08 a 21\/08], table.cell(align: right)[10], table.cell(align: right)[2], table.cell(inset: 0pt)[], [26], [24\/08 a 28\/08], table.cell(align: right)[8], table.cell(align: right)[3], table.cell(inset: 0pt)[], [27], [31\/08 a 04\/09], table.cell(align: right)[6], table.cell(align: right)[4], table.cell(inset: 0pt)[], table.cell(rowspan: 4)[Setembro], [28], [07\/09 a 11\/09], table.cell(align: right)[13], table.cell(align: right)[1], table.cell(inset: 0pt)[], [29], [14\/09 a 18\/09], table.cell(align: right)[11], table.cell(align: right)[2], table.cell(inset: 0pt)[], [30], [21\/09 a 25\/09], table.cell(align: right)[9], table.cell(align: right)[3], table.cell(inset: 0pt)[], [31], [28\/09 a 02\/10], table.cell(align: right)[7], table.cell(align: right)[4], table.cell(inset: 0pt)[], table.cell(rowspan: 4)[Outubro], [32], [05\/10 a 09\/10], table.cell(align: right)[14], table.cell(align: right)[1], table.cell(inset: 0pt)[], [33], [12\/10 a 16\/10], table.cell(align: right)[12], table.cell(align: right)[2], table.cell(inset: 0pt)[], [34], [19\/10 a 23\/10], table.cell(align: right)[10], table.cell(align: right)[3], table.cell(inset: 0pt)[], [35], [26\/10 a 30\/10], table.cell(align: right)[8], table.cell(align: right)[4], table.cell(inset: 0pt)[], table.cell(rowspan: 5)[Novembro], [36], [02\/11 a 06\/11], table.cell(align: right)[6], table.cell(align: right)[1], table.cell(inset: 0pt)[], [37], [09\/11 a 13\/11], table.cell(align: right)[13], table.cell(align: right)[2], table.cell(inset: 0pt)[], [38], [16\/11 a 20\/11], table.cell(align: right)[11], table.cell(align: right)[3], table.cell(inset: 0pt)[], [39], [23\/11 a 27\/11], table.cell(align: right)[9], table.cell(align: right)[4], table.cell(inset: 0pt)[], [#metadata(none)<apud-tabela-3.2-fim>40], [30\/11 a 04\/12], table.cell(align: right)[7], table.cell(align: right)[1], table.cell(inset: 0pt, rowspan: if junta { 2 } else { 1 }, breakable: not junta)[],
     table.hline(y: 7 + if topo { 1 } else { 0 }, end: 5, stroke: 0.5pt), table.hline(y: 11 + if topo { 1 } else { 0 }, end: 5, stroke: 0.5pt), table.hline(y: 15 + if topo { 1 } else { 0 }, end: 5, stroke: 0.5pt), table.hline(y: 20 + if topo { 1 } else { 0 }, end: 5, stroke: 0.5pt), table.hline(y: 24 + if topo { 1 } else { 0 }, end: 5, stroke: 0.5pt), table.hline(y: 29 + if topo { 1 } else { 0 }, end: 5, stroke: 0.5pt), table.hline(y: 33 + if topo { 1 } else { 0 }, end: 5, stroke: 0.5pt), table.hline(y: 37 + if topo { 1 } else { 0 }, end: 5, stroke: 0.5pt),
     table.hline(y: 42 + if topo { 1 } else { 0 }, end: 5, stroke: 0.5pt),
     table.cell(colspan: 5, inset: 0pt, align: left)[#block(width: 0pt, above: 0pt, below: 0pt, embaixo)], ..if junta { () } else { (table.cell(inset: 0pt, stroke: none)[],) },
   )
+  apud-tabela(partidas, if topo { 1 } else { 0 }, tabela)
 })
 []
 pad(left: 7.5%, right: 7.5%)[
@@ -584,26 +733,29 @@ No fim da conversa\, a pessoa podia acrescentar o que quisesse\. Este título fi
 let grade(colunas, topo: true) = layout(lugar => {
   let fora = (text.size, par.leading, par.spacing)
   set par(leading: 0em, spacing: 0em)
+  let vestir(corpo) = { set par(first-line-indent: 0pt, justify: false, leading: 0em, spacing: 0em); corpo }
+  let (colunas, partidas, repete) = apud-colunas(colunas, lugar.width, 0.8 * text.size, (0.15em).to-absolute(), 1, ((x: 0, y: 0, colunas: 1, linhas: 1, lados: (0.5, 0.5), inteira: false, minima: 1, corpo: vestir([Semana])), (x: 1, y: 0, colunas: 1, linhas: 1, lados: (0.5, 0.5), inteira: false, minima: 1, corpo: vestir([Respostas])), (x: 0, y: 1, colunas: 1, linhas: 1, lados: (0, 1), inteira: false, minima: 1, corpo: vestir([1])), (x: 1, y: 1, colunas: 1, linhas: 1, lados: (1, 0), inteira: false, minima: 1, corpo: vestir([12])), (x: 0, y: 2, colunas: 1, linhas: 1, lados: (0, 1), inteira: false, minima: 1, corpo: vestir([2])), (x: 1, y: 2, colunas: 1, linhas: 1, lados: (1, 0), inteira: false, minima: 1, corpo: vestir([15])),))
   let largo = lugar.width
   let embaixo = block(width: largo, above: 0pt, below: 0pt, { set text(size: fora.at(0)); set par(leading: fora.at(1), spacing: fora.at(2)); block(height: 0pt, above: 0pt, below: 0pt); [
 #block(above: 0em + 0.3em, below: 0pt)[#set text(size: 10pt); #set par(leading: 0em, spacing: 0em); Fonte\: Elaborado pelo próprio autor]
   ] })
-  let junta = measure(embaixo).height + measure(table(columns: colunas, stroke: none, inset: (x: 0.4em, y: 0.15em), table.cell(colspan: 1)[2], table.cell(colspan: 1)[15],), width: lugar.width).height <= 0.45 * calc.min(page.width, page.height)
+  let junta = measure(embaixo).height + measure(apud-tabela(partidas, -2, table(columns: colunas, stroke: none, inset: (x: 0.4em, y: 0.15em), table.cell(colspan: 1)[2], table.cell(colspan: 1)[15],)), width: lugar.width).height <= 0.45 * calc.min(page.width, page.height)
 
-  table(columns: (..colunas, 0pt), stroke: none, inset: (x: 0.4em, y: 0.15em), align: (x, y) => if y < 2 { center } else if x == 0 { left } else { center },
-    table.header(repeat: true, ..if topo { (table.cell(colspan: 2, align: left, inset: (x: 0pt, top: 0pt, bottom: 0.575em))[#set par(leading: 0.575em, spacing: 0.575em); #metadata(none) <apud-ilustracao-7>Tabela A\.1 – Perguntas respondidas por semana #context {
+  let tabela = table(columns: (..colunas, 0pt), stroke: none, inset: (x: 0.4em, y: 0.15em), align: (x, y) => if y < 2 { center } else if x == 0 { left } else { center },
+    ..{ let cabeca = (..if topo { (table.cell(colspan: 2, align: left, inset: (x: 0pt, top: 0pt, bottom: 0.575em))[#set par(leading: 0.575em, spacing: 0.575em); #metadata(none) <apud-ilustracao-7>Tabela A\.1 – Perguntas respondidas por semana #context {
   let ini = locate(<apud-tabela-A.1-inicio>).page()
   let fim = locate(<apud-tabela-A.1-fim>).page()
   let aqui = here().page()
   if ini != fim {
     block(above: 0.575em, below: 0pt, width: 100%, align(right, if aqui == ini [\(continua\)] else if aqui == fim [\(conclusão\)] else [\(continuação\)]))
   }
-}], table.cell(inset: 0pt, stroke: none)[]) } else { () }, table.hline(end: 2, stroke: 0.5pt), [Semana], [Respostas], table.cell(inset: 0pt)[],  table.hline(end: 2, stroke: 0.5pt),),
+}], table.cell(inset: 0pt, stroke: none)[]) } else { () }, table.hline(end: 2, stroke: 0.5pt), [Semana], [Respostas], table.cell(inset: 0pt)[],  table.hline(end: 2, stroke: 0.5pt),); if repete { (table.header(repeat: true, ..cabeca),) } else { cabeca } },
     [#metadata(none)<apud-tabela-A.1-inicio>1], table.cell(align: right)[12], table.cell(inset: 0pt)[], [#metadata(none)<apud-tabela-A.1-fim>2], table.cell(align: right)[15], table.cell(inset: 0pt, rowspan: if junta { 2 } else { 1 }, breakable: not junta)[],
     
     table.hline(y: 3 + if topo { 1 } else { 0 }, end: 2, stroke: 0.5pt),
     table.cell(colspan: 2, inset: 0pt, align: left)[#block(width: 0pt, above: 0pt, below: 0pt, embaixo)], ..if junta { () } else { (table.cell(inset: 0pt, stroke: none)[],) },
   )
+  apud-tabela(partidas, if topo { 1 } else { 0 }, tabela)
 })
   let natural = measure(grade((auto,) * 2, topo: false), width: espaco.width).width
   let doTitulo = measure([#metadata(none) <apud-ilustracao-7>Tabela A\.1 – Perguntas respondidas por semana], width: espaco.width).width
