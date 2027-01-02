@@ -55,6 +55,18 @@ describe("a figura onde couber melhor, no PDF (R27o-4)", () => {
     expect(em("Desenho1")).toBeGreaterThanOrEqual(1);
   });
 
+  it("citada primeiro numa nota de fim, conta a página da chamada, e ela flutua como com a nota no pé", async () => {
+    const nota = { tipo: "paragrafo", trechos: [{ texto: QUALQUER.repeat(20) }, { nota: { trechos: [{ texto: "Ver " }, { referenciaCruzada: { alvo: "1" } }] } }, { texto: " fim." }] } as unknown as Bloco;
+    const corpo = [h("CAP1"), nota, fig("1", 90), p("b", 30), p("c", 30)];
+    for (const lugar of ["no pé da página", "no fim de cada capítulo", "no fim do trabalho"]) {
+      const notas = { "Nota de rodapé › lugar das notas": lugar };
+      const fimDoTexto = (ps: PaginaDoPdf[]) => Math.max(...linhas(ps[0]).filter((l) => /frase/.test(l.texto)).map((l) => l.y));
+      const paginas = await ler(corpo, { ...CABE, ...notas });
+      expect(desenho(paginas).slice(0, 2), lugar).toEqual(["T.", "1."]);
+      expect(fimDoTexto(paginas), lugar).toBeGreaterThan(fimDoTexto(await ler(corpo, notas)) + 20);
+    }
+  });
+
   it("não sobe acima do título do capítulo dela, nem desce para o capítulo seguinte na mesma página", async () => {
     expect(desenho(await ler([h("CAP1"), fig("1"), p("a", 5)]))).toEqual(["T.1"]);
     // Na APA o capítulo não começa página nova: a figura do primeiro fica em cima do título do segundo, e a do segundo, embaixo.

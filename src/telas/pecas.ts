@@ -447,12 +447,14 @@ export function logosDoTrabalho(abertura: Abertura): string[] {
 
 /**
  * "+ Logo": a primeira entra onde a pessoa clicou (`indice` da `faixa`); as outras, ao lado da última, na mesma linha
- * (R27o-4). Devolve também o lugar dela, para o foco.
+ * (R27o-4). Se a pessoa tirou a primeira, a que entra volta para o lugar dela, antes da que nasceu ao lado. Devolve também o lugar dela, para o foco.
  */
 export function porLogo(faixas: FaixasDaFolha, faixa: NomeDaFaixa, indice: number, imagem: string): { faixas: FaixasDaFolha; lugar: LugarDaPeca } {
-  const ultima = FAIXAS.flatMap((f) => faixas[f].flatMap((p, i) => (p.tipo === "logo" ? [{ faixa: f, indice: i }] : []))).at(-1);
-  const lugar = ultima ? { faixa: ultima.faixa, indice: ultima.indice + 1 } : { faixa, indice };
-  return { faixas: porPeca(faixas, lugar.faixa, { tipo: "logo", imagem, ...(ultima ? { aoLado: true as const } : {}) }, lugar.indice).faixas, lugar };
+  const logos = FAIXAS.flatMap((f) => faixas[f].flatMap((p, i) => (p.tipo === "logo" ? [{ faixa: f, indice: i, aoLado: p.aoLado }] : [])));
+  const aoLado = logos.some((l) => !l.aoLado);
+  const vizinha = aoLado ? logos[logos.length - 1] : logos[0];
+  const lugar = vizinha ? { faixa: vizinha.faixa, indice: vizinha.indice + (aoLado ? 1 : 0) } : { faixa, indice };
+  return { faixas: porPeca(faixas, lugar.faixa, { tipo: "logo", imagem, ...(aoLado ? { aoLado: true as const } : {}) }, lugar.indice).faixas, lugar };
 }
 
 // ---------------------------------------------------------------------------

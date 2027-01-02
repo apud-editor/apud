@@ -717,8 +717,10 @@ export function documentoParaTypst(original: Documento, modeloDoTrabalho: Modelo
   const temObras = (b: Bloco) => (listaDoBloco.get(b)?.referencias.length ?? 0) > 0 || (b === ondeAsConsultadas && (prontas?.consultadas?.referencias.length ?? 0) > 0);
   // As referências completas das notas do Apud (14d): como saem na lista, ou montadas sozinhas.
   if (motor.obrasDasNotas.length && !prontas) throw new Error("falta a lista de referências pronta (citacoes/lista.ts) para escrever as notas");
+  const marcaDaPrimeira = (x: ReferenciaCruzada | NotaDeRodape) => (flutuam?.citadas.get(x) ?? []).map(marcaDaCitada).join("");
   const escrita: Escrita = {
     motor,
+    marcaDaNota: marcaDaPrimeira,
     ...(motor.obrasDasNotas.length ? { referenciasDasNotas: referenciasDasNotas(prontas, doTexto) } : {}),
     semLista: !temLista,
     imagem: (id) => {
@@ -740,8 +742,7 @@ export function documentoParaTypst(original: Documento, modeloDoTrabalho: Modelo
       const daLinha = alvo?.linhaDoCodigo !== undefined ? medidas.linhasDosCodigos.get(alvo.bloco)?.get(alvo.linhaDoCodigo) : undefined;
       const etiqueta = doEnunciado ? doEnunciado : daLinha ? daLinha : daEquacao ? `${daEquacao}-${alvo.equacao?.linha ?? 0}` : alvo && (medidas.etiquetasDasSecoes.get(alvo.bloco) ?? etiquetas.get(alvo.bloco));
       // Um link para a figura, a tabela ou o título (a etiqueta pode se repetir na tabela que passa de página: vale a primeira).
-      const marca = flutuam?.citadas.has(r) ? marcaDaCitada(flutuam.citadas.get(r)!) : "";
-      return etiqueta ? `${marca}#context link(query(<${etiqueta}>).first().location())[${t}]` : t;
+      return etiqueta ? `${marcaDaPrimeira(r)}#context link(query(<${etiqueta}>).first().location())[${t}]` : t;
     },
     temALista: (b) => !jaSairam.has(b) && temObras(b),
     porCapitulo: !!prontas?.porCapitulo,
@@ -1025,8 +1026,8 @@ interface FigurasQueFlutuam {
   ordem: Map<Bloco, number>;
   /** As que flutuam: a posição entre elas e o bloco em que o texto as cita pela primeira vez (é dali em diante que elas saem). */
   quais: Map<Bloco, { qual: number; citadaEm: number }>;
-  /** A primeira referência a cada uma, que leva a marca da página. */
-  citadas: Map<ReferenciaCruzada, number>;
+  /** A primeira referência a cada uma (ou a chamada da nota que a cita), que leva a marca da página. */
+  citadas: Map<ReferenciaCruzada | NotaDeRodape, number[]>;
 }
 
 /**
@@ -1046,7 +1047,7 @@ function figurasQueFlutuam(doTexto: readonly Bloco[], m: Medidas, alvoDe: (r: Re
   const vistas = new Set<Bloco>();
   doTexto.forEach((b, i) => {
     if (b.tipo === "figura") return;
-    for (const { trecho } of textosDosBlocos([b]).flatMap((ts) => trechosNaOrdemDeLeitura(ts))) {
+    for (const { trecho, naNota } of textosDosBlocos([b]).flatMap((ts) => trechosNaOrdemDeLeitura(ts))) {
       const alvo = ehReferenciaCruzada(trecho) ? alvoDe(trecho.referenciaCruzada) : undefined;
       const figura = alvo && quais.get(alvo);
       if (!alvo || !figura || vistas.has(alvo)) continue;
@@ -1056,7 +1057,9 @@ function figurasQueFlutuam(doTexto: readonly Bloco[], m: Medidas, alvoDe: (r: Re
       let onde = i;
       while (doTexto[onde].deitada && doTexto[onde + 1]?.deitada) onde++;
       if (onde > dela && doTexto.slice(dela + 1, onde + 1).some((x) => ehLimite(x) || (x.tipo === "figura" && !quais.has(x)))) continue;
-      citadas.set((trecho as { referenciaCruzada: ReferenciaCruzada }).referenciaCruzada, ordem.get(alvo)!);
+      // Dentro de uma nota, a página é a da chamada: a nota pode sair só no fim do capítulo ou do trabalho.
+      const quem = naNota ?? (trecho as { referenciaCruzada: ReferenciaCruzada }).referenciaCruzada;
+      citadas.set(quem, [...(citadas.get(quem) ?? []), ordem.get(alvo)!]);
       figura.citadaEm = Math.max(dela, onde);
     }
   });
@@ -2462,6 +2465,8 @@ interface Escrita {
   notas?: Map<NotaDeRodape, string>;
   /** O Typst de uma referência cruzada (etapa 3g): "Tabela 2", com o link, ou o aviso de alvo apagado. */
   referencia?: (r: ReferenciaCruzada) => string;
+  /** O que vai antes da chamada de uma nota que é a primeira a citar uma figura que flutua (R27o-4). */
+  marcaDaNota?: (n: NotaDeRodape) => string;
   /** As referências completas das notas do Apud (14d, citacoes/notas.ts). */
   referenciasDasNotas?: ReferenciasDasNotas;
   /** Dentro de uma nota de rodapé da pessoa (14d): a citação sai na forma da nota, no lugar. */
@@ -3655,7 +3660,7 @@ function trechosParaTypst(trechos: Trecho[], e: Escrita): string {
       // no motor (14d: uma numeração só com as do Apud), antes das citações de dentro dela.
       if (ehNota(t)) {
         const numero = e.motor.notaDaPessoa();
-        return notaParaTypst(numero, trechosParaTypst(t.nota.trechos, { ...e, naNota: true }), e, { propria: e.notas?.get(t.nota) });
+        return (e.marcaDaNota?.(t.nota) ?? "") + notaParaTypst(numero, trechosParaTypst(t.nota.trechos, { ...e, naNota: true }), e, { propria: e.notas?.get(t.nota) });
       }
       if (ehReferenciaCruzada(t)) return e.referencia ? e.referencia(t.referenciaCruzada) : escaparTexto(semOAlvo(t.referenciaCruzada.alvo));
       if (ehFormula(t)) return formulaParaTypst(t, e);

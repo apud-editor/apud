@@ -348,6 +348,16 @@ describe("a logo do trabalho", () => {
     expect(duas.faixas.topo).toEqual(capaDaAbnt().topo);
   });
 
+  it("tirar a primeira e pôr de novo devolve a primeira ao lugar dela; no modelo, as duas continuam diferentes", () => {
+    const duas = porLogo(porLogo(capaDaAbnt(), "topo", 0, "a").faixas, "topo", 0, "b").faixas;
+    const semAPrimeira = { ...duas, topo: duas.topo.filter((p) => !(p.tipo === "logo" && p.imagem === "a")) };
+    const deNovo = porLogo(semAPrimeira, "pe", 0, "a");
+    expect(deNovo.faixas).toEqual(duas);
+    expect(deNovo.lugar).toEqual({ faixa: "topo", indice: 0 });
+    const r = escritaDasFaixasNoModelo(deNovo.faixas, abnt, "capa");
+    expect(r.ok && r.escrita[0][1]).toMatch(/^logo, segunda logo, /);
+  });
+
   it("cada uma guarda a sua largura: a segunda usa a dela, e a exceção não se mistura com a da primeira", () => {
     const segunda = { ...logo("b"), aoLado: true as const };
     expect(linhasDaPeca(abnt, logo("a"), "este").find((l) => l.rotulo === "Largura da logo")!.propriedades).toEqual(["largura"]);
