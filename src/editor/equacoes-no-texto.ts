@@ -270,7 +270,10 @@ function medirALargura(dom: HTMLElement) {
   if (typeof requestAnimationFrame === "undefined") return;
   if (!aMedir.size) {
     requestAnimationFrame(() => {
+      // Com um sinal colado nela, a fórmula é texto corrido, sem largura máxima: para medir, volta a ser uma caixa.
+      for (const e of aMedir) e.classList.add("medindo");
       const largas = [...aMedir].map((e) => [e, e.isConnected && (e.firstElementChild?.getBoundingClientRect().width ?? 0) > e.getBoundingClientRect().width + 1] as const);
+      for (const e of aMedir) e.classList.remove("medindo");
       aMedir.clear();
       for (const [e, larga] of largas) e.toggleAttribute("data-larga", larga);
     });

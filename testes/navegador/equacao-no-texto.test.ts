@@ -560,4 +560,23 @@ describe.skipIf(!CHROME && !process.env.CI)("a equação no texto, num Chrome de
     await folego();
     expect(await p.rodar("document.querySelectorAll('.eq-larga').length")).toBe(0);
   });
+
+  // A R27o-1 viu: a vírgula depois de uma fórmula caía sozinha para a linha de baixo.
+  it("a vírgula e o parêntese colados numa fórmula ficam na linha dela, e uma fórmula larga com vírgula ainda rola", async () => {
+    const enche = (k: number) => `Umas palavras para encher a linha ${"i".repeat(k)}`;
+    const ks = Array.from({ length: 120 }, (_, k) => k);
+    await por(...ks.map((k) => par(`${enche(k)} `, f("x+y"), ", e segue.")), ...ks.map((k) => par(`${enche(k)} (`, f("\\frac{a}{b}"), ") e segue.")));
+    await p.rodar("new Promise((f) => setTimeout(f, 100))");
+    const sozinhos = await p.rodar<number>(`[...document.querySelectorAll(".formula")].filter((e) => {
+      const letra = (no, i) => { const r = document.createRange(); r.setStart(no, i); r.setEnd(no, i + 1); return r.getBoundingClientRect(); };
+      const texto = (no) => no.nodeType === 3 ? no : document.createTreeWalker(no, 4).nextNode();
+      let depois = e.nextSibling; while (depois && !depois.textContent) depois = depois.nextSibling;
+      const d = e.querySelector(".ML__latex").getBoundingClientRect(), antes = e.previousSibling;
+      return letra(texto(depois), 0).left < d.left || (antes.data.endsWith("(") && letra(antes, antes.length - 1).left > d.left);
+    }).length`);
+    expect(sozinhos).toBe(0);
+    await por(par("Com ", f(Array.from({ length: 60 }, (_, i) => `x_{${i}}`).join("+")), ", fim."));
+    await p.rodar("new Promise((f) => setTimeout(f, 100))");
+    expect(await p.rodar(`(() => { const e = document.querySelector(".formula"); return [e.hasAttribute("data-larga"), e.scrollWidth > e.clientWidth]; })()`)).toEqual([true, true]);
+  });
 });

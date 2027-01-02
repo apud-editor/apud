@@ -33,6 +33,18 @@
   display: inline;
   white-space: normal;
 }
+/* A vírgula, o ponto e o parêntese colados na fórmula ficam na linha dela (R27o-6; junto-da-palavra.ts põe a classe). O navegador quebra
+   a linha dos dois lados de uma caixa; aqui ela vira texto corrido, com o \2060, o sinal invisível que junta, na ponta. */
+.formula:is(.com-sinal-antes, .com-sinal-depois):not(.aberta, .medindo, .ProseMirror-selectednode, [data-larga]) {
+  display: inline;
+}
+.formula:is(.com-sinal-antes, .com-sinal-depois):not(:has(> .eq-desenho[data-em-texto])) {
+  white-space: nowrap;
+}
+.formula.com-sinal-antes:not(.aberta, [data-larga], [data-vazia])::before,
+.formula.com-sinal-depois:not(.aberta, [data-larga], [data-vazia])::after {
+  content: "\2060";
+}
 .eq-desenho[data-em-texto] {
   overflow-wrap: anywhere;
 }
