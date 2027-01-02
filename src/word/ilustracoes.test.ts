@@ -264,7 +264,7 @@ describe("as listas de ilustrações e de tabelas no Word", () => {
       if (instrucao && !instrucao.includes("\\o")) saida.push((atual = { instrucao, estilos: [], entradas: [], xml: [] }));
       else if (instrucao) atual = undefined;
       if (!atual) continue;
-      const pagina = p.match(/PAGEREF _Toc\d+ \\h<\/w:instrText><w:fldChar w:fldCharType="separate"\/><w:t xml:space="preserve">([^<]*)</)?.[1];
+      const pagina = p.match(/PAGEREF _apud_ilustracao_\d+ \\h<\/w:instrText><w:fldChar w:fldCharType="separate"\/><w:t xml:space="preserve">([^<]*)</)?.[1];
       if (pagina) {
         const corpo = p.slice(p.indexOf("</w:pPr>"), p.lastIndexOf(`<w:fldChar w:fldCharType="begin"/>`)).replace(/<w:instrText[^>]*>[^<]*<\/w:instrText>/g, "");
         atual.entradas.push(`${[...corpo.matchAll(/<w:t[^>]*>([^<]*)<\/w:t>|<w:tab\/>/g)].map((m) => m[1] ?? "→").join("")} ${pagina}`);
@@ -275,6 +275,18 @@ describe("as listas de ilustrações e de tabelas no Word", () => {
     }
     return saida;
   }
+
+  it("R27q: o link e a página de cada entrada vão pelo marcador da legenda, que o Word não troca ao atualizar outra lista", async () => {
+    const { documento } = await montar(pedidoDoCaso("listas-por-especie-abnt"));
+    const entradas = listas(documento).flatMap((l) => l.xml);
+    expect(entradas.length).toBeGreaterThan(6);
+    for (const p of entradas) {
+      const marcador = p.match(/<w:hyperlink\b[^>]*w:anchor="([^"]+)"/)![1];
+      expect(p).not.toContain("_Toc");
+      expect(p).toContain(`PAGEREF ${marcador} \\h`);
+      expect(documento).toContain(`<w:bookmarkStart w:name="${marcador}"`);
+    }
+  });
 
   it("a de todas, pelo estilo da legenda (junta Figura, Fotografia e Mapa); a de uma espécie, o índice de ilustrações do rótulo dela (\\c)", async () => {
     const { documento } = await montar(pedidoDoCaso("listas-por-especie-abnt"));

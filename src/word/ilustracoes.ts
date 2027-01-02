@@ -121,6 +121,7 @@ export interface ContextoDasIlustracoes {
 
 /** O espaço entre duas legendas, na lista delas (R27o-7): uma linha em branco do texto, metade de cada uma. */
 const ENTRE_AS_LEGENDAS = { linhas: 0.5 };
+const SEM_ESPACO = { linhas: 0 };
 
 /** A forma do número no campo SEQ. */
 const NO_CAMPO: Record<FormaDoNumeroDoTitulo, string> = { arábicos: "ARABIC", romanos: "ROMAN", letras: "ALPHABETIC" };
@@ -308,6 +309,53 @@ function arrumar(pecas: PecaDaIlustracao[], f: FormaDaIlustracao, c: ContextoDas
   return saida;
 }
 
+/** A altura de um texto, em pontos: as linhas que ele ocupa numa largura, na entrelinha dele. O Word não a diz: ela é estimada pela largura das letras. */
+const alturaDoTexto = (fonte: string) => (texto: string, largura: number, tamanho: number, entrelinha: number) =>
+  Math.max(1, Math.ceil((larguraDoTexto(texto, fonte, tamanho) * 1.02) / Math.max(largura, tamanho))) * tamanho * LINHA_SIMPLES * entrelinha;
+
+/**
+ * A figura que tem a página só para ela (a da folha deitada, ou uma por página no fim do trabalho) cabe nela com a legenda e a fonte (R27q).
+ * O modelo guarda uma medida fixa para as duas (`DA_LEGENDA`), que não chega para uma legenda de duas linhas em espaço duplo (APA): no
+ * Word, a legenda ficava sozinha numa página, e a imagem ia para a outra. Se não cabe, sai primeiro o espaço antes dela, que no alto da
+ * página o PDF também não põe; se ainda não cabe, a imagem diminui o que falta. Devolve a largura da imagem e se o espaço sai.
+ */
+function naPaginaDela(b: Figura, f: FormaDaIlustracao, c: ContextoDasIlustracoes, imagem: Imagem | undefined, larguraCm: number, area: number): { larguraCm: number; semEspacoAntes: boolean } {
+  const { forma } = c;
+  const il = forma.ilustracoes;
+  if (il.alturaDaFigura === undefined || !imagem?.largura || !imagem.altura) return { larguraCm, semEspacoAntes: false };
+  const { tamanho: papel, margens } = forma.pagina.impressa;
+  const altura = alturaDoTexto(forma.texto.fonte);
+  const doTexto = emPontos(forma.texto.tamanho);
+  const doRodape = emPontos(il.tamanhoDoRodape);
+  const escrito = (trechos: Trecho[] | undefined) => (temTexto(trechos) ? textoSimples(trechos!, c.escrita) : "");
+  const n = c.numeros.get(b)!;
+  const rotulo = `${n.rotulo} ${n.numeroEscrito}`;
+  const titulo = escrito(b.titulo);
+  const fonte = b.fontePropria ? (il.fonteSua ?? "") : escrito(b.fonte);
+  const nota = escrito(b.nota);
+  const daLegenda = il.tituloNaLinhaDeBaixo && titulo ? [rotulo, titulo] : [`${rotulo}${il.separador}${titulo}${il.notaNoTitulo ? ` ${nota}` : ""}`];
+  const embaixo = il.fonteDentroDaNota ? [`${il.rotuloDaNota} ${nota} ${fonte}`].filter(() => nota || fonte) : [fonte && `${il.rotuloDaFonte} ${fonte}`, il.notaNoTitulo ? "" : nota].filter(Boolean);
+  // Os respiros, e uma folga de meia linha: a linha da imagem no Word leva também o pé da letra.
+  let fixos = 0.8 * doTexto + embaixo.length * 0.3 * doRodape;
+  if (!c.escrita.notas.fim)
+    for (const trecho of [...(b.titulo ?? []), ...(b.fonte ?? []), ...(b.nota ?? [])])
+      if (ehNota(trecho)) fixos += altura(textoSimples(trecho.nota.trechos, c.escrita), area * PONTOS_POR_CM, emPontos(forma.notas.tamanho), forma.notas.entrelinha);
+  /** O que sobra para a imagem, com a legenda na largura dela quando a norma manda. */
+  const livreCom = (cm: number) => {
+    const largura = (il.naLarguraDaIlustracao ? cm : area) * PONTOS_POR_CM;
+    let textos = fixos;
+    for (const linha of daLegenda) textos += altura(linha, largura, doTexto, il.entrelinhaDaIdentificacao);
+    for (const linha of embaixo) textos += altura(linha, largura, doRodape, il.entrelinhaDoRodape);
+    return (papel.altura - margens.superior - margens.inferior) * PONTOS_POR_CM - textos;
+  };
+  const alturaCom = (cm: number) => ((cm * imagem.altura!) / imagem.largura!) * PONTOS_POR_CM;
+  const semEspacoAntes = alturaCom(larguraCm) + espacoEmTwips(f.espacoAntes, forma) / 20 > livreCom(larguraCm);
+  let cabe = larguraCm;
+  // Mais estreita, a legenda pode ganhar uma linha: confere de novo.
+  for (let vez = 0; vez < 4 && alturaCom(cabe) > livreCom(cabe) && livreCom(cabe) > 0; vez++) cabe = (cabe * livreCom(cabe)) / alturaCom(cabe);
+  return { larguraCm: cabe, semEspacoAntes };
+}
+
 /** A figura: a identificação, a imagem e a fonte, na ordem do modelo. */
 export function figuraNoWord(b: Figura, c: ContextoDasIlustracoes): PecaDaIlustracao[] {
   const f = c.forma.ilustracoes.doBloco(b);
@@ -315,7 +363,8 @@ export function figuraNoWord(b: Figura, c: ContextoDasIlustracoes): PecaDaIlustr
   const imagem = c.imagens.get(b.imagem);
   const area = larguraDaArea(b, c.forma);
   const porcentagem = larguraDaFigura(b, imagem, c.forma);
-  const larguraCm = (area * porcentagem) / 100;
+  const { larguraCm, semEspacoAntes } = naPaginaDela(b, f, c, imagem, (area * porcentagem) / 100, area);
+  const noLugar = semEspacoAntes ? { ...f, espacoAntes: SEM_ESPACO } : f;
   // A ordem das citações e das notas é a da leitura: o título, a fonte, a nota (textosDosBlocos).
   const titulo = tituloDaLegenda(b, c);
   const embaixo = rodape(b, f, c);
@@ -325,9 +374,9 @@ export function figuraNoWord(b: Figura, c: ContextoDasIlustracoes): PecaDaIlustr
   const rodapes = embaixo.abaixo.map((p) => ({ ...p, ...recuos }));
   if (f.legenda.identificacaoEmbaixo) {
     daLegenda.spacing = { ...daLegenda.spacing, before: respiro(emPontos(c.forma.texto.tamanho)) };
-    return arrumar([daImagem, ...comANotaCorrida(b, daLegenda, embaixo.corrida, c), ...rodapes], f, c);
+    return arrumar([daImagem, ...comANotaCorrida(b, daLegenda, embaixo.corrida, c), ...rodapes], noLugar, c);
   }
-  return arrumar([...comANotaCorrida(b, daLegenda, embaixo.corrida, c), daImagem, ...rodapes], f, c);
+  return arrumar([...comANotaCorrida(b, daLegenda, embaixo.corrida, c), daImagem, ...rodapes], noLugar, c);
 }
 
 /** O código de programação (R27d-1; codigo.ts): a identificação, as linhas entre dois fios e a fonte, na largura de onde ele fica. */
@@ -698,8 +747,7 @@ function cabeNumaPagina(b: Tabela, c: ContextoDasIlustracoes, f: FormaDaIlustrac
   const { tamanho: papel, margens } = forma.pagina.impressa;
   const pagina = (papel.altura - margens.superior - margens.inferior) * PONTOS_POR_CM;
   const area = larguraDaArea(b, forma) * PONTOS_POR_CM;
-  /** A altura de um texto: as linhas que ele ocupa numa largura, na entrelinha dele. */
-  const altura = (texto: string, largura: number, tamanho: number, entrelinha: number) => Math.max(1, Math.ceil((larguraDoTexto(texto, fonte, tamanho) * 1.02) / Math.max(largura, tamanho))) * tamanho * LINHA_SIMPLES * entrelinha;
+  const altura = alturaDoTexto(fonte);
   const doTexto = emPontos(forma.texto.tamanho);
   const daCelula = emPontos(t.tamanho);
   const doRodape = emPontos(il.tamanhoDoRodape);

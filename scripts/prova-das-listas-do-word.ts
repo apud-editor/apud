@@ -8,6 +8,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { aberturaDe, comAbertura, ehFimDaAbertura, textoDe } from "../src/documento/lista";
 import { FIM_DA_ABERTURA, type Bloco, type Documento } from "../src/documento/modelo";
+import { comOTituloQueSaia } from "../src/forma/titulo-do-comeco";
 import { h, TABELAS } from "./figuras-e-tabelas-de-prova";
 import { algoritmo, METODO_DE_EULER } from "./prova-de-algoritmo";
 import { codigo, CONSULTA, EULER } from "./prova-de-codigo";
@@ -56,17 +57,19 @@ const CORRIDA = {
   "Ilustrações › Figura › forma do número": "letras",
 };
 
-const FORMAS: [nome: string, arquivo: string, ajustes: Record<string, string>][] = [
+const FORMAS: [nome: string, arquivo: string, ajustes: Record<string, string>, comTitulo?: boolean][] = [
   ["1 - ABNT, todas as listas", "abnt.txt", {}],
   ["2 - nota na linha do título, romanos e letras", "abnt.txt", CORRIDA],
   ["3 - APA, título na linha de baixo", "apa.txt", {}],
   ["4 - tabelas no fim do trabalho", "abnt.txt", { [TABELAS]: "no fim do trabalho" }],
+  ["5 - APA, o título do trabalho no alto do texto", "apa.txt", {}, true],
 ];
 
 const pasta = process.argv[2] ?? join("testes", "prova", "saida");
 mkdirSync(pasta, { recursive: true });
-for (const [nome, arquivo, ajustes] of FORMAS) {
-  const doc = trabalhoComListas();
-  writeFileSync(join(pasta, `${nome}.docx`), await documentoParaWordNoNode(doc, carregarNorma(arquivo, ajustes), doc.dados.titulo));
+for (const [nome, arquivo, ajustes, comTitulo] of FORMAS) {
+  const norma = carregarNorma(arquivo, ajustes);
+  const doc = comTitulo ? comOTituloQueSaia(trabalhoComListas(), norma.modelo, undefined) : trabalhoComListas();
+  writeFileSync(join(pasta, `${nome}.docx`), await documentoParaWordNoNode(doc, norma, doc.dados.titulo));
   console.log(join(pasta, nome));
 }

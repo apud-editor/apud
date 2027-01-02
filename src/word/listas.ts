@@ -121,8 +121,11 @@ export function comAsListasArrumadas(xml: string, forma: FormaResolvida, itens: 
         .replace(/<w:pStyle w:val="[^"]*"\/>/, `<w:pStyle w:val="${ESTILOS.indiceDeIlustracoes}"/>`)
         .replace("<w:tabs>", `<w:tabs><w:tab w:val="left" w:pos="${coluna}"/>`)
         .replace("</w:tabs>", `</w:tabs><w:ind w:left="${coluna}" w:hanging="${coluna}"/>`);
-      const link = p.match(/<w:hyperlink\b[^>]*>/)?.[0] ?? "";
-      const pagina = p.match(LIGACAO_E_PAGINA)?.[0] ?? "</w:p>";
+      // R27q: o link e a página pelo marcador da referência cruzada, que o Word nunca troca. O `_TocN` da legenda era o mesmo em duas listas
+      // (a de ilustrações e a de fotografias), e atualizar só uma o tirava: os links da outra iam para o começo do documento.
+      const peloDaLegenda = (xml: string) => xml.replace(/\b_Toc\d+/g, item.marcador);
+      const link = peloDaLegenda(p.match(/<w:hyperlink\b[^>]*>/)?.[0] ?? "");
+      const pagina = peloDaLegenda(p.match(LIGACAO_E_PAGINA)?.[0] ?? "</w:p>");
       const corpo = `<w:r><w:t xml:space="preserve">${noXml(item.prefixo.trimEnd())}</w:t><w:tab/></w:r>${item.titulo}`;
       return `<w:p>${novoPPr}${k === 0 ? comeco : ""}${link}${corpo}${pagina}`;
     });
