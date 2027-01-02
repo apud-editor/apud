@@ -182,7 +182,7 @@ describe("os outros elementos", () => {
     const figura = painelDoElemento(abnt, abnt, "ilustracoes.figura");
     expect(figura.secoes.map((s) => s.nome)).toEqual(["Figura", "Identificação", "Fonte e nota"]);
     // 3n-2b (decisão A): a ABNT escreve a meia-risca na identificação (NBR 14724:2024, 5.8), e as duas formas são opções.
-    expect(linha(figura, "separador", 1)).toMatchObject({ valor: "meia-risca", opcoes: ["travessão", "meia-risca", "hífen", "ponto", "dois-pontos"], aceitaSoEste: false });
+    expect(linha(figura, "separador", 1)).toMatchObject({ valor: "meia-risca", opcoes: ["travessão", "meia-risca", "hífen", "ponto", "dois-pontos", "barra"], aceitaSoEste: false });
     expect(linha(figura, "largura do título e da fonte")).toMatchObject({ todosEm: "ilustracoes", aceitaSoEste: false });
     const tabela = painelDoElemento(abnt, abnt, "ilustracoes.tabela", { fios: "todos os fios" });
     expect(linha(tabela, "fios")).toMatchObject({ deOndeVem: "Só nesta tabela", situacao: { tipo: "fixa" } });

@@ -8,6 +8,7 @@ import { describe, expect, it } from "vitest";
 import { modeloComEstiloDoZotero } from "../../scripts/prova-lib";
 import { escreverArquivo, lerArquivo, VERSAO_DO_ARQUIVO, type Trabalho } from "../arquivos/formato";
 import { documentoVazio } from "../documento/modelo";
+import { PROPRIEDADES_NOVAS_DA_R27O_7 } from "./arquivo";
 import { escreverArquivoDeModelo, modeloAPartirDe, renomearModelo } from "./arquivo-de-modelo";
 import { conferirModelos, type Arquivo } from "./conferir";
 import { conferirModelosDaPessoa, modeloDoTrabalho } from "./da-pessoa";
@@ -85,7 +86,7 @@ describe("o que mudou: a cópia do trabalho contra o modelo de agora", () => {
     expect([recuo.antes?.texto, recuo.depois?.texto, recuo.quem]).toEqual(["1,25 cm", "1,5 cm", "ABNT"]);
     expect(recuo.depois?.situacao).toEqual({ tipo: "ajustavel" });
     expect(m.cadeia).toEqual([
-      { id: "em-branco", nome: "Em branco", antes: 36, agora: 36 },
+      { id: "em-branco", nome: "Em branco", antes: 37, agora: 37 },
       { id: "abnt", nome: "ABNT", antes: REV_ABNT, agora: REV_ABNT + 1, nota: abntNova.identificacao.notaDaRevisao },
     ]);
     // A errata é uma anotação da norma: entra sozinha.
@@ -124,7 +125,7 @@ describe("o que mudou: a cópia do trabalho contra o modelo de agora", () => {
     const m = oQueMudou(abnt, nova)!;
     expect(m.perguntar).toEqual([]);
     expect(m.sozinhas).toBe(0);
-    expect(aplicarMudancas(abnt, nova, []).cadeia.map((c) => c.revisao)).toEqual([36, REV_ABNT + 1]);
+    expect(aplicarMudancas(abnt, nova, []).cadeia.map((c) => c.revisao)).toEqual([37, REV_ABNT + 1]);
   });
 });
 
@@ -133,7 +134,7 @@ describe("aplicar só o que a pessoa aceitar e lembrar o que ela recusou", () =>
     const novo = aplicarMudancas(abnt, abntNova, ["texto › recuo da primeira linha"]);
     expect(texto(novo, "texto", "recuo da primeira linha")).toBe("1,5 cm");
     expect(texto(novo, "referencias", "página nova")).toBe("menos em artigo");
-    expect(novo.cadeia.map((c) => c.revisao)).toEqual([36, REV_ABNT + 1]);
+    expect(novo.cadeia.map((c) => c.revisao)).toEqual([37, REV_ABNT + 1]);
     expect(novo.recusadas).toEqual([{ elemento: "referencias", propriedade: "página nova", valor: "sim", situacao: { tipo: "ajustavel" } }]);
   });
 
@@ -275,7 +276,7 @@ describe("modelos em vários níveis e a peça das citações", () => {
     expect(chaves(m)).toEqual(["texto › entrelinha"]);
     expect(doValor(m, "texto › entrelinha")?.quem).toBe("APA");
     expect(m.cadeia.map((c) => [c.nome, c.antes, c.agora])).toEqual([
-      ["Em branco", 36, 36],
+      ["Em branco", 37, 37],
       ["APA", REV_APA, REV_APA + 1],
       ["Revista X", 1, 1],
       ["Minha cópia", 1, 1],
@@ -555,5 +556,32 @@ describe("a hifenização da ABNT só vale nos trabalhos novos (R23)", () => {
     const t = trabalho({ ABNT: { "Texto › hifenização": "sim" } });
     expect(oQueMudouNoTrabalho(t, abnt)?.perguntar).toEqual([]);
     expect(trabalhoComModeloNovo(t, abnt, []).trabalho.ajustes).toEqual(t.ajustes);
+  });
+});
+
+// R27o-7: o trabalho novo deixa a tabela curta inteira numa página; num que já existe, ela se partia, e a cópia dele guarda isso.
+describe("a tabela curta inteira numa página só vale nos trabalhos novos (R27o-7)", () => {
+  const curta = (m: ModeloResolvido) => texto(m, "ilustracoes.tabela", "tabela curta");
+  const daCopia = (): Trabalho => {
+    const j = JSON.parse(escreverArquivo({ nome: "Teste", modelo: abnt, ajustes: {}, criadoEm: "2027-01-02T00:00:00.000Z", modificadoEm: "2027-01-02T00:00:00.000Z", documento: documentoVazio() }));
+    j.versao = 71;
+    j.documento.versao = 71;
+    for (const [el, p] of PROPRIEDADES_NOVAS_DA_R27O_7) delete j.modelo.valores[el]?.[p];
+    const r = lerArquivo(JSON.stringify(j));
+    if (!r.ok) throw new Error(r.erro);
+    return r.trabalho;
+  };
+
+  it("um trabalho de antes abre sem pergunta e continua a partir a tabela", () => {
+    const t = daCopia();
+    expect([curta(t.modelo), curta(abnt)]).toEqual(["pode se partir", "inteira numa página"]);
+    expect(oQueMudouNoTrabalho(t, abnt)?.perguntar ?? []).toEqual([]);
+  });
+
+  it("aceitar as outras mudanças do modelo não a muda", () => {
+    const mudou = oQueMudouNoTrabalho(daCopia(), abntNova)!;
+    expect(chaves(mudou)).not.toContain("ilustracoes.tabela › tabela curta");
+    expect(mudou.perguntar.length).toBeGreaterThan(0);
+    expect(curta(salvarEAbrir(trabalhoComModeloNovo(daCopia(), abntNova, chaves(mudou)!).trabalho).modelo)).toBe("pode se partir");
   });
 });

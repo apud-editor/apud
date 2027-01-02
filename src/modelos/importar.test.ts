@@ -12,6 +12,7 @@ import { arquivosDasImagens } from "../conversor/elementos";
 import { faixasDaFolha, faixasDoModelo } from "../forma/pecas";
 import { documentoVazio, FIM_DA_ABERTURA, type Imagem } from "../documento/modelo";
 import { trabalhoNovo } from "../telas/trabalho";
+import { PROPRIEDADES_NOVAS_DA_R27O_7 } from "./arquivo";
 import { comCitacoesDe, comDadosDaInstituicao, escreverArquivoDeModelo, lerArquivoDeModelo, modeloAPartirDe, novaRevisao, VERSAO_DO_ARQUIVO_DE_MODELO } from "./arquivo-de-modelo";
 import { conferirModelos, type Arquivo } from "./conferir";
 import { arquivoParaMandar, conferirModelosDaPessoa, dadosDaInstituicaoDoTrabalho, modelosDeCima, type ModeloDaPessoa } from "./da-pessoa";
@@ -62,7 +63,7 @@ describe("os dados da instituição no modelo (decisão 5)", () => {
   const m = daUniversidade();
 
   it("ficam no arquivo do modelo (versão 4), com a logo inteira, e voltam iguais", () => {
-    expect(VERSAO_DO_ARQUIVO_DE_MODELO).toBe(29);
+    expect(VERSAO_DO_ARQUIVO_DE_MODELO).toBe(30);
     const json = JSON.parse(escreverArquivoDeModelo(m));
     expect(json.modelo.dadosDaInstituicao).toEqual({ instituicao: "Universidade Y", curso: "Psicologia", cidade: "Itajaí", logo: LOGO });
     const lido = lerArquivoDeModelo(escreverArquivoDeModelo(m));
@@ -107,7 +108,7 @@ describe("os dados da instituição no modelo (decisão 5)", () => {
     const r = resolvidoDe(m)(m.identificacao.id);
     const t = trabalhoNovo({ dados: { ...documentoVazio().dados, titulo: "Teste", autores: ["Ana"] }, resumo: null }, r);
     const texto = escreverArquivo(t);
-    expect(JSON.parse(texto).versao).toBe(71);
+    expect(JSON.parse(texto).versao).toBe(72);
     expect(JSON.parse(texto).modelo.dadosDaInstituicao.logo.id).toBe(LOGO.id);
     expect(JSON.parse(texto).documento.imagens).toEqual([]);
     const lido = lerArquivo(texto, () => undefined);
@@ -587,5 +588,20 @@ describe("o modelo de uma revista com estilo numérico, da versão 8 do .apudmod
     const lido = lerArquivoDeModelo(texto);
     if (!lido.ok) throw new Error(lido.erro);
     expect(resolvidoDe(lido.modelo)(lido.modelo.identificacao.id).identificacao.nome).toBe("Revista numérica de teste");
+  });
+});
+
+describe("o modelo da turma, da versão 29 do .apudmodelo (R27o-7)", () => {
+  // O da 28, com o rótulo da nota da faculdade, gravado antes de a R27o-7 subir a versão.
+  const texto = readFileSync(join(raiz, "src", "arquivos", "exemplos", "abnt-da-turma-versao-29.apudmodelo"), "utf8");
+
+  it("abre como está e, gravado, só sobe a versão; as opções novas vêm da ABNT de hoje", () => {
+    const antes = JSON.parse(texto);
+    expect(antes.versao).toBe(29);
+    const lido = lerArquivoDeModelo(texto);
+    if (!lido.ok) throw new Error(lido.erro);
+    expect(JSON.parse(escreverArquivoDeModelo(lido.modelo))).toEqual({ ...antes, versao: VERSAO_DO_ARQUIVO_DE_MODELO });
+    expect(lido.modelo.diferencas.get("ilustracoes.fonte")?.get("rótulo da nota")?.texto).toBe("Obs.");
+    for (const [el, p] of PROPRIEDADES_NOVAS_DA_R27O_7) expect(lido.modelo.diferencas.get(el)?.has(p) ?? false, p).toBe(false);
   });
 });

@@ -39,7 +39,7 @@ import { FORMATOS_DE_IMAGEM, type Imagem } from "../documento/modelo";
 import { lerEstilosDoArquivo } from "../citacoes/estilo-importado";
 import { REGRA_DA_FORMA } from "../citacoes/forma-da-lista";
 import { MESMO_SOBRENOME, ORDEM_DAS_LETRAS, regraDeCitacao } from "./citacoes";
-import { ELEMENTOS, NIVEIS_DO_SUMARIO, atalho, propriedade } from "./elementos";
+import { ELEMENTOS, NIVEIS_DO_SUMARIO, TABELAS_CURTAS, atalho, propriedade } from "./elementos";
 import { deOndeVem, valorEfetivo } from "./herdar";
 import { semEscolhaEmPar } from "./letra-e-tamanho";
 import { COMO_NO_ESTILO } from "./valores";
@@ -931,6 +931,31 @@ export const PROPRIEDADES_NOVAS_DA_R27O_5: ReadonlyArray<readonly [string, strin
 /** A cópia de um trabalho até a versão 70, com essas opções no valor do Em branco. */
 export function copiaDaVersao70(copia: ModeloResolvido, emBranco: ModeloResolvido | undefined): ModeloResolvido {
   return comAsDoEmBranco(copia, emBranco, PROPRIEDADES_NOVAS_DA_R27O_5);
+}
+
+/** As opções da R27o-7 (versão 72 do .apud): a tabela curta, as figuras e as tabelas no fim, a nota na linha do título e a forma do número. */
+export const PROPRIEDADES_NOVAS_DA_R27O_7: ReadonlyArray<readonly [string, string]> = [
+  ["ilustracoes.tabela", "tabela curta"],
+  ["ilustracoes.figura", "lugar no trabalho"],
+  ["ilustracoes.tabela", "lugar no trabalho"],
+  ["ilustracoes.figura", "forma do número"],
+  ["ilustracoes.tabela", "forma do número"],
+  ["ilustracoes.fonte", "lugar da nota"],
+];
+
+/**
+ * A cópia de um trabalho até a versão 71, com essas opções no valor do Em branco, menos a tabela curta: o trabalho novo a
+ * deixa inteira numa página, e o que já existe continua a se partir onde a página acaba.
+ */
+export function copiaDaVersao71(copia: ModeloResolvido, emBranco: ModeloResolvido | undefined): ModeloResolvido {
+  const [el, curta] = PROPRIEDADES_NOVAS_DA_R27O_7[0];
+  const jaTinha = valorEfetivo(copia, el, curta);
+  const com = comAsDoEmBranco(copia, emBranco, PROPRIEDADES_NOVAS_DA_R27O_7);
+  const valor = com.valores.get(el)?.get(curta);
+  if (jaTinha || !valor) return com;
+  const valores = new Map(com.valores);
+  valores.set(el, new Map(valores.get(el)).set(curta, { ...valor, valor: { tipo: "opcao", valor: TABELAS_CURTAS[1] }, texto: TABELAS_CURTAS[1] }));
+  return { ...com, valores };
 }
 
 /** O destaque do título, que até a R27o-4 era uma regra só e mudava o título da obra e o nome da revista, só no estilo da ABNT do Apud. */

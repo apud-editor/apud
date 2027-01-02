@@ -306,10 +306,11 @@ export const PROPRIEDADES_DO_PAINEL: Record<string, readonly Linha[]> = {
   equacoes: ["equação nova", "numeração", "forma do número", "lado do número", "alinhamento da equação", "na referência", "parágrafo depois da equação", "espaço em volta"],
   // R27c: o teorema, a definição, a demonstração.
   enunciados: ["contagem", "numeração", "tipos sem número", "texto do teorema", "depois do número", "fim da demonstração"],
-  "ilustracoes.figura": ["posição", "lugar na página", "espaço antes", "espaço depois", "lugar da identificação", "alinhamento da identificação", "alinhamento da fonte", { p: "largura do título e da fonte", em: "ilustracoes" }, { p: "espécies", em: "ilustracoes" }, { p: "numeração", em: "ilustracoes" }, "letra das partes", "lugar da letra e da legenda", "na referência"],
+  "ilustracoes.figura": ["posição", "lugar na página", "lugar no trabalho", "espaço antes", "espaço depois", "lugar da identificação", "alinhamento da identificação", "alinhamento da fonte", { p: "largura do título e da fonte", em: "ilustracoes" }, { p: "espécies", em: "ilustracoes" }, { p: "numeração", em: "ilustracoes" }, "forma do número", "letra das partes", "lugar da letra e da legenda", "na referência"],
   "ilustracoes.tabela": [
     "rótulo",
     "posição",
+    "lugar no trabalho",
     "espaço antes",
     "espaço depois",
     "fios",
@@ -317,6 +318,7 @@ export const PROPRIEDADES_DO_PAINEL: Record<string, readonly Linha[]> = {
     "largura",
     "entrelinha",
     "tamanho",
+    "tabela curta",
     "em mais de uma página",
     "indicações",
     "posição das indicações",
@@ -327,10 +329,12 @@ export const PROPRIEDADES_DO_PAINEL: Record<string, readonly Linha[]> = {
     "alinhamento da fonte",
     { p: "largura do título e da fonte", em: "ilustracoes" },
     { p: "numeração", em: "ilustracoes" },
+    "forma do número",
   ],
   // Etapa 3l-1: o Quadro feito como tabela. O rótulo vem das espécies (não do elemento): por isso a linha das espécies.
   "ilustracoes.tabela.quadro": [
     "posição",
+    { p: "lugar no trabalho", em: "ilustracoes.tabela" },
     "espaço antes",
     "espaço depois",
     "fios",
@@ -338,6 +342,7 @@ export const PROPRIEDADES_DO_PAINEL: Record<string, readonly Linha[]> = {
     "largura",
     "entrelinha",
     "tamanho",
+    "tabela curta",
     "em mais de uma página",
     "indicações",
     "posição das indicações",
@@ -348,12 +353,13 @@ export const PROPRIEDADES_DO_PAINEL: Record<string, readonly Linha[]> = {
     { p: "espécies", em: "ilustracoes" },
     { p: "largura do título e da fonte", em: "ilustracoes" },
     { p: "numeração", em: "ilustracoes" },
+    { p: "forma do número", em: "ilustracoes.figura" },
   ],
   // R27d-1: o código ocupa a largura do texto, e por isso não tem a posição nem a largura da legenda.
   "ilustracoes.codigo": ["destaque do código", "rótulo", "espaço antes", "espaço depois", "lugar da identificação", "alinhamento da identificação", "alinhamento da fonte", { p: "numeração", em: "ilustracoes" }],
   "ilustracoes.algoritmo": ["fim dos blocos", "rótulo", "espaço antes", "espaço depois", "lugar da identificação", "alinhamento da identificação", "alinhamento da fonte", { p: "numeração", em: "ilustracoes" }],
   "ilustracoes.identificacao": ["separador", "destaque do número", "título na linha de baixo", "destaque do título", "linhas seguintes", "entrelinha"],
-  "ilustracoes.fonte": ["rótulo da fonte", "fonte quando é sua", "rótulo da nota", "destaque do rótulo da nota", "fonte dentro da nota", "tamanho", "entrelinha"],
+  "ilustracoes.fonte": ["rótulo da fonte", "fonte quando é sua", "rótulo da nota", "destaque do rótulo da nota", "lugar da nota", "fonte dentro da nota", "tamanho", "entrelinha"],
   // 5c-2: a fonte e o tamanho da própria lista (a 5c-1 fez por dentro; sem eles, os do Texto).
   // 5d-2: onde ficam as listas (uma no fim do trabalho, ou uma ao fim de cada capítulo) e o título das obras consultadas.
   // 5d-3: a ordem das referências.
