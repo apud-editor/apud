@@ -217,6 +217,9 @@ importar chegam na parte 4b.
   nome, o curso e a cidade já preenchidos (depois, são do trabalho), e a logo
   sai na capa quando as faixas do modelo pedem `logo` (por exemplo, `peças do
   topo: logo, instituição, curso, autor`). Sem logo no modelo, a peça não sai.
+  Uma segunda logo (a do instituto, R27o-4) entra como `segunda logo`, logo
+  depois da primeira: `peças do topo: logo, segunda logo, instituição`. As duas
+  saem na mesma linha, uma em cada lado.
   A logo vai inteira no arquivo do modelo e na cópia do modelo dentro do
   trabalho.
 - Desde a parte 3n-1a, os dados da instituição podem trazer também **a imagem

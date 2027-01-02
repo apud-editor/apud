@@ -454,6 +454,12 @@ A etapa 7 não mudou código: entregou a lista dos problemas, com a prioridade. 
   - **a busca das Configurações não acha** as opções do apêndice, do anexo e do glossário; elas estão em "Mostrar todas";
   - **no Word, "Atualizar o índice inteiro"** troca o título curto pelo inteiro na lista de ilustrações: o Word refaz a lista pelas legendas;
   - **no Markdown,** a seção de um apêndice escrita no nível 1 sai com o mesmo "#" do título do apêndice.
+- **O que a R27o-4 deixou** (`documentos/estado/R27o-4.md`):
+  - **as escolhas recusadas guardadas para outro modelo da pessoa:** num trabalho até a versão 69 que já passou por um modelo dela e hoje está em outro, as escolhas que aquele modelo recusava não ficam à parte, porque o modelo não está no arquivo. Se ela voltar a ele, passam a valer. O PDF de agora não muda (`ajustesDaVersao69`, `src/modelos/ajustes.ts`);
+  - **"Referências" em minúsculas** se liga em Títulos, "Maiúsculas sozinho" do nível 1. Quem procura em Referências vê o campo "Título" já com "Referências" e não entende por que sai em maiúsculas;
+  - **"Destaque do nome" da banca** só aparece em Opções avançadas, no alcance "Iguais"; e **"Lugar na página"** da figura, em "Todas as configurações de ilustrações";
+  - **a miniatura do trabalho na tela inicial** corta as margens da folha, e com elas um pedaço das logos perto da beira;
+  - **na tela da escrita, a legenda fica sempre embaixo da figura,** mesmo com "em cima" no modelo. É de antes.
 
 ## A conferir no Windows pelo Francisco
 O que só dá para testar no instalador. **Se você já conferiu algum, diga, e ele vai para as resolvidas.**
@@ -788,3 +794,6 @@ O que só dá para testar no instalador. **Se você já conferiu algum, diga, e 
 100. **A fórmula no título e nas referências (R27e-3)** (`documentos/estado/R27e-3.md`). O Claude faz no seu computador, junto com os outros, quando você pedir, com os .docx de prova:
     1. No Word, a capa mostra a fórmula no título, sem negrito e no tamanho certo?
     2. Na lista de referências, a fórmula e o subscrito estão no lugar?
+105. **As duas logos e a folha de aprovação no Word (R27o-4)** (`documentos/estado/R27o-4.md`). O Claude faz no seu computador, junto com os outros, quando você pedir, com o .docx de prova:
+    1. As duas logos estão na mesma linha, uma em cada lado, à mesma distância da beira, e a capa cabe numa página?
+    2. O orientador e os coorientadores saem um por linha, sem espaços esticados, e os nomes da banca, em negrito?
