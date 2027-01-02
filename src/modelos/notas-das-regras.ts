@@ -17,7 +17,7 @@ import { ehEstiloDoApud } from "../citacoes/estilo-importado";
 import { ehInstituicao, type Referencia } from "../documento/modelo";
 import { normalizar } from "../perfis/texto";
 
-/** As regras da lista que algum estilo do Apud lê pelas marcas, e mais nada lê (o destaque do título, as palavras sem local e sem editora). */
+/** As regras da lista que algum estilo do Apud lê pelas marcas, e mais nada lê (as palavras sem local e sem editora). */
 const SO_PELAS_MARCAS = new Set(
   Object.values(LIGACOES_DOS_ESTILOS)
     .flatMap((l) => Object.keys(l))

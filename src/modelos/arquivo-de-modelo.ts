@@ -57,7 +57,7 @@
 
 import { ehEstiloDoApud, lerEstilosDoArquivo, type EstiloImportado } from "../citacoes/estilo-importado";
 import { regraDeCitacao } from "./citacoes";
-import { dadosDaInstituicaoDoArquivo, dadosDaInstituicaoParaArquivo, identificacaoDoArquivo, identificacaoParaArquivo, regrasDaVersao24, REGRAS_QUE_VIRARAM_UMA, separadoresDaVersao43, espacosDaVersao16, valoresDoArquivo, valoresParaArquivo } from "./arquivo";
+import { dadosDaInstituicaoDoArquivo, dadosDaInstituicaoParaArquivo, identificacaoDoArquivo, identificacaoParaArquivo, regrasDaVersao24, regrasDaVersao70, REGRAS_QUE_VIRARAM_UMA, separadoresDaVersao43, espacosDaVersao16, valoresDoArquivo, valoresParaArquivo } from "./arquivo";
 import { caminho, elementoPeloId } from "./elementos";
 import { semEscolhaEmPar } from "./letra-e-tamanho";
 import { IMAGENS_DO_MODELO } from "./tipos";
@@ -114,12 +114,13 @@ export const EXTENSAO_DO_MODELO = ".apudmodelo";
  * do cabeçalho das tabelas e as seções numeradas dos apêndices (R27o-3); 28: a
  * segunda logo nos dados da instituição, as logos perto da beira da folha, o
  * coorientador, a letra do nome na banca, a autoria da epígrafe e o lugar da
- * figura na página (R27o-4).
- * Um arquivo das versões 4 a 27 abre como está (o modelo da pessoa só
+ * figura na página (R27o-4); 29: a forma das referências, com o destaque do
+ * título virando a opção do livro e a da revista (R27o-5, regrasDaVersao70).
+ * Fora essa troca, um arquivo das versões 4 a 28 abre como está (o modelo da pessoa só
  * guarda as diferenças: as regras novas vêm do modelo de cima); um Apud de
  * antes recusa o mais novo, com o aviso de sempre (os valores novos não valem nele).
  */
-export const VERSAO_DO_ARQUIVO_DE_MODELO = 28;
+export const VERSAO_DO_ARQUIVO_DE_MODELO = 29;
 
 /** O código de um modelo da pessoa: "m-" e 12 letras e números. */
 const CODIGO = /^m-[a-z0-9]{6,32}$/;
@@ -203,6 +204,11 @@ export function lerArquivoDeModelo(texto: string): LeituraDoModelo {
     const deCima: unknown[] = Array.isArray(dados.deCima) ? dados.deCima : [];
     for (const m of [dados.modelo, ...deCima]) espacosDaVersao16(m, deCima);
   }
+  // Até a 28, o destaque do título era uma regra só para o livro e a revista (R27o-5).
+  if (dados.versao < 29) {
+    const deCima: unknown[] = Array.isArray(dados.deCima) ? dados.deCima : [];
+    for (const m of [dados.modelo, ...deCima]) if (objeto(m) && objeto(m.valores) && objeto(m.valores.citacoes)) regrasDaVersao70(m.valores.citacoes, estiloDeCima(m, deCima), false);
+  }
   const modelo = modeloDoJson(dados.modelo);
   if (typeof modelo === "string") return { ok: false, erro: modelo };
   // Os modelos de cima que vieram junto (versão 3): cada um conferido como o modelo.
@@ -217,6 +223,18 @@ export function lerArquivoDeModelo(texto: string): LeituraDoModelo {
     }
   }
   return { ok: true, modelo, deCima };
+}
+
+/** O estilo que um modelo em JSON herda: o do modelo de onde vêm as citações dele, subindo pelos que vieram no arquivo. */
+function estiloDeCima(m: Json, deCima: readonly unknown[], passos = 0): string | undefined {
+  const cima = objeto(m.citacoesDe) ? m.citacoesDe : objeto(m.herdaDe) ? m.herdaDe : undefined;
+  if (!cima || passos > deCima.length) return undefined;
+  if (cima.nome === "APA") return "apa.csl";
+  const outro = deCima.find((d): d is Json => objeto(d) && d.id === cima.id);
+  if (!outro) return undefined;
+  const citacoes = objeto(outro.valores) && objeto(outro.valores.citacoes) ? outro.valores.citacoes : {};
+  const estilo = objeto(citacoes["estilo csl"]) ? citacoes["estilo csl"].valor : undefined;
+  return typeof estilo === "string" ? estilo : estiloDeCima(outro, deCima, passos + 1);
 }
 
 /**

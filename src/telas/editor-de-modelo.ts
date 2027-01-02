@@ -7,6 +7,7 @@
 // modelos/editar.ts. As regras de citação (D) e o estilo das referências (G)
 // chegam na 4b-6b.
 
+import { FORMA_A_VISTA, FORMA_RECOLHIDA } from "../citacoes/forma-na-tela";
 import { listaDaAbertura } from "../forma/abertura-na-lista";
 import { comecandoPeloTitulo } from "../forma/titulo-do-comeco";
 import { documentoVazio, ordenarAbertura, VERSAO_DO_FORMATO, type Bloco, type Documento, type Imagem, type Referencia, type Trecho } from "../documento/modelo";
@@ -28,6 +29,8 @@ export interface ItemDoIndice {
   nome: string;
   /** Só estas linhas do painel (as regras de citação, divididas em partes). */
   linhas?: readonly string[];
+  /** Destas linhas, as que aparecem logo; as outras, em "Mostrar todas" (R27o-5). */
+  aVista?: readonly string[];
 }
 
 /**
@@ -109,7 +112,6 @@ export const REGRAS_DA_LISTA = [
   "referências, forma do número",
   "referências, jurisdição do órgão",
   "referências, entidade subordinada",
-  "referências, destaque do título",
   "referências, destaque do subtítulo",
   "referências, título da obra",
   "referências, obra sem autor",
@@ -121,6 +123,8 @@ export const REGRAS_DA_LISTA = [
   "referências, cidade da editora",
   "referências, doi dispensa endereço e acesso",
 ] as const;
+/** A forma das peças na lista (R27o-5), em qualquer estilo. As palavras do que falta ("[S. l.]") ficam com as regras da lista. */
+export const REGRAS_DA_FORMA_NO_EDITOR: readonly string[] = [...FORMA_A_VISTA, ...FORMA_RECOLHIDA.filter((r) => !(REGRAS_DA_LISTA as readonly string[]).includes(r))];
 /** As obras que entram na lista sem citação (5d-1b): valem em qualquer estilo. */
 export const REGRAS_DAS_OBRAS_SEM_CITACAO = ["referências, obras consultadas"] as const;
 export const REGRAS_POR_CIMA_DO_ESTILO = [
@@ -198,6 +202,7 @@ export const ASSUNTOS: readonly AssuntoDoIndice[] = [
     nome: "Referências",
     itens: [
       regras("g-estilo", "Estilo das referências", REGRAS_POR_CIMA_DO_ESTILO),
+      { ...regras("g-forma", "Forma das referências", REGRAS_DA_FORMA_NO_EDITOR), aVista: FORMA_A_VISTA },
       item("referencias", "Lista de referências"),
       regras("g-sem-citacao", "Obras consultadas", REGRAS_DAS_OBRAS_SEM_CITACAO),
       regras("g-lista", "Autores e títulos na lista", REGRAS_DA_LISTA),
@@ -234,7 +239,7 @@ export function nomeNoIndice(id: string): string {
 /** O alvo do painel para um item escolhido no índice (sem bloco: não há "só este"). */
 export function alvoDoElemento(id: string, linha?: string): Omit<AlvoDoPainel, "chave" | "escreverExcecoes"> {
   const i = itemDoIndice(id);
-  return { elemento: i?.elemento ?? id, nome: nomeNoIndice(id), frase: "este elemento", ...(i?.linhas ? { linhas: i.linhas } : {}), ...(linha ? { linha } : {}) };
+  return { elemento: i?.elemento ?? id, nome: nomeNoIndice(id), frase: "este elemento", ...(i?.linhas ? { linhas: i.linhas } : {}), ...(i?.aVista ? { aVista: i.aVista } : {}), ...(linha ? { linha } : {}) };
 }
 
 /** As linhas do painel de um elemento, em todas as abas e partes (Figura: também a identificação e a fonte). */

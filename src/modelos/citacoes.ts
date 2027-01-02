@@ -37,6 +37,7 @@ import { normalizar } from "../perfis/texto";
 import { NOMES_DOS_TIPOS } from "../perfis/tipos-de-referencia";
 import { arquivoCsl, lista, modelo, opcao, simNao, texto, type TipoValor } from "../perfis/valores";
 import { USOS_DA_SIGLA, type NivelDaEntidade } from "../citacoes/instituicao";
+import { FORMAS_DO_VOLUME } from "../citacoes/lugar-das-pecas";
 import { COMO_NO_ESTILO, etAlPorCima, listaOuNenhuma, mesesOuComoNoEstilo, quantidadeOuSemLimite, textoOuComoNoEstilo, textoOuNenhum } from "./valores";
 
 export interface RegraDeCitacao {
@@ -318,10 +319,7 @@ export const REGRAS_DE_CITACAO: readonly RegraDeCitacao[] = [
   so("referências, até três autores", opcao("todos, separados por ponto e vírgula")),
   so("referências, quatro ou mais autores", opcao("a mesma escolha das citações")),
   so("referências, quantos autores", opcao("até 20, todos; com 21 ou mais, os 19 primeiros, reticências e o último")),
-  com("referências, destaque do título", opcao("negrito", "itálico", "sublinhado"), {
-    nome: "Destaque do título na lista",
-    explicacao: "Como o título da obra se destaca na lista de referências.",
-  }),
+  // O destaque do título é, desde a R27o-5, "estilo, título do livro" e "estilo, nome da revista, destaque", que valem em qualquer estilo.
   // ABNT: **Título**: subtítulo (o subtítulo sem o destaque do título).
   com("referências, destaque do subtítulo", opcao("o mesmo do título", "nenhum")),
   // APA: a primeira letra do subtítulo em maiúscula (Título: Subtítulo).
@@ -331,9 +329,16 @@ export const REGRAS_DE_CITACAO: readonly RegraDeCitacao[] = [
   so("referências, obra sem autor, destaque do título", opcao("nenhum")),
   // As expressões em itálico. O Apud lê o "et al." (também na chamada); o resto é do estilo.
   com("referências, em itálico", listaOuNenhuma()),
-  com("referências, sem local", texto()),
-  com("referências, sem editora", texto()),
-  com("referências, sem local e editora", texto()),
+  // "nenhum" (R27o-5): a lista sai sem a expressão. Quando faltam as duas coisas, sobra só a que não é "nenhum" (citacoes/estilos.ts).
+  com("referências, sem local", textoOuNenhum("nenhum"), {
+    nome: "Obra sem cidade",
+    explicacao: "O que a lista escreve quando a obra não tem a cidade da editora: a expressão da norma ou nada.",
+  }),
+  com("referências, sem editora", textoOuNenhum("nenhum"), {
+    nome: "Obra sem editora",
+    explicacao: "O que a lista escreve quando a obra não tem a editora: a expressão da norma ou nada.",
+  }),
+  com("referências, sem local e editora", textoOuNenhum("nenhum")),
   // A data provável ([2019?]): "nenhuma" quando a norma não a usa (a obra fica sem data, s.d.).
   com("referências, data provável", textoOuNenhum()),
   so("referências, década certa", texto()),
@@ -383,6 +388,52 @@ export const REGRAS_DE_CITACAO: readonly RegraDeCitacao[] = [
   // O nome da revista (5c, decisão 30): a forma curta vem do campo da referência ("Psicol. Soc.").
   com("estilo, nome da revista", opcao(COMO_NO_ESTILO, "por extenso", "abreviado")),
   com("estilo, meses", mesesOuComoNoEstilo()),
+  // A forma das peças na lista (R27o-5; citacoes/forma-da-lista.ts): o que as revistas pedem e o estilo mais parecido não faz.
+  // As mesmas em qualquer estilo; onde o estilo não mostra a peça, a opção não muda nada, e a tela a apaga com o motivo.
+  com("estilo, título do artigo", opcao(COMO_NO_ESTILO, "entre aspas", "sem aspas"), {
+    nome: "Título do artigo e do capítulo",
+    explicacao: "O título do artigo e do capítulo de livro, com aspas ou sem.",
+  }),
+  com("estilo, título do livro", opcao(COMO_NO_ESTILO, "itálico", "negrito", "sublinhado", "entre aspas", "sem destaque"), {
+    nome: "Título do livro e da tese",
+    explicacao: "O destaque do título do livro, da tese e do relatório, e do livro em que saiu um capítulo.",
+  }),
+  com("estilo, nome da revista, destaque", opcao(COMO_NO_ESTILO, "itálico", "negrito", "sublinhado", "sem destaque"), {
+    nome: "Nome da revista",
+    explicacao: "O destaque do nome da revista e do jornal.",
+  }),
+  com("estilo, ano", opcao(COMO_NO_ESTILO, "depois dos autores", "no fim"), {
+    nome: "Ano",
+    explicacao: "Onde fica o ano: depois dos autores e entre parênteses, ou no fim. A citação no texto e a ordem da lista não mudam.",
+  }),
+  com("estilo, volume e páginas", opcao(COMO_NO_ESTILO, ...FORMAS_DO_VOLUME), {
+    nome: "Volume, número e páginas",
+    explicacao: "Como o volume, o número e as páginas de um artigo de revista são escritos.",
+  }),
+  com("estilo, páginas", opcao(COMO_NO_ESTILO, "inteiras", "abreviadas"), {
+    nome: "Páginas",
+    explicacao: "A última página inteira (275-296) ou só com os algarismos que mudam (275-96).",
+  }),
+  com("estilo, data do artigo", opcao(COMO_NO_ESTILO, "completa", "só o ano"), {
+    nome: "Data do artigo",
+    explicacao: "No artigo de revista, o dia e o mês, quando a obra os tem, ou só o ano.",
+  }),
+  com("estilo, entre a cidade e a editora", opcao(COMO_NO_ESTILO, "dois-pontos", "vírgula"), {
+    nome: "Entre a cidade e a editora",
+    explicacao: "O sinal entre a cidade e a editora do livro.",
+  }),
+  com("estilo, data do acesso", opcao(COMO_NO_ESTILO, "por extenso", "mês abreviado", "em números"), {
+    nome: "Data do acesso",
+    explicacao: "A data em que você leu a página na internet.",
+  }),
+  com("estilo, endereço entre < >", opcao(COMO_NO_ESTILO, "sim", "não"), {
+    nome: "Endereço entre < >",
+    explicacao: "O endereço da página na internet entre os sinais < e >.",
+  }),
+  com("estilo, partículas nas iniciais", opcao(COMO_NO_ESTILO, "manter", "tirar"), {
+    nome: "“De”, “da” e “dos” nas iniciais",
+    explicacao: "Quando os prenomes saem com iniciais: Maria de Lourdes vira M. de L. ou M. L. O sobrenome não muda.",
+  }),
   // Os modelos servem para conferência: quem monta a referência é o estilo CSL.
   so("modelo, citação entre parênteses", modelo()),
   so("modelo, citação narrativa", modelo()),

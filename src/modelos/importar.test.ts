@@ -62,7 +62,7 @@ describe("os dados da instituição no modelo (decisão 5)", () => {
   const m = daUniversidade();
 
   it("ficam no arquivo do modelo (versão 4), com a logo inteira, e voltam iguais", () => {
-    expect(VERSAO_DO_ARQUIVO_DE_MODELO).toBe(28);
+    expect(VERSAO_DO_ARQUIVO_DE_MODELO).toBe(29);
     const json = JSON.parse(escreverArquivoDeModelo(m));
     expect(json.modelo.dadosDaInstituicao).toEqual({ instituicao: "Universidade Y", curso: "Psicologia", cidade: "Itajaí", logo: LOGO });
     const lido = lerArquivoDeModelo(escreverArquivoDeModelo(m));
@@ -107,7 +107,7 @@ describe("os dados da instituição no modelo (decisão 5)", () => {
     const r = resolvidoDe(m)(m.identificacao.id);
     const t = trabalhoNovo({ dados: { ...documentoVazio().dados, titulo: "Teste", autores: ["Ana"] }, resumo: null }, r);
     const texto = escreverArquivo(t);
-    expect(JSON.parse(texto).versao).toBe(70);
+    expect(JSON.parse(texto).versao).toBe(71);
     expect(JSON.parse(texto).modelo.dadosDaInstituicao.logo.id).toBe(LOGO.id);
     expect(JSON.parse(texto).documento.imagens).toEqual([]);
     const lido = lerArquivo(texto, () => undefined);
@@ -520,6 +520,38 @@ describe("o modelo da turma, da versão 25 do .apudmodelo (R27d-2)", () => {
     const lido = lerArquivoDeModelo(escreverArquivoDeModelo(m));
     if (!lido.ok) throw new Error(lido.erro);
     expect(lido.modelo.diferencas.get("ilustracoes.algoritmo")?.get("fim dos blocos")?.texto).toBe("escrito");
+  });
+});
+
+describe("o modelo da turma, da versão 28 do .apudmodelo (R27o-5)", () => {
+  // O da 27, com o título das referências sublinhado, gravado antes de a R27o-5 subir a versão.
+  const texto = readFileSync(join(raiz, "src", "arquivos", "exemplos", "abnt-da-turma-versao-28.apudmodelo"), "utf8");
+  const NOVAS = ["estilo, título do livro", "estilo, nome da revista, destaque"];
+  const abrir = (j: unknown) => {
+    const lido = lerArquivoDeModelo(JSON.stringify(j));
+    if (!lido.ok) throw new Error(lido.erro);
+    return lido;
+  };
+
+  it("o destaque do título vira a opção do livro e a da revista, e o resto volta igual", () => {
+    const antes = JSON.parse(texto);
+    expect(antes.versao).toBe(28);
+    const { "referências, destaque do título": destaque, ...resto } = antes.modelo.valores.citacoes;
+    expect(destaque.valor).toBe("sublinhado");
+    const depois = JSON.parse(escreverArquivoDeModelo(abrir(antes).modelo));
+    const nova = { ...destaque, situacao: "ajustável" };
+    expect(depois).toEqual({ ...antes, versao: VERSAO_DO_ARQUIVO_DE_MODELO, modelo: { ...antes.modelo, valores: { ...antes.modelo.valores, citacoes: { ...resto, [NOVAS[0]]: nova, [NOVAS[1]]: nova } } } });
+  });
+
+  it("num modelo que vem da APA, ou de outro com a APA, o destaque não mudava nada, e sai", () => {
+    const daApa = JSON.parse(texto);
+    daApa.modelo.herdaDe = { id: "apa", nome: "APA", versao: "7", revisao: 47 };
+    expect([...(abrir(daApa).modelo.diferencas.get("citacoes")?.keys() ?? [])].filter((r) => NOVAS.includes(r))).toEqual([]);
+    const meio = { ...structuredClone(daApa.modelo), id: "m-bbbbbbbbbbbb", nome: "APA da turma", valores: {} };
+    const neto = JSON.parse(texto);
+    neto.modelo.herdaDe = { id: meio.id, nome: meio.nome, revisao: 1 };
+    neto.deCima = [meio];
+    expect([...(abrir(neto).modelo.diferencas.get("citacoes")?.keys() ?? [])].filter((r) => NOVAS.includes(r))).toEqual([]);
   });
 });
 

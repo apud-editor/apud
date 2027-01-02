@@ -494,7 +494,7 @@ describe("escolhas do autor", () => {
   const abnt = carregarPerfil("abnt.txt").perfil;
   const apa = carregarPerfil("apa.txt").perfil;
 
-  it("ABNT: as 16 regras de escolha que mexem em citações e referências, com o padrão do modelo, na ordem da lista única (5c, 5d, 14a, 14d)", () => {
+  it("ABNT: as 15 regras de escolha que mexem em citações e referências, com o padrão do modelo, na ordem da lista única (5c, 5d, 14a, 14d)", () => {
     const e = escolhasDoAutor(abnt);
     expect(e.map((x) => x.chave)).toEqual([
       // 14a: o sistema numérico e a forma do número (NBR 10520:2023).
@@ -515,17 +515,15 @@ describe("escolhas do autor", () => {
       "citação, tradução sua",
       // 5d-1a (decisão 37, ideia 24): a obra original da citação de citação também na lista.
       "citação de citação, nas referências",
-      "referências, destaque do título",
       // 5d-1b (decisão 37, ideia 32): as obras consultadas numa lista separada ou junto.
       "referências, obras consultadas",
       "estilo, prenomes",
     ]);
-    expect(e.map((x) => x.padrao)).toEqual(["autor-data", "entre parênteses", "forma curta", "maiúsculas", "não usar", "itálico", "maiúsculas e minúsculas", "todos", "acrescentar iniciais no mesmo ano", "não usar", "grifo nosso", "tradução nossa", "só a obra consultada", "negrito", "numa lista separada", "por extenso"]);
+    expect(e.map((x) => x.padrao)).toEqual(["autor-data", "entre parênteses", "forma curta", "maiúsculas", "não usar", "itálico", "maiúsculas e minúsculas", "todos", "acrescentar iniciais no mesmo ano", "não usar", "grifo nosso", "tradução nossa", "só a obra consultada", "numa lista separada", "por extenso"]);
     expect(e.find((x) => x.chave === "citação de citação, nas referências")).toMatchObject({ nome: "Obra original da citação de citação", opcoes: ["só a obra consultada", "também a obra original", "a obra original em nota de rodapé"] });
     // O pedido do uso (5c): as iniciais sempre que há dois autores com o mesmo sobrenome.
     expect(e.find((x) => x.chave === "citação, mesmo sobrenome")!.opcoes).toEqual(["acrescentar iniciais no mesmo ano", "acrescentar iniciais em qualquer ano"]);
     expect(e.every((x) => x.atual === x.padrao)).toBe(true);
-    expect(e.find((x) => x.chave === "referências, destaque do título")!.opcoes).toEqual(["negrito", "itálico", "sublinhado"]);
     expect(e[0]).toMatchObject({ nome: "Sistema de chamada", opcoes: ["autor-data", "numérico", "notas"] });
     expect(e[1]).toMatchObject({ nome: "Número da citação", opcoes: ["entre parênteses", "entre colchetes", "sobrescrito"] });
     expect(e[2]).toMatchObject({ nome: "Notas da mesma obra, depois da primeira", opcoes: ["forma curta", "referência completa", "ref. e o número da nota"] });

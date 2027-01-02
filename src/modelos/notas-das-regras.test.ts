@@ -12,7 +12,7 @@ const livro = (id: string, sobrenome: string, data: Referencia["data"], extra: P
 
 describe("a nota do estilo: neste estilo não muda nada", () => {
   it("as regras que só o estilo da ABNT do Apud lê: com outro estilo, a nota; no da ABNT, nada", () => {
-    for (const regra of ["referências, destaque do título", "referências, sem local", "referências, sem editora", "referências, sem local e editora"]) {
+    for (const regra of ["referências, sem local", "referências, sem editora", "referências, sem local e editora"]) {
       expect(notaDoEstilo(regra, "abnt.csl")).toBeUndefined();
       expect(notaDoEstilo(regra, "apa.csl")).toBe("Neste estilo, não muda nada: só o estilo da ABNT que vem no programa lê esta regra.");
       expect(notaDoEstilo(regra, "revista-x.csl")).toMatch(/^Neste estilo, não muda nada/);
@@ -23,21 +23,21 @@ describe("a nota do estilo: neste estilo não muda nada", () => {
     // As que o motor ou a preparação dos dados leem valem em qualquer estilo do Apud.
     expect(notaDoEstilo("referências, título da obra", "apa.csl")).toBeUndefined();
     expect(notaDoEstilo("citação, mesmo autor e ano, ordem das letras", "apa.csl")).toBeUndefined();
-    expect(notaDoEstilo("referências, destaque do título", undefined)).toBeUndefined();
+    expect(notaDoEstilo("referências, sem local", undefined)).toBeUndefined();
   });
 
   it("aparece no painel do Editor de modelo (G · Autores e títulos, na APA) e nas Escolhas do autor", () => {
     const apa = carregarModelo("apa.txt");
     const linhas = painelDoElemento(apa, apa, "citacoes", undefined, "APA").secoes[0].abas.montagem.concat(painelDoElemento(apa, apa, "citacoes", undefined, "APA").secoes[0].abas.opções);
-    const destaque = linhas.find((l) => l.propriedade === "referências, destaque do título");
-    expect(destaque?.nota).toBe("Neste estilo, não muda nada: só o estilo da ABNT que vem no programa lê esta regra.");
+    const semLocal = linhas.find((l) => l.propriedade === "referências, sem local");
+    expect(semLocal?.nota).toBe("Neste estilo, não muda nada: só o estilo da ABNT que vem no programa lê esta regra.");
     const abnt = carregarModelo("abnt.txt");
     const daAbnt = painelDoElemento(abnt, abnt, "citacoes", undefined, "ABNT").secoes[0];
     const todas = [...daAbnt.abas.montagem, ...daAbnt.abas.opções, ...daAbnt.abas.aparência];
-    expect(todas.find((l) => l.propriedade === "referências, destaque do título")?.nota).toBeUndefined();
+    expect(todas.find((l) => l.propriedade === "referências, sem local")?.nota).toBeUndefined();
     expect(todas.find((l) => l.propriedade === "citação, sigla da instituição")?.nota).toMatch(/^Só muda algo quando a instituição autora tem a sigla no cadastro/);
     // Nas Escolhas do autor da ABNT, no estilo dela: sem nota.
-    expect(escolhasDoAutor(carregarPerfil("abnt.txt").perfil).find((e) => e.chave === "referências, destaque do título")?.nota).toBeUndefined();
+    expect(escolhasDoAutor(carregarPerfil("abnt.txt").perfil).find((e) => e.chave === "estilo, prenomes")?.nota).toBeUndefined();
   });
 });
 

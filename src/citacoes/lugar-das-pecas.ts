@@ -11,7 +11,8 @@ import type { No } from "./arvore-do-estilo";
 import type { ItemCsl } from "./csl-json";
 import type { PedacoDaLista } from "./lista";
 
-export type FormaDoVolume = "v. 25, n. 3, p. 275-296" | "25(3), 275-296" | "25(3):275-296" | "25, 3: 275-296";
+export const FORMAS_DO_VOLUME = ["v. 25, n. 3, p. 275-296", "25(3), 275-296", "25(3):275-296", "25, 3: 275-296"] as const;
+export type FormaDoVolume = (typeof FORMAS_DO_VOLUME)[number];
 
 /** O que muda de lugar (sem o campo: como no estilo). */
 export interface LugarDasPecas {
@@ -37,7 +38,7 @@ export const ordemDaData = (idioma: string) => DATA_POR_EXTENSO[idioma.slice(0, 
 // ---------------------------------------------------------------------------
 // As marcas
 
-const TIPOS = ["nomes", "data", "titulo", "volume", "numero", "pagina", "rotulo", "cidade", "editora", "publicacao", "cauda"] as const;
+const TIPOS = ["nomes", "data", "titulo", "volume", "numero", "pagina", "rotulo", "cidade", "editora", "publicacao"] as const;
 type Tipo = (typeof TIPOS)[number];
 const PRIMEIRA = 0xe0b0;
 const ABRE = Object.fromEntries(TIPOS.map((t, i) => [t, String.fromCharCode(PRIMEIRA + i)])) as Record<Tipo, string>;
@@ -49,8 +50,6 @@ export const soAsMarcas = (t: string) => t.replace(/[^\uE0B0-\uE0BF]/g, "");
 
 const PAGINAS = ["page", "page-first"];
 const DO_VOLUME: Record<string, Tipo> = { volume: "volume", issue: "numero", page: "pagina", "page-first": "pagina", number: "pagina" };
-/** O que fica depois do fim de uma referência: o endereço, o acesso, os códigos e as notas. */
-const DA_CAUDA = ["URL", "DOI", "accessed", "PMID", "PMCID", "ISBN", "ISSN", "note"];
 const DA_PUBLICACAO = ["publisher", "publisher-place", "container-title", "container-title-short", "volume", "issue", "page", "page-first", "number", "edition", "event-place"];
 
 export const ehFolha = (n: No) => (n.nome === "text" && !n.macro && n.at.macro === undefined) || n.nome === "number" || n.nome === "label" || n.nome === "date" || n.nome === "names";
@@ -95,7 +94,7 @@ function marcarOTrecho(nos: readonly No[], lugar: LugarDasPecas, oQueTem: (n: No
       continue;
     }
     const v = variavelDe(n);
-    if (lugar.volume && ((n.nome === "label" && n.at.variable! in DO_VOLUME) || ["volume", "issue", "page"].includes(n.at.term ?? ""))) {
+    if (lugar.volume && ((n.nome === "label" && n.at.variable! in DO_VOLUME) || ["volume", "issue", "page", "article-locator"].includes(n.at.term ?? ""))) {
       n.at.prefix = ABRE.rotulo + (n.at.prefix ?? "");
       n.at.suffix = (n.at.suffix ?? "") + FECHA;
       continue;
@@ -126,7 +125,6 @@ function marcarOTrecho(nos: readonly No[], lugar: LugarDasPecas, oQueTem: (n: No
     if (!lugar.ano) continue;
     if (v === "title") marcar(n, "titulo");
     else if (lugar.ano === "no fim" && DA_PUBLICACAO.includes(v)) marcar(inteiro(n), "publicacao");
-    else if (lugar.ano === "no fim" && DA_CAUDA.includes(v)) marcar(n, "cauda");
   }
   // "[S. l.]: Editora": a palavra escrita no lugar da cidade (ou da editora) que falta.
   const pai = acima[0];
@@ -184,13 +182,12 @@ export function marcarAsPecas(layout: No[], macros: Map<string, No[]>, lugar: Lu
 // ---------------------------------------------------------------------------
 // O recado ao processador
 
-const VOLUMES: readonly FormaDoVolume[] = ["v. 25, n. 3, p. 275-296", "25(3), 275-296", "25(3):275-296", "25, 3: 275-296"];
 const RECADO = /<!-- na lista:((?: [a-z]+=[^ ]+)+) -->/;
 
 /** O que a lista de um estilo pede ao processador, e não está escrito no estilo. */
 export interface RecadoDaLista extends LugarDasPecas {
-  /** O jeito das páginas, no CSL: "expanded" (275-296) ou "minimal" (275-96). */
-  paginas?: "expanded" | "minimal";
+  /** O jeito das páginas, no CSL: "expanded" (275-296) ou "minimal-two" (275-96, mas 11-15). */
+  paginas?: "expanded" | "minimal-two";
   /** Tira a partícula do meio das iniciais: "M. de L." vira "M. L.". */
   semParticulas?: true;
 }
@@ -199,7 +196,7 @@ export interface RecadoDaLista extends LugarDasPecas {
 export function escreverRecado(csl: string, r: RecadoDaLista): string {
   const partes = [
     r.ano && `ano=${r.ano === "no fim" ? "fim" : "autores"}`,
-    r.volume && `volume=${VOLUMES.indexOf(r.volume)}`,
+    r.volume && `volume=${FORMAS_DO_VOLUME.indexOf(r.volume)}`,
     r.dataDoArtigo && `data=${r.dataDoArtigo === "completa" ? "completa" : "ano"}`,
     r.entreCidadeEEditora && `cidade=${r.entreCidadeEEditora === "vírgula" ? "virgula" : "pontos"}`,
     r.paginas && `paginas=${r.paginas}`,
@@ -214,7 +211,7 @@ export function recadoDaLista(csl: string): RecadoDaLista {
   const p = Object.fromEntries(m[1].trim().split(" ").map((x) => x.split("="))) as Record<string, string | undefined>;
   return {
     ...(p.ano ? { ano: p.ano === "fim" ? "no fim" : "depois dos autores" } : {}),
-    ...(p.volume ? { volume: VOLUMES[Number(p.volume)] } : {}),
+    ...(p.volume ? { volume: FORMAS_DO_VOLUME[Number(p.volume)] } : {}),
     ...(p.data ? { dataDoArtigo: p.data === "ano" ? "só o ano" : "completa" } : {}),
     ...(p.cidade ? { entreCidadeEEditora: p.cidade === "virgula" ? "vírgula" : "dois-pontos" } : {}),
     ...(p.paginas ? { paginas: p.paginas as RecadoDaLista["paginas"] } : {}),
@@ -387,12 +384,14 @@ function mudarVolume(r: Referencia, forma: FormaDoVolume, d: DadosDaObra): void 
   };
   // Um dado que o estilo não mostra sai da obra: quem pediu "25(3), 275-296" quer os três.
   const doItem = (v: unknown, como = (t: string) => t) => (v === undefined || v === "" ? undefined : simples(como(String(v))));
-  const volume = copia("volume") ?? doItem(d.item.volume);
+  const comRotulo = forma.startsWith("v.");
+  // "v. 25": o destaque que um estilo dá só ao número do volume não fica ao lado do "v.".
+  const semForma = (l: Letra[] | undefined) => (comRotulo ? l?.map((x) => (x.c === FORMULA ? x : { c: x.c, p: SIMPLES })) : l);
+  const volume = semForma(copia("volume")) ?? doItem(d.item.volume);
   const numero = copia("numero") ?? doItem(d.item.issue);
   const numeroDoArtigo = d.semPaginas || !d.item.page;
   const paginas = (!numeroDoArtigo && /\d/.test(r.texto(primeira("pagina")?.de ?? 0, primeira("pagina")?.ate ?? 0)) && r.texto(primeira("pagina")!.de, primeira("pagina")!.ate).length < String(d.item.page).length - 2 ? undefined : copia("pagina")) ?? doItem(d.item.page, d.paginas);
   const junto = (partes: Array<Letra[] | undefined>, entre: string) => partes.filter((p) => p?.length).reduce<Letra[]>((a, p) => (a.length ? [...a, ...simples(entre), ...p!] : [...p!]), []);
-  const comRotulo = forma.startsWith("v.");
   const rotulado = (palavra: string, l: Letra[] | undefined) => l && (comRotulo ? [...simples(`${palavra} `), ...l] : l);
   const comeco = forma.startsWith("25(3)") ? [...(volume ?? []), ...(numero ? [...simples("("), ...numero, ...simples(")")] : [])] : junto([rotulado("v.", volume), rotulado("n.", numero)], ", ");
   const bloco = junto([comeco, numeroDoArtigo ? paginas : rotulado("p.", paginas)], forma === "25(3):275-296" ? ":" : forma === "25, 3: 275-296" ? ": " : ", ");
@@ -538,7 +537,9 @@ function mudarAno(r: Referencia, v: NonNullable<LugarDasPecas["ano"]>, d: DadosD
     // "Silva, J., " com o ano no meio: a vírgula passa para depois dele.
     const sinais = r.texto(0, em).match(/[,;:]\s*$/);
     if (sinais) em -= sinais[0].length;
-    const bloco = [...simples(" ("), ...ano, ...simples(")")];
+    // "K. " antes do título: o ponto era também o do fim dos autores, e volta depois do ano.
+    const pontoDosAutores = lugar === nomes[0] && /\.$/.test(r.texto(0, em)) && /^\s+[^\s([,.;:]/.test(r.texto(em));
+    const bloco = [...simples(" ("), ...ano, ...simples(pontoDosAutores ? ")." : ")")];
     r.inserir(em, bloco);
     const depois = em + bloco.length;
     if (/^[\p{L}\p{N}“"«‘]/u.test(r.texto(depois))) r.inserir(depois, simples(" "));

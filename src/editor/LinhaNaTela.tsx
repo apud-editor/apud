@@ -16,7 +16,8 @@ import { ehDestaqueOuPalavra, type LinhaDoPainel } from "../modelos/painel";
 import { soANorma } from "../modelos/excecoes";
 import { COMO_NO_TITULO } from "../modelos/valores";
 import { elementoPeloId } from "../modelos/elementos";
-import { opcaoDoEstilo, useComoNoEstilo, valorDoEstiloNoCampo, type ComoNoEstilo } from "./como-no-estilo";
+import { ehDaForma, palavrasDoQueFalta, pedacoDoValor, type PedacoDaForma } from "../citacoes/forma-na-tela";
+import { opcaoDoEstilo, useComoNoEstilo, useFormaDaLista, valorDoEstiloNoCampo, type ComoNoEstilo } from "./como-no-estilo";
 import { avisoParaOModelo, type EdicaoDoModelo } from "./edicao-do-modelo";
 import {
   destaqueDepoisDe,
@@ -84,6 +85,8 @@ export function Linha({
   // "Como no estilo" (R14f): o campo diz o que o estilo faz, e a frase vai embaixo do nome.
   const doEstilo = useComoNoEstilo(l);
   const segueOEstilo = !!doEstilo && valor === doEstilo.frase;
+  // A forma da lista (R27o-5): cada valor é um pedaço de referência, e a opção que o estilo não deixa mudar fica apagada, com o motivo.
+  const forma = useFormaDaLista(l);
   const detalheDoEstilo = segueOEstilo && doEstilo.valor && doEstilo.valor !== "lendo" ? doEstilo.valor.detalhe : undefined;
   // No Editor de modelo, um valor que o elemento só segue (do Texto, por exemplo) volta no elemento de onde vem.
   // O valor do modelo escrito de propósito, com o de cima mudado ("Trabalho todo" em 1,15 e "Iguais" em 1,5), já é o do modelo (R17e).
@@ -125,15 +128,18 @@ export function Linha({
       .join(" ") || undefined;
   // No Editor de modelo, por que o valor sai da norma ("A APA pede…") só se lê na dica do nome: o Tab também chega nela (R14f).
   const dicaNoFoco = !!edicao && !!l.foraDaNorma && !soLer;
+  // O que o modelo (ou o de cima) deixa com o estilo volta ao estilo, e não a "o modelo".
+  const voltaAoEstilo = !!forma && !!doEstilo && (edicao ? doModeloDeCima : l.daNorma?.texto ?? doEstilo.frase) === doEstilo.frase;
+  const pedaco = (texto: string) => <Pedaco p={pedacoDaLinha(l.propriedade, texto, doEstilo) ?? { texto }} />;
   const botaoDeVoltar = voltar && (
     <Botao
       variante="quieto"
       altura={24}
       data-voltar=""
       onClick={aoVoltar}
-      data-dica={edicao ? `Volta ao valor ${daOuDo(edicao.nomeDeCima)} ${edicao.nomeDeCima}, neste modelo.` : modo === "este" ? `Tira o “só este” desta opção: ${frase} volta a seguir o modelo.` : "Volta ao valor do modelo, neste trabalho."}
+      data-dica={voltaAoEstilo ? "Deixa esta parte como o estilo escreve." : edicao ? `Volta ao valor ${daOuDo(edicao.nomeDeCima)} ${edicao.nomeDeCima}, neste modelo.` : modo === "este" ? `Tira o “só este” desta opção: ${frase} volta a seguir o modelo.` : "Volta ao valor do modelo, neste trabalho."}
     >
-      {edicao ? `Voltar ao ${daOuDo(edicao.nomeDeCima)} ${edicao.nomeDeCima}` : "Voltar ao modelo"}
+      {voltaAoEstilo ? "Voltar ao estilo" : edicao ? `Voltar ao ${daOuDo(edicao.nomeDeCima)} ${edicao.nomeDeCima}` : "Voltar ao modelo"}
     </Botao>
   );
   return (
@@ -149,22 +155,35 @@ export function Linha({
         )}
         {diferente && (edicao ? doModeloDeCima !== undefined : l.daNorma) && (
           <span className="pc-fora-na-norma" data-dica={edicao ? (l.foraDaNorma ? avisoParaOModelo(l.foraDaNorma.aviso) : dicaDaOrigem) : l.foraDaNorma?.aviso}>
-            na {edicao ? edicao.nomeDeCima : l.daNorma!.norma}: {comOValorDoEstilo((edicao ? doModeloDeCima : l.daNorma!.texto)!, doEstilo)}
+            {voltaAoEstilo ? "no estilo" : `na ${edicao ? edicao.nomeDeCima : l.daNorma!.norma}`}: {forma ? pedaco((edicao ? doModeloDeCima : l.daNorma!.texto)!) : comOValorDoEstilo((edicao ? doModeloDeCima : l.daNorma!.texto)!, doEstilo)}
           </span>
         )}
-        {segueOEstilo && <span className="pc-fora-na-norma">como no estilo {doEstilo.nome}</span>}
+        {forma?.motivo ? <span className="pc-fora-na-norma">{forma.motivo}</span> : segueOEstilo && <span className="pc-fora-na-norma">como no estilo {doEstilo.nome}</span>}
         {aviso && <span className="pc-fora-na-norma">{aviso}</span>}
         {/* No Editor de modelo, "Voltar ao da APA" fica embaixo do nome, junto de "na APA: duplo" (R14f). */}
         {edicao && botaoDeVoltar}
       </div>
       <div className="pc-controle">
-        <Controle l={l} controle={controle} id={id} valor={valor} desligado={soLer} diferente={diferente || mudada} naJanela={naJanela} soNesteBloco={modo === "este"} doEstilo={doEstilo} quebra={!!edicao || !!doEstilo} aoEscrever={aoEscrever} />
+        <Controle l={l} controle={controle} id={id} valor={valor} desligado={soLer || !!forma?.motivo} diferente={(diferente || mudada) && !forma?.motivo} naJanela={naJanela} soNesteBloco={modo === "este"} doEstilo={doEstilo} quebra={!!edicao || !!doEstilo} aoEscrever={aoEscrever} />
       </div>
       {edicao && exemplo && <p className="pc-nota pc-exemplo">{exemplo}</p>}
       {edicao && l.nota && <p className="pc-nota pc-nota-da-regra">{l.nota}</p>}
       {!edicao && botaoDeVoltar}
     </div>
   );
+}
+
+/** Um pedaço de referência com o destaque dele. */
+const Pedaco = ({ p, depois }: { p: PedacoDaForma; depois?: string }) => (
+  <>
+    <span data-destaque={p.destaque}>{p.texto}</span>
+    {depois}
+  </>
+);
+/** O pedaço de referência que uma opção da forma da lista mostra; a do estilo mostra o que o estilo escreve. */
+function pedacoDaLinha(propriedade: string, texto: string, e: ComoNoEstilo | null | undefined): PedacoDaForma | undefined {
+  if (e && texto === e.frase && ehDaForma(propriedade)) return e.valor && e.valor !== "lendo" ? { texto: e.valor.campo, ...(e.valor.destaque ? { destaque: e.valor.destaque } : {}) } : undefined;
+  return pedacoDoValor(propriedade, texto);
 }
 
 /** "na APA: como no estilo" também diz o valor: "na APA: como no estilo (iniciais)". */
@@ -220,6 +239,8 @@ function Controle({
     const valores = comOpcoes ? opcoesDaLinha(l) : (valoresComuns(l) ?? [doEstilo.frase, ...(l.propriedade.startsWith("estilo, et al.") ? ET_AL_COMUNS : [])]);
     return <ListaDeValores id={id} l={l} valores={valores} valor={valor} desligado={desligado} diferente={diferente} comPersonalizar={!comOpcoes} escrevivel={naJanela && !comOpcoes} doEstilo={doEstilo} quebra={quebra} aoEscrever={aoEscrever} />;
   }
+  const palavras = l.todosEm === "citacoes" ? palavrasDoQueFalta(l.propriedade) : undefined;
+  if (palavras) return <ListaDeValores id={id} l={l} valores={palavras} valor={valor} desligado={desligado} diferente={diferente} comPersonalizar quebra={quebra} aoEscrever={aoEscrever} />;
   switch (controle) {
     case "chave": {
       const ligada = valor.trim().toLocaleLowerCase("pt-BR") === "sim";
@@ -398,6 +419,15 @@ function ListaDeValores({
     campo?.focus();
     campo?.select();
   };
+  const pedacoDa = (o: string) => (l.todosEm === "citacoes" ? pedacoDaLinha(l.propriedade, o, doEstilo) : undefined);
+  const noCampo = pedacoDa(valor);
+  /** O pedaço de referência, e o destaque dele em palavras: quem ouve a tela não vê o negrito. */
+  const pedacoNoMenu = (o: string) => {
+    const p = pedacoDa(o);
+    if (!p) return {};
+    const depois = doEstilo && o === doEstilo.frase ? " (como no estilo)" : "";
+    return { rotulo: `${p.texto}${p.destaque ? `, em ${p.destaque}` : ""}${depois}`, desenho: { rotulo: <Pedaco p={p} depois={depois} /> } };
+  };
   const nomeDaOpcao = (o: string) => (doEstilo ? (o === doEstilo.frase ? opcaoDoEstilo(doEstilo) : comMaiuscula(o)) : o);
   const itens: ItemDoMenu[] = [
     // O que a pessoa escreveu e ainda não gravou: o primeiro da lista, com o Enter ao lado.
@@ -408,6 +438,7 @@ function ListaDeValores({
       tipo: "item",
       id: o,
       rotulo: nomeDaOpcao(o),
+      ...pedacoNoMenu(o),
       marcado: o.toLocaleLowerCase("pt-BR") === minusculo,
       ...(ehOPadraoDaNorma(o, l.daNorma) ? { atalho: l.daNorma!.norma } : {}),
       aoEscolher: () => {
@@ -428,10 +459,12 @@ function ListaDeValores({
       <CampoComLista
         id={id}
         rotulo={l.rotulo}
-        value={escrevivel ? rascunho : lido}
+        value={escrevivel ? rascunho : (noCampo?.texto ?? lido)}
+        data-pedaco={noCampo ? "" : undefined}
+        data-destaque={noCampo?.destaque}
+        aria-description={noCampo?.destaque ? `em ${noCampo.destaque}` : undefined}
         readOnly={!escrevivel}
         semCaixa
-       
         quebra={quebra}
         disabled={desligado}
         data-diferente={diferente ? "" : undefined}

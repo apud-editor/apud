@@ -230,7 +230,6 @@
   <!-- Título com destaque; o subtítulo (em genre) vem sem destaque. -->
   <macro name="titulo-destacado">
     <group delimiter=": ">
-      <!-- apud: referências, destaque do título -->
       <text variable="title" font-weight="bold"/>
       <text variable="genre"/>
     </group>
@@ -239,7 +238,6 @@
   <!-- Título do livro, num capítulo, com o mesmo destaque. -->
   <macro name="titulo-do-livro">
     <group delimiter=": ">
-      <!-- apud: referências, destaque do título -->
       <text variable="container-title" font-weight="bold"/>
       <text variable="genre"/>
     </group>
@@ -249,7 +247,6 @@
        revista (em genre) vem sem destaque: **Distinktion**: Journal of Social Theory. -->
   <macro name="titulo-da-revista">
     <group delimiter=": ">
-      <!-- apud: referências, destaque do título -->
       <text variable="container-title" font-weight="bold"/>
       <text variable="genre"/>
     </group>
@@ -262,7 +259,6 @@
   <macro name="titulo-da-lei">
     <group delimiter=". ">
       <text variable="genre"/>
-      <!-- apud: referências, destaque do título -->
       <text variable="title" font-weight="bold"/>
     </group>
   </macro>
@@ -802,7 +798,6 @@
             <else>
               <group delimiter=". " suffix=".">
                 <text macro="autor"/>
-                <!-- apud: referências, destaque do título -->
                 <text variable="title" font-weight="bold"/>
                 <text variable="abstract"/>
                 <text macro="julgamento"/>

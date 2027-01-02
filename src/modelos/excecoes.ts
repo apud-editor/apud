@@ -323,8 +323,9 @@ export function tirarExcecao(excecoes: Excecoes | undefined, propriedade: string
   return Object.keys(novas).length ? novas : undefined;
 }
 
-/** A chave de uma escolha do trabalho: "Parágrafo › alinhamento", "Títulos › Nível 2 › destaque". */
+/** A chave de uma escolha do trabalho: "Parágrafo › alinhamento", "Títulos › Nível 2 › destaque"; uma regra de citação, só o nome ("estilo, prenomes"). */
 export function chaveDaEscolha(elemento: string, propriedade: string): string {
+  if (elemento === "citacoes") return propriedade;
   return `${caminho(elemento)} › ${propriedade}`;
 }
 

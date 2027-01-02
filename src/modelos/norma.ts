@@ -3,7 +3,7 @@
 // o conversor e as telas precisam para montar o PDF e as citações.
 
 import { aplicarRegrasNoCsl, ligacoesDoEstilo } from "../citacoes/estilos";
-import { estiloParaMontar, estiloPronto } from "../citacoes/estilo-importado";
+import { comAsDatasDoVancouver, estiloParaMontar, estiloPronto } from "../citacoes/estilo-importado";
 import { estiloNoIdioma } from "../citacoes/idioma-do-estilo";
 import { aplicarMudancasDoModelo } from "../citacoes/por-cima";
 import type { PerfilResolvido } from "../perfis/tipos";
@@ -79,7 +79,7 @@ export function normaDoTrabalho(base: ModeloResolvido, estilos: Estilo[], ajuste
   // O que cada valor muda num estilo do Apud é do próprio estilo (citacoes/estilos.ts), e não da
   // norma; um estilo importado não tem marcas. Por cima, em qualquer estilo, as mudanças que o
   // modelo pede (citacoes/por-cima.ts; "como no estilo" não muda nada).
-  const comAsRegras = estilo.importado ? estilo.conteudo : aplicarRegrasNoCsl(estilo.conteudo, perfil, ligacoesDoEstilo(estilo.nome));
+  const comAsRegras = estilo.importado ? comAsDatasDoVancouver(estilo.conteudo, doIdioma.csl) : aplicarRegrasNoCsl(estilo.conteudo, perfil, ligacoesDoEstilo(estilo.nome));
   // Em outro idioma (3n-3a), o estilo leva o idioma e os termos traduzidos antes das mudanças do
   // modelo, que valem por cima (as palavras pedidas vão para o bloco do idioma).
   const noIdioma = traduzido.traducao ? estiloNoIdioma(comAsRegras, doIdioma.csl, traduzido.traducao.naTabela, traduzido.traducao.dataCompleta) : comAsRegras;

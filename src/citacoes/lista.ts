@@ -110,8 +110,25 @@ let semParticulas = false;
 /** "M. de L." e "Maria de Lourdes" nas iniciais: a partícula, em minúsculas, entre duas iniciais. */
 const PARTICULA_NO_MEIO = /(?<=\S\s)(?:(?:de|da|do|das|dos|e|del|la|las|los|y|von|van|der|den|di|du|des|le)\s+)+(?=\S)/gu;
 
+/** O que o processador usa para escrever um nome: aqui, a partícula do fim dos prenomes ("Castro, Janice Dornelles de"). */
+interface NomeNoProcessador {
+  name: unknown;
+  state: { inheritOpt(nome: unknown, opcao: string): unknown };
+}
+type DaParticula = ((this: NomeNoProcessador, nome: Record<string, unknown>, ...resto: unknown[]) => unknown) & { doApud?: true };
+
 /** Ensina o processador a tirar a partícula dos prenomes antes de os encurtar, só quando a lista pede. */
 function registrarAsIniciais() {
+  const saida = (CSL as unknown as { NameOutput: { prototype: { _droppingParticle: DaParticula } } }).NameOutput.prototype;
+  const daParticula = saida._droppingParticle;
+  if (!daParticula.doApud)
+    saida._droppingParticle = Object.assign(
+      function (this: NomeNoProcessador, nome: Record<string, unknown>, ...resto: unknown[]) {
+        const comIniciais = semParticulas && typeof this.state.inheritOpt(this.name, "initialize-with") === "string" && this.state.inheritOpt(this.name, "initialize") !== false;
+        return daParticula.call(this, comIniciais ? { ...nome, "dropping-particle": undefined } : nome, ...resto);
+      },
+      { doApud: true as const },
+    );
   const nomes = (CSL as unknown as { Util: { Names: { initializeWith: ((estado: unknown, nome: unknown, entre: unknown, soAcertar?: boolean) => unknown) & { doApud?: true } } } }).Util.Names;
   const original = nomes.initializeWith;
   if (original.doApud) return;

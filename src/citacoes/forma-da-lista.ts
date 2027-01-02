@@ -31,6 +31,21 @@ export interface FormaDaLista {
 }
 export type OpcaoDaForma = keyof FormaDaLista;
 
+/** A regra do modelo de cada opção da forma da lista (modelos/citacoes.ts). */
+export const REGRA_DA_FORMA: Readonly<Record<OpcaoDaForma, string>> = {
+  tituloDoArtigo: "estilo, título do artigo",
+  ano: "estilo, ano",
+  volume: "estilo, volume e páginas",
+  tituloDoLivro: "estilo, título do livro",
+  destaqueDaRevista: "estilo, nome da revista, destaque",
+  paginas: "estilo, páginas",
+  dataDoArtigo: "estilo, data do artigo",
+  entreCidadeEEditora: "estilo, entre a cidade e a editora",
+  dataDoAcesso: "estilo, data do acesso",
+  enderecoEntreSinais: "estilo, endereço entre < >",
+  particulas: "estilo, partículas nas iniciais",
+};
+
 /** De que estilo são os dados: o da ABNT do Apud leva o subtítulo e o ano em campos próprios (citacoes/preparar.ts). */
 export interface DadosDoEstilo {
   /** O ano já escrito ("2020a") vai em call-number (os dois estilos do Apud). */
@@ -376,7 +391,7 @@ export function aplicarForma(csl: string, forma: FormaDaLista, idioma: string, d
     saida = csl.replace(/<bibliography\b[\s\S]*<\/bibliography>/, (bib) => `${(novas.xml() + dasMarcas).trimStart()}\n  ${bib.replace(/<!--[\s\S]*?-->/g, "").replace(/<layout\b[\s\S]*?<\/layout>/g, () => doLayout[k++])}`);
   }
   const paginas = se("paginas");
-  return escreverRecado(saida, { ...lugar, paginas: paginas && (paginas === "inteiras" ? "expanded" : "minimal"), semParticulas: forma.particulas === "tirar" ? true : undefined });
+  return escreverRecado(saida, { ...lugar, paginas: paginas && (paginas === "inteiras" ? "expanded" : "minimal-two"), semParticulas: forma.particulas === "tirar" ? true : undefined });
 }
 
 const PREFIXO_DA_MARCA = `${PREFIXO_DA_FORMA}com-marca-`;

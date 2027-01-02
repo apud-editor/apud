@@ -38,7 +38,7 @@ describe("o valor de cada regra no estilo", () => {
       sobrenome: "como escrito",
       "antes do último autor": "nenhum",
       "rótulo do endereço": "Disponível em",
-      "rótulo do acesso": "Ex.: citado 10 de março de 2003",
+      "rótulo do acesso": "Ex.: citado 2003 mar 10",
       in: "Em",
       "nome da revista": "abreviado",
       meses: "por extenso",

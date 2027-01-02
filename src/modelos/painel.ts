@@ -28,7 +28,8 @@ import { propriedadesComExcecao, valorNoBloco } from "./excecoes";
 import { foraDaNormaNasEscolhas, foraDaNormaNoBloco, type ValorForaDaNorma } from "./fora-da-norma";
 import { deOndeVem, valorEfetivo } from "./herdar";
 import { NOME_DO_EM_BRANCO, type Grupo, type ModeloResolvido, type ValorNoModelo } from "./tipos";
-import { REGRAS_DE_CITACAO } from "./citacoes";
+import { ehDaForma } from "../citacoes/forma-na-tela";
+import { REGRAS_DE_CITACAO, regraDeCitacao } from "./citacoes";
 import { notaDaNotaDeRodape, notaDoEstilo, notaDosDados } from "./notas-das-regras";
 import { COMO_NO_TITULO, textoNaTela } from "./valores";
 
@@ -448,6 +449,7 @@ const ABA_DO_GRUPO: Partial<Record<Grupo, Aba>> = { aparência: "aparência", mo
 
 /** "Citação, separador entre autores" → "Separador entre autores": o grupo já diz de que parte é. */
 export function rotuloDaRegra(p: string): string {
+  if (ehDaForma(p)) return regraDeCitacao(p)!.naTela!.nome;
   const curto = p.replace(/^(citação|referências|estilo), /, "");
   return curto.charAt(0).toLocaleUpperCase("pt-BR") + curto.slice(1);
 }
