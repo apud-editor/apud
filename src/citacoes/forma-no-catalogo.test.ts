@@ -33,7 +33,7 @@ const OBRAS = [
   { id: "artigo", tipo: "artigo", autores: [{ sobrenome: "Drachler", prenomes: "Maria de Lourdes" }, { sobrenome: "Castro", prenomes: "Janice" }], titulo: "Equidade na saúde", publicacao: { titulo: "Revista Alfa", volume: "25", numero: "3" }, paginas: "275-296", data: { ano: 2005, mes: 3, dia: 23 } },
   { id: "pergunta", tipo: "artigo", autores: [{ sobrenome: "Reis", prenomes: "Elisa" }], titulo: "Para onde vai a escola?", publicacao: { titulo: "Revista Beta", volume: "7" }, paginas: "11-15", data: { ano: 1982 } },
   { id: "livro", tipo: "livro", autores: [{ sobrenome: "Sachs", prenomes: "Ignacy" }], titulo: "Ecodesenvolvimento", data: { ano: 1986 }, cidade: "São Paulo", editora: "Vértice", edicao: "2" },
-  { id: "capitulo", tipo: "capitulo", autores: [{ sobrenome: "Costa", prenomes: "Helena" }], autoresOrganizadores: [{ sobrenome: "Melo", prenomes: "Rui" }], titulo: "O acolhimento", publicacao: { titulo: "Saúde coletiva" }, paginas: "9-30", data: { ano: 2021 }, cidade: "Porto Alegre", editora: "Artmed" },
+  { id: "capitulo", tipo: "capitulo", autores: [{ sobrenome: "Costa", prenomes: "Helena" }], titulo: "O acolhimento", publicacao: { titulo: "Saúde coletiva", organizadores: [{ sobrenome: "Melo", prenomes: "Rui" }] }, paginas: "9-30", data: { ano: 2021 }, cidade: "Porto Alegre", editora: "Artmed" },
   { id: "pagina", tipo: "site", autores: [{ sobrenome: "Morais", prenomes: "Tiago" }], titulo: "A rotina do serviço", data: { ano: 2024 }, url: "https://exemplo.org/rotina", acesso: { ano: 2025, mes: 5, dia: 15 } },
 ] as unknown as Referencia[];
 const ITENS = OBRAS.map((o) => paraCslJson(o));
