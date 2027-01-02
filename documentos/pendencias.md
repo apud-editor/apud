@@ -18,9 +18,6 @@ Só o que ainda está aberto, agrupado pela parte em que vai ser feito (na ordem
    - **A prévia da primeira vez só mostra a referência completa depois que o processador montou a lista** (14e): uma obra ainda não citada no texto mostra a forma curta. Dentro da janela da nota e no ";" do "@", a prévia continua montada no fim do texto.
    - **O estilo de notas importado não leva o itálico do Apud** em cf., passim e et seq. (14e): o destaque é do estilo.
 
-## 3n, o conversor e as telas que a 3n-4a, a 3n-1a, a 3n-1b, a 3n-4b, a 3n-2a, a 3n-2b, a 3n-2c, a 3n-4c, a 3n-3a, a 3n-3b e a 3n-4d deixaram
-1. **O cronograma só numera os meses** (3n-4a): o cabeçalho é 1, 2, 3… (a pessoa troca por "jan", "fev"… como em qualquer quadro). Um mês inicial ("a partir de março de 2027") entraria como melhoria, se fizer falta no uso. A janela vai até 24 meses.
-
 ## 16, trazer de outros programas (o que o item 16 deixou: os exemplos de verdade e o que espera o programa instalado)
 1. **Os exemplos de verdade do Word e do Google Docs** (16a): `testes/colar/word.html` e `google-docs.html` foram refeitos à mão no formato deles (daqui não dá para copiar do Word). O Francisco grava os de verdade com `testes/colar/capturar.html` (guia em `testes/colar/LEIA-ME.md`), e eles entram no lugar dos refeitos, com os testes ajustados ao que mudar.
 2. **A imagem da internet no colar** (16a; a imagem colada do Word foi resolvida na 16b): o Google Docs põe na área de transferência o endereço da imagem na internet (`https://lh3.googleusercontent.com/…`), e ela fica em "não veio" ("Imagem (insira pela Figura)"). Buscar a imagem pede a internet, com aviso: fica para depois (com a busca, a pessoa precisa saber que o Apud vai buscar fora). Também fica em "não veio" a imagem colada do Word na prévia do navegador, que não pode ler arquivos do computador.
@@ -450,6 +447,15 @@ A etapa 7 não mudou código: entregou a lista dos problemas, com a prioridade. 
   - **os resumos dizem o idioma deles ao corretor,** mas o sublinhado certo depende de o Windows ter o dicionário daquele idioma; não deu para ver isso no Windows do GitHub;
   - **um conjunto colado de fora** (`\{1,2\}`) se lê como "1,2" decimal, como nos trabalhos que já existem. Mudar isso mudaria as fórmulas guardadas;
   - **um .docx trazido de volta** perde as listas da Abertura, a de figuras como as outras: quem importa ignora os índices do Word (`src/trazer/texto/docx.ts`).
+- **O que a R27o-3 deixou** (`documentos/estado/R27o-3.md`):
+  - **no PDF, um título do texto que corre no parágrafo perde o número** (APA, níveis 4 e 5), o do programa e o escrito à mão; no Word ele sai. É de antes. Nas seções de um apêndice já está certo: é o mesmo conserto (`tituloNaMesmaLinha`, em `src/conversor/typst.ts`), mas muda o PDF de trabalhos que já existem;
+  - **no PDF, o número de um título centralizado do texto fica na margem,** longe do título; no Word, ao lado. É de antes, e com o mesmo conserto (`regraDosTitulos`);
+  - **as notas que recomeçam a cada capítulo** recomeçam também a cada título de nível 1 dentro de um apêndice. É de antes;
+  - **o espaço antes e depois dos títulos é um só para todos os níveis;** o LaTeX tem um para cada;
+  - **no Word, com a Latin Modern, as linhas são mais altas** que no PDF (a medida vem da própria letra): a capa cheia pode passar para a segunda página. É da R22;
+  - **a busca das Configurações não acha** as opções do apêndice, do anexo e do glossário; elas estão em "Mostrar todas";
+  - **no Word, "Atualizar o índice inteiro"** troca o título curto pelo inteiro na lista de ilustrações: o Word refaz a lista pelas legendas;
+  - **no Markdown,** a seção de um apêndice escrita no nível 1 sai com o mesmo "#" do título do apêndice.
 
 ## A conferir no Windows pelo Francisco
 O que só dá para testar no instalador. **Se você já conferiu algum, diga, e ele vai para as resolvidas.**

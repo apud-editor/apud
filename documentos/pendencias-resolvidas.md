@@ -997,3 +997,6 @@ A R20a, a R20b e a R20c ele deu por certas no uso. A pinça do touchpad não faz
 
 ## Resolvido na R27-uso (31/12/2026)
 - **A lista do "@" perto do pé da tela** (visto na R20b): a lista espera as obras para escolher o lado, como a do "#", e abre para cima quando embaixo não cabe.
+
+## Resolvido na R27o-3 (02/01/2027)
+- **O cronograma só numera os meses** (item 1 das que a 3n deixou, da 3n-4a): a janela tem "Mês inicial", opcional, e o quadro sai com os anos em cima e os meses embaixo.
