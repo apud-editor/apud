@@ -650,7 +650,7 @@ function listaDeReferenciasNoEditor(aparencia: AparenciaDaNorma, listas: ListasN
     // Ao copiar, as referências vão escritas, como o bloco as mostra (R0c-1, A-D4); colada de volta no Apud, é o bloco.
     renderHTML({ node, HTMLAttributes }) {
       const titulo = listas.pronta?.tituloDasConsultadas ?? "";
-      return ["div", { ...HTMLAttributes, "data-lista-de-referencias": "", class: "lista-referencias" }, ...listaNoHtml(listas.doNo(node), node.attrs, aparencia.rotuloDasReferencias, titulo)];
+      return ["div", { ...HTMLAttributes, "data-lista-de-referencias": "", class: "lista-referencias" }, ...listaNoHtml(listas.doNo(node), node.attrs, aparencia.rotuloDasReferencias, titulo, listas.mudancasDeTodos())];
     },
     addNodeView() {
       return ({ node, getPos }) => {

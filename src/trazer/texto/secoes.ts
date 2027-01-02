@@ -72,6 +72,9 @@ function dividirNoSeparador(pedacos: PedacoDeFora[]): [PedacoDeFora[], PedacoDeF
   return null;
 }
 
+/** Os nomes de costume das partes de um resumo, sozinhos na linha. */
+const NOME_DE_PARTE = /^(introdução|contexto|fundamentos?|justificativa|objetivos?|materia(l|is) e métodos?|métodos?|metodologia|resultados?|resultados e discussão|discussão|conclus(ão|ões)|considerações finais|introduction|background|context|aims?|objectives?|purpose|materials? and methods?|methods?|methodology|results?|results and discussion|findings|discussion|conclusions?|introducción|antecedentes|contexto|objetivos?|métodos?|metodología|resultados?|discusión|conclusi[óo]n(es)?)\s*[:.]?$/i;
+
 const todasMarcadasComNegrito = (pedacos: PedacoDeFora[]): boolean => {
   const comTexto = pedacos.filter((p) => p.tipo === "texto" && p.texto.trim());
   return comTexto.length > 0 && comTexto.every((p) => p.tipo === "texto" && p.marcas?.includes("negrito"));
@@ -98,10 +101,12 @@ function secao(tipo: Tipo, corpo: BlocoDeFora[]): TextoDaAberturaDeFora | null {
         } else texto.push(p);
       }
       // O título do trabalho naquele idioma: um parágrafo só em negrito, antes do texto do resumo.
-      // R27o-8: no resumo em partes, o nome de cada uma ("Objetivo") pode ser uma linha só em negrito. Se há outras, e a seguinte não é
-      // uma, a primeira também é nome de parte.
+      // R27o-8: no resumo em partes, o nome de cada uma ("Objetivo") pode ser uma linha só em negrito, e não é o título. Um nome curto
+      // que não está entre os conhecidos também é de parte, se há outros e o seguinte vem depois de um texto.
       const soNegrito = texto.map(todasMarcadasComNegrito);
-      const titulo = texto.length > 1 && soNegrito[0] && (soNegrito[1] || !soNegrito.slice(1).some(Boolean)) ? texto.shift() : undefined;
+      const primeiro = texto.length > 1 && soNegrito[0] ? textoCorrido(texto[0]).trim() : "";
+      const nomeDeParte = NOME_DE_PARTE.test(primeiro) || (!soNegrito[1] && soNegrito.slice(2).some(Boolean) && primeiro.split(/\s+/).length <= 3);
+      const titulo = primeiro && !nomeDeParte ? texto.shift() : undefined;
       return { tipo: "resumo", idioma: tipo.idioma, ...(titulo ? { titulo } : {}), paragrafos: texto, palavrasChave };
     }
     case "listaDeSiglas":

@@ -11,7 +11,7 @@
 import type { Editor as EditorTipTap } from "@tiptap/react";
 import { useId, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
-import { comAsMudancas, type AvisoDaLista, type ReferenciaNaLista } from "../citacoes/lista-a-mao";
+import { comAsMudancas, mudancasDoBloco, type AvisoDaLista, type ReferenciaNaLista } from "../citacoes/lista-a-mao";
 import type { OrdemDasListas } from "../citacoes/ordem-da-lista";
 import type { PedacoDaLista, ReferenciaPronta } from "../citacoes/lista";
 import { movendoNaLista, type ParaOnde } from "../citacoes/lista-na-tela";
@@ -47,21 +47,34 @@ export function PedacosDaLista({ pedacos }: { pedacos: PedacoDaLista[] }) {
   );
 }
 
-/** O que o bloco guarda do que a pessoa mudou à mão. */
-export function mudancasDoNo(attrs: Record<string, unknown>) {
+/** O que a pessoa mudou à mão e vale no bloco. `todos`: o que os blocos guardam, com uma lista em cada um (ListasNoTexto.mudancasDeTodos). */
+export function mudancasDoNo(attrs: Record<string, unknown>, todos?: ReturnType<ListasNoTexto["mudancasDeTodos"]>) {
   const aMao = attrs.aMao as Parameters<typeof comAsMudancas>[1]["aMao"] | null | undefined;
   const movidas = attrs.movidas as Parameters<typeof comAsMudancas>[1]["movidas"] | null | undefined;
-  return { ...(aMao ? { aMao } : {}), ...(movidas ? { movidas } : {}) };
+  return mudancasDoBloco({ ...(aMao ? { aMao } : {}), ...(movidas ? { movidas } : {}) }, todos ?? [], !!todos);
 }
 
-/** Guarda no bloco o que a pessoa mudou (o campo vazio sai do bloco). */
-export function gravarNoBloco(editor: EditorTipTap, pos: number, parcial: { aMao?: Record<string, unknown> | undefined; movidas?: unknown[] | undefined }) {
+/**
+ * Guarda no bloco o que a pessoa mudou (o campo vazio sai do bloco). `emTodos`, com uma lista em cada bloco (R27o-8): as escritas à mão
+ * são do trabalho. Ficam no bloco e no primeiro, que é o que sai se a pessoa voltar a uma lista só, e os outros as largam.
+ */
+export function gravarNoBloco(editor: EditorTipTap, pos: number, parcial: { aMao?: Record<string, unknown> | undefined; movidas?: unknown[] | undefined }, emTodos = false) {
   const no = editor.state.doc.nodeAt(pos);
   if (!no) return;
   const atributos = { ...no.attrs };
   if ("aMao" in parcial) atributos.aMao = parcial.aMao && Object.keys(parcial.aMao).length ? parcial.aMao : null;
   if ("movidas" in parcial) atributos.movidas = parcial.movidas && parcial.movidas.length ? parcial.movidas : null;
-  editor.view.dispatch(editor.state.tr.setNodeMarkup(pos, undefined, atributos));
+  const tr = editor.state.tr.setNodeMarkup(pos, undefined, atributos);
+  if (emTodos && "aMao" in parcial) {
+    let primeiro = true;
+    editor.state.doc.forEach((outro, onde) => {
+      if (outro.type !== no.type) return;
+      const aMao = primeiro ? atributos.aMao : null;
+      primeiro = false;
+      if (onde !== pos && (aMao || outro.attrs.aMao)) tr.setNodeMarkup(onde, undefined, { ...outro.attrs, aMao });
+    });
+  }
+  editor.view.dispatch(tr);
 }
 
 /**
@@ -71,9 +84,10 @@ export function gravarNoBloco(editor: EditorTipTap, pos: number, parcial: { aMao
 export function listasDoBloco(
   dados: { estilo: ReferenciaPronta[]; consultadas?: ReferenciaPronta[]; ordem?: OrdemDasListas } | undefined,
   attrs: Record<string, unknown>,
+  todos?: ReturnType<ListasNoTexto["mudancasDeTodos"]>,
 ): { principal: ReturnType<typeof comAsMudancas>; consultadas?: ReturnType<typeof comAsMudancas> } | null {
   if (!dados) return null;
-  const mudancas = mudancasDoNo(attrs);
+  const mudancas = mudancasDoNo(attrs, todos);
   return { principal: comAsMudancas(dados.estilo, mudancas, dados.ordem), ...(dados.consultadas ? { consultadas: comAsMudancas(dados.consultadas, mudancas, dados.ordem) } : {}) };
 }
 
@@ -122,7 +136,7 @@ function ListaNoBloco({ vista, listas, editor, controle, tituloDasConsultadas, a
   // Enquanto o processador monta, a abelhinha (só depois de uma pausa: nas esperas curtas, nada aparece).
   const espera = useEspera(listas.esperando);
   const dados = lido ? listas.daPosicao(lido.pos) : undefined;
-  const prontas = lido ? listasDoBloco(dados, lido.no.attrs) : null;
+  const prontas = lido ? listasDoBloco(dados, lido.no.attrs, listas.mudancasDeTodos()) : null;
   const ordem = lido && editor ? ordemDe(editor, lido.pos) : 0;
 
   const tem = !!prontas && (prontas.principal.referencias.length > 0 || !!prontas.consultadas?.referencias.length);
@@ -210,7 +224,7 @@ export function ListaDeObras({ lista, avisos, lido, editor, controle, listas, es
     if (!lido || !editor) return;
     const no = editor.state.doc.nodeAt(lido.pos);
     if (!no) return;
-    const novas = movendoNaLista(estilo, mudancasDoNo(no.attrs), id, para, ordem);
+    const novas = movendoNaLista(estilo, mudancasDoNo(no.attrs, listas.mudancasDeTodos()), id, para, ordem);
     if (novas === undefined) return;
     gravarNoBloco(editor, lido.pos, { movidas: novas });
     listas.blocoMudou();

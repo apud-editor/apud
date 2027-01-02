@@ -175,7 +175,7 @@ import type { ModeloResolvido } from "../modelos/tipos";
 import { comAsCitacoesProntas, criarMotor, type CitacaoMontada, type Motor, type Pedaco } from "../citacoes/motor";
 import { enfaseNosParagrafos, posicionarEnfase } from "../citacoes/enfase";
 import type { ListaPronta, ListasProntas, PedacoDaLista, ReferenciaPronta } from "../citacoes/lista";
-import { comAsMudancas, referenciaDoBloco, referenciasDasNotas } from "../citacoes/lista-a-mao";
+import { blocosDasListas, comAsMudancas, mudancasDoBloco, referenciaDoBloco, referenciasDasNotas } from "../citacoes/lista-a-mao";
 import { pedacosDaLatina, pedacosDaNota, type NotaMontada, type ReferenciasDasNotas } from "../citacoes/notas";
 
 export interface OpcoesDoConversor {
@@ -770,11 +770,12 @@ export function documentoParaTypst(original: Documento, modeloDoTrabalho: Modelo
       jaSairam.add(b);
       const lista = listaDoBloco.get(b);
       const partes: string[] = [];
-      // As referências escritas à mão e as movidas (5d-1b) são do bloco, "só esta".
-      if (lista?.referencias.length) partes.push(listaDeReferencias({ ...lista, referencias: comAsMudancas(lista.referencias, b as Extract<Bloco, { tipo: "referencias" }>, prontas!.ordem).referencias }, medidas, { porCapitulo: prontas!.porCapitulo }));
+      // As referências escritas à mão e as movidas (5d-1b) são do bloco, "só esta"; com uma lista em cada bloco, a escrita à mão vai com a obra.
+      const mudancas = mudancasDoBloco(b as Extract<Bloco, { tipo: "referencias" }>, blocosDasListas(doTexto), prontas?.umaPorBloco);
+      if (lista?.referencias.length) partes.push(listaDeReferencias({ ...lista, referencias: comAsMudancas(lista.referencias, mudancas, prontas!.ordem).referencias }, medidas, { porCapitulo: prontas!.porCapitulo }));
       const consultadas = b === ondeAsConsultadas ? prontas?.consultadas : undefined;
       if (consultadas?.referencias.length) {
-        partes.push(listaDeReferencias({ ...consultadas, referencias: comAsMudancas(consultadas.referencias, b as Extract<Bloco, { tipo: "referencias" }>, prontas!.ordem).referencias }, medidas, { titulo: forma.referencias.tituloDasConsultadas }));
+        partes.push(listaDeReferencias({ ...consultadas, referencias: comAsMudancas(consultadas.referencias, mudancas, prontas!.ordem).referencias }, medidas, { titulo: forma.referencias.tituloDasConsultadas }));
       }
       return partes.join("\n");
     },

@@ -9,7 +9,7 @@
 
 import type { Node as NoPM } from "@tiptap/pm/model";
 import { blocosDoEditor, NO_DA_LISTA_DE_REFERENCIAS } from "../documento/tiptap";
-import type { Bloco } from "../documento/modelo";
+import type { Bloco, ListaDeReferencias } from "../documento/modelo";
 import { blocosParaMontar, type ListasDoEditor } from "../citacoes/lista-no-editor";
 import type { PedacoDaLista } from "../citacoes/lista";
 import type { Posicao } from "./posicao";
@@ -132,6 +132,19 @@ export class ListasNoTexto extends EventTarget {
       if (filho === no) achado = n;
     });
     return achado < 0 ? undefined : this.pronta.blocos[achado];
+  }
+
+  /**
+   * O que cada bloco "Lista de referências" do texto guarda, com uma lista em cada bloco (R27o-8): ali a referência escrita à mão vai
+   * com a obra, esteja no bloco que for. Nos outros jeitos, undefined: cada bloco só usa o dele.
+   */
+  mudancasDeTodos(): Pick<ListaDeReferencias, "aMao">[] | undefined {
+    if (!this.editor || !this.pronta?.umaPorBloco) return undefined;
+    const todos: Pick<ListaDeReferencias, "aMao">[] = [];
+    this.editor.state.doc.forEach((no) => {
+      if (no.type.name === NO_DA_LISTA_DE_REFERENCIAS) todos.push(no.attrs.aMao ? { aMao: no.attrs.aMao } : {});
+    });
+    return todos;
   }
 
   /** Refaz as listas daqui a um tempo; pedidos seguidos viram um só. */

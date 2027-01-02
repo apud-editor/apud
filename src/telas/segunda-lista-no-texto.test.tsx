@@ -21,6 +21,7 @@ import type { AlcanceDaTela } from "../editor/menu-do-campo";
 import { TitulosDoTrabalho } from "../editor/titulos";
 import { estilosEmbutidos } from "../modelos/embutidos";
 import { notaDoEstilo } from "../modelos/notas-das-regras";
+import { gravarNoBloco } from "./ListaDeReferenciasNoTexto";
 import { ConfiguracaoDoTrabalho, type EstadoDaConfiguracao } from "./configuracao-do-trabalho";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -52,7 +53,7 @@ describe("mais de um bloco da lista no texto", () => {
     div.remove();
   });
 
-  async function abrir(ajustes: Record<string, string> = {}) {
+  async function abrir(ajustes: Record<string, string> = {}, blocosDoTexto: Bloco[] = inicial) {
     let estado: EstadoDaConfiguracao = { tipo: "trabalho", modelo: abnt, ajustes: { ABNT: ajustes }, pergunta: undefined, decisoes: {}, origem: null, atalhos: [] };
     const editor = () => (div.querySelector(".ProseMirror") as unknown as { editor: EditorTipTap }).editor;
     const titulos = new TitulosDoTrabalho();
@@ -72,7 +73,7 @@ describe("mais de um bloco da lista no texto", () => {
       gravar: (_antes, depois, junto) => configuracao.mudarEscolhas(depois, junto),
     };
     titulos.mudar(norma().modelo, "artigo");
-    await act(async () => raiz.render(<Editor inicial={inicial} titulos={titulos} listas={listas} alcanceDoMenu={alcance} />));
+    await act(async () => raiz.render(<Editor inicial={blocosDoTexto} titulos={titulos} listas={listas} alcanceDoMenu={alcance} />));
     desligar.push(ligarAConfiguracao(editor(), (e) => configuracao.andar(e as EstadoDaConfiguracao)));
     await act(async () => void (await espera(400)));
     return { editor, ajustes: () => estado.ajustes.ABNT ?? {} };
@@ -98,6 +99,22 @@ describe("mais de um bloco da lista no texto", () => {
     });
     expect(t.ajustes()).toEqual({});
     expect(botao()).not.toBeNull();
+  });
+
+  it("com uma lista em cada bloco, a referência escrita à mão no primeiro aparece na lista em que a obra está, e mudar ali vale nos dois", async () => {
+    const aMao = { a: { texto: [{ texto: "Do meu jeito." }], automatica: "x" } };
+    const t = await abrir({ [LISTAS]: "uma em cada bloco de lista" }, [inicial[3], inicial[0], inicial[2], inicial[3]].map((b, i) => (i ? { ...b } : { ...b, aMao })) as Bloco[]);
+    expect(blocos()[1].textContent).toContain("Do meu jeito.");
+    const guardado = () => blocosDoEditor(t.editor().getJSON() as never).flatMap((b) => (b.tipo === "referencias" ? [b.aMao?.a?.texto[0].texto] : []));
+    const pos = t.editor().state.doc.content.size - 1;
+    await act(async () => gravarNoBloco(t.editor() as never, pos, { aMao: { a: { texto: [{ texto: "De outro jeito." }], automatica: "x" } } }, true));
+    expect(guardado()).toEqual(["De outro jeito.", "De outro jeito."]);
+    await act(async () => gravarNoBloco(t.editor() as never, pos, { aMao: undefined }, true));
+    expect(guardado()).toEqual([undefined, undefined]);
+    expect(blocos()[1].textContent).toContain("ALVES");
+    // Um passo só do Ctrl+Z para os dois blocos.
+    await act(async () => void desfazer(t.editor().view));
+    expect(guardado()).toEqual(["De outro jeito.", "De outro jeito."]);
   });
 
   it("o menu de inserir vai até a lista, quando é uma só, e põe outra quando o trabalho tem várias", async () => {

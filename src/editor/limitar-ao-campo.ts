@@ -6,8 +6,8 @@ import { ehFormula, ehTexto, textoSimples, type Bloco, type ItemDeLista, type Tr
 import { comecoDoTexto } from "../trazer/texto/forma";
 import type { Conferencia, LinhaDaConferencia } from "../trazer/texto/tradutor";
 
-/** O campo: a nota (um parágrafo, com citações), um texto da Abertura com vários parágrafos ou com um só. */
-export type JeitoDoCampo = "nota" | "paragrafos" | "unico";
+/** O campo: a nota (um parágrafo, com citações), um texto da Abertura com vários parágrafos ou com um só, e o resumo (vários, de frases). */
+export type JeitoDoCampo = "nota" | "paragrafos" | "unico" | "resumo";
 
 const textoDe = (trechos: readonly Trecho[]) => textoSimples(trechos).replace(/\s+/g, " ").trim();
 
@@ -25,6 +25,7 @@ export function limitarAoCampo(blocos: readonly Bloco[], conferencia: Conferenci
     l.ocorrencias.push({ ...(o.detalhe ? { detalhe: o.detalhe } : {}), ...(o.perto ? { perto: o.perto } : {}) });
   };
   const paragrafos: Trecho[][] = [];
+  const equacoes = new Set<Trecho[]>();
   /** Os trechos que cabem: o texto e, na nota, as citações e as referências cruzadas; a nota de dentro não cabe. */
   const cabem = (trechos: readonly Trecho[]): Trecho[] => {
     const saida: Trecho[] = [];
@@ -64,6 +65,7 @@ export function limitarAoCampo(blocos: readonly Bloco[], conferencia: Conferenci
         break;
       case "equacao":
         paragrafos.push(cabem([{ formula: b.formula, ...(b.vale === undefined ? {} : { vale: b.vale }) }]));
+        equacoes.add(paragrafos[paragrafos.length - 1]);
         break;
       case "codigo": {
         // Um código com várias linhas (R27d-1): cada linha com texto, com a letra de código.
@@ -83,6 +85,14 @@ export function limitarAoCampo(blocos: readonly Bloco[], conferencia: Conferenci
     }
   }
   const comTexto = paragrafos.filter((p) => p.some((t) => !ehTexto(t) || t.texto.trim()));
-  const uma = jeito !== "paragrafos" ? [comTexto.flatMap((p, k) => (k ? [{ texto: " " } as TrechoDeTexto, ...p] : p))].filter((p) => p.length) : comTexto;
-  return { paragrafos: uma, conferencia: { ...conferencia, simples, naoVeio, sugestoes: [] } };
+  const juntos = (ps: Trecho[][]) => ps.flatMap((p, k) => (k ? [{ texto: " " } as TrechoDeTexto, ...p] : p));
+  // No resumo, a equação em linha própria entra na frase de antes, e o que continua a frase (em minúscula) também (R27o-8).
+  const grupos: Trecho[][][] = [];
+  comTexto.forEach((p, k) => {
+    const continua = k > 0 && (equacoes.has(p) || (equacoes.has(comTexto[k - 1]) && /^[\p{Ll},;.)]/u.test(textoDe(p))));
+    if (continua) grupos[grupos.length - 1].push(p);
+    else grupos.push([p]);
+  });
+  const saida = jeito === "paragrafos" ? comTexto : jeito === "resumo" ? grupos.map(juntos) : [juntos(comTexto)].filter((p) => p.length);
+  return { paragrafos: saida, conferencia: { ...conferencia, simples, naoVeio, sugestoes: [] } };
 }

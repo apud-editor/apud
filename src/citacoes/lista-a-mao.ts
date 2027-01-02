@@ -61,6 +61,19 @@ export function escritasAMao(bloco: Pick<ListaDeReferencias, "aMao">): Set<strin
   return new Set(Object.entries(bloco.aMao ?? {}).flatMap(([id, a]) => (escrito(a) ? [id] : [])));
 }
 
+/**
+ * O que a pessoa mudou à mão e vale num bloco. Com uma lista em cada bloco (`umaPorBloco`, R27o-8), cada obra sai uma vez só, e mudar o
+ * texto pode levá-la a outra lista: a referência escrita à mão vai com ela, esteja guardada no bloco que for. A do próprio bloco vale primeiro.
+ */
+export function mudancasDoBloco<B extends Pick<ListaDeReferencias, "aMao" | "movidas">>(bloco: B, todos: readonly Pick<ListaDeReferencias, "aMao">[], umaPorBloco: boolean | undefined): Pick<ListaDeReferencias, "aMao" | "movidas"> {
+  if (!umaPorBloco) return bloco;
+  const aMao = Object.assign({}, ...[...todos].reverse().map((b) => b.aMao ?? {}), bloco.aMao ?? {}) as Record<string, ReferenciaAMao>;
+  return { ...(Object.keys(aMao).length ? { aMao } : {}), ...(bloco.movidas ? { movidas: bloco.movidas } : {}) };
+}
+
+/** Os blocos "Lista de referências" de um texto. */
+export const blocosDasListas = (blocos: readonly Bloco[]): ListaDeReferencias[] => blocos.filter((b): b is ListaDeReferencias => b.tipo === "referencias");
+
 /** A lista com as escritas à mão no lugar pelo próprio texto (5d-3), na ordem em que estavam. */
 function noLugarPeloTexto(lista: ReferenciaNaLista[], escritas: Set<string>): ReferenciaNaLista[] {
   const texto = (r: ReferenciaNaLista) => textoDaReferencia(r);
@@ -209,9 +222,10 @@ export function referenciasDasNotas(prontas: ListasProntas | undefined, blocos: 
 /** As referências completas para as notas, num mapa pelo código da obra (o editor as guarda com as listas). */
 export function referenciasDasNotasPeloId(prontas: ListasProntas | undefined, blocos: Bloco[]): Map<string, PedacoDaLista[]> {
   const porId = new Map<string, PedacoDaLista[]>();
+  const todos = blocosDasListas(blocos);
   for (const { bloco, lista } of prontas?.porBloco ?? []) {
     const b = blocos[bloco];
-    const daPessoa = b?.tipo === "referencias" ? comAsMudancas(lista.referencias, b, prontas!.ordem).referencias : lista.referencias;
+    const daPessoa = b?.tipo === "referencias" ? comAsMudancas(lista.referencias, mudancasDoBloco(b, todos, prontas!.umaPorBloco), prontas!.ordem).referencias : lista.referencias;
     for (const r of daPessoa) if (!porId.has(r.id)) porId.set(r.id, semAMargem(r).pedacos);
   }
   for (const [id, lista] of Object.entries(prontas?.daObra ?? {})) {

@@ -678,15 +678,38 @@ export function listasNaOrdem(csl: string, plano: PlanoDasListas, porBloco: Arra
  * capítulo, cada lista recomeçava do 1). Fora disso, undefined: o bloco monta
  * a sua. Com uma lista em cada bloco (R27o-8), nenhuma obra se repete, e todo
  * estilo sai da principal: as letras do ano (2020a, 2020b) são as das citações,
- * também quando as duas obras caem em listas diferentes. Só o estilo que troca
- * o autor repetido por um traço monta a sua, para a lista não começar pelo traço.
+ * também quando as duas obras caem em listas diferentes. `semTraco`: a mesma
+ * lista, sem o traço no lugar do autor repetido (citacoes/montagem.ts).
  */
-export function listaDaPrincipal(csl: string, plano: PlanoDasListas, itens: ItemCsl[], principal: ListaPronta | undefined): ListaPronta | undefined {
+export function listaDaPrincipal(csl: string, plano: PlanoDasListas, itens: ItemCsl[], principal: ListaPronta | undefined, semTraco?: ListaPronta): ListaPronta | undefined {
   if (!principal) return undefined;
   if (!plano.porCapitulo && !plano.umaPorBloco) return principal;
-  if (!estiloNumerado(csl) && (plano.porCapitulo || /<bibliography\b[^>]*\bsubsequent-author-substitute="/.test(csl))) return undefined;
-  const doCapitulo = new Set(itens.map((i) => i.id));
-  return { ...principal, referencias: principal.referencias.filter((r) => doCapitulo.has(r.id)) };
+  if (plano.porCapitulo && !estiloNumerado(csl)) return undefined;
+  const daqui = new Set(itens.map((i) => i.id));
+  const referencias = principal.referencias.filter((r) => daqui.has(r.id));
+  return { ...principal, referencias: semTraco ? comOTracoDaqui(principal, semTraco, referencias) : referencias };
+}
+
+const TRACO_DO_AUTOR = /\s(subsequent-author-substitute(?:-rule)?)="[^"]*"/g;
+
+/** O estilo sem o traço no lugar do autor repetido, ou undefined quando ele não tem um. */
+export function estiloSemTraco(csl: string): string | undefined {
+  const sem = csl.replace(TRACO_DO_AUTOR, "");
+  return sem === csl ? undefined : sem;
+}
+
+/**
+ * O traço vale para a referência de antes na mesma lista (R27o-8). Na principal, a de antes pode ter ido para outro bloco: a
+ * referência fica com o traço só se, da última que está aqui até ela, todas o têm (são do mesmo autor). Senão, sai com o autor.
+ */
+function comOTracoDaqui(principal: ListaPronta, semTraco: ListaPronta, daqui: ReferenciaPronta[]): ReferenciaPronta[] {
+  const inteiras = new Map(semTraco.referencias.map((r) => [r.id, r]));
+  const temTraco = (r: ReferenciaPronta) => textoDaReferencia(r) !== textoDaReferencia(inteiras.get(r.id) ?? r);
+  const lugar = new Map(principal.referencias.map((r, i) => [r.id, i]));
+  return daqui.map((r, k) => {
+    const doMesmoAutor = k > 0 && principal.referencias.slice(lugar.get(daqui[k - 1].id)! + 1, lugar.get(r.id)! + 1).every(temTraco);
+    return doMesmoAutor ? r : (inteiras.get(r.id) ?? r);
+  });
 }
 
 /** A referência de uma obra numa das listas prontas, com o recuo da lista. */

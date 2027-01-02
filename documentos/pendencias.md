@@ -475,8 +475,8 @@ A etapa 7 não mudou código: entregou a lista dos problemas, com a prioridade. 
   - **o índice remissivo com um termo dentro de uma tabela que foi para o fim:** a ordem das páginas não foi conferida;
   - **trazer um texto simples ou um Markdown** com "Tabela II – …": o número em romanos fica no título, porque ali não dá para saber se é número.
 - **O que a R27o-8 deixou** (`documentos/estado/R27o-8.md`):
-  - **com uma lista em cada bloco, a referência escrita à mão** fica no bloco em que foi escrita. Se a obra passa para outra lista, o texto escrito à mão não vai com ela: continua guardado, e volta se a obra voltar;
-  - **no Markdown do jeito do Pandoc,** quem faz a lista e os números é o Pandoc: uma lista só.
+  - **com a lista ao fim de cada capítulo** (é de antes): num estilo que troca o autor repetido por um traço, ou em autor e data, as letras do ano de cada lista são só dela, e podem não ser as das citações; e, no Markdown do jeito do Pandoc, ele põe no fim outra lista com todas as obras. Com uma lista em cada bloco, os dois já saem certos;
+  - **uma referência escrita à mão e movida de lugar,** quando a obra passa para outra lista, leva o texto, e não o lugar.
 
 ## A conferir no Windows pelo Francisco
 O que só dá para testar no instalador. **Se você já conferiu algum, diga, e ele vai para as resolvidas.**

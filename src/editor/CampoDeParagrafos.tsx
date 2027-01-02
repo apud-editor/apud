@@ -78,7 +78,7 @@ export const extensoesDoCampo = (convite: string, colar: { unico?: boolean; comF
   // R27a-1: a fórmula na frase, só onde o texto a aceita (o resumo). Nos outros, a colada entra como o código dela.
   ...(colar.comFormulas ? [formulaNoEditor({ soNaFrase: true }), TeclasDaEquacao] : []),
   Placeholder.configure({ placeholder: convite }),
-  colarDoCampo({ jeito: colar.unico ? "unico" : "paragrafos", aoColar: colar.aoColar }),
+  colarDoCampo({ jeito: colar.unico ? "unico" : colar.comFormulas ? "resumo" : "paragrafos", aoColar: colar.aoColar }),
 ];
 
 /**

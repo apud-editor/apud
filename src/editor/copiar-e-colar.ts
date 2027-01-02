@@ -15,7 +15,7 @@ import { conferirCitacao, conferirNotaDeRodape, conferirReferencia } from "../ar
 import { pedacosDaNota } from "../citacoes/notas";
 import type { CitacaoMontada, Pedaco } from "../citacoes/motor";
 import type { PedacoDaLista } from "../citacoes/lista";
-import { comAsMudancas } from "../citacoes/lista-a-mao";
+import { comAsMudancas, mudancasDoBloco } from "../citacoes/lista-a-mao";
 import type { ListaDoBlocoNoEditor } from "../citacoes/lista-no-editor";
 import { ehCitacao, type Citacao, type NotaDeRodape, type Referencia, type TrechoDaNota } from "../documento/modelo";
 import { normalizar } from "../documento/tiptap";
@@ -161,9 +161,10 @@ export const textosDasCitacoesDaNota = (montadas: readonly CitacaoMontada[]): st
  * A lista de referências copiada, como o bloco mostra (com o que a pessoa escreveu à mão ou moveu): o título, as
  * referências e, quando saem neste bloco, as consultadas. Sem a lista montada, nada.
  */
-export function listaNoHtml(dados: ListaDoBlocoNoEditor | undefined, attrs: Record<string, unknown>, titulo: string, tituloDasConsultadas: string): FilhoDoHtml[] {
+export function listaNoHtml(dados: ListaDoBlocoNoEditor | undefined, attrs: Record<string, unknown>, titulo: string, tituloDasConsultadas: string, todos?: Parameters<typeof mudancasDoBloco>[1]): FilhoDoHtml[] {
   if (!dados) return [];
-  const mudancas = { ...(attrs.aMao ? { aMao: attrs.aMao } : {}), ...(attrs.movidas ? { movidas: attrs.movidas } : {}) } as Parameters<typeof comAsMudancas>[1];
+  const doNo = { ...(attrs.aMao ? { aMao: attrs.aMao } : {}), ...(attrs.movidas ? { movidas: attrs.movidas } : {}) } as Parameters<typeof comAsMudancas>[1];
+  const mudancas = mudancasDoBloco(doNo, todos ?? [], !!todos);
   const paragrafos = (lista: { pedacos: PedacoDaLista[] }[]): DOMOutputSpec[] => lista.map((r) => ["p", ...pedacosNoHtml(r.pedacos)]);
   const principal = comAsMudancas(dados.estilo, mudancas, dados.ordem).referencias;
   const consultadas = dados.consultadas ? comAsMudancas(dados.consultadas, mudancas, dados.ordem).referencias : [];

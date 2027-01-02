@@ -81,6 +81,9 @@ describe("o resumo em partes", () => {
     expect(await abrir(`# Abstract\n\n**Objective**\n\nTo measure.\n\n**Methods**\n\nTwo schools.\n\n${fim}`)).toEqual([undefined, 4]);
     expect(await abrir(`# Abstract\n\n**The care**\n\nTo measure.\n\n${fim}`)).toEqual(["The care", 1]);
     expect(await abrir(`# Abstract\n\n**The care**\n\n**Objective**\n\nTo measure.\n\n**Methods**\n\nTwo schools.\n\n${fim}`)).toEqual(["The care", 4]);
+    // O título e um parágrafo comum antes do nome de uma parte; e um nome de parte sozinho, sem outro.
+    expect(await abrir(`# Abstract\n\n**The care in two public schools**\n\nTo measure.\n\n**Methods**\n\nTwo schools.\n\n${fim}`)).toEqual(["The care in two public schools", 3]);
+    expect(await abrir(`# Abstract\n\n**Objective**\n\nTo measure.\n\n${fim}`)).toEqual([undefined, 2]);
   });
 
   it("a contagem soma as partes sem colar a última palavra de uma na primeira da outra", () => {

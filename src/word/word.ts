@@ -132,7 +132,9 @@ import type {
   ReferenciaPronta,
 } from "../citacoes/lista";
 import {
+  blocosDasListas,
   comAsMudancas,
+  mudancasDoBloco,
   referenciaDoBloco,
   referenciasDasNotas,
 } from "../citacoes/lista-a-mao";
@@ -1973,6 +1975,11 @@ function montar(
     if (!temObras(b)) return;
     jaSairam.add(b);
     const porCapitulo = !!prontas?.porCapitulo;
+    const mudancas = mudancasDoBloco(
+      b,
+      blocosDasListas(doTexto),
+      prontas?.umaPorBloco,
+    );
     // A lista ao fim de cada capítulo (5d-1b) não começa página nova: ela fecha o capítulo.
     const paginaNova =
       forma.depois.comecaEmPaginaNova(b, doc.dados.tipo) && !porCapitulo;
@@ -1996,7 +2003,7 @@ function montar(
         ...(nova ? { pageBreakBefore: true } : {}),
         children: [new TextRun(titulo)],
       });
-      for (const ref of comAsMudancas(lista.referencias, b, prontas!.ordem)
+      for (const ref of comAsMudancas(lista.referencias, mudancas, prontas!.ordem)
         .referencias)
         por(referenciaParaWord(ref, lista.recuoDoEstilo));
     };

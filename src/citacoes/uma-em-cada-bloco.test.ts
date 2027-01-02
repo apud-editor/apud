@@ -118,6 +118,48 @@ describe("uma lista em cada bloco", () => {
     }
   });
 
+  it("num estilo que troca o autor repetido por um traço, as letras são as das citações, e nenhuma lista começa pelo traço", () => {
+    const comTraco = (n: NormaDoTrabalho): NormaDoTrabalho => ({ ...n, csl: n.csl.replace(/<bibliography\b/, '<bibliography subsequent-author-substitute="———"') });
+    const irmas = REFERENCIAS.map((r) => ("abcd".includes(r.id) ? { ...r, autores: REFERENCIAS[0].autores, data: { ano: 2015 } } : r));
+    const d = { ...doc([cita("a"), cita("c"), cita("e"), lista, cita("b"), cita("d"), lista]), referencias: irmas };
+    const apa = comTraco(normaComEstiloDoZotero("abnt.txt", "apa.csl", undefined, {}, LISTAS));
+    const pronto = doProcessador(d, apa.modelo, apa.csl);
+    const textos = pronto.listas!.porBloco.map((l) => l.lista.referencias.map((r) => [r.id, textoDaReferencia(r).slice(0, 12).trim(), /2015[a-d]/.exec(textoDaReferencia(r))?.[0]]));
+    expect(textos).toEqual([
+      [["e", "Vago, A. (20", undefined], ["a", "Zago, A. (20", "2015a"], ["c", expect.stringMatching(/^———/), "2015c"]],
+      [["b", "Zago, A. (20", "2015b"], ["d", expect.stringMatching(/^———/), "2015d"]],
+    ]);
+    // Numerado, no meio da lista: o "e" separa as do mesmo autor na principal, mas não na segunda lista.
+    const ieee = comTraco(IEEE(LISTAS));
+    const n = { ...doc([cita("a"), lista, cita("b"), cita("c"), lista]), referencias: irmas };
+    const numeradas = doProcessador(n, ieee.modelo, ieee.csl).listas!.porBloco.map((l) => l.lista.referencias.map((r) => textoDaReferencia(r)));
+    expect(numeradas[1][0]).toMatch(/^\[2\].*Zago/);
+    expect(numeradas[1][1]).toMatch(/^\[3\].*———/);
+  });
+
+  it("a referência escrita à mão vai com a obra para a outra lista, no PDF, no Word e no Markdown", async () => {
+    const aMao = { b: { texto: [{ texto: "Do meu jeito." }], automatica: "x" } };
+    for (const [onde, blocos] of [["no primeiro", [cita("a"), { ...lista, aMao }, cita("b"), lista]], ["no segundo", [cita("a"), cita("b"), lista, cita("c"), { ...lista, aMao }]]] as [string, Bloco[]][]) {
+      const d = doc(blocos);
+      for (const n of [DO_APUD(LISTAS), VANCOUVER(LISTAS)]) {
+        expect(documentoParaTypstComLista(d, n.modelo, { titulo: "T", csl: n.csl }), onde).toContain("Do meu jeito");
+        expect(documentoParaMarkdownComLista(d, n.modelo, { csl: n.csl }).texto, onde).toContain("Do meu jeito");
+        expect(strFromU8(unzipSync(await documentoParaWordComLista(d, n.modelo, { csl: n.csl }))["word/document.xml"]), onde).toContain("Do meu jeito");
+      }
+      // Sem a opção, cada bloco só usa o dele, como sempre.
+      const so = documentoParaTypstComLista(d, DO_APUD({}).modelo, { titulo: "T", csl: DO_APUD({}).csl });
+      expect(so.includes("Do meu jeito"), onde).toBe(onde === "no primeiro");
+    }
+  });
+
+  it("no Markdown do jeito do Pandoc, as duas listas escritas, e o Pandoc não põe outra no fim", () => {
+    const d = doc([cita("a"), lista, cita("b"), lista]);
+    const n = DO_APUD(LISTAS);
+    const pandoc = { csl: n.csl, citacoesComo: "pandoc" as const, arquivoBib: "t.bib" };
+    expect(documentoParaMarkdownComLista(d, n.modelo, pandoc).texto).toContain('bibliography: "t.bib"\nsuppress-bibliography: true');
+    expect(documentoParaMarkdownComLista(d, DO_APUD({}).modelo, pandoc).texto).not.toContain("suppress-bibliography");
+  });
+
   it("no PDF, no Word e no Markdown: as duas listas, cada uma no lugar dela", async () => {
     for (const n of [DO_APUD(LISTAS), VANCOUVER(LISTAS), carregarNorma("apa.txt", LISTAS)]) {
       const ordem = (texto: string, de: RegExp) => [...texto.matchAll(de)].map((m) => m[0].toLowerCase());
