@@ -4,9 +4,10 @@
 import type { DocumentoDeAntes } from "../src/forma/abertura-na-lista";
 import type { Documento } from "../src/documento/modelo";
 import { join } from "node:path";
-import { criarCompiladorDeTeste } from "./compilador-de-teste";
+import { criarCompiladorDeTeste, lugaresNoCompilador } from "./compilador-de-teste";
 import { carregarNorma, comoNaNorma, documentoDeProva, mapearImagens, naLista, modeloComImagemDeFundo, modeloDaPessoaCom, normaDoModeloDaPessoa } from "./prova-lib";
 import { documentoParaTypstComLista as documentoParaTypst } from "../src/conversor/com-lista";
+import { comOsLugares } from "../src/conversor/lugar-das-figuras";
 import type { ModeloResolvido } from "../src/modelos/tipos";
 import type { Pdfjs } from "../src/pdf/leitor";
 
@@ -73,8 +74,9 @@ export function comImagemDeFundo(ajustes: Record<string, string>) {
 }
 
 /** O PDF, página por página: os pedaços de texto (com o lugar) e quantas imagens cada uma desenha. */
-export async function lerPdf({ doc, modelo, typst }: { doc: Documento; modelo: ModeloResolvido; typst: string }): Promise<Pdf> {
+export async function lerPdf({ doc, modelo, typst: semOsLugares }: { doc: Documento; modelo: ModeloResolvido; typst: string }): Promise<Pdf> {
   mapearImagens(compilador, doc, process.cwd(), modelo);
+  const typst = comOsLugares(semOsLugares, (t) => lugaresNoCompilador(compilador, t));
   // Uma sonda invisível logo depois da marca do texto diz a folha em que o texto começa.
   const marca = `#metadata("texto") <apud-texto>`;
   const comSonda = typst.replace(marca, `${marca}\n#context [#metadata(here().page()) <inicio-do-texto>]`);

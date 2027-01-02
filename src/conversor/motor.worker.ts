@@ -6,6 +6,7 @@ import compiladorWasm from "@myriaddreamin/typst-ts-web-compiler/pkg/typst_ts_we
 import renderizadorWasm from "@myriaddreamin/typst-ts-renderer/pkg/typst_ts_renderer_bg.wasm?url";
 import type { ArquivoDoTypst } from "./elementos";
 import { doEndereco } from "./wasm";
+import { comOsLugaresNoMotor, ETIQUETA_DOS_LUGARES, type LugaresMedidos } from "./lugar-das-figuras";
 import { pdfNoPadrao, type PadraoDoPdf } from "./padrao-do-pdf";
 import type { NumeroDaFolha, PosicaoDoBloco } from "../telas/acompanhar";
 
@@ -38,10 +39,27 @@ function mensagemDoTypst(diagnosticos: unknown[] | undefined): string {
   return linhas.length ? linhas.join("\n") : "o Typst não conseguiu montar as páginas";
 }
 
+/** O código com o lugar de cada figura que flutua (R27o-4). O texto sem nenhuma volta igual, sem montar nada. */
+function comAsFigurasNoLugar(typst: string): Promise<string> {
+  return comOsLugaresNoMotor(typst, async (texto) => {
+    compilador.addSource(ARQUIVO, texto);
+    try {
+      const lista = await compilador.runWithWorld({ mainFilePath: ARQUIVO }, async (mundo) => {
+        await mundo.compile();
+        return mundo.query({ selector: `<${ETIQUETA_DOS_LUGARES}>`, field: "value" }) as Promise<unknown>;
+      });
+      return (Array.isArray(lista) ? lista[0] : undefined) as LugaresMedidos | undefined;
+    } catch {
+      // Não montou: a montagem de verdade, logo depois, diz o erro.
+      return undefined;
+    }
+  });
+}
+
 async function compilar(typst: string, arquivos: ArquivoDoTypst[], formato: 0 | 1, padrao?: PadraoDoPdf): Promise<Uint8Array> {
   // As imagens das figuras ficam guardadas no motor: cada uma chega uma vez só (motor.ts).
   for (const a of arquivos) compilador.mapShadow(a.caminho, a.dados);
-  compilador.addSource(ARQUIVO, typst);
+  compilador.addSource(ARQUIVO, await comAsFigurasNoLugar(typst));
   // O PDF comum e a Prévia seguem o caminho de sempre; só o PDF/A escolhe o padrão (6e).
   const r = padrao ? pdfNoPadrao(compilador, ARQUIVO, padrao) : await compilador.compile({ mainFilePath: ARQUIVO, format: formato, diagnostics: "unix" });
   if (!r.result) throw new Error(mensagemDoTypst(r.diagnostics));
@@ -71,7 +89,7 @@ type Montagem = { result?: Uint8Array; diagnostics?: unknown[] };
  */
 async function montarPrevia(typst: string, arquivos: ArquivoDoTypst[]): Promise<{ vetor: Uint8Array; posicoes: PosicaoDoBloco[]; numeros: NumeroDaFolha[]; largas: number[] }> {
   for (const a of arquivos) compilador.mapShadow(a.caminho, a.dados);
-  compilador.addSource(ARQUIVO, typst);
+  compilador.addSource(ARQUIVO, await comAsFigurasNoLugar(typst));
   return compilador.runWithWorld({ mainFilePath: ARQUIVO }, async (mundo) => {
     const r = mundo.vector({ diagnostics: "unix" }) as Montagem;
     if (!r.result) throw new Error(mensagemDoTypst(r.diagnostics));

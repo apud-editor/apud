@@ -60,6 +60,12 @@ function avisosDaPaginaNoWord(doc: Documento, modelo: ModeloResolvido): string[]
   return avisos;
 }
 
+/** R27o-4: a figura que fica no alto ou no pé da página, onde couber, é só do PDF: no Word, ela continua onde está no texto. */
+function avisosDasFigurasNoWord(doc: Documento, modelo: ModeloResolvido): string[] {
+  const { doBloco } = formaResolvida(modelo, doc.dados.idioma).ilustracoes;
+  return textoDe(doc).some((b) => b.tipo === "figura" && doBloco(b).ondeCouber) ? ["As figuras que ficam “onde couber melhor” na página saem onde estão no texto."] : [];
+}
+
 /**
  * O que sai simplificado no formato, só quando o trabalho usa o recurso: uma
  * frase por recurso, na ordem em que aparecem. O PDF e o PDF/A só avisam de um
@@ -71,7 +77,7 @@ export function avisosDoFormato(formato: FormatoDeExportacao, doc: Documento, mo
   if (formato === "md") return avisosDoMarkdown(doc, modelo);
   if (formato === "docx") {
     const blocos = blocosQueNaoSaem(doc, BLOCOS_DO_WORD, "Word").map((a) => a.mensagem);
-    return [...avisosDaPaginaNoWord(doc, modelo), ...avisosDasFormulasNoWord(doc), ...blocos, ...avisosDasFormulas(doc)];
+    return [...avisosDaPaginaNoWord(doc, modelo), ...avisosDasFigurasNoWord(doc, modelo), ...avisosDasFormulasNoWord(doc), ...blocos, ...avisosDasFormulas(doc)];
   }
   // Um bloco que o conversor não conhece (um tipo novo) não sai: a janela diz qual (6a-1a, decisão 33).
   const blocos = blocosQueNaoSaem(doc, BLOCOS_DO_TYPST, formato === "pdfa" ? "PDF/A" : "PDF").map((a) => a.mensagem);

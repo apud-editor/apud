@@ -85,6 +85,7 @@ import {
   type NotaDeRodape,
   termosEmOrdem,
   textosDosBlocos,
+  trechosNaOrdemDeLeitura,
   type ReferenciaCruzada,
   type TrechoDeFormula,
   type Equacao,
@@ -166,6 +167,7 @@ import { AJUDA_DA_FORMULA_INTEIRA, ajudaDaEquacao, ajudaDaFormulaInteira, ajudas
 import { escreverFormula, umaLinha } from "../equacoes/latex";
 import { arranjoDasPartes, proporcao, type ArranjoDasPartes } from "../forma/figura-com-partes";
 import { letraNaFigura } from "../modelos/partes-da-figura";
+import { ajudasDasFiguras, marcaDaCitada, marcaDaFigura, marcaDoCapitulo, SAIAM_AS_FIGURAS, MEDIDA_DOS_LUGARES, NO_TEXTO, POR_CIMA_DAS_COLUNAS } from "./lugar-das-figuras";
 import { letrasDasPartes, type LetraDaParte } from "../documento/partes";
 import { entradasDoIndice, etiquetaDaOcorrencia, etiquetasDoIndice, ocorrenciasNoTexto, type EntradaDoIndice } from "../documento/indice";
 import type { ModeloResolvido } from "../modelos/tipos";
@@ -694,6 +696,8 @@ export function documentoParaTypst(original: Documento, modeloDoTrabalho: Modelo
   l(`})))`);
   l();
 
+  const flutuam = figurasQueFlutuam(doTexto, medidas, (r) => alvos.daReferencia(r).alvo?.bloco as Bloco | undefined, (b) => ehCapitulo(b, doComeco) || ehDepoisDoTexto(b));
+
   // As citações são montadas na ordem do texto (algumas regras dependem da primeira citação).
   // Num estilo importado (4a-3b), elas chegam prontas do processador, e cada uma é achada pela própria citação.
   const motor = comAsCitacoesProntas(criarMotor(original, perfilDeCitacoes(modelo)), original, opcoes.citacoes);
@@ -736,7 +740,8 @@ export function documentoParaTypst(original: Documento, modeloDoTrabalho: Modelo
       const daLinha = alvo?.linhaDoCodigo !== undefined ? medidas.linhasDosCodigos.get(alvo.bloco)?.get(alvo.linhaDoCodigo) : undefined;
       const etiqueta = doEnunciado ? doEnunciado : daLinha ? daLinha : daEquacao ? `${daEquacao}-${alvo.equacao?.linha ?? 0}` : alvo && (medidas.etiquetasDasSecoes.get(alvo.bloco) ?? etiquetas.get(alvo.bloco));
       // Um link para a figura, a tabela ou o título (a etiqueta pode se repetir na tabela que passa de página: vale a primeira).
-      return etiqueta ? `#context link(query(<${etiqueta}>).first().location())[${t}]` : t;
+      const marca = flutuam?.citadas.has(r) ? marcaDaCitada(flutuam.citadas.get(r)!) : "";
+      return etiqueta ? `${marca}#context link(query(<${etiqueta}>).first().location())[${t}]` : t;
     },
     temALista: (b) => !jaSairam.has(b) && temObras(b),
     porCapitulo: !!prontas?.porCapitulo,
@@ -805,10 +810,15 @@ export function documentoParaTypst(original: Documento, modeloDoTrabalho: Modelo
   const fecharAsNotasDeFim = () => {
     if (!escrita.notasDeFim.entradas.length) return;
     if (fimDoTrabalho && forma.depois.comecaEmPaginaNova({ tipo: "referencias" }, doc.dados.tipo)) l(paginaNovaDaSecaoPrimaria);
+    if (flutuam) l(marcaDoCapitulo(++capitulos));
     l(notasDeFimParaTypst(escrita.notasDeFim.entradas, formaDasNotas.titulo, medidas, !fimDoTrabalho));
     escrita.notasDeFim.entradas = [];
   };
   let notasDoTrabalhoSairam = false;
+  /** Quantos capítulos já começaram: a figura que flutua não sai do dela (R27o-4). */
+  let capitulos = 0;
+  /** Há figura que flutua desde a última página nova: antes de outra figura ou de outro capítulo, ela sai. */
+  let flutuou = false;
   // R26a: os blocos deitados que vêm seguidos saem numa página virada (ou em quantas precisarem), numa coluna só. Ela se abre
   // no primeiro bloco dela que sai, depois da página nova que ele peça (a quebra de antes e a da folha ficam uma só), e se
   // fecha depois do último: o que vem embaixo já começa noutra página. Uma folha vazia não sai, como uma linha vazia.
@@ -821,6 +831,7 @@ export function documentoParaTypst(original: Documento, modeloDoTrabalho: Modelo
   const escreverNaFolha = (deitada: true | undefined, codigo: () => void) => {
     if (deitada && !folhaAberta) {
       l(`#page(flipped: true, columns: 1)[`);
+      flutuou = false;
       folhaAberta = true;
     }
     for (const espaco of espacos) espaco();
@@ -833,9 +844,22 @@ export function documentoParaTypst(original: Documento, modeloDoTrabalho: Modelo
     depoisDaFolha ||= folhaAberta;
     folhaAberta = false;
   };
+  // R27o-4: as figuras que ficam onde couber esperam a linha que as cita, na ordem dos números, e saem dali para o alto ou o pé.
+  const esperando: { citadaEm: number; codigo: string }[] = [];
+  const soltarAte = (i: number) => {
+    if (folhaAberta) return;
+    for (; esperando.length && esperando[0].citadaEm <= i; flutuou = true) l(esperando.shift()!.codigo);
+  };
+  /** Nada do que vem embaixo passa na frente das figuras: nem outra figura, nem outro capítulo. */
+  const fecharAsFiguras = () => {
+    soltarAte(Infinity);
+    if (flutuou) l(SAIAM_AS_FIGURAS);
+    flutuou = false;
+  };
   for (let i = 0; i < doTexto.length; i++) {
     const b = doTexto[i];
     if (!b.deitada) fecharAFolha();
+    soltarAte(i - 1);
     // O que esperava num lado da beirada não passa para o outro.
     if (b.deitada !== doTexto[i - 1]?.deitada) espacos = [];
     // 6a-1 (decisão 33): um tipo de bloco que este conversor não sabe escrever (as equações, depois da V2)
@@ -846,7 +870,10 @@ export function documentoParaTypst(original: Documento, modeloDoTrabalho: Modelo
       continue;
     }
     const capitulo = ehCapitulo(b, doComeco);
-    const depoisDoTexto = b.tipo === "referencias" || b.tipo === "glossario" || b.tipo === "indice" || ehParteDepoisDoTexto(b);
+    const depoisDoTexto = ehDepoisDoTexto(b);
+    if (flutuam && (capitulo || depoisDoTexto || (b.tipo === "figura" && !flutuam.quais.has(b)))) {
+      fecharAsFiguras();
+    }
     if (formaDasNotas.lugar === "capitulo" && (capitulo || depoisDoTexto)) fecharAsNotasDeFim();
     if (fimDoTrabalho && depoisDoTexto && !notasDoTrabalhoSairam) {
       fecharAsNotasDeFim();
@@ -874,10 +901,13 @@ export function documentoParaTypst(original: Documento, modeloDoTrabalho: Modelo
     // 3n-1b (ideia 22, reabre a decisão 22): a folha que separa, antes do primeiro apêndice e do primeiro anexo.
     const separa = folhaQueSepara(b, medidas);
     if (separa) l(`${paginaNova ? "" : `${paginaNovaDaSecaoPrimaria}\n`}${separa}\n${paginaNovaDaSecaoPrimaria}`);
+    // A marca do capítulo fica na página do título: antes de uma quebra, ela seguraria uma página em branco.
+    const doCapitulo = flutuam && (capitulo || depoisDoTexto) ? marcaDoCapitulo(++capitulos) : "";
     // Título na mesma linha do texto (APA, níveis 4 e 5): junta com o parágrafo seguinte.
     const seguinte = doTexto[i + 1];
     if (b.tipo === "titulo" && correNoParagrafo(medidas.naMesmaLinha.has(b.nivel) && b !== doComeco, b, seguinte)) {
       escreverNaFolha(b.deitada, () => {
+        if (doCapitulo) l(doCapitulo);
         marcar(i);
         marcar(i + 1);
         l(tituloNaMesmaLinha(b, seguinte, medidas, escrita));
@@ -886,6 +916,17 @@ export function documentoParaTypst(original: Documento, modeloDoTrabalho: Modelo
       continue;
     }
     const s = comOFimEmbaixo(blocoParaTypst(b, b.deitada ? medidasDeitadas : medidas, escrita), b, medidas);
+    if (s && flutuam && b.tipo === "figura") {
+      const n = flutuam.ordem.get(b)!;
+      const flutua = flutuam.quais.get(b);
+      if (flutua) {
+        const il = ilustracaoDoBloco(b, medidas);
+        const marca = opcoes.marcarBlocos ? `#metadata(${enunciados.indices[i]}) <${MARCA_DO_BLOCO}>\n` : "";
+        esperando.push({ citadaEm: flutua.citadaEm, codigo: `#apud-flutua(${n}, ${capitulos}, ${flutua.qual}, ${il.fora}, ${il.foraDepois})[\n${marca}${s.trimEnd()}\n]\n` });
+        continue;
+      }
+      escreverNaFolha(b.deitada, () => l(marcaDaFigura(n, capitulos, b.duasColunas && medidas.duasColunas ? POR_CIMA_DAS_COLUNAS : NO_TEXTO)));
+    }
     // No começo da folha, a quebra é a que ela já faz, e a página em branco já é uma página inteira: dentro da folha, as duas
     // deixariam outra página em branco antes delas.
     const jaMudaDePagina = !folhaAberta && (b.tipo === "quebra" || b.tipo === "paginaEmBranco");
@@ -900,16 +941,24 @@ export function documentoParaTypst(original: Documento, modeloDoTrabalho: Modelo
       const porComecar: boolean = depoisDaFolha && b.tipo === "quebra";
       escreverNaFolha(jaMudaDePagina ? undefined : b.deitada, () => {
         // O rótulo que sai no começo do parágrafo está na mesma página que ele.
+        if (doCapitulo) l(doCapitulo);
         const papel = enunciados.papeis.get(b);
         if (papel?.rotulo === "no começo") marcar(enunciados.indices.indexOf(papel.e.indice));
         marcar(i);
         l(s);
       });
+      // A quebra já põe no lugar as que esperavam.
+      if (jaMudaDePagina) flutuou = false;
       depoisDaFolha = porComecar;
     }
   }
   fecharAFolha();
+  fecharAsFiguras();
   fecharAsNotasDeFim();
+  if (flutuam) {
+    l(MEDIDA_DOS_LUGARES);
+    linhas.splice(depoisDasRegrasDoTexto, 0, ...ajudasDasFiguras(flutuam.quais.size));
+  }
   if (opcoes.marcarBlocos) {
     // (bloco, página, altura em pt) de cada marca.
     l(`#context [#metadata(query(<${MARCA_DO_BLOCO}>).map(m => { let p = m.location().position(); (m.value, p.page, p.y / 1pt) })) <${MARCA_DAS_POSICOES}>]`);
@@ -951,6 +1000,9 @@ export function documentoParaTypst(original: Documento, modeloDoTrabalho: Modelo
   return linhas.join("\n") + "\n";
 }
 
+/** O bloco fecha o texto: a lista de referências, o glossário, o índice, os apêndices e os anexos. */
+const ehDepoisDoTexto = (b: Bloco): boolean => b.tipo === "referencias" || b.tipo === "glossario" || b.tipo === "indice" || ehParteDepoisDoTexto(b);
+
 /** As medidas de quem está numa página deitada (R26a): a largura do texto da página virada, numa coluna só. */
 function medidasDaDeitada(m: Medidas): Medidas {
   const forma = formaDeitada(m.forma);
@@ -965,6 +1017,50 @@ function medidasDaDeitada(m: Medidas): Medidas {
 function nasDuasColunas(b: Ilustracao, codigo: string, m: Medidas): string {
   if (!b.duasColunas || !m.duasColunas || !codigo) return codigo;
   return `#place(auto, scope: "parent", float: true, clearance: ${m.passo})[\n${codigo.trimEnd()}\n]\n`;
+}
+
+/** As figuras na ordem dos números, e as que ficam no alto ou no pé da página (R27o-4). */
+interface FigurasQueFlutuam {
+  /** A posição de cada figura do texto, na ordem dos números. */
+  ordem: Map<Bloco, number>;
+  /** As que flutuam: a posição entre elas e o bloco em que o texto as cita pela primeira vez (é dali em diante que elas saem). */
+  quais: Map<Bloco, { qual: number; citadaEm: number }>;
+  /** A primeira referência a cada uma, que leva a marca da página. */
+  citadas: Map<ReferenciaCruzada, number>;
+}
+
+/**
+ * As figuras com "onde couber melhor". A de uma página deitada, a de um teorema e a que já ocupa as duas colunas ficam como
+ * sempre. A referência que vem depois do capítulo da figura não a segura: ela não pode passar dele.
+ */
+function figurasQueFlutuam(doTexto: readonly Bloco[], m: Medidas, alvoDe: (r: ReferenciaCruzada) => Bloco | undefined, ehLimite: (b: Bloco) => boolean): FigurasQueFlutuam | null {
+  const ordem = new Map<Bloco, number>();
+  for (const b of doTexto) if (b.tipo === "figura") ordem.set(b, ordem.size);
+  const quais: FigurasQueFlutuam["quais"] = new Map();
+  doTexto.forEach((b, i) => {
+    if (b.tipo !== "figura" || b.deitada || (b.duasColunas && m.duasColunas) || m.enunciados.has(b) || !m.forma.ilustracoes.doBloco(b).ondeCouber) return;
+    quais.set(b, { qual: quais.size, citadaEm: i });
+  });
+  if (!quais.size) return null;
+  const citadas: FigurasQueFlutuam["citadas"] = new Map();
+  const vistas = new Set<Bloco>();
+  doTexto.forEach((b, i) => {
+    if (b.tipo === "figura") return;
+    for (const { trecho } of textosDosBlocos([b]).flatMap((ts) => trechosNaOrdemDeLeitura(ts))) {
+      const alvo = ehReferenciaCruzada(trecho) ? alvoDe(trecho.referenciaCruzada) : undefined;
+      const figura = alvo && quais.get(alvo);
+      if (!alvo || !figura || vistas.has(alvo)) continue;
+      vistas.add(alvo);
+      const dela = figura.citadaEm;
+      // Citada numa página deitada, ela sai depois dessa página.
+      let onde = i;
+      while (doTexto[onde].deitada && doTexto[onde + 1]?.deitada) onde++;
+      if (onde > dela && doTexto.slice(dela + 1, onde + 1).some((x) => ehLimite(x) || (x.tipo === "figura" && !quais.has(x)))) continue;
+      citadas.set((trecho as { referenciaCruzada: ReferenciaCruzada }).referenciaCruzada, ordem.get(alvo)!);
+      figura.citadaEm = Math.max(dela, onde);
+    }
+  });
+  return { ordem, quais, citadas };
 }
 
 /**
