@@ -35,7 +35,7 @@ import { despacharComoPasso } from "./historico-unico";
 import { apagarIlustracao, ilustracaoDoCursor, mudarIlustracao } from "./ilustracoes";
 import { apagarParte, arrumarPartes, imagensQueCabem, partesDaFigura, parteSelecionada } from "./partes-da-figura";
 import { JanelinhaDasPropriedades } from "./PropriedadesDaTabela";
-import { gradeDoBloco, juntarCelulas, largurasDaGrade, podeJuntar, podeSeparar, separarCelula } from "./tabela";
+import { gradeDoBloco, juntarCelulas, largurasDaGrade, linhasDeCabecalho, podeJuntar, podeSeparar, porLinhasDeCabecalho, separarCelula } from "./tabela";
 import type { TitulosDoTrabalho } from "./titulos";
 
 /** Onde uma imagem escolhida ou solta entra: numa figura nova, no lugar de uma imagem, a mais numa figura ou num ponto do texto. */
@@ -105,7 +105,6 @@ export default function BarraDaIlustracao({
     selector: ({ editor: e }) => {
       const il = e ? ilustracaoDoCursor(e.state) : null;
       if (!il) return null;
-      const primeiraLinha = il.no.firstChild && il.tipo === "tabela" ? il.no.child(1)?.firstChild : null;
       const grade = il.tipo === "tabela" ? gradeDoBloco(e!.state, il.pos) : null;
       return {
         tipo: il.tipo,
@@ -122,7 +121,7 @@ export default function BarraDaIlustracao({
         porLinha: arrumacaoDoNo(il.no.attrs),
         parte: parteSelecionada(e!.state)?.pos ?? null,
         ordem: parteSelecionada(e!.state)?.indice ?? 0,
-        cabecalho: primeiraLinha?.firstChild?.type.name === "tableHeader",
+        cabecalho: grade ? linhasDeCabecalho(grade.no) : 0,
         // Os botões da tabela (3f-2): o que pode e o que está marcado na seleção de agora.
         juntar: il.tipo === "tabela" ? podeJuntar(e!.state) : null,
         separar: il.tipo === "tabela" ? podeSeparar(e!.state) : null,
@@ -200,7 +199,10 @@ export default function BarraDaIlustracao({
           estado={estado}
           nome={quadro ? "quadro" : "tabela"}
           emDuasColunas={emDuasColunas}
-          aoMudarCabecalho={() => editor.chain().toggleHeaderRow().run()}
+          aoMudarCabecalho={(linhas) => {
+            const tr = porLinhasDeCabecalho(editor.state, estado.pos, linhas);
+            if (tr) editor.view.dispatch(tr);
+          }}
           aoMudar={mudar}
           aoEscolherAFonte={lerReferencias ? () => setJanelinha({ qual: "fonte", ancora: janelinha.ancora }) : undefined}
           ancora={janelinha.ancora}

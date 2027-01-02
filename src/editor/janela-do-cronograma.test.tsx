@@ -5,7 +5,7 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import JanelaDoCronograma from "./JanelaDoCronograma";
-import type { EtapaDoCronograma } from "./ilustracoes";
+import type { EtapaDoCronograma, OpcoesDoCronograma } from "./ilustracoes";
 import { buscarBlocos } from "./blocos";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -21,7 +21,7 @@ describe("o “/” e o menu", () => {
 describe("a janela do cronograma", () => {
   let raiz: Root;
   let div: HTMLDivElement;
-  let confirmado: { etapas: EtapaDoCronograma[]; meses: number } | null;
+  let confirmado: { etapas: EtapaDoCronograma[]; meses: number; opcoes?: OpcoesDoCronograma } | null;
   let cancelou: boolean;
   beforeEach(async () => {
     div = document.createElement("div");
@@ -29,7 +29,7 @@ describe("a janela do cronograma", () => {
     raiz = createRoot(div);
     confirmado = null;
     cancelou = false;
-    await act(async () => raiz.render(<JanelaDoCronograma aoConfirmar={(etapas, meses) => (confirmado = { etapas, meses })} aoCancelar={() => (cancelou = true)} />));
+    await act(async () => raiz.render(<JanelaDoCronograma aoConfirmar={(etapas, meses, opcoes) => (confirmado = { etapas, meses, ...(Object.keys(opcoes).length ? { opcoes } : {}) })} aoCancelar={() => (cancelou = true)} />));
   });
   afterEach(() => {
     act(() => raiz.unmount());
@@ -81,6 +81,24 @@ describe("a janela do cronograma", () => {
     await escrever(campo("Etapa 1"), "Tudo");
     await enviar();
     expect(confirmado).toMatchObject({ meses: 12, etapas: [{ nome: "Tudo", de: 1, ate: 12 }, expect.anything(), expect.anything()] });
+  });
+
+  it("com o mês inicial (R27o-3), pergunta o ano, e os meses das etapas têm nome; a marca se escolhe", async () => {
+    const abrir = (rotulo: string) => act(async () => void campo(rotulo).dispatchEvent(new MouseEvent("mousedown", { bubbles: true, cancelable: true })));
+    const escolher = (nome: string) => act(async () => Array.from(document.querySelectorAll<HTMLElement>('[role="option"]')).find((o) => o.textContent === nome)!.click());
+    expect(campo("Ano")).toBeNull();
+    expect(campo("Mês inicial").value).toBe("Nenhum");
+    await abrir("Mês inicial");
+    await escolher("Novembro");
+    await escrever(campo("Ano"), "2027");
+    await escrever(campo("Etapa 1"), "Coleta");
+    expect([campo("Etapa 1, do mês").value, campo("Etapa 1, até o mês").value]).toEqual(["Nov 2027", "Abr 2028"]);
+    await abrir("Etapa 1, do mês");
+    await escolher("Jan 2028");
+    await clicar(botao("•"));
+    await enviar();
+    expect(confirmado).toMatchObject({ meses: 6, opcoes: { inicio: { mes: 11, ano: 2027 }, marca: "•" } });
+    expect(confirmado!.etapas[0]).toEqual({ nome: "Coleta", de: 3, ate: 6 });
   });
 
   it("sem nenhuma etapa escrita, não confirma e diz o motivo; escrever limpa o aviso", async () => {

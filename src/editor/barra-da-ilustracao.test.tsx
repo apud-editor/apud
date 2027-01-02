@@ -157,13 +157,12 @@ describe("a barra da figura e da tabela", () => {
     // Nada de várias linhas acesas num menu: o que liga e desliga é interruptor. "Ocupar as duas colunas" só no modelo de
     // duas colunas.
     expect(Array.from(janelinha.querySelectorAll(".ap-interruptor")).map((l) => l.textContent?.trim())).toEqual([
-      "Primeira linha é o cabeçalho",
       "Números pela vírgula",
       "Borda inferior",
       "Elaborado pelo próprio autor",
     ]);
     // Alinhar fica na parte da coluna (a linha do cursor não tem: alinha-se a coluna, ou as linhas selecionadas).
-    expect(Array.from(janelinha.querySelectorAll('[role="radiogroup"]')).map((g) => g.getAttribute("aria-label"))).toEqual(["Alinhar o texto desta coluna"]);
+    expect(Array.from(janelinha.querySelectorAll('[role="radiogroup"]')).map((g) => g.getAttribute("aria-label"))).toEqual(["Linhas do cabeçalho", "Alinhar o texto desta coluna"]);
     expect(janelinha.textContent).toContain("Fonte da obra…");
   });
 
@@ -188,7 +187,7 @@ describe("a barra da figura e da tabela", () => {
     // A tabela toda: alinhar entra na parte da tabela toda.
     await selecionar(0, 8);
     expect(secoes()).toEqual(["Tabela toda", "Fonte"]);
-    expect(document.querySelector('[role="dialog"] [role="radiogroup"]')?.getAttribute("aria-label")).toBe("Alinhar o texto da tabela toda");
+    expect(document.querySelector('[role="dialog"] [role="radiogroup"]:not([aria-label="Linhas do cabeçalho"])')?.getAttribute("aria-label")).toBe("Alinhar o texto da tabela toda");
   });
 
   it("o mouse numa parte acende as células que ela muda, e sair dela apaga", async () => {
@@ -237,7 +236,7 @@ describe("a barra da figura e da tabela", () => {
     await virar("Números pela vírgula");
     expect(tabelaDoEditor().alinhamentos).toEqual([{ linha: 1, coluna: 0, alinhamento: "pela vírgula" }]);
     expect(interruptor("Números pela vírgula")?.checked).toBe(true);
-    expect(janelinha.querySelectorAll('[role="radio"][aria-checked="true"]')).toHaveLength(0);
+    expect(janelinha.querySelectorAll('[role="radiogroup"]:not([aria-label="Linhas do cabeçalho"]) [role="radio"][aria-checked="true"]')).toHaveLength(0);
     await virar("Números pela vírgula");
     expect(tabelaDoEditor().alinhamentos ?? []).toEqual([]);
     expect(opcao("Modelo").getAttribute("aria-checked")).toBe("true");
@@ -292,16 +291,22 @@ describe("a barra da figura e da tabela", () => {
     expect(tabelaDoEditor().linhas).toHaveLength(2);
   });
 
-  it("“Primeira linha é o cabeçalho” liga e desliga a linha de cabeçalho, e o interruptor acompanha", async () => {
-    await montar([tabelaNova(3, 3)]);
-    const antes = tabelaDoEditor().cabecalho;
+  it("“Linhas do cabeçalho” vai de nenhuma a três, e a célula juntada não deixa cortar no meio (R27o-3)", async () => {
+    await montar([tabelaNova(2, 3)]);
     await abrirPropriedades();
-    expect(interruptor("Primeira linha é o cabeçalho")?.checked).toBe(antes > 0);
-    await virar("Primeira linha é o cabeçalho");
-    expect(tabelaDoEditor().cabecalho > 0).toBe(!(antes > 0));
-    expect(interruptor("Primeira linha é o cabeçalho")?.checked).toBe(!(antes > 0));
-    await virar("Primeira linha é o cabeçalho");
-    expect(tabelaDoEditor().cabecalho > 0).toBe(antes > 0);
+    const opcoes = () => Array.from(document.querySelectorAll<HTMLButtonElement>('[role="radiogroup"][aria-label="Linhas do cabeçalho"] button'));
+    const marcada = () => opcoes().find((b) => b.getAttribute("aria-checked") === "true")?.textContent;
+    const escolher = (nome: string) => act(async () => opcoes().find((b) => b.textContent === nome)!.click());
+    expect(opcoes().map((b) => b.textContent)).toEqual(["Nenhuma", "1", "2", "3"]);
+    expect(marcada()).toBe("1");
+    // A tabela só tem duas linhas: três não dá, e o botão diz por quê.
+    expect(opcoes().map((b) => b.disabled)).toEqual([false, false, false, true]);
+    expect(opcoes()[3].dataset.dica).toBe("A tabela não tem tantas linhas.");
+    for (const [nome, quantas] of [["2", 2], ["Nenhuma", 0], ["1", 1]] as const) {
+      await escolher(nome);
+      expect(tabelaDoEditor().cabecalho).toBe(quantas);
+      expect(marcada()).toBe(nome);
+    }
   });
 
   it("“Elaborado pelo próprio autor” marca a tabela, e o interruptor acompanha", async () => {
@@ -380,7 +385,7 @@ describe("a barra da figura e da tabela", () => {
   it("o “Figura ▾” tem a largura em que cabe “Elaborado pelo próprio autor” com a marca", async () => {
     await montar([figuraNova("img1")]);
     await abrirOMenu();
-    // A 264 px, "Primeira linha é o cabeçalho" saía com reticências no menu da tabela (visto no Chrome): o da figura ficou
+    // A 264 px, "Primeira linha é o cabeçalho" (até a R27o-3) saía com reticências no menu da tabela (visto no Chrome): o da figura ficou
     // com a mesma largura.
     expect(document.querySelector<HTMLElement>(".ap-menu")!.style.width).toBe(`${LARGURA_DO_MENU}px`);
     expect(LARGURA_DO_MENU).toBeGreaterThanOrEqual(296);

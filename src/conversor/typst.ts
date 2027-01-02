@@ -475,6 +475,8 @@ interface Ilustracoes {
   respiroDaCelula: string;
   fios: boolean;
   alinhar: boolean;
+  /** O texto do cabeçalho em negrito (R27o-3). */
+  cabecalhoEmNegrito: boolean;
   /**
    * Tabela em mais de uma página (IBGE, 8.3): número e título repetidos em cada
    * página, com as indicações da primeira, das do meio e da última. Null: só o
@@ -1190,10 +1192,11 @@ function aplicarDestaque(d: { negrito: boolean; italico: boolean; sublinhado: bo
 }
 
 /** O corpo de uma tabela (forma/ilustracoes.ts) para o Typst: a entrelinha e o respiro das células. */
-function tabelaTypst(t: FormaDaTabela): Pick<Ilustracoes, "fios" | "alinhar" | "tabelaNaLarguraDoConteudo" | "continuidade" | "entreDoCorpo" | "respiroDaCelula"> {
+function tabelaTypst(t: FormaDaTabela): Pick<Ilustracoes, "fios" | "alinhar" | "cabecalhoEmNegrito" | "tabelaNaLarguraDoConteudo" | "continuidade" | "entreDoCorpo" | "respiroDaCelula"> {
   return {
     fios: t.fiosDoIBGE,
     alinhar: t.alinharCelulas,
+    cabecalhoEmNegrito: t.cabecalhoEmNegrito,
     tabelaNaLarguraDoConteudo: t.naLarguraDoConteudo,
     continuidade: t.continuidade,
     entreDoCorpo: entreLinhas(t.entrelinha),
@@ -3082,7 +3085,8 @@ function tabelaParaTypst(b: Tabela, m: Medidas, escrita: Escrita): string {
         const n = numeros.get(chaveDaCelula(l, k));
         // A célula com uma citação ou uma nota não se escreve duas vezes: o motor das citações as contaria em dobro.
         const umaVez = !!n && c.some((t) => ehCitacao(t) || ehNota(t) || (ehTexto(t) && !!t.indice));
-        if (!umaVez) daCelula.set(c, trechosParaTypst(c, e));
+        const texto = umaVez ? "" : trechosParaTypst(c, e);
+        if (!umaVez) daCelula.set(c, il.cabecalhoEmNegrito && l < b.cabecalho && texto ? `#strong[${texto}]` : texto);
         if (!n) return;
         const [antes, depois] = metadesDaCelula(c, n);
         const partida = [metadeParaTypst(antes, e), metadeParaTypst(depois, e)] as const;

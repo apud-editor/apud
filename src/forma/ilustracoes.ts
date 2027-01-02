@@ -45,6 +45,8 @@ export interface FormaDaTabela {
   fiosDoIBGE: boolean;
   /** O cabeçalho ao centro, a primeira coluna à esquerda e as demais ao centro; senão, como o texto. */
   alinharCelulas: boolean;
+  /** O texto do cabeçalho em negrito (R27o-3), igual na tela. */
+  cabecalhoEmNegrito: boolean;
   /** A tabela na largura do conteúdo, no meio da página (IBGE); senão, na largura do texto. */
   naLarguraDoConteudo: boolean;
   /** A entrelinha dentro da tabela (1 = simples). */
@@ -124,6 +126,7 @@ function formaDaTabela(r: Leitor, el: string, continuidade: ContinuidadeDaTabela
   return {
     fiosDoIBGE: r.texto(el, "fios") === "acima e abaixo do cabeçalho e no fim, sem fios nas laterais",
     alinharCelulas: r.texto(el, "alinhamento das células") === "cabeçalho ao centro, primeira coluna à esquerda, demais ao centro",
+    cabecalhoEmNegrito: r.texto(el, "destaque do cabeçalho") === "negrito",
     naLarguraDoConteudo: r.texto(el, "largura") === "largura do conteúdo",
     entrelinha: r.numero(el, "entrelinha"),
     tamanho: r.medida(el, "tamanho"),

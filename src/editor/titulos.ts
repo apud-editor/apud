@@ -23,8 +23,9 @@ import type { Bloco, Excecoes, NivelDeTitulo, TipoDeTrabalho, TrechoDoTitulo } f
 import { formaDosTitulos, levaNumero, numeraSozinho, numeroEscritoNoTitulo, type FormaDoTitulo } from "../modelos/titulos";
 import type { ModeloResolvido } from "../modelos/tipos";
 import { letraDaParte, partesComLetra, type ParteDoBloco } from "../documento/partes";
-import { NO_DA_FIGURA, NO_DA_LISTA_DE_REFERENCIAS, NO_DA_PARTE, NO_DO_GLOSSARIO, NO_DO_INDICE, NO_DO_TITULO_DA_ILUSTRACAO, NOS_DAS_ILUSTRACOES } from "../documento/tiptap";
+import { NO_DA_FIGURA, NO_DA_LISTA_DE_REFERENCIAS, NO_DA_PARTE, NO_DA_TABELA, NO_DO_GLOSSARIO, NO_DO_INDICE, NO_DO_TITULO_DA_ILUSTRACAO, NOS_DAS_ILUSTRACOES } from "../documento/tiptap";
 import { formaDasIlustracoes } from "../forma/ilustracoes";
+import { ELEMENTO_DO_QUADRO, valorNoBloco } from "../modelos/excecoes";
 import { numerarIlustracoes } from "../modelos/ilustracoes";
 import { formaDasPartes, letraNaFigura } from "../modelos/partes-da-figura";
 import { ilustracoesDoEditor } from "./partes";
@@ -259,7 +260,7 @@ function desenhar(estado: EditorState, controle: TitulosDoTrabalho, view: () => 
       ),
     );
   }
-  marcas.push(...numerosDasIlustracoes(estado.doc, modelo), ...letrasDasPartes(estado.doc, modelo));
+  marcas.push(...numerosDasIlustracoes(estado.doc, modelo), ...letrasDasPartes(estado.doc, modelo), ...cabecalhosEmNegrito(estado.doc, modelo));
   return DecorationSet.create(estado.doc, marcas);
 }
 
@@ -329,6 +330,18 @@ function letrasDasPartes(doc: NoPM, modelo: ModeloResolvido): Decoration[] {
         ),
       );
     }
+  });
+  return marcas;
+}
+
+/** As tabelas com o cabeçalho em negrito no modelo (R27o-3), também "só esta": a tela mostra o mesmo que o PDF. */
+function cabecalhosEmNegrito(doc: NoPM, modelo: ModeloResolvido): Decoration[] {
+  const marcas: Decoration[] = [];
+  doc.forEach((no, pos) => {
+    if (no.type.name !== NO_DA_TABELA) return;
+    const el = no.attrs.especie === "quadro" ? ELEMENTO_DO_QUADRO : "ilustracoes.tabela";
+    const destaque = valorNoBloco(modelo, el, "destaque do cabeçalho", (no.attrs.excecoes as Excecoes | null) ?? undefined)?.valor;
+    if (destaque?.tipo === "opcao" && destaque.valor === "negrito") marcas.push(Decoration.node(pos, pos + no.nodeSize, { "data-cabecalho-em-negrito": "" }));
   });
   return marcas;
 }

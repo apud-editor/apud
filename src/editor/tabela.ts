@@ -67,6 +67,36 @@ export function linhasDeCabecalho(grade: NoPM): number {
   return n;
 }
 
+/** O máximo de linhas de cabeçalho que a janelinha oferece (R27o-3); uma tabela que veio de fora pode ter mais. */
+export const MAXIMO_DE_LINHAS_DO_CABECALHO = 3;
+export const MOTIVO_CABECALHO_CORTA_A_CELULA = "Uma célula juntada passaria do cabeçalho para o corpo. Separe a célula antes.";
+export const MOTIVO_SEM_TANTAS_LINHAS = "A tabela não tem tantas linhas.";
+
+/** Se o cabeçalho pode ter estas linhas: elas existem, e nenhuma célula juntada atravessa a divisa com o corpo. */
+export function podeTerCabecalhoDe(grade: NoPM, linhas: number): Possibilidade {
+  const mapa = TableMap.get(grade);
+  if (linhas > mapa.height) return nao(MOTIVO_SEM_TANTAS_LINHAS);
+  for (let c = 0; linhas > 0 && linhas < mapa.height && c < mapa.width; c++)
+    if (mapa.map[(linhas - 1) * mapa.width + c] === mapa.map[linhas * mapa.width + c]) return nao(MOTIVO_CABECALHO_CORTA_A_CELULA);
+  return sim;
+}
+
+/** As primeiras `linhas` da tabela viram o cabeçalho, e as outras, o corpo (R27o-3). Null: não há o que mudar, ou não pode. */
+export function porLinhasDeCabecalho(state: EditorState, posDoBloco: number, linhas: number): Transaction | null {
+  const grade = gradeDoBloco(state, posDoBloco);
+  if (!grade || !podeTerCabecalhoDe(grade.no, linhas).pode) return null;
+  const { tableHeader, tableCell } = state.schema.nodes;
+  const tr = state.tr;
+  grade.no.forEach((linha, daLinha, l) =>
+    linha.forEach((celula, daCelula) => {
+      const tipo = l < linhas ? tableHeader : tableCell;
+      // +1 entra na grade, e +1, na linha.
+      if (celula.type !== tipo) tr.setNodeMarkup(grade.pos + 1 + daLinha + 1 + daCelula, tipo, celula.attrs);
+    }),
+  );
+  return tr.docChanged ? tr : null;
+}
+
 /** Alguma linha da tabela em que todo lugar está coberto por uma célula que começou acima? */
 function temLinhaTodaCoberta(grade: NoPM): boolean {
   const mapa = TableMap.get(grade);

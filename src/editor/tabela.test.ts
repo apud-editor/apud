@@ -14,6 +14,7 @@ import { conferirGrade } from "../documento/tabela";
 import { blocosDoEditor, editorDosBlocos } from "../documento/tiptap";
 import { ControleDaBarra, extensoesDoApud } from "./extensoes";
 import {
+  MOTIVO_CABECALHO_CORTA_A_CELULA,
   MOTIVO_CABECALHO_E_CORPO,
   MOTIVO_LINHA_INTEIRA,
   MOTIVO_SEM_JUNCAO,
@@ -25,7 +26,10 @@ import {
   juntarCelulas,
   ligarFio,
   podeJuntar,
+  linhasDeCabecalho,
   podeSeparar,
+  podeTerCabecalhoDe,
+  porLinhasDeCabecalho,
   separarCelula,
 } from "./tabela";
 
@@ -162,6 +166,39 @@ describe("juntar células", () => {
     expect(t.linhas[1][0]).toEqual(textos("a1 b1 a2 b2"));
     expect(t.linhas[2].slice(0, 2)).toEqual([[], []]);
     valida(depois);
+  });
+});
+
+describe("as linhas do cabeçalho (R27o-3)", () => {
+  const comCabecalho = (e: EditorState, n: number) => e.apply(porLinhasDeCabecalho(e, 0, n)!);
+  const daTabela = (e: EditorState) => blocosDoEditor(e.doc.toJSON())[0] as Tabela;
+  const grade = (e: EditorState) => e.doc.child(0).child(1);
+
+  it("de nenhuma a três, e um Ctrl+Z desfaz de uma vez; o texto e o alinhamento das células ficam", () => {
+    let e = estado([tabelaBase({ alinhamentos: [{ linha: 1, coluna: 1, alinhamento: "centralizado" }] })]);
+    for (const n of [2, 3, 0, 1]) {
+      const antes = daTabela(e);
+      e = comCabecalho(e, n);
+      expect(daTabela(e)).toEqual({ ...antes, cabecalho: n });
+      expect(linhasDeCabecalho(grade(e))).toBe(n);
+    }
+    expect(porLinhasDeCabecalho(e, 0, 1)).toBeNull();
+    undo(e, (tr) => (e = e.apply(tr)));
+    expect(daTabela(e).cabecalho).toBe(0);
+  });
+
+  it("com duas linhas, juntar vale de uma para a outra; do cabeçalho para o corpo, continua não", () => {
+    const e = comCabecalho(estado([tabelaBase()]), 2);
+    const s = (a: [number, number], b: [number, number]) => e.apply(e.tr.setSelection(CellSelection.create(e.doc, celula(e, ...a), celula(e, ...b))));
+    expect(podeJuntar(s([0, 0], [1, 0]))).toEqual({ pode: true });
+    expect(podeJuntar(s([1, 0], [2, 0]))).toEqual({ pode: false, motivo: MOTIVO_CABECALHO_E_CORPO });
+    // Juntadas, o cabeçalho não pode acabar no meio da célula.
+    const de = s([0, 0], [1, 0]);
+    const junta = de.apply(juntarCelulas(de)!);
+    expect(podeTerCabecalhoDe(grade(junta), 1)).toEqual({ pode: false, motivo: MOTIVO_CABECALHO_CORTA_A_CELULA });
+    expect(podeTerCabecalhoDe(grade(junta), 3)).toEqual({ pode: true });
+    expect(porLinhasDeCabecalho(junta, 0, 1)).toBeNull();
+    expect(conferirGrade(daTabela(junta))).toBeNull();
   });
 });
 

@@ -17,6 +17,7 @@
 
 import { useEffect, type ReactNode } from "react";
 import { useEditorState, type Editor as EditorTipTap } from "@tiptap/react";
+import type { Node as NoPM } from "@tiptap/pm/model";
 import type { AlinhamentoDaCelula } from "../documento/modelo";
 import { Botao } from "../pecas/Botao";
 import { EscolhaEntrePoucas } from "../pecas/Escolha";
@@ -26,7 +27,7 @@ import type { Ancora } from "../pecas/useFlutuar";
 import { destacarNaTabela } from "./destaque-na-tabela";
 import { LarguraDaTabelaToda, LarguraDasColunas } from "./LarguraDaTabela";
 import { bordaInferiorDasLinhas, celulasDaParte, porBordaInferior, selecaoNaTabela, type ParteDaTabela } from "./selecao-da-tabela";
-import { alinhamentoDasCelulas, alinharAsCelulas, celulasDaVirgula, gradeDoBloco } from "./tabela";
+import { MAXIMO_DE_LINHAS_DO_CABECALHO, alinhamentoDasCelulas, alinharAsCelulas, celulasDaVirgula, gradeDoBloco, podeTerCabecalhoDe } from "./tabela";
 
 /** A largura da janelinha: cabe a escolha das quatro opções do alinhamento e os campos das larguras. */
 export const LARGURA_DAS_PROPRIEDADES = 340;
@@ -38,7 +39,8 @@ export interface EstadoDaTabela {
   pos: number;
   /** As larguras das colunas, em texto (JSON), como a barra as guarda. */
   larguras: string;
-  cabecalho: boolean;
+  /** Quantas linhas tem o cabeçalho. */
+  cabecalho: number;
   fontePropria: boolean;
   duasColunas: boolean;
 }
@@ -50,7 +52,7 @@ interface Props {
   nome: "tabela" | "quadro";
   /** O modelo põe o texto em duas colunas: só então "Ocupar as duas colunas" aparece (ou quando já está ligado). */
   emDuasColunas: boolean;
-  aoMudarCabecalho: () => void;
+  aoMudarCabecalho: (linhas: number) => void;
   aoMudar: (parcial: { fontePropria?: boolean; duasColunas?: boolean }) => void;
   /** Abre a janelinha "Fonte da obra" (sem isto, o documento de exemplo, não há obras para escolher). */
   aoEscolherAFonte?: () => void;
@@ -100,6 +102,27 @@ function AlinharAsCelulas({ editor, celulas, rotulo }: { editor: EditorTipTap; c
         </Interruptor>
       ) : null}
     </>
+  );
+}
+
+/** Quantas linhas, de cima para baixo, são o cabeçalho (R27o-3): elas se repetem no alto de cada página. */
+function LinhasDoCabecalho({ grade, linhas, aoMudar }: { grade: NoPM | undefined; linhas: number; aoMudar: (linhas: number) => void }) {
+  return (
+    <div className="tb-propriedades__linha">
+      <span className="tb-propriedades__rotulo" data-dica="As linhas com os nomes das colunas. Elas se repetem no alto de cada página.">
+        Linhas do cabeçalho
+      </span>
+      <EscolhaEntrePoucas<string>
+        rotulo="Linhas do cabeçalho"
+        opcoes={Array.from({ length: MAXIMO_DE_LINHAS_DO_CABECALHO + 1 }, (_, n) => {
+          const pode = grade ? podeTerCabecalhoDe(grade, n) : null;
+          return { valor: String(n), rotulo: n ? String(n) : "Nenhuma", ...(pode && !pode.pode ? { desabilitada: true, dica: pode.motivo } : {}) };
+        })}
+        // Com mais de três (uma tabela que veio de fora), nenhuma fica escolhida.
+        valor={String(linhas)}
+        aoMudar={(v) => aoMudar(Number(v))}
+      />
+    </div>
   );
 }
 
@@ -177,9 +200,7 @@ export function OpcoesDaTabela({ editor, estado, nome, emDuasColunas, aoMudarCab
     <div className="tb-propriedades">
       <Parte nome={nome === "quadro" ? "Quadro todo" : "Tabela toda"} celulas={todas} editor={editor}>
         <LarguraDaTabelaToda editor={editor} posDoBloco={estado.pos} larguras={larguras} />
-        <Interruptor ligado={estado.cabecalho} aoMudar={aoMudarCabecalho} data-dica="A primeira linha vira o cabeçalho (os nomes das colunas), em negrito.">
-          Primeira linha é o cabeçalho
-        </Interruptor>
+        <LinhasDoCabecalho grade={grade?.no} linhas={estado.cabecalho} aoMudar={aoMudarCabecalho} />
         {emDuasColunas || estado.duasColunas ? (
           <Interruptor ligado={estado.duasColunas} aoMudar={(v) => aoMudar({ duasColunas: v })} data-dica="Em largura cheia, no alto ou no pé da página, por cima das duas colunas do texto.">
             Ocupar as duas colunas

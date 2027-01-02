@@ -8,7 +8,7 @@ import type { Node as NoPM } from "@tiptap/pm/model";
 import type { JSONContent } from "@tiptap/core";
 import { NO_DA_FIGURA, NO_DA_TABELA, NO_DO_ALGORITMO, NO_DO_CODIGO, NOS_DAS_ILUSTRACOES, editorDosBlocos, gradeParaJson, linhasDoJson } from "../documento/tiptap";
 import { colarNaGradeGuardada, colunaDaCelula, gradeDoEditor, mapaDaGrade } from "../documento/tabela";
-import type { AlinhamentoNaCelula, Bloco } from "../documento/modelo";
+import type { AlinhamentoNaCelula, Bloco, JuncaoDeCelulas } from "../documento/modelo";
 import { novoIdDeIlustracao } from "./partes";
 
 // ---------------------------------------------------------------------------
@@ -41,12 +41,38 @@ export interface EtapaDoCronograma {
 /** Quantos meses o cronograma pode ter (uma coluna cada; passando disso a letra não cabe na página). */
 export const MAXIMO_DE_MESES_DO_CRONOGRAMA = 24;
 
+/** O que marca um mês da etapa (R27o-3). */
+export const MARCAS_DO_CRONOGRAMA = ["X", "•"] as const;
+export type MarcaDoCronograma = (typeof MARCAS_DO_CRONOGRAMA)[number];
+
+/** O mês em que o cronograma começa (1 é janeiro) e o ano (R27o-3). */
+export interface InicioDoCronograma {
+  mes: number;
+  ano: number;
+}
+
+export interface OpcoesDoCronograma {
+  /** Com ele, o cabeçalho tem os anos em cima e os meses embaixo; sem ele, os meses se contam (1, 2, 3…). */
+  inicio?: InicioDoCronograma;
+  marca?: MarcaDoCronograma;
+}
+
+export const MESES_DO_ANO = ["Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"] as const;
+
+/** Com mais meses que isto, a coluna não comporta "Mar" em negrito na letra do texto (o Word partiria a palavra): fica a primeira letra. */
+const MESES_COM_TRES_LETRAS = 9;
+
+/** O mês e o ano de cada coluna: o mês 1 é o do início. */
+export const mesesDoCronograma = (inicio: InicioDoCronograma, meses: number): InicioDoCronograma[] =>
+  Array.from({ length: meses }, (_, m) => ({ mes: ((inicio.mes - 1 + m) % 12) + 1, ano: inicio.ano + Math.floor((inicio.mes - 1 + m) / 12) }));
+
 /** O título que o cronograma já traz (a pessoa muda como o de qualquer quadro). */
 export const TITULO_DO_CRONOGRAMA = "Cronograma de atividades";
 
 /** O motivo de os dados não darem um cronograma, ou null. As etapas sem nome são ignoradas. */
-export function conferirCronograma(etapas: readonly EtapaDoCronograma[], meses: number): string | null {
+export function conferirCronograma(etapas: readonly EtapaDoCronograma[], meses: number, inicio?: InicioDoCronograma): string | null {
   if (!Number.isInteger(meses) || meses < 1 || meses > MAXIMO_DE_MESES_DO_CRONOGRAMA) return `Os meses vão de 1 a ${MAXIMO_DE_MESES_DO_CRONOGRAMA}.`;
+  if (inicio && (!Number.isInteger(inicio.ano) || inicio.ano < 1000 || inicio.ano > 9999)) return "Escreva o ano com quatro números.";
   const comNome = etapas.filter((e) => e.nome.trim());
   if (!comNome.length) return "Escreva ao menos uma etapa.";
   for (const e of comNome) {
@@ -61,11 +87,16 @@ export function conferirCronograma(etapas: readonly EtapaDoCronograma[], meses: 
  * com uma fatia grande (quanto mais meses, menor) e os meses dividem o resto por
  * igual, com uma casa decimal; a coluna da etapa leva a sobra, e a soma dá 100.
  */
-export function largurasDoCronograma(meses: number): number[] {
+export function largurasDoCronograma(meses: number, anos: readonly number[] = []): number[] {
   const etapa = meses <= 6 ? 40 : meses <= 12 ? 30 : 25;
   const mes = Math.floor(((100 - etapa) / meses) * 10) / 10;
-  return [Math.round((100 - mes * meses) * 10) / 10, ...Array.from({ length: meses }, () => mes)];
+  // Os meses de um ano que só tem um ou dois no cronograma ganham a largura de que o ano precisa, tirada da etapa.
+  const dosMeses = anos.length ? anos.flatMap((quantos) => Array.from({ length: quantos }, () => Math.max(mes, Math.ceil((LARGURA_DO_ANO / quantos) * 10) / 10))) : Array.from({ length: meses }, () => mes);
+  return [Math.round((100 - dosMeses.reduce((soma, x) => soma + x, 0)) * 10) / 10, ...dosMeses];
 }
+
+/** A largura que um ano ("2027") pede no cabeçalho, em % do texto. */
+const LARGURA_DO_ANO = 8;
 
 /**
  * Um Quadro (a tabela da espécie quadro, 3l) com o cronograma: a primeira coluna
@@ -73,23 +104,40 @@ export function largurasDoCronograma(meses: number): number[] {
  * da etapa. As colunas dos meses são centralizadas (a ABNT alinha o Quadro à
  * esquerda) e a fonte é "elaborado pelo próprio autor". Depois, é um quadro como
  * outro qualquer. Não confere os dados: use conferirCronograma antes.
+ * Com o mês inicial (R27o-3), o cabeçalho tem duas linhas: os anos, cada um por
+ * cima dos meses dele, e os meses; a célula "Etapa" ocupa as duas.
  */
-export function cronogramaNovo(etapas: readonly EtapaDoCronograma[], meses: number): Bloco {
+export function cronogramaNovo(etapas: readonly EtapaDoCronograma[], meses: number, { inicio, marca = "X" }: OpcoesDoCronograma = {}): Bloco {
   const comNome = etapas.filter((e) => e.nome.trim());
   const celula = (texto: string) => (texto ? [{ texto }] : []);
-  const linhas = [
-    [celula("Etapa"), ...Array.from({ length: meses }, (_, m) => celula(String(m + 1)))],
-    ...comNome.map((e) => [celula(e.nome.trim()), ...Array.from({ length: meses }, (_, m) => celula(m + 1 >= e.de && m + 1 <= e.ate ? "X" : ""))]),
-  ];
+  const calendario = inicio ? mesesDoCronograma(inicio, meses) : [];
+  // Quantos meses cada ano tem aqui, na ordem.
+  const anos = [...new Set(calendario.map((x) => x.ano))].map((ano) => calendario.filter((x) => x.ano === ano).length);
+  const nomeDoMes = ({ mes }: InicioDoCronograma) => MESES_DO_ANO[mes - 1].slice(0, meses > MESES_COM_TRES_LETRAS ? 1 : 3);
+  const cabecalho = inicio
+    ? [
+        [celula("Etapa"), ...calendario.map((x, m) => celula(m === 0 || calendario[m - 1].ano !== x.ano ? String(x.ano) : ""))],
+        [celula(""), ...calendario.map((x) => celula(nomeDoMes(x)))],
+      ]
+    : [[celula("Etapa"), ...Array.from({ length: meses }, (_, m) => celula(String(m + 1)))]];
+  const linhas = [...cabecalho, ...comNome.map((e) => [celula(e.nome.trim()), ...Array.from({ length: meses }, (_, m) => celula(m + 1 >= e.de && m + 1 <= e.ate ? marca : ""))])];
+  const juncoes: JuncaoDeCelulas[] = inicio
+    ? [
+        { linha: 0, coluna: 0, linhas: 2, colunas: 1 },
+        ...anos.flatMap((quantos, a) => (quantos > 1 ? [{ linha: 0, coluna: 1 + anos.slice(0, a).reduce((soma, n) => soma + n, 0), linhas: 1, colunas: quantos }] : [])),
+      ]
+    : [];
+  const coberta = (linha: number, coluna: number) => juncoes.some((j) => j.linha === linha && coluna > j.coluna && coluna < j.coluna + j.colunas);
   const alinhamentos: AlinhamentoNaCelula[] = [];
-  for (let linha = 0; linha < linhas.length; linha++) for (let coluna = 1; coluna <= meses; coluna++) alinhamentos.push({ linha, coluna, alinhamento: "centralizado" });
+  for (let linha = 0; linha < linhas.length; linha++) for (let coluna = 1; coluna <= meses; coluna++) if (!coberta(linha, coluna)) alinhamentos.push({ linha, coluna, alinhamento: "centralizado" });
   return {
     tipo: "tabela",
     especie: "quadro",
     id: novoIdDeIlustracao(),
     linhas,
-    cabecalho: 1,
-    larguras: largurasDoCronograma(meses),
+    cabecalho: cabecalho.length,
+    ...(juncoes.length ? { juncoes } : {}),
+    larguras: largurasDoCronograma(meses, anos),
     alinhamentos,
     titulo: [{ texto: TITULO_DO_CRONOGRAMA }],
     fonte: [],
@@ -146,8 +194,8 @@ export const inserirFigura = (state: EditorState, imagem: string) => inserirBloc
 export const inserirTabela = (state: EditorState, linhas = 3, colunas = 3, especie?: "quadro") =>
   inserirBlocoDeIlustracao(state, editorDosBlocos([tabelaNova(linhas, colunas, especie)]).content![0]);
 /** O cronograma pronto no lugar do cursor, como qualquer quadro (uma transação: o Ctrl+Z desfaz tudo). */
-export const inserirCronograma = (state: EditorState, etapas: readonly EtapaDoCronograma[], meses: number) =>
-  inserirBlocoDeIlustracao(state, editorDosBlocos([cronogramaNovo(etapas, meses)]).content![0]);
+export const inserirCronograma = (state: EditorState, etapas: readonly EtapaDoCronograma[], meses: number, opcoes?: OpcoesDoCronograma) =>
+  inserirBlocoDeIlustracao(state, editorDosBlocos([cronogramaNovo(etapas, meses, opcoes)]).content![0]);
 /** O Quadro feito como tabela: duas colunas (a categoria e a descrição, o uso mais comum), com o cabeçalho. */
 export const inserirQuadro = (state: EditorState) => inserirTabela(state, 3, 2, "quadro");
 

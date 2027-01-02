@@ -46,7 +46,7 @@ describe("o elemento de cada bloco", () => {
     // 3n-2a: o lugar da identificação e os alinhamentos da legenda também valem "só esta".
     const daLegenda = ["lugar da identificação", "alinhamento da identificação", "alinhamento da fonte"];
     expect(propriedadesComExcecao("ilustracoes.figura")).toEqual(["posição", "espaço antes", "espaço depois", ...daLegenda]);
-    expect(propriedadesComExcecao("ilustracoes.tabela")).toEqual(["posição", "espaço antes", "espaço depois", "fios", "alinhamento das células", "largura", "entrelinha", "tamanho", ...daLegenda]);
+    expect(propriedadesComExcecao("ilustracoes.tabela")).toEqual(["posição", "espaço antes", "espaço depois", "fios", "alinhamento das células", "destaque do cabeçalho", "largura", "entrelinha", "tamanho", ...daLegenda]);
     expect(propriedadesComExcecao(ELEMENTO_DA_NOTA)).toEqual(["tamanho", "entrelinha"]);
     expect(propriedadesComExcecao("ilustracoes")).toEqual([]);
   });

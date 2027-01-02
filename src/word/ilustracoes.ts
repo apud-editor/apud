@@ -499,7 +499,7 @@ function gradeDaTabela(b: Tabela, c: ContextoDasIlustracoes, f: FormaDaIlustraca
   const entrelinhaPropria = t.entrelinha !== forma.ilustracoes.tabela.entrelinha;
   const extra: IRunOptions = propria ? { size: meiosPontos(t.tamanho) } : {};
   // O texto das células que aparecem, escrito agora (na ordem da leitura, depois do título).
-  const textos = b.linhas.map((linha, l) => linha.map((celula, k) => (mapa[l][k].dona ? corrido(celula, c.escrita, extra) : [])));
+  const textos = b.linhas.map((linha, l) => linha.map((celula, k) => (mapa[l][k].dona ? corrido(celula, c.escrita, t.cabecalhoEmNegrito && l < b.cabecalho ? { ...extra, bold: true } : extra) : [])));
   // A linha de baixo da célula que começa em (l, k): a última que ela cobre.
   const fimDaCelula = (l: number, k: number) => l + (juncoes.get(chaveDaCelula(l, k))?.linhas ?? 1) - 1;
   // Os fios de cada pedaço de célula: em cima, só na primeira linha; embaixo, na linha de baixo da célula, quando ali há fio.
