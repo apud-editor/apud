@@ -230,7 +230,7 @@ export function trabalhoDeFisica(norma: Pick<NormaDoTrabalho, "modelo">): Docume
           {
             tipo: "resumo",
             idioma: "pt-BR",
-            trechos: t("Comparamos a energia média de um oscilador com $\\hbar\\omega=0{,}50\\ \\mathrm{eV}$ nas descrições clássica e quântica. Para $k_BT\\ll\\hbar\\omega$, a energia tende a $\\hbar\\omega/2$, e não a zero; para $k_BT\\gg\\hbar\\omega$, recupera-se $U\\simeq k_BT$, com desvio menor que 0,4 % em $k_BT=5\\hbar\\omega$.") as never,
+            paragrafos: [t("Comparamos a energia média de um oscilador com $\\hbar\\omega=0{,}50\\ \\mathrm{eV}$ nas descrições clássica e quântica. Para $k_BT\\ll\\hbar\\omega$, a energia tende a $\\hbar\\omega/2$, e não a zero; para $k_BT\\gg\\hbar\\omega$, recupera-se $U\\simeq k_BT$, com desvio menor que 0,4 % em $k_BT=5\\hbar\\omega$.") as never],
             palavrasChave: ["oscilador harmônico", "função de partição", "limite clássico"],
           },
           { tipo: "listaDeIlustracoes" },

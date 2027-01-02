@@ -175,7 +175,7 @@ export function contarTrabalho(e: EntradaDaContagem): Contagem {
   const resumos = e.abertura.blocos.flatMap((b) => (b.tipo === "resumo" ? [b] : []));
   const linhasDosResumos = resumos.map((r, i): LinhaDaContagem => {
     const s = new Soma();
-    s.add(r.trechos.map((t) => (ehFormula(t) ? formulaComoPalavra(t) : t.texto)).join(""));
+    for (const p of r.paragrafos) s.add(p.map((t) => (ehFormula(t) ? formulaComoPalavra(t) : t.texto)).join(""));
     return { id: `resumo-${i}`, rotulo: rotuloLegivel(e.rotuloDoResumo(r)), ...s.medida() };
   });
 

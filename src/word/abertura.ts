@@ -287,7 +287,7 @@ function idiomaDasLetras(idioma: string, doTrabalho: string | undefined): IRunOp
 
 /**
  * Um resumo: o título do trabalho no idioma (centralizado, em negrito, com uma
- * linha depois), o rótulo do idioma, o texto num parágrafo só, com a entrelinha
+ * linha depois), o rótulo do idioma, o texto, com a entrelinha
  * e o recuo do resumo, e as palavras-chave, com o espaço antes (na linha do
  * resumo) e o rótulo com o destaque do modelo. As letras levam o idioma dele.
  */
@@ -303,11 +303,10 @@ function resumoNoWord(resumo: Resumo, c: ContextoDaAbertura, temAlgoEmbaixo: boo
     saida.push(semRecuo(tituloNoWord(semEspacosNasPontas(trechosDoTitulo(resumo)), noIdioma, { bold: true, ...idioma }), { alignment: AlignmentType.CENTER, spacing: { after: espacoEmTwips({ linhas: 1 }, forma) } }));
   }
   saida.push(rotuloDeSecao(rotuloDoResumo, forma));
-  saida.push({
-    indent: { firstLine: twips(f.recuo) },
-    spacing: entrelinha(f.entrelinha),
-    children: corrido(resumo.trechos, noIdioma, idioma),
-  });
+  // R27o-8: um parágrafo para cada parte; o resumo só com as palavras-chave guarda o lugar do texto.
+  for (const p of resumo.paragrafos.length ? resumo.paragrafos : [[]]) {
+    saida.push({ indent: { firstLine: twips(f.recuo) }, spacing: entrelinha(f.entrelinha), children: corrido(p, noIdioma, idioma) });
+  }
   const palavras = palavrasChave(resumo.palavrasChave, f.palavrasChave.separador, f.palavrasChave.final);
   if (palavras) {
     const p = f.palavrasChave;

@@ -42,7 +42,7 @@ const trabalho: Documento = {
   blocos: [
     { tipo: "dedicatoria", paragrafos: [encher("dedicatoria", 12)] },
     { tipo: "agradecimentos", paragrafos: [encher("agradecimentos")] },
-    { tipo: "resumo", idioma: "pt-BR", trechos: encher("resumo"), palavrasChave: ["Escola"] },
+    { tipo: "resumo", idioma: "pt-BR", paragrafos: [encher("resumo")], palavrasChave: ["Escola"] },
     { tipo: "sumario" },
     { tipo: "titulo", nivel: 1, trechos: encher("titulo", 12) },
     { tipo: "paragrafo", trechos: [...encher("paragrafo"), { nota: { trechos: encher("nota") } }] },
@@ -86,7 +86,7 @@ describe("no PDF, só o texto justificado se parte", () => {
 
   it("uma sigla em maiúsculas não se parte, como no Word", async () => {
     const siglas: Trecho[] = [{ texto: Array.from({ length: 60 }, (_, i) => `A ${LUGARES.paragrafo.toUpperCase()}${" e de um a".slice(0, (i % 4) * 2 + 1)}`).join(" ") }];
-    const doc: Documento = { ...trabalho, blocos: [{ tipo: "resumo", idioma: "pt-BR", trechos: siglas, palavrasChave: [] }, { tipo: "sumario" }, { tipo: "paragrafo", trechos: siglas }] as Documento["blocos"] };
+    const doc: Documento = { ...trabalho, blocos: [{ tipo: "resumo", idioma: "pt-BR", paragrafos: [siglas], palavrasChave: [] }, { tipo: "sumario" }, { tipo: "paragrafo", trechos: siglas }] as Documento["blocos"] };
     expect(quemSePartiu(await pdf(doc))).toEqual([]);
   }, 60_000);
 

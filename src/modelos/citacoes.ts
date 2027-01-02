@@ -85,8 +85,8 @@ export const ORIGINAL_EM_NOTA = "a obra original em nota de rodapé";
 /** As obras consultadas (lidas e não citadas, 5d-1b): numa lista separada ou junto das referências. */
 export const OBRAS_CONSULTADAS = ["numa lista separada", "junto das referências"] as const;
 
-/** A data da obra original na chamada (5f-1a): só a da obra consultada, ou as duas, (Freud, 1915/2010). */
-export const DATA_DA_OBRA_ORIGINAL = ["não mostrar", "antes do ano, com barra"] as const;
+/** A data da obra original na chamada (5f-1a): só a da obra consultada, ou as duas, (Freud, 1915/2010); R27o-8: ou ([1915] 2010). */
+export const DATA_DA_OBRA_ORIGINAL = ["não mostrar", "antes do ano, com barra", "antes do ano, entre colchetes"] as const;
 
 /**
  * O sistema de chamada (14a e 14d, item 14 do plano): autor e data, (Silva, 2019);

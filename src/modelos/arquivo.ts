@@ -958,6 +958,25 @@ export function copiaDaVersao71(copia: ModeloResolvido, emBranco: ModeloResolvid
   return { ...com, valores };
 }
 
+/** As opções da R27o-8 (versão 73 do .apud): as linhas desde a primeira página e a obra citada só numa tabela ou figura. */
+export const PROPRIEDADES_NOVAS_DA_R27O_8: ReadonlyArray<readonly [string, string]> = [
+  ["pagina", "numeração das linhas, começa"],
+  ["referencias", "obras só em tabelas e figuras"],
+];
+/** A regra que a APA e o Em branco deixavam fixa, e que desde a R27o-8 cada trabalho pode mudar. */
+export const REGRA_AJUSTAVEL_NA_R27O_8 = "citação, data da obra original";
+
+/** A cópia de um trabalho até a versão 72: as opções novas com o valor de como ele saía, e a data da obra original ajustável. */
+export function copiaDaVersao72(copia: ModeloResolvido, emBranco: ModeloResolvido | undefined): ModeloResolvido {
+  const com = comAsDoEmBranco(copia, emBranco, PROPRIEDADES_NOVAS_DA_R27O_8);
+  const data = com.valores.get("citacoes")?.get(REGRA_AJUSTAVEL_NA_R27O_8);
+  // Um modelo da pessoa que a fixou continua mandando.
+  if (!data || data.situacao.tipo !== "confirmada" || !["ABNT", "APA", "Em branco"].includes(data.de)) return com;
+  const valores = new Map(com.valores);
+  valores.set("citacoes", new Map(valores.get("citacoes")).set(REGRA_AJUSTAVEL_NA_R27O_8, { ...data, situacao: { tipo: "ajustavel" } }));
+  return { ...com, valores };
+}
+
 /** O destaque do título, que até a R27o-4 era uma regra só e mudava o título da obra e o nome da revista, só no estilo da ABNT do Apud. */
 export const DESTAQUE_ATE_A_70 = "referências, destaque do título";
 /** O fim da origem de um valor que veio dele: o destaque antigo só mudava a lista no estilo da ABNT do Apud. */

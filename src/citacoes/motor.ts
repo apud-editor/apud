@@ -30,7 +30,7 @@
 import { textoDe } from "../documento/lista";
 import type { PerfilResolvido } from "../perfis";
 import { normalizar, quemPede, semAcentos } from "../perfis/texto";
-import { DESTAQUES_DAS_LATINAS, EXPRESSOES_LATINAS, FORMAS_DAS_NOTAS_SEGUINTES, LeitorDeCitacoes, MESMO_SOBRENOME } from "../modelos/citacoes";
+import { DATA_DA_OBRA_ORIGINAL, DESTAQUES_DAS_LATINAS, EXPRESSOES_LATINAS, FORMAS_DAS_NOTAS_SEGUINTES, LeitorDeCitacoes, MESMO_SOBRENOME } from "../modelos/citacoes";
 import { NOME_DO_TIPO } from "../perfis/tipos-de-referencia";
 import {
   citacaoAMao,
@@ -699,12 +699,15 @@ function nomesDaChamada(id: string, obra: Obra, forma: FormaDaChamada, ctx: Cont
 /**
  * "2019", "2020a", "[201-?]", ou o marcador de obra sem data do modelo. A obra traduzida ou
  * reeditada, com a data original no cadastro, leva as duas quando o modelo pede (5f-1a; APA 7,
- * 8.15): "1915/2010".
+ * 8.15): "1915/2010", ou "[1915] 2010" (R27o-8).
  */
 function anoDaChamada(obra: Obra, regras: Regras): string {
   const ano = anoDoItem(obra.item);
   const original = obra.modelo.original?.data?.ano;
-  if (ano && obra.item.issued && original !== undefined && regras.e("citação, data da obra original", "antes do ano, com barra")) return `${original}/${ano}`;
+  if (ano && obra.item.issued && original !== undefined) {
+    if (regras.e("citação, data da obra original", DATA_DA_OBRA_ORIGINAL[1])) return `${original}/${ano}`;
+    if (regras.e("citação, data da obra original", DATA_DA_OBRA_ORIGINAL[2])) return `[${original}] ${ano}`;
+  }
   return ano || regras.texto("citação, sem data, marcador");
 }
 

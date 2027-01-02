@@ -13,8 +13,8 @@ const tcc: Abertura = abertura([
   { tipo: "capa" },
   { tipo: "folhaDeRosto" },
   { tipo: "dedicatoria", paragrafos: [[{ texto: "À família." }]] },
-  { tipo: "resumo", idioma: "pt-BR", trechos: [{ texto: "Resumo." }], palavrasChave: [] },
-  { tipo: "resumo", idioma: "en", trechos: [{ texto: "Abstract." }], palavrasChave: [] },
+  { tipo: "resumo", idioma: "pt-BR", paragrafos: [[{ texto: "Resumo." }]], palavrasChave: [] },
+  { tipo: "resumo", idioma: "en", paragrafos: [[{ texto: "Abstract." }]], palavrasChave: [] },
   { tipo: "sumario" },
 ]);
 

@@ -7,7 +7,7 @@
 // diz; o que não tem como entrar (a figura, a nota dentro do campo) fica em "não veio", com o texto à vista. O
 // Ctrl+Shift+V cola só o texto, como no texto principal.
 //
-// Na nota, que é um parágrafo só (e no resumo da ABNT, de parágrafo único), tudo entra numa linha.
+// Na nota, que é um parágrafo só (e numa célula da errata), tudo entra numa linha. No resumo, cada parágrafo entra no seu (R27o-8).
 
 import { Extension, type Editor } from "@tiptap/core";
 import { Plugin, PluginKey } from "@tiptap/pm/state";

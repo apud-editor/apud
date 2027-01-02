@@ -26,7 +26,7 @@ const TRES_AUTORES = ["Maria da Silva", "João Pereira", "Ana Costa"];
 
 function novo(norma: { modelo: ModeloResolvido }, tipo: TipoDeTrabalho, autores: string[], resumo = false): Documento {
   const dados: DadosDoTrabalho = { tipo, idioma: "pt-BR", titulo: "O cuidado na atenção básica", subtitulo: "um estudo de caso", autores, ano: 2026, curso: "Psicologia", instituicao: "Universidade do Vale do Itajaí" };
-  const doResumo: Resumo | null = resumo ? { tipo: "resumo", idioma: "pt-BR", trechos: [{ texto: "Este artigo trata do cuidado." }], palavrasChave: ["cuidado", "saúde"] } : null;
+  const doResumo: Resumo | null = resumo ? { tipo: "resumo", idioma: "pt-BR", paragrafos: [[{ texto: "Este artigo trata do cuidado." }]], palavrasChave: ["cuidado", "saúde"] } : null;
   const t = trabalhoNovo({ dados, resumo: doResumo }, norma.modelo, new Date("2026-12-19T12:00:00Z"));
   // Uma frase no primeiro parágrafo, para o texto ter o que mostrar logo abaixo do título.
   const doc = t.documento;

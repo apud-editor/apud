@@ -1,3 +1,4 @@
+import { comOsResumosDeAntes } from "../arquivos/resumos-para-os-testes";
 import { describe, expect, it } from "vitest";
 import { escreverArquivo, lerArquivo, VERSAO_DO_ARQUIVO, type Trabalho } from "../arquivos/formato";
 import type { GuardaDaBiblioteca } from "../arquivos/armazenamento";
@@ -167,7 +168,7 @@ describe("a ligação no arquivo .apud (versão 29)", () => {
     };
     const estragada = { ok: false, erro: "a referência 1 da lista está estragada" };
     for (const campo of ["dados", "travada", "soNesteTrabalho"]) {
-      expect(mexido((j) => ((j.versao = 49), (j.documento.versao = 49), delete j.documento.obrasTravadasEm, (j.documento.referencias[0].biblioteca = { codigo: "bxyz", revisao: 2, [campo]: ligacao[campo as keyof typeof ligacao] })))).toEqual(estragada);
+      expect(mexido((j) => ((j.versao = 49), (j.documento = { ...comOsResumosDeAntes(j.documento), versao: 49 }), delete j.documento.obrasTravadasEm, (j.documento.referencias[0].biblioteca = { codigo: "bxyz", revisao: 2, [campo]: ligacao[campo as keyof typeof ligacao] })))).toEqual(estragada);
     }
     expect(mexido((j) => (j.documento.referencias[0].biblioteca.travada = false))).toEqual(estragada);
     expect(mexido((j) => (j.documento.referencias[0].biblioteca.soNesteTrabalho = "sim"))).toEqual(estragada);
@@ -175,7 +176,7 @@ describe("a ligação no arquivo .apud (versão 29)", () => {
     const travaEstragada = { ok: false, erro: "a trava das obras do trabalho está estragada" };
     expect(mexido((j) => (j.documento.obrasTravadasEm = ""))).toEqual(travaEstragada);
     expect(mexido((j) => (j.documento.obrasTravadasEm = true))).toEqual(travaEstragada);
-    expect(mexido((j) => ((j.versao = 49), (j.documento.versao = 49), (j.documento.referencias[0].biblioteca = { codigo: "bxyz", revisao: 2 })))).toEqual(travaEstragada);
+    expect(mexido((j) => ((j.versao = 49), (j.documento = { ...comOsResumosDeAntes(j.documento), versao: 49 }), (j.documento.referencias[0].biblioteca = { codigo: "bxyz", revisao: 2 })))).toEqual(travaEstragada);
   });
 
   it("um Apud que só conhece a 28 recusaria o arquivo, em vez de jogar fora as ligações", () => {

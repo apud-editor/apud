@@ -36,7 +36,7 @@ const abnt = carregarNorma("abnt.txt");
 const elementos = (abertura: Abertura) => elementosDaAbertura(naListaDoTrabalho({ ...documentoVazio(), abertura, blocos: [] }, abnt.modelo), abnt.modelo);
 
 const texto = (t: string) => [[{ texto: t }]];
-const resumo = (idioma: string, t: string): Resumo => ({ tipo: "resumo", idioma, trechos: t ? [{ texto: t }] : [], palavrasChave: [] });
+const resumo = (idioma: string, t: string): Resumo => ({ tipo: "resumo", idioma, paragrafos: [t ? [{ texto: t }] : []], palavrasChave: [] });
 const tudoLigado = (): Abertura => ({
   ...aberturaVazia(),
   blocos: [
@@ -192,7 +192,7 @@ describe("tirar e adicionar à abertura", () => {
     a = tirarDaAbertura(a, a.blocos.findIndex((b) => b.tipo === "resumo" && b.idioma === "en"));
     expect(a.guardados).toEqual([resumo("en", "Outro.")]);
     a = adicionarAAbertura(a, "resumo", "en");
-    expect(a.blocos.filter((b) => b.tipo === "resumo").map((b) => (b as Resumo).trechos)).toEqual([[{ texto: "Resumo." }], [], [{ texto: "Outro." }]]);
+    expect(a.blocos.filter((b) => b.tipo === "resumo").map((b) => (b as Resumo).paragrafos)).toEqual([[[{ texto: "Resumo." }]], [], [[{ texto: "Outro." }]]]);
     expect(a.blocos[a.blocos.length - 1]).toEqual({ tipo: "sumario" });
   });
 

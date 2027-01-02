@@ -2117,7 +2117,9 @@ function resumoParaTypst(resumo: Resumo, m: Medidas, e: Escrita, temAlgoEmbaixo:
   const depois = temAlgoEmbaixo ? f.palavrasChave.espacoDepois : undefined;
   // O último parágrafo leva o espaço embaixo num bloco (o `parbreak` faz o texto continuar um parágrafo, com o recuo dele).
   const ultimo = (x: string) => (depois && !semEspaco(depois) ? `  block(width: 100%, above: ${entre}, below: ${comEspaco(m.entre, passo, depois)}, [${x}#parbreak()])` : `  [${x}]`);
-  const doTexto = trechosParaTypst(resumo.trechos, e);
+  // R27o-8: um parágrafo para cada parte do resumo (o de costume é um só).
+  const doTexto = resumo.paragrafos.map((p) => trechosParaTypst(p, e));
+  const corpo = palavras || doTexto.length < 2 ? [`  [${doTexto.join("\n\n")}]`] : [`  [${doTexto.slice(0, -1).join("\n\n")}]`, `  parbreak()`, ultimo(doTexto[doTexto.length - 1])];
   const linhas = [
     resumo.titulo?.trim() && !semOTitulo ? `#align(center, block(below: ${m.passo})[#strong[${tituloComAparencia(semEspacosNasPontas(trechosDoTitulo(resumo)))}]])` : "",
     rotuloDeSecao(rotulo, m),
@@ -2125,7 +2127,7 @@ function resumoParaTypst(resumo: Resumo, m: Medidas, e: Escrita, temAlgoEmbaixo:
     m.forma.texto.hifenizacao ? `  set text(hyphenate: auto)\n  ${MAIUSCULAS_INTEIRAS}` : "",
     idioma ? `  set text(lang: ${texto(idioma.lang)}${idioma.region ? `, region: ${texto(idioma.region)}` : ""})` : "",
     `  set par(justify: ${justificado}, leading: ${entre}, spacing: ${entre}, first-line-indent: (amount: ${medidaTypst(f.recuo)}, all: true))`,
-    palavras || !doTexto.trim() ? `  [${doTexto}]` : ultimo(doTexto),
+    ...(!palavras && doTexto.length === 1 && doTexto[0].trim() ? [ultimo(doTexto[0])] : corpo),
   ];
   if (palavras) {
     const n = f.palavrasChave.espacoAntes;

@@ -6,7 +6,7 @@ import { aberturaDe, comAbertura, comTexto, fimDaAbertura, pecasDe, textoDe } fr
 // último bloco que só a Abertura tem.
 const capa: BlocoDoTrabalho = { tipo: "capa" };
 const quebra: BlocoDoTrabalho = { tipo: "quebra" };
-const resumo: BlocoDoTrabalho = { tipo: "resumo", idioma: "pt-BR", trechos: [], palavrasChave: [] };
+const resumo: BlocoDoTrabalho = { tipo: "resumo", idioma: "pt-BR", paragrafos: [], palavrasChave: [] };
 const titulo: BlocoDoTrabalho = { tipo: "titulo", nivel: 1, trechos: [{ texto: "Introdução" }] };
 const paragrafo: BlocoDoTrabalho = { tipo: "paragrafo", trechos: [{ texto: "Texto." }] };
 

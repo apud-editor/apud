@@ -1,0 +1,108 @@
+{
+  "formato": "apud-modelo",
+  "versao": 30,
+  "modelo": {
+    "id": "m-3a2a3a2a3a2a",
+    "nome": "ABNT da turma",
+    "revisao": 1,
+    "dataDaRevisao": "30/12/2026",
+    "notaDaRevisao": "Feito a partir de ABNT 2025 (revisão 46).",
+    "herdaDe": {
+      "id": "abnt",
+      "nome": "ABNT",
+      "versao": "2025",
+      "revisao": 46
+    },
+    "valores": {
+      "ilustracoes.figura": {
+        "letra das partes": {
+          "valor": "A maiúscula",
+          "origem": "Manual da faculdade (teste)"
+        },
+        "lugar da letra e da legenda": {
+          "valor": "em cima",
+          "origem": "Manual da faculdade (teste)"
+        }
+      },
+      "texto": {
+        "fonte": {
+          "valor": "Arial",
+          "origem": "Manual da faculdade (teste)"
+        }
+      },
+      "equacoes": {
+        "forma do número": {
+          "valor": "[1]",
+          "origem": "Manual da faculdade (teste)"
+        },
+        "na referência": {
+          "valor": "equação (3)",
+          "origem": "Manual da faculdade (teste)"
+        },
+        "parágrafo depois da equação": {
+          "valor": "sempre sem recuo",
+          "origem": "Manual da faculdade (teste)"
+        }
+      },
+      "enunciados": {
+        "numeração": {
+          "valor": "por capítulo",
+          "origem": "Manual da faculdade (teste)"
+        },
+        "tipos sem número": {
+          "valor": "Exemplo, Observação",
+          "origem": "Manual da faculdade (teste)"
+        },
+        "fim da demonstração": {
+          "valor": "C.Q.D.",
+          "origem": "Manual da faculdade (teste)"
+        }
+      },
+      "ilustracoes.codigo": {
+        "destaque do código": {
+          "valor": "colorido",
+          "origem": "Manual da faculdade (teste)"
+        }
+      },
+      "citacoes": {
+        "estilo, título do livro": {
+          "valor": "sublinhado",
+          "origem": "ABNT da turma (só no estilo da ABNT)",
+          "situacao": "ajustável"
+        },
+        "estilo, nome da revista, destaque": {
+          "valor": "sublinhado",
+          "origem": "ABNT da turma (só no estilo da ABNT)",
+          "situacao": "ajustável"
+        }
+      },
+      "ilustracoes.fonte": {
+        "rótulo da nota": {
+          "valor": "Obs.",
+          "origem": "Manual da faculdade (teste)"
+        },
+        "lugar da nota": {
+          "valor": "na linha do título",
+          "origem": "Manual da faculdade (teste)"
+        }
+      },
+      "ilustracoes.tabela": {
+        "tabela curta": {
+          "valor": "pode se partir",
+          "origem": "Manual da faculdade (teste)"
+        },
+        "forma do número": {
+          "valor": "romanos",
+          "origem": "Manual da faculdade (teste)"
+        }
+      },
+      "pagina.numero": {
+        "posição": {
+          "valor": "centro inferior",
+          "origem": "Manual da faculdade (teste)"
+        }
+      }
+    },
+    "atalhos": {}
+  }
+}

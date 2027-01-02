@@ -648,9 +648,9 @@ describe("fase 3, parte 4: abertura (capa, folha de rosto, página de título, r
       { tipo: "dedicatoria", paragrafos: [[{ texto: "À minha família." }]] },
       { tipo: "agradecimentos", paragrafos: [[{ texto: "Obrigado a todos." }]] },
       { tipo: "epigrafe", paragrafos: [[{ texto: "Uma frase." }]], autoria: "Rubem Alves" },
-      { tipo: "resumo", idioma: "pt-BR", trechos: [{ texto: "Este trabalho relata." }], palavrasChave: ["acolhimento", "saúde mental"] },
-      { tipo: "resumo", idioma: "en", trechos: [{ texto: "This paper reports." }], palavrasChave: ["welcoming", "mental health"] },
-      { tipo: "resumo", idioma: "es", trechos: [{ texto: "Este trabajo relata." }], palavrasChave: ["acogida"] },
+      { tipo: "resumo", idioma: "pt-BR", paragrafos: [[{ texto: "Este trabalho relata." }]], palavrasChave: ["acolhimento", "saúde mental"] },
+      { tipo: "resumo", idioma: "en", paragrafos: [[{ texto: "This paper reports." }]], palavrasChave: ["welcoming", "mental health"] },
+      { tipo: "resumo", idioma: "es", paragrafos: [[{ texto: "Este trabajo relata." }]], palavrasChave: ["acogida"] },
       { tipo: "sumario" },
     ],
   };

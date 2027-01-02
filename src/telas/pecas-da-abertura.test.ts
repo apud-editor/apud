@@ -24,7 +24,7 @@ describe("as peças da Abertura na lista de inserir", () => {
   });
 
   it("o Resumo e a Lista de ilustrações: uma linha que abre as escolhas no menu; uma linha para cada escolha na “/”", () => {
-    const a = abertura({ blocos: [{ tipo: "resumo", idioma: "pt-BR", trechos: [], palavrasChave: [] }] });
+    const a = abertura({ blocos: [{ tipo: "resumo", idioma: "pt-BR", paragrafos: [], palavrasChave: [] }] });
     const pecas = pecasDaAbertura(a, abnt);
     expect(pecas.find((p) => p.rotulo === "Resumo…")).toMatchObject({ onde: "menu", pedido: { acao: "escolher", segunda: "idiomas" } });
     expect(pecas.find((p) => p.rotulo === "Lista de ilustrações…")).toMatchObject({ onde: "menu", pedido: { acao: "escolher", segunda: "listas" } });

@@ -775,6 +775,17 @@
 //   - "rótulo da nota" pode ser "nenhum", e o separador da identificação, "barra".
 // As saídas de um trabalho de antes são as mesmas (os exemplos da 71).
 //
+// Versão 73 (R27o-8): mais formas para a página, o resumo e as listas.
+//   - o resumo tem parágrafos (`paragrafos`, no lugar de `trechos`): o de antes é o
+//     primeiro e único (`paragrafosDoResumo`);
+//   - o modelo ganhou propriedades (`PROPRIEDADES_NOVAS_DA_R27O_8`), com o valor de
+//     como o trabalho saía, e a data da obra original passa a se mudar em cada
+//     trabalho (`copiaDaVersao72`);
+//   - valores novos: a posição do número da página pode ser "nenhum", "listas" pode
+//     ser "uma em cada bloco de lista", e a data da obra original, "antes do ano,
+//     entre colchetes".
+// As saídas de um trabalho de antes são as mesmas (os exemplos da 72).
+//
 // Os arquivos das versões 1 a 4 são da versão de testes do Apud (a versão 1 do
 // programa) e não abrem mais (decisão do Francisco, 23/11/2026): são recusados
 // com uma mensagem clara e ficam como estão no disco. Arquivo de uma versão
@@ -894,7 +905,7 @@ import {
   copiaDaVersao25,
   copiaDaVersao26,
   copiaDaVersao27,
-  copiaDaVersao29, copiaDaVersao34, copiaDaVersao37, copiaDaVersao38, copiaDaVersao40, copiaDaVersao41, copiaDaVersao42, copiaDaVersao43, copiaDaVersao44, copiaDaVersao45, copiaDaVersao58, copiaDaVersao59, copiaDaVersao60, copiaDaVersao61, copiaDaVersao62, copiaDaVersao63, copiaDaVersao68, copiaDaVersao69, copiaDaVersao70, copiaDaVersao71, copiaDaVersao15, comARegraLigadaDa14a,
+  copiaDaVersao29, copiaDaVersao34, copiaDaVersao37, copiaDaVersao38, copiaDaVersao40, copiaDaVersao41, copiaDaVersao42, copiaDaVersao43, copiaDaVersao44, copiaDaVersao45, copiaDaVersao58, copiaDaVersao59, copiaDaVersao60, copiaDaVersao61, copiaDaVersao62, copiaDaVersao63, copiaDaVersao68, copiaDaVersao69, copiaDaVersao70, copiaDaVersao71, copiaDaVersao72, copiaDaVersao15, comARegraLigadaDa14a,
   ajustesDaVersao24,
   ajustesDaVersao43,
   separadoresDaVersao43,
@@ -921,7 +932,7 @@ import { fimDaAbertura } from "../documento/lista";
 import type { ModeloResolvido } from "../modelos/tipos";
 import { IDIOMAS_DO_APUD } from "../modelos/palavras-dos-idiomas";
 
-export const VERSAO_DO_ARQUIVO = 72;
+export const VERSAO_DO_ARQUIVO = 73;
 
 /** A primeira versão do arquivo na versão 2 do Apud. As anteriores são da versão de testes. */
 export const PRIMEIRA_VERSAO_DA_V2 = 5;
@@ -1162,7 +1173,9 @@ export function lerArquivo(texto: string, embutido: (nome: string) => ModeloReso
   const comAR27o5 = dados.versao < 71 ? copiaDaVersao70(comAR27o4, embutido("Em branco")) : comAR27o4;
   // Até a 71, sem as opções da R27o-7: com o valor do Em branco, menos a tabela curta, que continua a se partir.
   const comAR27o7 = dados.versao < 72 ? copiaDaVersao71(comAR27o5, embutido("Em branco")) : comAR27o5;
-  const modelo = incompleta ? completarCopia(comAR27o7, referenciaDaCopia(comAR27o7, embutido)) : comAR27o7;
+  // Até a 72, sem as opções da R27o-8: também com o valor do Em branco.
+  const comAR27o8 = dados.versao < 73 ? copiaDaVersao72(comAR27o7, embutido("Em branco")) : comAR27o7;
+  const modelo = incompleta ? completarCopia(comAR27o8, referenciaDaCopia(comAR27o8, embutido)) : comAR27o8;
   const lidos = conferirAjustes(dados.ajustes);
   if (!lidos) return { ok: false, erro: "as escolhas do trabalho estão estragadas" };
   const estilo = modelo.valores.get("citacoes")?.get("estilo csl")?.texto ?? "";
@@ -2074,12 +2087,23 @@ function conferirParagrafos(v: unknown, versao?: number): TrechoDeTexto[][] | nu
   return paragrafos;
 }
 
+/** Os parágrafos de um resumo. Até a versão 72, ele era um só, em `trechos`: vira o primeiro, e o que estava vazio fica sem nenhum. */
+function paragrafosDoResumo(v: Record<string, unknown>, versao?: number): TrechoDoResumo[][] | null {
+  if (versao === undefined || versao < 73) {
+    const trechos = conferirTrechosDoResumo(v.trechos, versao);
+    return trechos && (trechos.length ? [trechos] : []);
+  }
+  if (!Array.isArray(v.paragrafos)) return null;
+  const paragrafos = v.paragrafos.map((p) => conferirTrechosDoResumo(p, versao));
+  return paragrafos.every((p) => p !== null) ? paragrafos : null;
+}
+
 /** Os campos de um resumo (com ou sem o "tipo", que a versão 6 não tinha). Desde a versão 14, os rótulos da pessoa. */
 function conferirResumo(v: unknown, versao?: number): Resumo | null {
   if (!objeto(v) || !texto(v.idioma) || !v.idioma || !opcional(v.titulo, texto)) return null;
   if (!opcional(v.rotulo, texto) || !opcional(v.rotuloDasPalavrasChave, texto)) return null;
-  const trechos = conferirTrechosDoResumo(v.trechos, versao);
-  if (!trechos || !Array.isArray(v.palavrasChave) || !v.palavrasChave.every(texto)) return null;
+  const paragrafos = paragrafosDoResumo(v, versao);
+  if (!paragrafos || !Array.isArray(v.palavrasChave) || !v.palavrasChave.every(texto)) return null;
   const titulo = comAFormaConferida({ titulo: v.titulo, formaDoTitulo: v.formaDoTitulo } as ComTitulo, versao ?? 0, ["titulo"]);
   if (!titulo) return null;
   return {
@@ -2089,7 +2113,7 @@ function conferirResumo(v: unknown, versao?: number): Resumo | null {
     ...(v.rotuloDasPalavrasChave !== undefined ? { rotuloDasPalavrasChave: v.rotuloDasPalavrasChave as string } : {}),
     ...(v.titulo !== undefined ? { titulo: v.titulo } : {}),
     ...(titulo.formaDoTitulo ? { formaDoTitulo: titulo.formaDoTitulo } : {}),
-    trechos,
+    paragrafos,
     palavrasChave: [...v.palavrasChave],
   };
 }

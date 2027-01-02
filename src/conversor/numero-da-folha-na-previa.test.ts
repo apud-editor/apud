@@ -40,7 +40,7 @@ function numeros(d: DocumentoDeAntes, arquivo: string): [number, string][] {
 
 describe("o número impresso em cada folha, na Prévia (R8d, linha 61)", () => {
   it("ABNT com capa, folha de rosto e resumo: o número só aparece no texto, e é a contagem desde a folha de rosto", () => {
-    const d = doc([{ tipo: "capa" }, { tipo: "folhaDeRosto" }, { tipo: "resumo", idioma: "pt-BR", trechos: [{ texto: "Um resumo curto." }], palavrasChave: [] }]);
+    const d = doc([{ tipo: "capa" }, { tipo: "folhaDeRosto" }, { tipo: "resumo", idioma: "pt-BR", paragrafos: [[{ texto: "Um resumo curto." }]], palavrasChave: [] }]);
     const n = numeros(d, "abnt.txt");
     // A capa não conta; a folha de rosto é a 1 e o resumo a 2: o texto começa na folha 4, que leva o número 3.
     expect(n[0]).toEqual([4, "3"]);

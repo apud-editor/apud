@@ -37,7 +37,7 @@ type Props = TextoDoCampo & {
   id: string;
   /** O nome do campo, para quem usa leitor de tela. */
   rotulo: string;
-  /** Um parágrafo só (o resumo da ABNT). Enter não cria outro. */
+  /** Um parágrafo só (uma célula da errata). Enter não cria outro. */
   unico?: boolean;
   /** O texto cinza do campo vazio. */
   convite?: string;

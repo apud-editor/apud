@@ -3,6 +3,7 @@
 // trabalho leva uma cópia dos dois (.apud versão 22); o recuo da lista segue o
 // estilo; só valem as mudanças que o modelo pede; o estilo de notas entra (14d-3).
 
+import { comOsResumosDeAntes } from "../arquivos/resumos-para-os-testes";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
@@ -43,7 +44,7 @@ describe("o modelo da pessoa com um estilo importado (.apudmodelo versão 2)", (
     const { arquivo, modelo } = modeloComEstiloDoZotero("apa.txt", RBCE, PAI_DA_RBCE);
     const json = JSON.parse(arquivo);
     expect(json.versao).toBe(VERSAO_DO_ARQUIVO_DE_MODELO);
-    expect(json.versao).toBe(30);
+    expect(json.versao).toBe(31);
     expect(json.modelo.estilos.map((e: { nome: string }) => e.nome)).toEqual(["revista-brasileira-de-ciencias-do-esporte.csl", "elsevier-vancouver-author-date.csl"]);
     expect(json.modelo.estilos[1].conteudo).toBe(estiloDoZotero(PAI_DA_RBCE));
     expect(json.modelo.valores.citacoes["estilo csl"]).toEqual({ valor: "revista-brasileira-de-ciencias-do-esporte.csl", origem: "estilo importado: Revista Brasileira de Ciências do Esporte" });
@@ -167,7 +168,7 @@ describe("o trabalho leva uma cópia do estilo (.apud versão 22)", () => {
     const trabalho = trabalhoCom(modelo);
     const escrito = escreverArquivo(trabalho);
     const json = JSON.parse(escrito);
-    expect(json.versao).toBe(72);
+    expect(json.versao).toBe(73);
     expect(json.modelo.estilos.map((e: { nome: string }) => e.nome)).toEqual(["revista-brasileira-de-ciencias-do-esporte.csl", "elsevier-vancouver-author-date.csl"]);
     // Sem nenhum modelo da pessoa por perto: só a cópia.
     const lido = lerArquivo(escrito, () => undefined);
@@ -190,7 +191,7 @@ describe("o trabalho leva uma cópia do estilo (.apud versão 22)", () => {
     const json = JSON.parse(escreverArquivo(trabalhoCom(abnt)));
     json.versao = 21;
     // Um arquivo da versão 21 tem o documento na forma de antes da R3g-1 (a Abertura à parte).
-    json.documento = { ...JSON.parse(JSON.stringify(documentoDeProva().documento)), versao: 21 };
+    json.documento = { ...comOsResumosDeAntes(JSON.parse(JSON.stringify(documentoDeProva().documento))), versao: 21 };
     for (const nome of Object.keys(json.modelo.valores.citacoes)) if (nome.startsWith("estilo, ")) delete json.modelo.valores.citacoes[nome];
     const lido = lerArquivo(JSON.stringify(json), (nome) => doApudPeloNome(nome));
     if (!lido.ok) throw new Error(lido.erro);

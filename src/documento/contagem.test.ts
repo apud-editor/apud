@@ -7,7 +7,7 @@ const par = (texto: string): Bloco => ({ tipo: "paragrafo", trechos: [t(texto)] 
 const tit = (nivel: 1 | 2 | 3 | 4 | 5, texto: string): Bloco => ({ tipo: "titulo", nivel, trechos: [t(texto)] });
 const cit = (texto: string): Citacao => ({ tipo: "sem-referencia", texto });
 const nota = (...trechos: NotaDeRodape["trechos"]): Trecho => ({ nota: { trechos } });
-const resumo = (idioma: string, texto: string, palavrasChave: string[] = []): Resumo => ({ tipo: "resumo", idioma, trechos: [{ texto }], palavrasChave });
+const resumo = (idioma: string, texto: string, palavrasChave: string[] = []): Resumo => ({ tipo: "resumo", idioma, paragrafos: [[{ texto }]], palavrasChave });
 
 function entrada(blocos: Bloco[], resto: Partial<EntradaDaContagem> = {}): EntradaDaContagem {
   return {

@@ -57,7 +57,7 @@ const ABERTURA_SUBLINHADA: BlocoDaAbertura[] = [
   { tipo: "dedicatoria", paragrafos: [[t("À "), s("família", "sublinhado"), t(".")]] },
   { tipo: "agradecimentos", paragrafos: [emTudo("agradecimento")] },
   { tipo: "epigrafe", paragrafos: [[t("A escuta "), s("começa", "italico", "sublinhado"), t(" cedo.")]], autoria: "Autora Fictícia" },
-  { tipo: "resumo", idioma: "pt-BR", trechos: emTudo("resumo"), palavrasChave: ["Escola"] },
+  { tipo: "resumo", idioma: "pt-BR", paragrafos: [emTudo("resumo")], palavrasChave: ["Escola"] },
 ];
 
 /** O trabalho de prova, num TCC de mentira, no modelo dado. */

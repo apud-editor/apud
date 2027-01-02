@@ -14,7 +14,7 @@ import { painelDoElemento } from "../modelos/painel";
 import { documentoParaWordComLista } from "../word/com-lista";
 import { documentoParaTypstComLista } from "./com-lista";
 
-const resumo = (idioma: string, palavrasChave: string[], texto = "Este trabalho trata do cuidado."): Resumo => ({ tipo: "resumo", idioma, trechos: [{ texto }], palavrasChave });
+const resumo = (idioma: string, palavrasChave: string[], texto = "Este trabalho trata do cuidado."): Resumo => ({ tipo: "resumo", idioma, paragrafos: [[{ texto }]], palavrasChave });
 const paragrafo: Bloco = { tipo: "paragrafo", trechos: [{ texto: "A primeira frase do texto." }] };
 
 function trabalho(tipo: "artigo" | "tcc", abertura: Resumo[], texto: Bloco[] = [paragrafo]): Documento {

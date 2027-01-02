@@ -602,7 +602,7 @@ export function documentoParaMarkdown(original: Documento, modeloDoTrabalho: Mod
     const { rotulo, rotuloDasPalavrasChave } = rotulosDoResumo(modelo, r);
     if (rotulo) bloco(linhaDeTitulo(1, escrever([pecaDeTexto(rotulo)], { comecoDeLinha: false })));
     if (r.titulo?.trim()) bloco(escrever(marcar(pecasDoTitulo(trechosDoTitulo(r)), { negrito: true })));
-    paragrafo(r.trechos);
+    for (const p of r.paragrafos) paragrafo(p);
     const f = forma.abertura.resumo.palavrasChave;
     const palavras = palavrasChave(r.palavrasChave, f.separador, f.final);
     if (palavras) bloco(escrever([...comDestaque([pecaDeTexto(`${rotuloDasPalavrasChave} `)], f.destaqueDoRotulo), pecaDeTexto(palavras)]));

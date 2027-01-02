@@ -137,8 +137,13 @@ export const ORDENS_DA_LISTA = ["alfabética", "como a pessoa escreveu"] as cons
 /** Os valores da página nova dos títulos (e da lista de referências). */
 export const PAGINA_NOVA = ["não", "sim", "menos em artigo"] as const;
 
-/** Onde ficam as listas de referências (5d-1b): uma no fim do trabalho, ou uma no fim de cada capítulo. */
-export const LUGAR_DAS_LISTAS = ["no fim do trabalho", "ao fim de cada capítulo"] as const;
+/**
+ * Onde ficam as listas de referências (5d-1b): uma no fim do trabalho, ou uma no fim de cada capítulo, com tudo o que ele cita.
+ * R27o-8: ou uma em cada bloco "Lista de referências", só com as obras que ainda não saíram numa lista de antes.
+ */
+export const LUGAR_DAS_LISTAS = ["no fim do trabalho", "ao fim de cada capítulo", "uma em cada bloco de lista"] as const;
+/** R27o-8: nos sistemas numéricos, o número da obra que só uma tabela ou uma figura cita: o do lugar dela, ou depois das que o texto cita. */
+export const OBRAS_SO_EM_TABELAS_E_FIGURAS = ["na ordem em que aparecem", "depois das do texto"] as const;
 
 /**
  * A ordem das referências na lista (5d-3, pedido do Francisco, 02/12/2026):
@@ -173,6 +178,11 @@ export const IMPRESSOES = ["só frente", "frente e verso"] as const;
 /** 3n-1a: a contagem e o lado da numeração das linhas. */
 export const CONTAGENS_DAS_LINHAS = ["contínua", "a cada página"] as const;
 export const LADOS_DAS_LINHAS = ["esquerdo", "direito"] as const;
+/** R27o-8: as linhas se contam do texto em diante, ou desde a primeira página (o título, os autores e o resumo), sem a capa e as outras folhas. */
+export const COMECOS_DAS_LINHAS = ["no texto", "na primeira página"] as const;
+/** O número da página na folha da frente (R27o-8: "nenhum" o tira de todas; a contagem continua, e o sumário a mostra). */
+export const SEM_NUMERO_DA_PAGINA = "nenhum";
+export const POSICOES_DO_NUMERO_DA_PAGINA = ["canto superior direito", "canto inferior direito", "centro inferior", SEM_NUMERO_DA_PAGINA] as const;
 /** 3n-1a: o texto em uma ou duas colunas. */
 export const COLUNAS_DO_TEXTO = ["uma", "duas"] as const;
 /** 3n-1a: onde a imagem de fundo do modelo (o papel timbrado, a moldura) aparece, e o tamanho dela. */
@@ -509,6 +519,8 @@ export const ELEMENTOS: readonly DefinicaoDeElemento[] = [
       opcoes("margens, inverter no verso", simNao()),
       // 3n-1a (ideia 4): a numeração das linhas, do texto em diante (a Abertura e as notas não levam número).
       opcoes("numeração das linhas", simNao()),
+      // R27o-8: ou desde o título do artigo.
+      opcoes("numeração das linhas, começa", opcao(...COMECOS_DAS_LINHAS)),
       opcoes("numeração das linhas, contagem", opcao(...CONTAGENS_DAS_LINHAS)),
       opcoes("numeração das linhas, lado", opcao(...LADOS_DAS_LINHAS)),
       // 3n-1a (ideia 36): o texto em duas colunas, do texto em diante; a Abertura que fica no alto da
@@ -540,7 +552,7 @@ export const ELEMENTOS: readonly DefinicaoDeElemento[] = [
     pai: "pagina",
     descricao: "Onde o número aparece, a que distância das bordas e desde que folha conta.",
     propriedades: [
-      opcoes("posição", opcao("canto superior direito", "canto inferior direito", "centro inferior")),
+      opcoes("posição", opcao(...POSICOES_DO_NUMERO_DA_PAGINA)),
       opcoes("distância vertical", medida("cm", 0, 5)),
       opcoes("distância lateral", distanciaLateral()),
       opcoes("contar desde", opcao("capa", "folha de rosto")),
@@ -886,6 +898,8 @@ export const ELEMENTOS: readonly DefinicaoDeElemento[] = [
       // de cada capítulo (um bloco da lista em cada um, com as obras citadas desde
       // o bloco de antes). É do trabalho inteiro (escolha do Francisco, 02/12/2026).
       opcoes("listas", opcao(...LUGAR_DAS_LISTAS)),
+      // R27o-8: só nos sistemas numéricos (o do Apud e o de um estilo que numera, como o Vancouver).
+      opcoes("obras só em tabelas e figuras", opcao(...OBRAS_SO_EM_TABELAS_E_FIGURAS)),
       // 5d-3: a ordem das referências (do trabalho inteiro, em todas as listas).
       opcoes("ordem", opcao(...ORDENS_DAS_REFERENCIAS)),
       // 5d-1b (ideia 32): o título da lista das obras consultadas, quando ela sai à parte.

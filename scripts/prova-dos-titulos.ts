@@ -62,7 +62,7 @@ const base = (artigo: boolean): Documento => {
     referencias: REFERENCIAS,
   };
 };
-const resumo = (idioma: string, titulo?: string): Resumo => ({ ...(titulo ? comOTitulo({ titulo: "" }, "titulo", t(titulo)) : {}), tipo: "resumo", idioma, trechos: t("O resumo, com $\\hbar\\omega$.") as never, palavrasChave: ["um", "dois"] }) as Resumo;
+const resumo = (idioma: string, titulo?: string): Resumo => ({ ...(titulo ? comOTitulo({ titulo: "" }, "titulo", t(titulo)) : {}), tipo: "resumo", idioma, paragrafos: [t("O resumo, com $\\hbar\\omega$.") as never], palavrasChave: ["um", "dois"] }) as Resumo;
 
 /** O trabalho de prova, com os atalhos já valendo. `artigo`: na APA, com o título também no começo do texto. */
 export function trabalhoDosTitulos(norma: Pick<NormaDoTrabalho, "modelo">, artigo = false): Documento {

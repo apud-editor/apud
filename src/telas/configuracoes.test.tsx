@@ -150,7 +150,7 @@ describe("a busca", () => {
 // "Mostrar todas" e as folhas da Abertura (17d-2)
 
 const rotulosDe = (grupos: ReadonlyArray<{ linhas: ReadonlyArray<{ rotulo: string }> }>) => grupos.flatMap((g) => g.linhas.map((l) => l.rotulo));
-const capaEResumos: BlocoDaAbertura[] = [{ tipo: "capa" }, { tipo: "resumo", idioma: "pt-BR", trechos: [], palavrasChave: [] }, { tipo: "resumo", idioma: "en", trechos: [], palavrasChave: [] }, { tipo: "sumario" }];
+const capaEResumos: BlocoDaAbertura[] = [{ tipo: "capa" }, { tipo: "resumo", idioma: "pt-BR", paragrafos: [], palavrasChave: [] }, { tipo: "resumo", idioma: "en", paragrafos: [], palavrasChave: [] }, { tipo: "sumario" }];
 
 describe("o resto de cada assunto (“Mostrar todas”)", () => {
   const sem = ligadasNoTrabalho([]);

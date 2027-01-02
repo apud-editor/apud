@@ -285,8 +285,8 @@ describe("Abertura em blocos no editor", () => {
     const html = areaDaAbertura(
       abertura({
         blocos: [
-          { tipo: "resumo", idioma: "pt-BR", trechos: [{ texto: "Texto." }], palavrasChave: ["a", "b"] },
-          { tipo: "resumo", idioma: "en", titulo: "Title", trechos: [], palavrasChave: [] },
+          { tipo: "resumo", idioma: "pt-BR", paragrafos: [[{ texto: "Texto." }]], palavrasChave: ["a", "b"] },
+          { tipo: "resumo", idioma: "en", titulo: "Title", paragrafos: [], palavrasChave: [] },
         ],
       }),
       "ABNT",

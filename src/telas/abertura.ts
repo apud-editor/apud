@@ -148,7 +148,7 @@ export function moverSolto(blocos: BlocoDaAbertura[], indice: number, ancora: nu
 export function situacaoDoBloco(b: BlocoDaAbertura): string | null {
   const vazio = (ps: TrechoDoResumo[][]) => !ps.some((p) => p.some((t) => ("formula" in t ? t.formula : t.texto).trim()));
   if ((b.tipo === "dedicatoria" || b.tipo === "agradecimentos" || b.tipo === "epigrafe") && vazio(b.paragrafos)) return "Vazio: só sai no PDF depois de ter texto.";
-  if (b.tipo === "resumo" && vazio([b.trechos])) return "Vazio: só sai no PDF depois de ter texto.";
+  if (b.tipo === "resumo" && vazio(b.paragrafos)) return "Vazio: só sai no PDF depois de ter texto.";
   // Etapa 3j: a errata sem referência nem correção, e a lista sem nenhum par.
   if (b.tipo === "errata" && !temErrata(b)) return "Vazio: só sai no PDF depois de ter uma correção ou a referência do trabalho.";
   if ((b.tipo === "listaDeSiglas" || b.tipo === "listaDeSimbolos") && vazio(b.itens.flatMap((x) => [x.termo, x.significado]))) return "Vazio: só sai no PDF depois de ter um par.";
@@ -169,6 +169,12 @@ export function notaDaNorma(b: BlocoDaAbertura, modelo: ModeloResolvido, nomeDaN
   return `${quemPede(nomeDaNorma)} não pede ${NOMES_DA_ABERTURA[b.tipo].toLowerCase()}: sai no PDF do mesmo jeito.`;
 }
 
+/** O modelo pede o resumo num parágrafo só (a NBR 6028). É um aviso: o resumo em partes (R27o-8) sai do mesmo jeito. */
+export const pedeResumoDeUmParagrafo = (modelo: ModeloResolvido) => valorEfetivo(modelo, "abertura.resumo", "resumo, forma")?.texto === "parágrafo único";
+
+/** A nota discreta do resumo com mais de um parágrafo, num modelo que pede um só. */
+export const notaDoResumoEmPartes = (b: BlocoDaAbertura, modelo: ModeloResolvido, nomeDaNorma: string): string | null =>
+  b.tipo === "resumo" && b.paragrafos.length > 1 && pedeResumoDeUmParagrafo(modelo) ? `${quemPede(nomeDaNorma)} pede o resumo num parágrafo só: sai no PDF do jeito que você escreveu.` : null;
 
 // ---------------------------------------------------------------------------
 // A página nova entre os blocos (como a linha "Página nova" acima dos títulos)

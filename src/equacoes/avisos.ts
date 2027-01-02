@@ -48,7 +48,7 @@ function doTrabalho(doc: Documento): FormulaNoLugar[] {
   const repetidas = new Set(formulasDosTitulos(doc.dados).map((f) => f.formula));
   return [
     ...formulasDosTitulos(doc.dados).map((f) => ({ f, lugar: "no título do trabalho" })),
-    ...pecasDe(doc).flatMap((p) => (p.tipo === "resumo" ? [...formulasDosTitulos(p).map((f) => ({ f, lugar: "no título em outro idioma" })), ...formulasDe(p.trechos).map((f) => ({ f, lugar: "no resumo" }))] : [])),
+    ...pecasDe(doc).flatMap((p) => (p.tipo === "resumo" ? [...formulasDosTitulos(p).map((f) => ({ f, lugar: "no título em outro idioma" })), ...formulasDe(p.paragrafos.flat()).map((f) => ({ f, lugar: "no resumo" }))] : [])),
     ...doTexto(textoDe(doc)).filter((x) => !doComeco || !repetidas.has(x.f.formula) || !doComeco.trechos.includes(x.f as Trecho)),
     ...doc.referencias.flatMap((r) => [r, ...(r.publicacao ? [r.publicacao] : [])].flatMap(formulasDosTitulos).map((f) => ({ f, lugar: `no título da obra “${curto(r.titulo)}”` }))),
   ];
@@ -142,14 +142,14 @@ export function avisosDasFormulasNoWord(doc: Documento): string[] {
 /** Todas as fórmulas do trabalho, na ordem: do título, dos resumos e do texto. As das obras não: elas não usam os atalhos do trabalho. */
 export const formulasDoTrabalho = (dados: ComTitulo, abertura: readonly BlocoDaAbertura[], texto: readonly Bloco[]): string[] => [
   ...formulasDosTitulos(dados),
-  ...abertura.flatMap((p) => (p.tipo === "resumo" ? [...formulasDosTitulos(p), ...formulasDe(p.trechos)] : [])),
+  ...abertura.flatMap((p) => (p.tipo === "resumo" ? [...formulasDosTitulos(p), ...formulasDe(p.paragrafos.flat())] : [])),
   ...texto.flatMap((b) => (b.tipo === "equacao" ? [b] : textosDe(b).flatMap(formulasDe))),
 ].map((f) => f.formula);
 
 /** O trabalho tem alguma fórmula (no título, no texto, numa nota, num resumo ou no título de uma obra). */
 export const temFormula = (doc: Documento): boolean =>
   [doc.dados, ...pecasDe(doc).flatMap((p) => (p.tipo === "resumo" ? [p] : [])), ...doc.referencias.flatMap((r) => [r, r.publicacao ?? {}])].some((d) => formulasDosTitulos(d).length > 0) ||
-  pecasDe(doc).some((p) => p.tipo === "resumo" && formulasDe(p.trechos).length > 0) ||
+  pecasDe(doc).some((p) => p.tipo === "resumo" && formulasDe(p.paragrafos.flat()).length > 0) ||
   textoDe(doc).some((b) => (b.tipo === "equacao" ? !!b.formula.trim() : textosDe(b).some((t) => formulasDe(t).length > 0)));
 
 /** O aviso das equações que o motor encolheu para caber na linha. `blocos`: o lugar de cada uma no texto. */

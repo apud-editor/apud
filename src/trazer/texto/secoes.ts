@@ -98,7 +98,10 @@ function secao(tipo: Tipo, corpo: BlocoDeFora[]): TextoDaAberturaDeFora | null {
         } else texto.push(p);
       }
       // O título do trabalho naquele idioma: um parágrafo só em negrito, antes do texto do resumo.
-      const titulo = texto.length > 1 && todasMarcadasComNegrito(texto[0]) ? texto.shift() : undefined;
+      // R27o-8: no resumo em partes, o nome de cada uma ("Objetivo") pode ser uma linha só em negrito. Se há outras, e a seguinte não é
+      // uma, a primeira também é nome de parte.
+      const soNegrito = texto.map(todasMarcadasComNegrito);
+      const titulo = texto.length > 1 && soNegrito[0] && (soNegrito[1] || !soNegrito.slice(1).some(Boolean)) ? texto.shift() : undefined;
       return { tipo: "resumo", idioma: tipo.idioma, ...(titulo ? { titulo } : {}), paragrafos: texto, palavrasChave };
     }
     case "listaDeSiglas":

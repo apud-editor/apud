@@ -2,6 +2,7 @@
 // O subscrito no texto (R23), de ponta a ponta: o trabalho de prova do sublinhado (scripts/sublinhado-de-prova.ts), com
 // um subscrito em cada lugar, vai e volta pelo .apud, pelo editor, pelo .docx e pelo Markdown.
 
+import { comOsResumosDeAntes } from "../arquivos/resumos-para-os-testes";
 import { Editor, getSchema } from "@tiptap/core";
 import { Node as NoPM } from "@tiptap/pm/model";
 import { afterEach, describe, expect, it } from "vitest";
@@ -74,7 +75,7 @@ describe("o trabalho com um subscrito em cada lugar vai e volta", () => {
       const a = JSON.parse(escreverArquivo(daProva));
       a.versao = versao;
       a.documento.versao = versao;
-      a.documento.blocos = daProva.documento.blocos.map((b, i) => (b.tipo === tipo ? doc.blocos[i] : b));
+      a.documento.blocos = comOsResumosDeAntes(daProva.documento.blocos.map((b, i) => (b.tipo === tipo ? doc.blocos[i] : b)));
       return lerArquivo(JSON.stringify(a)).ok;
     };
     expect(naVersao(56)).toBe(true);
