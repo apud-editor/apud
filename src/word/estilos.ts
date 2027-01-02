@@ -56,16 +56,18 @@ export const ESTILOS = {
 /**
  * Os nomes dos estilos da legenda (6b-2a): o campo da lista de todas as
  * ilustrações juntas os procura pelo nome (o `\t` do campo TOC), e o Word
- * guarda o nome de um estilo próprio igual em qualquer idioma.
+ * guarda o nome de um estilo próprio igual em qualquer idioma. Sem vírgula nem
+ * ponto e vírgula, que no campo separam um estilo do outro (R27p).
  */
 export const NOME_DA_LEGENDA_DA_ILUSTRACAO = "Legenda da ilustração";
 export const NOME_DA_LEGENDA_DA_TABELA = "Legenda da tabela";
 
 /**
- * O nível que as entradas da lista de todas as ilustrações juntas ocupam no
- * campo (6b-2a): o 9, que o sumário nunca usa (ele vai até o 5). Se o Word
- * refizer a lista com o estilo do nível ("Sumário 9"), ela fica com a forma da
- * lista, e não com a do sumário.
+ * O nível com que a `docx` acha as legendas da lista de todas as ilustrações
+ * juntas (6b-2a): o 9, que o sumário nunca usa (ele vai até o 5). Ele não chega
+ * ao campo (R27p; listas.ts): o Word refaz as listas no estilo "Índice de
+ * ilustrações". O estilo do nível fica com a mesma forma, porque sem ele a
+ * `docx` põe o dela.
  */
 export const NIVEL_DA_LISTA = 9;
 

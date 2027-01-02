@@ -1147,7 +1147,7 @@
     </w:p>
     <w:p>
       <w:pPr>
-        <w:pStyle w:val="TOC9"/>
+        <w:pStyle w:val="TableofFigures"/>
         <w:tabs>
           <w:tab w:val="left" w:pos="1767"/>
           <w:tab w:val="right" w:pos="9071" w:leader="dot"/>
@@ -1156,7 +1156,7 @@
       </w:pPr>
       <w:r>
         <w:fldChar w:fldCharType="begin"/>
-        <w:instrText xml:space="preserve">TOC \h \z \t &quot;Legenda da ilustração,9&quot;</w:instrText>
+        <w:instrText xml:space="preserve">TOC \h \z \t &quot;Legenda da ilustração&quot; \c</w:instrText>
         <w:fldChar w:fldCharType="separate"/>
       </w:r>
       <w:hyperlink w:history="1" w:anchor="_Toc3">
@@ -1181,7 +1181,7 @@
     </w:p>
     <w:p>
       <w:pPr>
-        <w:pStyle w:val="TOC9"/>
+        <w:pStyle w:val="TableofFigures"/>
         <w:tabs>
           <w:tab w:val="left" w:pos="1767"/>
           <w:tab w:val="right" w:pos="9071" w:leader="dot"/>
@@ -1210,7 +1210,7 @@
     </w:p>
     <w:p>
       <w:pPr>
-        <w:pStyle w:val="TOC9"/>
+        <w:pStyle w:val="TableofFigures"/>
         <w:tabs>
           <w:tab w:val="left" w:pos="1767"/>
           <w:tab w:val="right" w:pos="9071" w:leader="dot"/>
@@ -1239,7 +1239,7 @@
     </w:p>
     <w:p>
       <w:pPr>
-        <w:pStyle w:val="TOC9"/>
+        <w:pStyle w:val="TableofFigures"/>
         <w:tabs>
           <w:tab w:val="left" w:pos="1767"/>
           <w:tab w:val="right" w:pos="9071" w:leader="dot"/>
@@ -1268,7 +1268,7 @@
     </w:p>
     <w:p>
       <w:pPr>
-        <w:pStyle w:val="TOC9"/>
+        <w:pStyle w:val="TableofFigures"/>
         <w:tabs>
           <w:tab w:val="left" w:pos="1767"/>
           <w:tab w:val="right" w:pos="9071" w:leader="dot"/>
@@ -1297,7 +1297,7 @@
     </w:p>
     <w:p>
       <w:pPr>
-        <w:pStyle w:val="TOC9"/>
+        <w:pStyle w:val="TableofFigures"/>
         <w:tabs>
           <w:tab w:val="left" w:pos="1767"/>
           <w:tab w:val="right" w:pos="9071" w:leader="dot"/>
@@ -1326,7 +1326,7 @@
     </w:p>
     <w:p>
       <w:pPr>
-        <w:pStyle w:val="TOC9"/>
+        <w:pStyle w:val="TableofFigures"/>
         <w:tabs>
           <w:tab w:val="left" w:pos="1767"/>
           <w:tab w:val="right" w:pos="9071" w:leader="dot"/>
@@ -1355,7 +1355,7 @@
     </w:p>
     <w:p>
       <w:pPr>
-        <w:pStyle w:val="TOC9"/>
+        <w:pStyle w:val="TableofFigures"/>
         <w:tabs>
           <w:tab w:val="left" w:pos="1767"/>
           <w:tab w:val="right" w:pos="9071" w:leader="dot"/>
@@ -1499,7 +1499,7 @@
     </w:p>
     <w:p>
       <w:pPr>
-        <w:pStyle w:val="TOC9"/>
+        <w:pStyle w:val="TableofFigures"/>
         <w:tabs>
           <w:tab w:val="left" w:pos="1260"/>
           <w:tab w:val="right" w:pos="9071" w:leader="dot"/>
@@ -1508,7 +1508,7 @@
       </w:pPr>
       <w:r>
         <w:fldChar w:fldCharType="begin"/>
-        <w:instrText xml:space="preserve">TOC \h \z \t &quot;Legenda da tabela,9&quot;</w:instrText>
+        <w:instrText xml:space="preserve">TOC \h \z \t &quot;Legenda da tabela&quot; \c</w:instrText>
         <w:fldChar w:fldCharType="separate"/>
       </w:r>
       <w:hyperlink w:history="1" w:anchor="_Toc18">
@@ -1533,7 +1533,7 @@
     </w:p>
     <w:p>
       <w:pPr>
-        <w:pStyle w:val="TOC9"/>
+        <w:pStyle w:val="TableofFigures"/>
         <w:tabs>
           <w:tab w:val="left" w:pos="1260"/>
           <w:tab w:val="right" w:pos="9071" w:leader="dot"/>
@@ -1562,7 +1562,7 @@
     </w:p>
     <w:p>
       <w:pPr>
-        <w:pStyle w:val="TOC9"/>
+        <w:pStyle w:val="TableofFigures"/>
         <w:tabs>
           <w:tab w:val="left" w:pos="1260"/>
           <w:tab w:val="right" w:pos="9071" w:leader="dot"/>
@@ -1597,7 +1597,7 @@
     </w:p>
     <w:p>
       <w:pPr>
-        <w:pStyle w:val="TOC9"/>
+        <w:pStyle w:val="TableofFigures"/>
         <w:tabs>
           <w:tab w:val="left" w:pos="1260"/>
           <w:tab w:val="right" w:pos="9071" w:leader="dot"/>
@@ -1708,7 +1708,7 @@
     </w:p>
     <w:p>
       <w:pPr>
-        <w:pStyle w:val="TOC9"/>
+        <w:pStyle w:val="TableofFigures"/>
         <w:tabs>
           <w:tab w:val="left" w:pos="1260"/>
           <w:tab w:val="right" w:pos="9071" w:leader="dot"/>
@@ -1737,7 +1737,7 @@
     </w:p>
     <w:p>
       <w:pPr>
-        <w:pStyle w:val="TOC9"/>
+        <w:pStyle w:val="TableofFigures"/>
         <w:tabs>
           <w:tab w:val="left" w:pos="1260"/>
           <w:tab w:val="right" w:pos="9071" w:leader="dot"/>
@@ -2270,7 +2270,7 @@
       </w:pPr>
       <w:r>
         <w:fldChar w:fldCharType="begin"/>
-        <w:instrText xml:space="preserve">TOC \h \o &quot;1-5&quot; \t &quot;Título sem número,1&quot;</w:instrText>
+        <w:instrText xml:space="preserve">TOC \h \o &quot;1-5&quot; \u</w:instrText>
         <w:fldChar w:fldCharType="separate"/>
       </w:r>
       <w:hyperlink w:history="1" w:anchor="_Toc1">
